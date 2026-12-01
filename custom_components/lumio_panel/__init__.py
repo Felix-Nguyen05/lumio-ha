@@ -20,6 +20,13 @@ if TYPE_CHECKING:
 
 from .const import DOMAIN
 
+try:  # standalone protocol consumers import this package without Home Assistant installed
+    from homeassistant.helpers import config_validation as cv
+except ImportError:  # pragma: no cover
+    pass
+else:
+    CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
 PLATFORMS = (
     "light",
     "sensor",
