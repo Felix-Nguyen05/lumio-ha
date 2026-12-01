@@ -1,0 +1,506 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
+"""Panel actions. Credentials enter only via the administrative options flow."""
+
+from importlib import import_module
+from typing import TYPE_CHECKING, Any
+
+import voluptuous as vol
+from homeassistant.auth.permissions.const import POLICY_CONTROL
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+)
+from homeassistant.exceptions import HomeAssistantError, Unauthorized
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.service import async_register_admin_service
+
+from .analytics import DATA_KEY as ANALYTICS
+from .analytics import FEEDBACK_KINDS
+from .client import LinkCommandError
+from .const import DOMAIN
+from .protocol import TTS_MODES, VOICE_SESSION
+from .templates import STORE_KEY, TemplateCatalog
+
+if TYPE_CHECKING:
+    from .coordinator import LumioConfigEntry
+
+_MAX_LOG_BYTES = 64 * 1024
+ACTIONS: dict[str, tuple[str, dict[vol.Marker, Any]]] = {
+    "speak": (
+        "speak",
+        {vol.Required("message"): str, vol.Optional("language"): vol.In(("vi", "en"))},
+    ),
+    "set_settings_visible": (
+        "settings_visible",
+        {vol.Required("visible"): bool, vol.Optional("escape", default=True): bool},
+    ),
+    "set_kiosk": (
+        "kiosk",
+        {
+            vol.Required("enabled"): bool,
+            vol.Optional("minutes"): vol.All(int, vol.Range(min=1, max=60)),
+        },
+    ),
+    "reset_pin": ("reset_pin", {}),
+    # PLAN-050 B11 (C-012); the Link validator checks tiles like the panel does.
+    "set_simple_mode": (
+        "simple_mode",
+        {vol.Required("enabled"): bool, vol.Optional("tiles"): [str]},
+    ),
+    "set_layout": ("set_layout", {vol.Required("layout"): dict}),
+    "reboot": ("reboot", {}),
+    "set_dev_mode": (
+        "set_dev_mode",
+        {
+            vol.Required("enabled"): bool,
+            vol.Optional("minutes", default=60): vol.All(int, vol.Range(min=1, max=60)),
+        },
+    ),
+    "collect_logs": ("collect_logs", {}),
+    "rollback": ("rollback", {vol.Required("kind"): vol.In(("app", "rom"))}),
+    "set_channel": (
+        "set_channel",
+        {vol.Required("channel"): vol.In(("stable", "beta"))},
+    ),
+}
+_PANEL_USER = "panel_user_id"
+SECURITY = "security"  # entry.data: {"alarm_code": str} set by an admin in options
+VOICE_SCHEMA = vol.Schema(
+    {
+        vol.Optional("device_id"): str,
+        vol.Optional("api_key"): vol.All(str, vol.Length(min=20, max=200)),
+        vol.Optional("name"): vol.All(str, vol.Length(min=1, max=40)),
+        vol.Optional("rules"): vol.All(str, vol.Length(min=1, max=4000)),
+        vol.Optional("language"): vol.In(("vi", "en")),
+        vol.Optional("reset"): bool,
+        vol.Optional("tts"): vol.In(TTS_MODES),
+        vol.Optional("tts_mode"): vol.In(TTS_MODES),
+        vol.Optional("tts_voice"): vol.All(str, vol.Length(max=64)),
+        vol.Optional("offline_voice"): vol.All(str, vol.Length(max=64)),
+        vol.Optional("wake_word"): vol.Schema(
+            {
+                vol.Optional("enabled"): bool,
+                vol.Optional("id"): vol.Any(
+                    None, vol.All(str, vol.Length(min=1, max=64))
+                ),
+            }
+        ),
+        vol.Optional("session"): vol.Schema(
+            {
+                vol.Optional(key): (
+                    bool if kind is bool else vol.All(int, vol.Range(min=low, max=high))
+                )
+                for key, (kind, low, high, _) in VOICE_SESSION.items()
+            }
+        ),
+    }
+)
+_PUBLIC_ERRORS = {
+    "unsupported",
+    "unknown_command",
+    "invalid_args",
+    "stale_revision",
+    "insecure_transport",
+    "busy",
+    "backup_missing",
+    "backup_failed",
+    "not_authenticated",
+    "disconnected",
+    "timeout",
+    "wifi_declined",
+    "wifi_timeout",
+}
+
+
+CAP_SIMPLE_MODE = "simple_mode"
+
+
+def simple_mode_signal(entry_id: str) -> str:
+    """Dispatcher signal carrying the `enabled` HA last sent (C-012)."""
+    return f"{DOMAIN}_simple_mode_{entry_id}"
+
+
+def fail(key: str) -> HomeAssistantError:
+    return HomeAssistantError(translation_domain=DOMAIN, translation_key=key)
+
+
+def panel_caps(entry: LumioConfigEntry) -> frozenset[str]:
+    """Caps of a panel past its Link handshake (hello is set by then)."""
+    hello = entry.runtime_data.client.hello
+    assert hello is not None
+    caps: frozenset[str] = hello.caps
+    return caps
+
+
+def require_command(entry: LumioConfigEntry, cmd: str) -> None:
+    if (
+        entry.state is not ConfigEntryState.LOADED
+        or not entry.runtime_data.coordinator.available
+    ):
+        raise fail("not_loaded")
+    if cmd not in panel_caps(entry):
+        raise fail("unsupported")
+
+
+async def send_control(entry: LumioConfigEntry, cmd: str, args: dict[str, Any]) -> Any:
+    require_command(entry, cmd)
+    if (
+        cmd == "settings_visible"
+        and "settings_escape" not in entry.runtime_data.coordinator.data
+    ):
+        # Older panels allow the local gesture and accept only the visible field.
+        if args.get("escape", True) is False:
+            raise fail("unsupported")
+        args = {"visible": args["visible"]}
+    try:
+        if cmd == "set_wifi":
+            await entry.runtime_data.coordinator.async_set_wifi(args)
+            return None
+        return await entry.runtime_data.client.command(cmd, args)
+    except LinkCommandError as err:
+        raise fail(
+            err.code if err.code in _PUBLIC_ERRORS else "command_failed"
+        ) from None
+
+
+async def _speak_via_tts(
+    call: ServiceCall, entry: LumioConfigEntry, args: dict[str, Any]
+) -> bool:
+    """C-016: panels without free-text speech get HA TTS played as an announcement.
+
+    Returns False when the panel speaks itself or the normal path should report
+    the error (not loaded, or no `media_play` either).
+    """
+    if entry.state is not ConfigEntryState.LOADED:
+        return False
+    caps = panel_caps(entry)
+    if "speak" in caps or "media_play" not in caps:
+        return False
+    hass = call.hass
+    speaker = er.async_get(hass).async_get_entity_id(
+        "media_player", DOMAIN, f"{entry.unique_id}_speaker"
+    )
+    if speaker is None:
+        return False
+    if "tts" not in hass.config.components:
+        raise fail("tts_unavailable")
+    from homeassistant.components import tts  # noqa: PLC0415 -- only when used
+
+    try:
+        media_id = tts.generate_media_source_id(
+            hass, args["message"], language=args.get("lang", "vi")
+        )
+    except HomeAssistantError:
+        raise fail("tts_unavailable") from None
+    await hass.services.async_call(
+        "media_player",
+        "play_media",
+        {
+            "entity_id": speaker,
+            "media_content_id": media_id,
+            "media_content_type": "music",
+            "announce": True,
+        },
+        blocking=True,
+        context=call.context,
+    )
+    return True
+
+
+def _format_logs(result: object) -> dict[str, Any]:
+    text = ""
+    if isinstance(result, str):
+        text = result
+    elif isinstance(result, dict):
+        for key in ("logs", "content", "text", "data"):
+            value = result.get(key)
+            if isinstance(value, str):
+                text = value
+                break
+    raw = text.encode("utf-8")
+    truncated = len(raw) > _MAX_LOG_BYTES
+    if truncated:
+        text = raw[:_MAX_LOG_BYTES].decode("utf-8", errors="ignore")
+    return {"logs": text, "truncated": truncated}
+
+
+def entry_for_device(hass: HomeAssistant, device_id: str) -> LumioConfigEntry:
+    """Loaded or not, the Lumio config entry behind a device-registry id."""
+    device = dr.async_get(hass).async_get(device_id)
+    if device is not None:
+        for entry_id in device.config_entries:
+            entry = hass.config_entries.async_get_entry(entry_id)
+            if (
+                entry
+                and entry.domain == DOMAIN
+                and (DOMAIN, entry.unique_id) in device.identifiers
+            ):
+                return entry
+    raise fail("device_not_found")
+
+
+async def _caller_entry(call: ServiceCall) -> LumioConfigEntry:
+    """The panel's own entry (its HA user), or the admin's `device_id` entry."""
+    hass = call.hass
+    user = None
+    if call.context.user_id:
+        user = await hass.auth.async_get_user(call.context.user_id)
+    entry: LumioConfigEntry | None
+    if "device_id" in call.data:
+        entry = entry_for_device(hass, call.data["device_id"])
+    else:
+        # A panel calls with its own HA token; its system user names the entry.
+        entry = next(
+            (
+                e
+                for e in hass.config_entries.async_entries(DOMAIN)
+                if user and e.data.get(_PANEL_USER) == user.id
+            ),
+            None,
+        )
+        if entry is None:
+            raise fail("device_not_found")
+    if user is not None and not (
+        user.is_admin or entry.data.get(_PANEL_USER) == user.id
+    ):
+        raise Unauthorized(context=call.context)
+    return entry
+
+
+async def configure_voice(call: ServiceCall) -> ServiceResponse:
+    """Panel or admin: set up the Gemini assistant, or read its status."""
+    hass = call.hass
+    entry = await _caller_entry(call)
+    voice = await hass.async_add_import_executor_job(
+        import_module, ".voice", __package__
+    )
+    fields = {k: v for k, v in call.data.items() if k != "device_id"}
+    result: ServiceResponse
+    if not fields:
+        result = voice.async_status(hass, entry)
+    else:
+        result = await voice.async_configure(hass, entry, **fields)
+    return result
+
+
+async def alarm_disarm(call: ServiceCall) -> None:
+    """Q6 (PLAN-042): the panel disarms after its own admin PIN check.
+
+    Alarms that need a code use the HA alarm code an admin stored in Lumio
+    options. Whoever holds the panel token can therefore disarm: the panel
+    must ask for the Lumio admin PIN first.
+    """
+    hass = call.hass
+    entry = await _caller_entry(call)
+    entity_id = call.data["entity_id"]
+    state = hass.states.get(entity_id)
+    if state is None or state.domain != "alarm_control_panel":
+        raise fail("invalid_args")
+    data = {"entity_id": entity_id}
+    if state.attributes.get("code_format"):
+        code = (entry.data.get(SECURITY) or {}).get("alarm_code")
+        if not code:
+            raise fail("alarm_code_missing")
+        data["code"] = code
+    await hass.services.async_call(
+        "alarm_control_panel",
+        "alarm_disarm",
+        data,
+        blocking=True,
+        context=call.context,
+    )
+
+
+async def end_voice_session(call: ServiceCall) -> None:
+    """Close the open voice session on one panel, or on every panel."""
+    hass = call.hass
+    if "device_id" in call.data:
+        entries = [entry_for_device(hass, call.data["device_id"])]
+    else:
+        entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    for entry in entries:
+        client = (
+            entry.runtime_data.client
+            if entry.state is ConfigEntryState.LOADED
+            else None
+        )
+        if client and client.hello and "voice_end" in client.hello.caps:
+            try:
+                await client.command("voice_end", {})
+            except LinkCommandError:
+                continue  # Offline panels have no session to end.
+
+
+def _loaded(entry: LumioConfigEntry | None) -> LumioConfigEntry | None:
+    return entry if entry and entry.state is ConfigEntryState.LOADED else None
+
+
+async def send_feedback(call: ServiceCall) -> ServiceResponse:
+    """PLAN-048: the user's own report; sent now or kept in the outbox."""
+    hass = call.hass
+    entry = None
+    if "device_id" in call.data:
+        entry = _loaded(entry_for_device(hass, call.data["device_id"]))
+    sent = await hass.data[ANALYTICS].async_feedback(
+        entry,
+        text=call.data["text"],
+        kind=call.data["kind"],
+        include_logs=call.data["include_logs"],
+        rating=call.data.get("rating"),
+    )
+    return {"sent": sent}
+
+
+async def delete_analytics_data(call: ServiceCall) -> None:
+    """One panel: wipe here and on it. No device: also the relay copy and identity."""
+    hass = call.hass
+    if "device_id" in call.data:
+        entries = [entry_for_device(hass, call.data["device_id"])]
+    else:
+        entries = hass.config_entries.async_entries(DOMAIN)
+    await hass.data[ANALYTICS].async_delete(
+        [e for e in entries if e.unique_id], "device_id" not in call.data
+    )
+
+
+FEEDBACK_SCHEMA = vol.Schema(
+    {
+        vol.Optional("device_id"): str,
+        vol.Required("text"): vol.All(str, vol.Length(min=1, max=2000)),
+        vol.Optional("kind", default="bug"): vol.In(FEEDBACK_KINDS),
+        vol.Optional("include_logs", default=False): bool,
+        vol.Optional("rating"): vol.All(int, vol.Range(min=1, max=5)),
+    }
+)
+
+
+async def async_setup_services(hass: HomeAssistant) -> None:
+    catalog = TemplateCatalog(hass)
+    await catalog.async_setup()
+    hass.data[STORE_KEY] = catalog
+
+    async def handle(call: ServiceCall) -> ServiceResponse:
+        entry = entry_for_device(hass, call.data["device_id"])
+        if call.service == "install_rom":
+            require_command(entry, "update_check")
+            entity_id = er.async_get(hass).async_get_entity_id(
+                "update", DOMAIN, f"{entry.unique_id}_rom"
+            )
+            if entity_id is None or hass.states.get(entity_id) is None:
+                raise fail("unsupported")
+            await hass.services.async_call(
+                "update",
+                "install",
+                {"entity_id": entity_id},
+                blocking=True,
+                context=call.context,
+            )
+            return None
+        if call.service == "speak" and call.context.user_id:
+            user = await hass.auth.async_get_user(call.context.user_id)
+            entities = er.async_entries_for_device(
+                er.async_get(hass), call.data["device_id"]
+            )
+            if user is None or not any(
+                entity.platform == DOMAIN
+                and user.permissions.check_entity(entity.entity_id, POLICY_CONTROL)
+                for entity in entities
+            ):
+                raise Unauthorized(context=call.context)
+        args = dict(call.data)
+        del args["device_id"]
+        if "language" in args:
+            args["lang"] = args.pop("language")
+        if call.service == "speak" and await _speak_via_tts(call, entry, args):
+            return None
+        if call.service == "set_layout":
+            args = args["layout"]
+        result = await send_control(entry, ACTIONS[call.service][0], args)
+        if call.service == "set_simple_mode":
+            async_dispatcher_send(
+                hass, simple_mode_signal(entry.entry_id), args["enabled"]
+            )
+        if call.service == "collect_logs":
+            return _format_logs(result)
+        return None
+
+    async_register_admin_service(
+        hass,
+        DOMAIN,
+        "install_rom",
+        handle,
+        vol.Schema({vol.Required("device_id"): str}),
+    )
+    for action, (_, fields) in ACTIONS.items():
+        schema = vol.Schema({vol.Required("device_id"): str, **fields})
+        if action == "speak":
+            hass.services.async_register(DOMAIN, action, handle, schema)
+        elif action == "collect_logs":
+            async_register_admin_service(
+                hass,
+                DOMAIN,
+                action,
+                handle,
+                schema,
+                supports_response=SupportsResponse.ONLY,
+            )
+        else:
+            async_register_admin_service(hass, DOMAIN, action, handle, schema)
+
+    hass.services.async_register(
+        DOMAIN,
+        "alarm_disarm",
+        alarm_disarm,
+        vol.Schema(
+            {
+                vol.Required("entity_id"): str,
+                vol.Optional("device_id"): str,
+            }
+        ),
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "configure_voice",
+        configure_voice,
+        VOICE_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+
+    async_register_admin_service(
+        hass,
+        DOMAIN,
+        "send_feedback",
+        send_feedback,
+        FEEDBACK_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    async_register_admin_service(
+        hass,
+        DOMAIN,
+        "delete_analytics_data",
+        delete_analytics_data,
+        vol.Schema({vol.Optional("device_id"): str}),
+    )
+    async_register_admin_service(
+        hass,
+        DOMAIN,
+        "end_voice_session",
+        end_voice_session,
+        vol.Schema({vol.Optional("device_id"): str}),
+    )
+    try:
+        automation = await hass.async_add_import_executor_job(
+            import_module, ".automation_services", __package__
+        )
+    except ModuleNotFoundError as err:
+        # HA-Automation (PLAN-035) ships this module separately.
+        if err.name != f"{__package__}.automation_services":
+            raise
+        return
+    await automation.async_setup(hass)

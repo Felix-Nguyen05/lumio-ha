@@ -1,0 +1,233 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
+"""App, Core and ROM OTA entities driven by Lumio Link state."""
+
+import asyncio
+from typing import Any
+
+from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.restore_state import RestoredExtraData
+
+from . import LumioData
+from .const import APP_ID, CORE_ID, DOMAIN, INSTALL_TIMEOUT
+from .coordinator import LumioConfigEntry
+from .entity import LumioEntity
+from .manifest_store import package, rom_artifact
+
+_ACTIVE = {"checking", "downloading", "verifying", "installing"}
+MIN_ROM_BATTERY = 30
+# Core's ROM boot-loop codes: rescue reboots into recovery to restore the previous ROM.
+_RESULTS = {
+    "installed": "installed",
+    "rolled_back": "rolled_back",
+    "error:ROM_BOOT_LOOP": "rescue",
+    "error:ROM_BOOT_LOOP_RESCUE_FAILED": "rescue_failed",
+}
+
+
+PARALLEL_UPDATES = 0
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: LumioConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    runtime = entry.runtime_data
+    async_add_entities(
+        LumioUpdateEntity(runtime, kind, identifier)
+        for kind, identifier in (("app", APP_ID), ("core", CORE_ID), ("rom", None))
+    )
+
+
+class LumioUpdateEntity(LumioEntity, UpdateEntity):
+    _attr_supported_features = (
+        UpdateEntityFeature.INSTALL
+        | UpdateEntityFeature.PROGRESS
+        | UpdateEntityFeature.RELEASE_NOTES
+    )
+
+    def __init__(self, runtime: LumioData, kind: str, identifier: str | None) -> None:
+        super().__init__(runtime.coordinator, kind)
+        self.runtime = runtime
+        self.store = runtime.rom_firmware if kind == "rom" else runtime.firmware
+        self.kind = kind
+        self.identifier = identifier
+        self._timed_out = False
+        self._owns_reported_update = False
+        self._completion: asyncio.Future[str | None] | None = None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if self.coordinator.data.get("update_state") in _ACTIVE:
+            saved = await self.async_get_last_extra_data()
+            if saved is not None:
+                self._owns_reported_update = saved.as_dict().get("kind") == self.kind
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, self.store.signal, self.async_write_ha_state
+            )
+        )
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData | None:
+        if self.in_progress:
+            return RestoredExtraData({"kind": self.kind})
+        return None
+
+    async def async_will_remove_from_hass(self) -> None:
+        if self._completion is not None and not self._completion.done():
+            self._completion.set_result("disconnected")
+        await super().async_will_remove_from_hass()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Last OTA outcome Core reported for this kind (PLAN-040 O-5)."""
+        phase = self.coordinator.data.get("update_state") or ""
+        kind = self.coordinator.data.get("update_kind")
+        if kind is None and phase.startswith("error:ROM_"):
+            kind = "rom"  # Link v1 omits the kind; only ROM reports these codes.
+        if kind != self.kind or not (phase in _RESULTS or phase.startswith("error:")):
+            return None
+        return {
+            "last_result": _RESULTS.get(phase, "error"),
+            "last_error": phase.removeprefix("error:")
+            if phase[:6] == "error:"
+            else None,
+        }
+
+    @property
+    def installed_version(self) -> str | None:
+        version: str | None = self.coordinator.data.get(f"{self.kind}_version")
+        return version
+
+    def _artifact(self) -> dict[str, Any]:
+        manifest = self.store.latest_manifest() or {}
+        if self.kind == "rom":
+            return rom_artifact(manifest) or {}
+        assert self.identifier is not None  # only the ROM entity has none
+        return package(manifest, self.identifier) or {}
+
+    @property
+    def latest_version(self) -> str | None:
+        version: str | None = self._artifact().get("versionName")
+        return version
+
+    @property
+    def release_summary(self) -> str | None:
+        return (self._artifact().get("notes") or "")[:255] or None
+
+    async def async_release_notes(self) -> str | None:
+        notes: str | None = self._artifact().get("notes")
+        return notes
+
+    @property
+    def in_progress(self) -> bool:
+        state = self.coordinator.data
+        if state.get("update_state") in _ACTIVE:
+            if self._timed_out:
+                return False
+            kind: str | None = state.get("update_kind")
+            if kind is not None:
+                return kind == self.kind
+            if self.runtime.active_update is None:
+                return self._owns_reported_update
+        return self.runtime.active_update == self.kind
+
+    @property
+    def update_percentage(self) -> int | None:
+        if self.in_progress and self.coordinator.data.get("update_state") in _ACTIVE:
+            return self.coordinator.data.get("update_progress")
+        return None
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        state = self.coordinator.data
+        if state.get("update_state") not in _ACTIVE:
+            self._timed_out = False
+            self._owns_reported_update = False
+        elif state.get("update_kind") not in (None, self.kind):
+            self._owns_reported_update = False
+        super()._handle_coordinator_update()
+
+    async def async_install(
+        self, version: str | None, backup: bool, **kwargs: Any
+    ) -> None:
+        state = self.coordinator.data
+        if not self.coordinator.available:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="not_loaded"
+            )
+        if self.runtime.active_update or state.get("update_state") in _ACTIVE:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="busy")
+        # C-013: wall_dummy/no_battery panels run on mains and send battery = null,
+        # so the battery rule would block them forever. Older panels omit the key.
+        if self.kind == "rom" and state.get("power_mode", "battery") == "battery":
+            battery = state.get("battery")
+            if state.get("charging") is not True and (
+                battery is None or battery < MIN_ROM_BATTERY
+            ):
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="rom_low_battery"
+                )
+        target = version or self.latest_version
+        done: asyncio.Future[str | None] = asyncio.get_running_loop().create_future()
+        initial_revision = self.coordinator.client.update_state_revision
+
+        @callback
+        def observe() -> None:
+            if done.done() or not self.coordinator.available:
+                return
+            phase = self.coordinator.data.get("update_state", "")
+            if self.coordinator.client.update_state_revision != initial_revision and (
+                phase == "rolled_back" or phase.startswith("error:")
+            ):
+                done.set_result(phase.removeprefix("error:"))
+            elif self.installed_version == target and (
+                self.kind != "rom" or phase == "installed"
+            ):
+                done.set_result(None)
+
+        unsubscribe = self.coordinator.async_add_listener(observe)
+        self.runtime.active_update = self.kind
+        self._completion = done
+        self._timed_out = False
+        self.async_write_ha_state()
+        try:
+            async with asyncio.timeout(INSTALL_TIMEOUT):
+                await self.async_command(
+                    "update_check", {"kind": self.kind, "version": target}
+                )
+                observe()
+                failure = await done
+                if failure == "disconnected":
+                    raise HomeAssistantError(
+                        translation_domain=DOMAIN, translation_key="disconnected"
+                    )
+                if failure:
+                    raise HomeAssistantError(
+                        translation_domain=DOMAIN,
+                        translation_key="install_failed",
+                        translation_placeholders={"code": failure},
+                    )
+        except TimeoutError:
+            if self.kind == "rom":
+                # Only the HA waiter expired. Link v1 may omit the ongoing OTA's kind.
+                self._owns_reported_update = (
+                    self.coordinator.data.get("update_state") in _ACTIVE
+                    and self.in_progress
+                )
+            else:
+                self._timed_out = True
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="install_timeout"
+            ) from None
+        finally:
+            unsubscribe()
+            self.runtime.active_update = None
+            self._completion = None
+            self.async_write_ha_state()

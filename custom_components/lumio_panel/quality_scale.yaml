@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: Apache-2.0
+rules:
+  # Bronze
+  action-setup: done  # async_setup calls services.async_setup_services before any entry loads.
+  appropriate-polling: done  # Link pushes state. Firmware refreshes every six hours.
+  brands: done  # brand/icon.png 256 px and icon@2x.png 512 px, transparent.
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency: done
+  docs-actions: done  # The manifest-linked README documents all four domain actions in vi/en.
+  docs-conditions:
+    status: exempt
+    comment: The integration defines no custom conditions.
+  # The manifest links to the bilingual installation and removal guide in README.md.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: Lumio publishes bus events and defines no custom trigger platform.
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions: done  # Entity and action failures raise translated HomeAssistantError.
+  config-entry-unloading: done
+  docs-configuration-parameters: done # docs/reference.md (vi: reference.vi.md), linked from the manifest README.
+  docs-installation-parameters: done  # docs/reference.md, Installation parameters.
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done  # Coordinator logs once on loss and once on recovery.
+  parallel-updates: done  # Push entities; Link serialises commands, so PARALLEL_UPDATES = 0.
+  reauthentication-flow: done
+  test-coverage: done  # Every module above 95 % (pytest --cov, PLAN-047 U10).
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery: done
+  discovery-update-info: done
+  docs-data-update: done  # docs/reference.md, Data updates.
+  docs-examples: done  # docs/reference.md, Examples; docs/automation.en.md.
+  docs-known-limitations: done  # docs/reference.md, Known limitations.
+  docs-supported-devices: done  # docs/reference.md, Supported devices.
+  docs-supported-functions: done  # docs/reference.md, Supported functions.
+  docs-troubleshooting: done  # docs/reference.md, Troubleshooting; docs/troubleshooting.md.
+  docs-use-cases: done  # docs/reference.md, Use cases.
+  dynamic-devices:
+    status: exempt
+    comment: One config entry pairs exactly one panel; panels are added through discovery or the config flow.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default: done
+  entity-translations: done
+  exception-translations: done  # Setup, entity and action errors use translation keys (PLAN-047).
+  icon-translations: done  # icons.json covers every entity, the event entity and every action.
+  reconfiguration-flow: done  # async_step_reconfigure updates host and port of the same panel.
+  repair-issues: done  # wrong_device issue when another panel answers at the stored address.
+  stale-devices:
+    status: exempt
+    comment: The single panel device is removed together with its config entry.
+
+  # Platinum
+  async-dependency:
+    status: exempt
+    comment: No third-party requirements; the Link client in this package is asyncio-native.
+  inject-websession: done  # Link, credentials and firmware use async_get_clientsession(hass).
+  strict-typing: done  # mypy --strict via [tool.mypy] in pyproject.toml.

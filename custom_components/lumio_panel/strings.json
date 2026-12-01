@@ -1,0 +1,1072 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Step 1 of 2 · Choose a Lumio panel",
+        "description": "Pick a panel found on your network, or leave it empty and enter its address. The IP address is on the panel under `Settings › About`.",
+        "data": {
+          "panel": "Discovered panel",
+          "host": "Panel host",
+          "port": "Port"
+        },
+        "data_description": {
+          "panel": "Select a panel found automatically. Choose none to enter the address yourself.",
+          "host": "IP address or hostname of the panel, for example 192.0.2.57.",
+          "port": "Default 8766. Change it only if you changed it on the panel."
+        }
+      },
+      "pair": {
+        "title": "Step 2 of 2 · Enter the pairing code",
+        "description": "Discovered {name}. On the panel open `Settings › Connection › Pair with Home Assistant` and enter the six-digit code shown there.",
+        "data": {
+          "code": "Six-digit pairing code",
+          "token": "Pre-provisioned panel key"
+        },
+        "data_description": {
+          "code": "The six-digit code shown on the panel. It expires after a short time.",
+          "token": "Only if the panel was given a key in advance. Leave empty when using the code."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Pair again",
+        "description": "Confirm the identity of {name}. On the panel open `Settings › Connection › Pair with Home Assistant` and enter the new six-digit code.",
+        "data": {
+          "code": "Six-digit pairing code",
+          "token": "Pre-provisioned panel key"
+        },
+        "data_description": {
+          "code": "The six-digit code shown on the panel. It expires after a short time.",
+          "token": "Only if the panel was given a key in advance. Leave empty when using the code."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the panel address",
+        "description": "Enter the new address of {name}. You will find it on the panel under `Settings › About`. Only the same paired panel is accepted, so no new pairing code is needed.",
+        "data": {
+          "host": "Panel host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the panel, for example 192.0.2.57.",
+          "port": "Default 8766. Change it only if you changed it on the panel."
+        }
+      },
+      "replace": {
+        "title": "New panel or a replacement?",
+        "description": "{name} paired. If this is a panel you set up before and then re-flashed or reset, pick it to keep its devices, entity IDs and settings.",
+        "data": {
+          "replace": "This panel is"
+        }
+      }
+    },
+    "error": {
+      "rate_limited": "Wait 30 seconds, then enter the current code from the panel.",
+      "cannot_connect": "Cannot connect to the panel. Check the address and network connection.",
+      "invalid_code": "Incorrect pairing code. Enter the code displayed on the panel.",
+      "too_many_attempts": "Too many attempts. Enter the new code displayed on the panel.",
+      "pairing_closed": "Open Pair with Home Assistant on the panel and try again.",
+      "invalid_auth": "Panel authentication failed. Check the key provisioned for this panel.",
+      "unsupported_api": "This panel uses an unsupported version of Lumio Link.",
+      "unknown": "An unexpected error occurred while connecting to the panel.",
+      "wrong_device": "A different panel answers at this address. Enter the address shown on the paired panel under `Settings › About`."
+    },
+    "abort": {
+      "already_configured": "This panel has already been configured.",
+      "reauth_successful": "Successfully paired with the panel again.",
+      "already_in_progress": "Setup for this panel is already in progress.",
+      "cannot_connect": "Cannot connect to the panel. Check the address and network connection.",
+      "unsupported_api": "This panel uses an unsupported version of Lumio Link.",
+      "unknown": "An unexpected error occurred while connecting to the panel.",
+      "reconfigure_successful": "The panel address was updated. Lumio reconnects automatically.",
+      "panel_replaced": "The panel took over its previous setup. Entity IDs are unchanged."
+    }
+  },
+  "options": {
+    "step": {
+      "firmware": {
+        "title": "Firmware source",
+        "description": "Enter a read-only GitHub token to use the private repository. Leave it blank and save to use the public mirror.",
+        "data": {
+          "channel": "Release channel",
+          "github_token": "GitHub token"
+        },
+        "data_description": {
+          "channel": "Which releases to offer: stable or a test channel.",
+          "github_token": "Read-only GitHub token for the private repository. Leave empty to use the public mirror."
+        }
+      },
+      "init": {
+        "title": "Panel options",
+        "menu_options": {
+          "firmware": "Firmware source",
+          "dashboard": "Lumio dashboard",
+          "set_wifi": "Configure Wi-Fi",
+          "set_pin": "Set PIN",
+          "assistant": "Lumio voice assistant",
+          "assistant_reset": "Restore the assistant template",
+          "assistant_advanced": "Advanced voice assistant",
+          "security": "Security",
+          "electricity": "Electricity cost (EVN)"
+        }
+      },
+      "set_pin": {
+        "title": "Set panel PIN",
+        "data": {
+          "pin": "New PIN (4–8 digits)"
+        },
+        "data_description": {
+          "pin": "Four to eight digits. Used to unlock settings on the panel."
+        }
+      },
+      "set_wifi": {
+        "title": "Configure Wi-Fi",
+        "description": "Confirm the change on the panel within 30 seconds.",
+        "data": {
+          "ssid": "Network name (SSID)",
+          "security": "Security",
+          "password": "Wi-Fi password",
+          "hidden": "Hidden network"
+        },
+        "data_description": {
+          "ssid": "Name of the Wi-Fi network the panel should join.",
+          "security": "Security type of the network: WPA (most common), open or WEP.",
+          "password": "Password of the network. Leave empty for an open network.",
+          "hidden": "Turn on if the network does not broadcast its name."
+        }
+      },
+      "dashboard": {
+        "title": "Lumio dashboard",
+        "data": {
+          "enabled": "Enable dashboard or recreate if missing"
+        },
+        "description": "Turning this off hides the original Lumio dashboard from the sidebar. Edited dashboards are preserved.",
+        "data_description": {
+          "enabled": "Turn on to show the Lumio dashboard, or to recreate it if it was deleted."
+        }
+      },
+      "assistant": {
+        "title": "Lumio voice assistant",
+        "description": "Lumio talks through Home Assistant Assist with Google Gemini. Get a free key at aistudio.google.com › Get API key. The key stays in the Google Gemini integration; Lumio only shows its end: {key_hint}. Agent: {agent}. Recommended voice pipeline: Google AI speech-to-text with Piper text-to-speech voice {local_tts} running on this Home Assistant (Wyoming). On a strong CPU you can also keep speech-to-text local with the Whisper add-on, model {local_stt}.",
+        "data": {
+          "api_key": "Google AI Studio API key",
+          "name": "Assistant name",
+          "rules": "Rules",
+          "language": "Language",
+          "tts": "Reading voice"
+        },
+        "data_description": {
+          "api_key": "Leave empty to keep the saved key. A new key is checked with Google when you submit.",
+          "name": "What the panel calls the assistant, 1–40 characters. Example: Lumio.",
+          "rules": "How the assistant answers and behaves. The template already marks where the name goes; keep that mark.",
+          "language": "vi or en: the language used for listening and speaking.",
+          "tts": "Fast answers in under a second with the Google Translate voice. Natural uses the Gemini voice, sounds more human but takes about 4 seconds longer."
+        }
+      },
+      "assistant_reset": {
+        "title": "Restore the assistant template",
+        "description": "Put the assistant name and rules back to the Lumio template? The API key and language stay the same."
+      },
+      "assistant_advanced": {
+        "title": "Advanced voice assistant",
+        "description": "Gemini voice and how the panel keeps a conversation going. Changes reach the panel right after you submit.",
+        "data": {
+          "tts_voice": "Gemini voice",
+          "offline_voice": "Offline voice pack",
+          "follow_up": "Keep listening after an answer",
+          "follow_up_window_s": "Wait for the next question (seconds)",
+          "end_silence_ms": "Silence that ends a question (ms)",
+          "max_turns": "Questions per conversation",
+          "session_idle_s": "Remember the conversation (seconds)",
+          "chime": "Chime when the mic opens and closes",
+          "wake_word_enabled": "Wake word",
+          "wake_word_id": "Wake word model"
+        },
+        "data_description": {
+          "tts_voice": "Only used with the Natural reading voice. Pick from the list or type a Gemini voice name, for example Zephyr. Leave empty for the default voice.",
+          "offline_voice": "Voice the panel uses to read answers when it has no Internet. Pick a pack published on the voice channel or type its id. Leave empty to let the panel choose.",
+          "follow_up": "After reading the answer the panel opens the mic again, so you can ask the next thing without the wake word.",
+          "follow_up_window_s": "How long the panel waits for you to start the next question, 2–15 s.",
+          "end_silence_ms": "How long you stay quiet before the panel treats the question as finished, 300–2000 ms. Raise it if the panel cuts you off.",
+          "max_turns": "The conversation closes by itself after this many questions in a row, 1–20.",
+          "session_idle_s": "How long the assistant remembers what was said, so follow-up questions keep their context, 10–600 s.",
+          "chime": "Play a short sound when the mic opens and closes."
+        }
+      },
+      "security": {
+        "title": "Security · alarm",
+        "description": "The panel can disarm a Home Assistant alarm after someone enters the Lumio admin PIN on it. For alarms that need a code, store that code here. It stays on the Home Assistant server and is never sent to the panel. Stored code: {stored}.",
+        "data": {
+          "alarm_code": "Home Assistant alarm code",
+          "clear_alarm_code": "Forget the stored code"
+        },
+        "data_description": {
+          "alarm_code": "Leave empty to keep the stored code. Without a stored code, the panel asks for the alarm code each time.",
+          "clear_alarm_code": "Remove the stored code. The panel then always asks for the alarm code."
+        }
+      },
+      "electricity": {
+        "title": "Electricity cost (EVN)",
+        "description": "Lumio sends the panel your energy use for the last 24 hours and 30 days and this month's cost. Prices are the EVN residential tiers in VND/kWh before VAT (QĐ 1279/QĐ-BCT, from 10/05/2025); check your bill and edit them when EVN changes the tariff.",
+        "data": {
+          "entity_id": "Energy sensor",
+          "tiers": "Tiers",
+          "vat": "VAT (%)"
+        },
+        "data_description": {
+          "entity_id": "Total energy in kWh, for example from the Energy dashboard. Leave empty to stop sending.",
+          "tiers": "Upper limit:price pairs, separated by commas; leave the last limit empty. Example: 50:1984, 100:2050, 200:2380, 300:2998, 400:3350, :3460",
+          "vat": "VAT added to the tiered price, for example 8 or 10."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The token cannot read the private Lumio repository.",
+      "cannot_connect": "Cannot connect to GitHub.",
+      "device_not_found": "Select a Lumio device.",
+      "not_loaded": "The panel is offline.",
+      "unsupported": "This panel does not support the action.",
+      "unknown_command": "The panel does not recognize the command.",
+      "invalid_args": "Check the values and try again.",
+      "insecure_transport": "The secure channel is unavailable.",
+      "busy": "A panel request is already pending.",
+      "not_authenticated": "Pair with the panel again.",
+      "disconnected": "The panel disconnected.",
+      "timeout": "The panel did not respond in time.",
+      "wifi_declined": "The change was declined on the panel.",
+      "wifi_timeout": "Wi-Fi confirmation timed out.",
+      "dashboard_unavailable": "Cannot manage the dashboard with this Lovelace version.",
+      "command_failed": "The panel could not complete the command.",
+      "api_key_required": "Enter a Google AI Studio API key first.",
+      "invalid_api_key": "Google rejected this API key. Copy it again from aistudio.google.com.",
+      "cannot_connect_ai": "Cannot reach Google AI. Check the internet connection of Home Assistant, or the quota of the key, and try again.",
+      "assistant_not_ready": "The voice assistant is not ready yet. Wait a moment and submit again.",
+      "invalid_settings": "Some values are out of range. Check the limits under each field.",
+      "invalid_tiers": "Tiers must be limit:price pairs with rising limits and an empty last limit."
+    },
+    "abort": {
+      "set_wifi_complete": "Network change confirmed on the panel.",
+      "set_pin_complete": "Panel PIN updated.",
+      "dashboard_saved": "Dashboard preference saved.",
+      "assistant_saved": "The voice assistant was saved. The panel uses it from the next question.",
+      "assistant_reset_done": "The assistant name and rules were restored from the template.",
+      "api_key_required": "Enter a Google AI Studio API key first.",
+      "invalid_api_key": "Google rejected this API key. Copy it again from aistudio.google.com.",
+      "cannot_connect_ai": "Cannot reach Google AI. Check the internet connection of Home Assistant, or the quota of the key, and try again.",
+      "assistant_not_ready": "The voice assistant is not ready yet. Wait a moment and submit again.",
+      "security_saved": "Security settings saved."
+    }
+  },
+  "entity": {
+    "update": {
+      "rom": {
+        "name": "ROM",
+        "state_attributes": {
+          "last_result": {
+            "name": "Last result",
+            "state": {
+              "installed": "Installed",
+              "rolled_back": "Rolled back to the previous version",
+              "rescue": "Boot loop · restoring the previous ROM",
+              "rescue_failed": "Restore failed · needs service",
+              "error": "Failed"
+            }
+          },
+          "last_error": {
+            "name": "Last error code"
+          }
+        }
+      },
+      "app": {
+        "name": "App",
+        "state_attributes": {
+          "last_result": {
+            "name": "Last result",
+            "state": {
+              "installed": "Installed",
+              "rolled_back": "Rolled back to the previous version",
+              "rescue": "Boot loop · restoring the previous ROM",
+              "rescue_failed": "Restore failed · needs service",
+              "error": "Failed"
+            }
+          },
+          "last_error": {
+            "name": "Last error code"
+          }
+        }
+      },
+      "core": {
+        "name": "Core",
+        "state_attributes": {
+          "last_result": {
+            "name": "Last result",
+            "state": {
+              "installed": "Installed",
+              "rolled_back": "Rolled back to the previous version",
+              "rescue": "Boot loop · restoring the previous ROM",
+              "rescue_failed": "Restore failed · needs service",
+              "error": "Failed"
+            }
+          },
+          "last_error": {
+            "name": "Last error code"
+          }
+        }
+      }
+    },
+    "light": {
+      "backlight": {
+        "name": "Backlight"
+      }
+    },
+    "sensor": {
+      "zone_temperature": {
+        "name": "{type} temperature ({zone})"
+      },
+      "screen": {
+        "name": "Screen",
+        "state": {
+          "on": "On",
+          "screensaver": "Screensaver",
+          "off": "Off"
+        }
+      },
+      "battery": {
+        "name": "Battery"
+      },
+      "wifi_signal": {
+        "name": "Wi-Fi signal"
+      },
+      "boot_time": {
+        "name": "Last boot"
+      },
+      "wifi_ssid": {
+        "name": "Wi-Fi network"
+      },
+      "power_mode": {
+        "name": "Power source",
+        "state": {
+          "battery": "Battery",
+          "wall_dummy": "Mains (battery adapter)",
+          "no_battery": "No battery"
+        }
+      },
+      "voltage": {
+        "name": "Supply voltage"
+      }
+    },
+    "binary_sensor": {
+      "overheated": {
+        "name": "Overheated"
+      },
+      "motion": {
+        "name": "Motion"
+      },
+      "settings_visible": {
+        "name": "Settings visible"
+      },
+      "settings_escape": {
+        "name": "Settings gesture enabled"
+      },
+      "pin_set": {
+        "name": "PIN configured"
+      },
+      "pin_reset_pending": {
+        "name": "PIN reset pending"
+      },
+      "kiosk_locked": {
+        "name": "Kiosk locked"
+      }
+    },
+    "button": {
+      "wake": {
+        "name": "Wake screen"
+      },
+      "restart_app": {
+        "name": "Restart app"
+      },
+      "reboot": {
+        "name": "Reboot panel"
+      }
+    },
+    "notify": {
+      "notify": {
+        "name": "Notification"
+      }
+    },
+    "select": {
+      "layout_style": {
+        "name": "Layout style",
+        "state": {
+          "grid": "Card grid",
+          "compact_list": "Compact list",
+          "by_room": "By room",
+          "minimal": "Minimal"
+        }
+      },
+      "layout_density": {
+        "name": "Layout density",
+        "state": {
+          "comfortable": "Comfortable",
+          "compact": "Compact"
+        }
+      },
+      "default_page": {
+        "name": "Default page",
+        "state": {
+          "home": "Home",
+          "rooms": "Rooms",
+          "scenes": "Scenes"
+        }
+      },
+      "theme": {
+        "name": "Interface theme"
+      },
+      "screensaver_theme": {
+        "name": "Screensaver style"
+      },
+      "layout": {
+        "name": "Layout"
+      },
+      "camera_mode": {
+        "name": "Camera mode",
+        "state": {
+          "off": "Off",
+          "motion": "Motion only",
+          "stream": "Share with Home Assistant"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "Speaker"
+      }
+    },
+    "number": {
+      "volume": {
+        "name": "Volume"
+      },
+      "screensaver_delay": {
+        "name": "Screensaver delay"
+      },
+      "camera_fps": {
+        "name": "Camera frame rate"
+      }
+    },
+    "switch": {
+      "screensaver": {
+        "name": "Screensaver"
+      },
+      "sfx": {
+        "name": "Sound effects"
+      },
+      "camera": {
+        "name": "Camera"
+      },
+      "share_analytics": {
+        "name": "Send periodic usage stats"
+      },
+      "share_crash_reports": {
+        "name": "Send each crash report"
+      },
+      "simple_mode": {
+        "name": "Simple mode"
+      }
+    },
+    "event": {
+      "panel_event": {
+        "name": "Panel touch",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "card_tapped": "Card tapped",
+              "scene_activated": "Scene activated",
+              "unlock_held": "Unlock held",
+              "page_changed": "Page changed"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "rom_low_battery": {
+      "message": "ROM installation requires at least 30% battery or stable charging power."
+    },
+    "stale_revision": {
+      "message": "The panel layout changed. Review its current layout and try again."
+    },
+    "template_order": {
+      "message": "Template IDs must include every saved template exactly once."
+    },
+    "template_size": {
+      "message": "The template collection is too large to send in a Lumio Link frame."
+    },
+    "install_failed": {
+      "message": "The panel reported an update failure ({code})."
+    },
+    "install_timeout": {
+      "message": "Timed out waiting for the panel to report the new version."
+    },
+    "command_failed": {
+      "message": "The panel could not complete the command."
+    },
+    "device_not_found": {
+      "message": "Select a Lumio device."
+    },
+    "not_loaded": {
+      "message": "The panel is offline."
+    },
+    "unsupported": {
+      "message": "This panel does not support the action."
+    },
+    "unknown_command": {
+      "message": "The panel does not recognize the command."
+    },
+    "invalid_args": {
+      "message": "Check the values and try again."
+    },
+    "insecure_transport": {
+      "message": "The secure channel is unavailable."
+    },
+    "busy": {
+      "message": "A panel request is already pending."
+    },
+    "not_authenticated": {
+      "message": "Pair with the panel again."
+    },
+    "disconnected": {
+      "message": "The panel disconnected."
+    },
+    "timeout": {
+      "message": "The panel did not respond in time."
+    },
+    "wifi_declined": {
+      "message": "The change was declined on the panel."
+    },
+    "wifi_timeout": {
+      "message": "Wi-Fi confirmation timed out."
+    },
+    "dashboard_unavailable": {
+      "message": "Cannot manage the dashboard with this Lovelace version."
+    },
+    "critical_unsupported": {
+      "message": "This panel does not support critical alerts or tags yet. Update the Lumio app."
+    },
+    "backup_unsupported": {
+      "message": "This panel does not support backups from Home Assistant yet."
+    },
+    "backup_missing": {
+      "message": "There is no backup for this panel yet."
+    },
+    "backup_failed": {
+      "message": "Backing up or restoring the panel settings failed."
+    },
+    "page_unsupported": {
+      "message": "This panel cannot open pages from Home Assistant yet."
+    },
+    "voice_no_key": {
+      "message": "Enter a Google AI Studio API key first."
+    },
+    "voice_invalid_key": {
+      "message": "Google rejected this API key. Copy it again from aistudio.google.com."
+    },
+    "voice_cannot_connect": {
+      "message": "Cannot reach Google AI. Check the internet connection of Home Assistant and try again."
+    },
+    "voice_not_ready": {
+      "message": "The voice assistant is not ready yet. Wait a moment and try again."
+    },
+    "alarm_code_missing": {
+      "message": "This alarm needs a code and none is stored. Add it in Lumio › Configure › Security, or enter the alarm code on the panel."
+    },
+    "auth_changed": {
+      "message": "The panel no longer accepts the saved credentials. Pair it again."
+    },
+    "panel_unavailable": {
+      "message": "The panel is not reachable on the local network."
+    },
+    "ha_url_unavailable": {
+      "message": "Home Assistant has no local URL the panel can reach. Set one under Settings › System › Network."
+    },
+    "panel_user_invalid": {
+      "message": "The Lumio panel user must be active and must not be an administrator."
+    },
+    "credentials_rejected": {
+      "message": "The panel did not accept the Home Assistant credentials."
+    },
+    "analytics_consent_on_panel": {
+      "message": "Sharing can only be turned on for the first time on the panel itself, where the privacy policy is shown. You can turn it off here at any time."
+    },
+    "tts_unavailable": {
+      "message": "No text-to-speech engine can read this message. Set up a TTS engine (for example Piper) for this language."
+    }
+  },
+  "services": {
+    "install_rom": {
+      "name": "Install ROM",
+      "description": "Install the latest ROM on the selected panel.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        }
+      }
+    },
+    "set_layout": {
+      "name": "Set panel layout",
+      "description": "Apply changes to the panel layout at the observed revision.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "layout": {
+          "name": "Layout changes",
+          "description": "Use revision from the layout style entity. Supply style, density, default_page or all seven blocks with id, visible and zero-based order."
+        }
+      }
+    },
+    "save_template": {
+      "name": "Save ARGB template",
+      "description": "Create or replace a shared lighting template.",
+      "fields": {
+        "id": {
+          "name": "Template ID"
+        },
+        "name": {
+          "name": "Name"
+        },
+        "order": {
+          "name": "Position (starting at 0)"
+        },
+        "colors": {
+          "name": "Palette of RGB triples"
+        },
+        "effect": {
+          "name": "Effect"
+        },
+        "speed": {
+          "name": "Speed"
+        }
+      }
+    },
+    "delete_template": {
+      "name": "Delete ARGB template",
+      "description": "Remove a lighting template from all panels.",
+      "fields": {
+        "id": {
+          "name": "Template ID"
+        }
+      }
+    },
+    "reorder_templates": {
+      "name": "Reorder ARGB templates",
+      "description": "Apply a complete ordering to the shared lighting templates.",
+      "fields": {
+        "ids": {
+          "name": "Ordered template IDs"
+        }
+      }
+    },
+    "speak": {
+      "name": "Speak",
+      "description": "Read a message on the selected panel.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "message": {
+          "name": "Message"
+        },
+        "language": {
+          "name": "Language"
+        }
+      }
+    },
+    "set_settings_visible": {
+      "name": "Show or hide settings",
+      "description": "Change settings navigation on the panel.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "visible": {
+          "name": "Visible"
+        },
+        "escape": {
+          "name": "Allow the settings gesture",
+          "description": "Allow a long press on the logo followed by the PIN to open hidden settings."
+        }
+      }
+    },
+    "set_kiosk": {
+      "name": "Set kiosk mode",
+      "description": "Lock the panel or temporarily unlock it.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "enabled": {
+          "name": "Locked"
+        },
+        "minutes": {
+          "name": "Unlock duration in minutes"
+        }
+      }
+    },
+    "reset_pin": {
+      "name": "Request PIN reset",
+      "description": "Require a new PIN the next time settings open.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        }
+      }
+    },
+    "reboot": {
+      "name": "Reboot panel",
+      "description": "Restart the selected panel device.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        }
+      }
+    },
+    "set_dev_mode": {
+      "name": "Set developer mode",
+      "description": "Enable or disable developer mode on the selected panel.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "enabled": {
+          "name": "Enabled"
+        },
+        "minutes": {
+          "name": "Duration in minutes",
+          "description": "Automatically disable developer mode after this duration (1–60 minutes, default 60)."
+        }
+      }
+    },
+    "collect_logs": {
+      "name": "Collect panel logs",
+      "description": "Retrieve recent diagnostic logs from the selected panel (truncated to 64 KB).",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        }
+      }
+    },
+    "rollback": {
+      "name": "Roll back panel software",
+      "description": "Roll back the application or ROM on the selected panel.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "kind": {
+          "name": "Target",
+          "description": "Software component to roll back (app or rom)."
+        }
+      }
+    },
+    "set_channel": {
+      "name": "Set update channel",
+      "description": "Switch the release channel on the selected panel.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "channel": {
+          "name": "Release channel",
+          "description": "Choose between stable and beta releases."
+        }
+      }
+    },
+    "send_notification": {
+      "name": "Send notification to panel",
+      "description": "Show a notification on the selected panel.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "message": {
+          "name": "Message"
+        },
+        "title": {
+          "name": "Title"
+        },
+        "priority": {
+          "name": "Priority",
+          "description": "Critical always sounds, even during night hours."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "A new notification with the same tag replaces the old one."
+        }
+      }
+    },
+    "backup_config": {
+      "name": "Back up panel settings",
+      "description": "Save the panel settings to Home Assistant.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        }
+      }
+    },
+    "restore_config": {
+      "name": "Restore panel settings",
+      "description": "Restore the panel settings saved in Home Assistant.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        }
+      }
+    },
+    "configure_voice": {
+      "name": "Configure the voice assistant",
+      "description": "Create or update the Lumio Gemini assistant and its Assist pipeline. With no fields it only returns the current status.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Required when an administrator calls it from Home Assistant."
+        },
+        "api_key": {
+          "name": "Google AI Studio API key",
+          "description": "Only when setting or changing the key."
+        },
+        "name": {
+          "name": "Assistant name",
+          "description": "1–40 characters."
+        },
+        "rules": {
+          "name": "Rules",
+          "description": "The assistant prompt. The template marks where the name goes."
+        },
+        "language": {
+          "name": "Language",
+          "description": "vi or en."
+        },
+        "reset": {
+          "name": "Restore template",
+          "description": "Put the name and rules back to the template."
+        },
+        "tts": {
+          "name": "Reading voice",
+          "description": "Old name of tts_mode, still accepted."
+        },
+        "tts_mode": {
+          "name": "Reading voice",
+          "description": "fast (Google Translate, quick) or natural (Gemini, slower)."
+        },
+        "offline_voice": {
+          "name": "Offline voice pack",
+          "description": "Offline voice pack id, for example lumio-voice-vi-north. An empty string lets the panel choose."
+        },
+        "tts_voice": {
+          "name": "Gemini voice",
+          "description": "Gemini voice name used with natural, for example Zephyr. Empty string removes it."
+        },
+        "session": {
+          "name": "Conversation settings",
+          "description": "Any of follow_up, follow_up_window_s, end_silence_ms, max_turns, session_idle_s, chime. Missing keys keep their saved values."
+        },
+        "wake_word": {
+          "name": "Wake word"
+        }
+      }
+    },
+    "end_voice_session": {
+      "name": "End voice session",
+      "description": "Close the open voice session on one panel, or on every panel when no panel is chosen. The panel stops listening and forgets the conversation.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Leave empty for every panel."
+        }
+      }
+    },
+    "alarm_disarm": {
+      "name": "Disarm alarm",
+      "description": "Disarm an alarm with the code stored in Lumio security settings. The panel calls it only after its Lumio admin PIN is entered.",
+      "fields": {
+        "entity_id": {
+          "name": "Alarm",
+          "description": "The alarm_control_panel entity to disarm."
+        },
+        "device_id": {
+          "name": "Panel",
+          "description": "Required when an administrator calls it from Home Assistant."
+        }
+      }
+    },
+    "show_camera": {
+      "name": "Show camera on panel",
+      "description": "Turn on the panel screen and show the camera full screen. The panel must support show_camera.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "The panel that shows the camera."
+        },
+        "entity_id": {
+          "name": "Camera",
+          "description": "The camera entity to show."
+        }
+      }
+    },
+    "send_feedback": {
+      "name": "Send feedback",
+      "description": "Send your feedback to the Lumio author. Only what you write, the app/HA versions and, if chosen, filtered logs are sent. If the author's relay cannot be reached, the report waits in the outbox under `/config/lumio_panel/feedback/outbox` and can be downloaded from the Lumio dashboard.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "The panel this is about (optional)."
+        },
+        "text": {
+          "name": "Feedback",
+          "description": "Up to 2000 characters. Please do not include personal details."
+        },
+        "kind": {
+          "name": "Kind",
+          "description": "Bug, idea or rating."
+        },
+        "include_logs": {
+          "name": "Attach logs",
+          "description": "Attach recent warning logs from the panel and Home Assistant, filtered of personal data."
+        },
+        "rating": {
+          "name": "Rating",
+          "description": "1 to 5 stars (optional)."
+        }
+      }
+    },
+    "delete_analytics_data": {
+      "name": "Delete analytics data",
+      "description": "Delete analytics collected for one panel, here and on the panel. With no panel chosen, delete everything for every panel, ask the author's relay to delete this home's data and start a new anonymous ID.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Leave empty to delete everything."
+        }
+      }
+    },
+    "set_simple_mode": {
+      "name": "Set simple mode",
+      "description": "Turn the panel's simple (guest) screen on or off and choose its 4–6 tiles.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Lumio panel to change."
+        },
+        "enabled": {
+          "name": "Simple mode",
+          "description": "Show the simple screen with large tiles."
+        },
+        "tiles": {
+          "name": "Tiles",
+          "description": "4 to 6 lights, covers, climate, fans, switches, media players, scenes or scripts. Leave empty to keep the current tiles."
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "card_tapped": "Device card tapped",
+      "scene_activated": "Scene run",
+      "presence_detected": "Someone in front of the panel",
+      "presence_cleared": "No one in front of the panel",
+      "screensaver_started": "Screensaver started",
+      "screensaver_stopped": "Screensaver stopped",
+      "unlock_held": "Unlock held",
+      "page_changed": "Page changed",
+      "pin_failed": "Wrong PIN entered",
+      "overheat": "Overheating",
+      "update_installed": "Update installed",
+      "update_rolled_back": "Update rolled back"
+    },
+    "action_type": {
+      "notify": "Send a notification",
+      "notify_critical": "Send a critical alert",
+      "wake": "Turn the screen on",
+      "screen_off": "Turn the screen off",
+      "show_page": "Open a page",
+      "speak": "Read a message aloud"
+    },
+    "condition_type": {
+      "is_presence": "Someone is in front of the panel",
+      "is_screensaver": "Screensaver is showing",
+      "is_kiosk_locked": "Kiosk is locked",
+      "is_overheated": "Panel is overheating"
+    },
+    "extra_fields": {
+      "entity_id": "Device",
+      "page": "Page",
+      "message": "Message",
+      "title": "Title"
+    }
+  },
+  "selector": {
+    "priority": {
+      "options": {
+        "normal": "Normal",
+        "critical": "Critical"
+      }
+    },
+    "voice_tts": {
+      "options": {
+        "fast": "Fast · Google Translate",
+        "natural": "Natural · Gemini"
+      }
+    },
+    "feedback_kind": {
+      "options": {
+        "bug": "Bug",
+        "idea": "Idea",
+        "rating": "Rating"
+      }
+    }
+  },
+  "issues": {
+    "wrong_device": {
+      "title": "{name}: a different panel answers at {host}",
+      "description": "Home Assistant reached {host}, but the panel there is not {name}. This usually happens after the router gave the panel a new IP address. Read the current address on the panel under `Settings › About`, then open the Lumio Panel integration, choose **Reconfigure** and enter it."
+    },
+    "panel_problem_feedback": {
+      "title": "{name} had a problem ({problem})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Send a problem report for {name}",
+            "description": "The panel reported a problem: **{problem}** (crash, anr = not responding, ota_error = update failed, boot_loop, offline = unreachable for over 30 minutes). It may restart or miss commands until fixed.\n\nPress **Submit** to send a report to the Lumio author: your note below, app/HA versions and, if this was a crash, the filtered stack trace. Tick the box to also attach recent warning logs; IP and MAC addresses, Wi-Fi names, tokens, URLs and entity IDs are removed first. Nothing is sent if you choose **Ignore**. Please do not write personal details.",
+            "data": {
+              "description": "What happened? (optional)",
+              "include_logs": "Attach filtered logs"
+            }
+          }
+        }
+      }
+    },
+    "outdated_firmware": {
+      "title": "{name}: panel app {version} is too old for controls",
+      "description": "{name} runs Lumio app {version}, which only supports the basic Lumio Link features. Theme, layout, screensaver, volume, Wi-Fi and PIN controls stay unavailable until you install the latest Lumio app from the panel's **Lumio app** update entity. This issue clears itself when the updated panel reconnects."
+    },
+    "github_token_rejected": {
+      "title": "GitHub rejected the Lumio firmware token",
+      "description": "Lumio could not read the private firmware repository because GitHub rejected the access token (expired or revoked). Create a new read-only token, then open the Lumio Panel integration, select **Configure › Firmware source** and paste it. Updates from the public mirror keep working meanwhile."
+    },
+    "local_voice_suggested": {
+      "title": "Set up speech for Lumio",
+      "description": "Lumio's voice assistant has no local text-to-speech engine or no speech-to-text engine on this Home Assistant yet. Add **Piper** (Wyoming) with voice `{tts_voice}` for text-to-speech. For speech-to-text, Google AI speech-to-text works on any host. To keep speech-to-text local, use the **Whisper** add-on with `model: {stt_model}` and `language: vi`; it needs a strong CPU (aim for under 5 seconds to read a 2-second sentence, small VMs are too slow). Then pick both in the Lumio Assist pipeline. Piper is GPL-3.0 and runs as its own service; Lumio does not bundle it. This notice disappears by itself once a local text-to-speech engine and any speech-to-text engine are installed."
+    }
+  },
+  "system_health": {
+    "info": {
+      "version": "Version",
+      "author": "Author",
+      "homepage": "Homepage",
+      "license": "License",
+      "panels": "Panels",
+      "panels_online": "Panels online"
+    }
+  }
+}

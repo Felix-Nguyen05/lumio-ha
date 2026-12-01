@@ -1,0 +1,159 @@
+# Changelog
+
+This file records user-facing changes to Lumio Panel for Home Assistant. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lumio Panel uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.3.7] - 2026-12-01
+
+### Fixed
+
+- The anonymising filter writes its MAC address rule the same way as the Lumio app (`[-:]`), so both stay safe on Android 6 and keep matching the shared test vectors.
+
+## [0.3.6] - 2026-12-01
+
+### Fixed
+
+- A panel's "offline" repair now clears itself as soon as the panel connects again, including after a firmware flash.
+
+### Changed
+
+- Voice: the suggested Lumio pipeline is now Google AI speech-to-text with local Piper text-to-speech. Measured on a Home Assistant VM, PhoWhisper (transformers) ran out of memory or hung, so Lumio no longer suggests it; local speech-to-text is suggested only as faster-whisper `small-int8` on a strong CPU. The speech repair counts any speech-to-text engine, cloud included, and stays away once local text-to-speech is installed.
+
+## [0.3.5] - 2026-12-01
+
+### Fixed
+
+- `lumio_panel.speak` works on panels without free-text speech: Home Assistant now renders the message with its default text-to-speech engine (for example Piper) in the chosen language and plays it on the panel speaker as an announcement. Without an engine the action reports that no TTS engine is available.
+- Panels that send an empty side rail with the default `home` main board no longer have their layout rejected.
+- The kiosk lock works on panels that advertise the `kiosk` capability (new Lumio app builds).
+
+## [0.3.4] - 2026-12-01
+
+Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
+
+### Fixed
+
+- Local Vietnamese speech guide: PhoWhisper is a transformers model, so the Whisper add-on needs `model: custom`, `custom_model_type: transformers` and `language: vi`. The repair, the voice assistant options and `docs/voice-local.md` now say so; the earlier "faster-whisper int8" hint was wrong.
+- The local speech repair now clears (or returns) as soon as a speech-to-text or text-to-speech engine is added or removed, without reloading the integration.
+
+## [0.3.3] - 2026-12-01
+
+Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
+
+### Added
+
+- Two separate privacy choices per panel: **Send periodic usage stats** (the former analytics switch, renamed) and the new **Send each crash report** switch, shown for panels that report the crash choice. Turning one off deletes only its own data. Older panels keep working; their crash reports follow the usage choice as before.
+- Local Vietnamese speech suggestion: the voice assistant options and a repair suggest faster-whisper with PhoWhisper (`base` int8 on ARM or small hosts, `small` int8 on x86) and the Piper voice `vi_VN-vais1000-medium`, both through Wyoming. Only local engines are suggested. Guide with licenses: `docs/voice-local.md` (Piper is GPL-3.0 and runs as its own service).
+- **Electricity cost (EVN)** options: pick an energy sensor; Lumio sends panels that support it the last 24 hours and 30 days of use and this month's cost with the EVN residential tiers (QĐ 1279/QĐ-BCT, editable, VAT configurable). New Link command `energy_summary` (contract C-015); the panel chart follows in a later app release.
+- Simple (guest) mode: a *Simple mode* switch and the `lumio_panel.set_simple_mode` action (with 4–6 tiles) for panels that support it (contract C-012). The panel does not report the mode back, so the switch keeps what Home Assistant last sent.
+
+- *Power source* (battery, mains with a battery adapter, no battery) and *Supply voltage* diagnostic sensors for panels that report them (contract C-013). The battery sensor is unavailable when the panel does not run on a real battery.
+
+### Changed
+
+- Privacy: the author's private repository now keeps problem reports and feedback for 90 days and raw daily totals for 30 days (was 180 days).
+
+### Fixed
+
+- Panels on mains with a battery adapter or without a battery can install ROM updates; the 30 % battery rule only applies to a real battery.
+- Saving the firmware source options no longer drops other integration options.
+- Documentation examples use documentation IP addresses (192.0.2.x) and no longer link to internal notes.
+
+## [0.3.2] - 2026-12-01
+
+Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
+
+### Added
+
+- Repair when a panel runs a Lumio app too old for controls (Lumio Link v1 only). It clears itself once the updated panel reconnects.
+- Repair when GitHub rejects the token for the private firmware repository. It clears after a successful check with a new token.
+- Reference documentation in English and Vietnamese (`docs/reference.md`): supported devices and functions, installation and configuration parameters, data updates, use cases, examples, known limitations and troubleshooting.
+- The Lumio dashboard shows a small author credit with a link to the author's site.
+
+### Changed
+
+- The integration code is fully type-annotated and checked with `mypy --strict`. Every module has more than 95 % test coverage.
+- Quality scale: documentation, strict typing and test coverage rules are now done.
+
+## [0.3.1] - 2026-12-01
+
+Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
+
+### Added
+
+- Privacy-first analytics (PLAN-048): panels that agree on screen share daily anonymous totals. A *Share anonymous analytics* switch per panel can turn it off (and back on only for a policy already accepted on the panel). Nothing is pulled or sent without that consent.
+- Feedback: a repair offers to send a problem report when a panel crashes, rolls back an update or stays offline for 30 minutes. The Lumio dashboard has a Feedback tab, and the new `send_feedback` and `delete_analytics_data` actions are available.
+- A notification asks for feedback once, three days after each integration update.
+- Reports that cannot be sent wait in an outbox (30 days, 5 MB) and can be downloaded from the Feedback tab.
+- Privacy policy in English and Vietnamese (`docs/PRIVACY.md`).
+
+### Security
+
+- Personal data (IP, MAC, Wi-Fi names, URLs, tokens, phone numbers, emails, paths, entity IDs) is removed from text and logs before storage or sending. Diagnostics show only consent and counts.
+
+## [0.3.0] - 2026-12-01
+
+Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
+
+### Added
+
+- Panel camera: `camera.<panel>` snapshots, a camera switch, a mode select (off, motion, stream) and a frame-rate number. The `show_camera` action opens a camera on chosen panels.
+- Alarm: `alarm_disarm` accepts the Lumio PIN or the Home Assistant alarm code. The bundled "alarm triggered" blueprint sends a critical alert, turns screens on and speaks on every panel.
+- Voice assistant: options steps for the Lumio assistant (name, rules, fast or natural voice, follow-up conversation, "Okay Lumio" wake word), the `configure_voice` and `end_voice_session` actions, and offline voice packs delivered to Lumio Core.
+- Automations: device triggers for card tapped, scene activated, unlock held, page changed, presence and screensaver; device actions and conditions; `send_notification` with priority and tag; `backup_config` and `restore_config`. Four blueprints are copied to your blueprints folder on setup.
+- New `event.<panel>_panel_touch` entity on panels that report touches, for automations built in the UI.
+- System health page (Settings › System › Repairs › System information) shows the version, author, license and connected panels.
+- Diagnostics include an About block with author and license.
+- Update entities report the last result (installed, rolled back, rescue, error). A voice-pack channel is added.
+- Reconfigure flow. Re-pairing a reflashed panel keeps the existing entry and entity IDs.
+
+### Changed
+
+- The panel PIN accepts 4 to 8 digits.
+- Dashboard card v4 follows the panel layout v2 (pages, rail) with history, forecast and lunar date. A red **Reload** banner appears when the panel layout changed elsewhere.
+- Setup and options steps show numbered steps and field descriptions in Vietnamese and English.
+- Setup errors (panel unreachable, credentials changed, no local Home Assistant URL) are translated.
+- The device page lists the manufacturer as "Lumio · Felix Nguyễn" and links to the author's site.
+
+### Fixed
+
+- A malformed panel state no longer drops the Link connection. The integration reconnects after unexpected errors.
+
+### Attribution
+
+- Lumio Panel is created by Felix Nguyễn (Nguyễn Tiến Thành). NOTICE, README and every source file carry the author, and release ZIPs now include LICENSE and NOTICE.
+
+## [0.2.0]
+
+### Added
+
+- Automatic Lumio dashboard at `/lumio` with a bundled card and theme. Integration options can hide or recreate the original dashboard while preserving user edits.
+- On compatible panels, control theme, layout, screensaver, brightness, volume and sound effects. Admins can manage Wi-Fi, Settings visibility, kiosk mode and PINs.
+- Pair with the QR code shown on supported panels or enter the six-digit code.
+
+### Changed
+
+- Wi-Fi changes require confirmation on the panel. The panel restores its previous network if it cannot reconnect after switching.
+
+## [0.1.0] - YYYY-MM-DD
+
+### Added
+
+- Home Assistant Marketplace installation for Core 2026.11.0 or later, with a release ZIP for manual installation.
+- Local panel discovery and six-digit WSS pairing through Lumio Link v1, with signed WS support for panels with a pre-provisioned key.
+- Backlight control, screen and battery readings, motion detection, wake and restart buttons, and panel notifications.
+- Lumio app and Core update entities, with stable and beta firmware channels, a public mirror, and optional read-only access to the private firmware repository.
+- English and Vietnamese setup guides and a Python simulator for testing pairing, controls and update progress.
+
+[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.3.7...HEAD
+[0.3.7]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.7
+[0.3.6]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.6
+[0.3.5]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.5
+[0.3.4]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.4
+[0.3.3]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.3
+[0.3.2]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.2
+[0.3.1]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.1
+[0.3.0]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.0
+[0.2.0]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.2.0
+[0.1.0]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.1.0

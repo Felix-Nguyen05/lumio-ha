@@ -1,0 +1,150 @@
+# Lumio Panel cho Home Assistant
+
+[English](README.md) · [Nhật ký thay đổi](CHANGELOG.vi.md) · [Tham chiếu: thiết bị, chức năng, thông số, ví dụ, giới hạn, khắc phục sự cố](docs/reference.vi.md)
+
+Lumio Panel kết nối panel của bạn với Home Assistant qua mạng nội bộ. Mỗi panel xuất hiện dưới dạng một thiết bị để bạn điều khiển màn hình và đèn nền, gửi thông báo, xem trạng thái chuyển động và pin, hoặc cập nhật ứng dụng Lumio và Lumio Core.
+
+## Yêu cầu
+
+- Home Assistant Core **2026.11.0 trở lên** và tài khoản quản trị Home Assistant.
+- Một Lumio Panel hoặc [bộ giả lập Lumio Panel](simulator/README.md) trên cùng mạng nội bộ với Home Assistant.
+
+## Cài từ Marketplace
+
+Khi có bản phát hành công khai, bấm nút My Home Assistant để mở Lumio Panel trong Marketplace. Nếu cần thêm kho thủ công, dùng [Add from link](#cài-trước-khi-vào-danh-mục). Để thử bản đóng gói cục bộ, xem [cách cài từ tệp ZIP](#cài-từ-tệp-zip).
+
+[![Mở Lumio Panel trong Marketplace của Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Felix-Nguyen05&repository=lumio-ha&category=integration)
+
+1. Bấm nút trên rồi chọn **Cài đặt** trên trang **Lumio Panel**. Bạn cũng có thể tìm **Lumio Panel** hoặc **lumio-ha** trong **Cài đặt → Marketplace**.
+2. Nếu **Cài đặt → Sửa chữa (Repairs)** yêu cầu khởi động lại Home Assistant Core, hãy khởi động lại trước khi ghép nối.
+
+## Ghép nối panel
+
+[![Mở Thiết bị & dịch vụ trong Home Assistant để ghép Lumio Panel](https://my.home-assistant.io/badges/integrations.svg)](https://my.home-assistant.io/redirect/integrations/)
+
+1. Trên panel, mở **Ghép với Home Assistant** trong trình thiết lập hoặc phần cài đặt panel. Nếu dùng bộ giả lập, xem mã 6 số trên cửa sổ dòng lệnh.
+2. Quét mã QR nếu panel hiển thị mã. Bạn cũng có thể bấm nút trên để mở **Cài đặt → Thiết bị & dịch vụ**, rồi chọn **Thêm** trên thẻ **Lumio Panel** vừa được phát hiện.
+3. Nếu Home Assistant hỏi mã, nhập 6 chữ số đang hiển thị trên panel đó rồi xác nhận.
+
+Lumio Link v1 chọn chế độ kết nối theo thông tin zeroconf do panel quảng bá. Luồng ghép bằng mã 6 số dùng WebSocket mã hóa (`tls=1`, WSS) và Home Assistant ghim chứng chỉ của panel. Chế độ dự phòng trong LAN (`tls=0`, WS có ký) cần khóa đã cấp trước cho panel. Chữ ký WS xác thực thông điệp. Thiết bị theo dõi lưu lượng LAN vẫn có thể đọc các thông điệp WS thông thường.
+
+## Kết nối qua MQTT (tùy chọn)
+
+MQTT mặc định tắt. Trên panel hỗ trợ MQTT, bạn có thể bật tính năng này để đọc cảm biến và điều khiển panel qua broker sẵn có. Home Assistant tự phát hiện panel qua tích hợp **MQTT** có sẵn.
+
+1. Kết nối tích hợp **MQTT** của Home Assistant với broker và bật tự phát hiện.
+2. Trên panel, mở **Cài đặt → Kết nối → MQTT** sau khi nhập PIN rồi bật MQTT. Nhập host, cổng và thông tin đăng nhập broker. Bật TLS nếu broker dùng TLS (thường là cổng **8883**). Với chứng chỉ tự ký, nhập fingerprint SHA-256 của chứng chỉ.
+3. Đặt prefix discovery giống cấu hình MQTT trong Home Assistant (mặc định `homeassistant`). Chọn **Kiểm tra kết nối**, rồi tìm panel trong **Cài đặt → Thiết bị & dịch vụ → MQTT**.
+
+| | Lumio Link | MQTT |
+| --- | --- | --- |
+| Thiết lập | Cài **Lumio Panel** và ghép trực tiếp với panel. | Kết nối tích hợp **MQTT** có sẵn và panel với cùng một broker. |
+| Sử dụng hằng ngày | Điều khiển panel, đọc cảm biến, gửi thông báo và dùng dashboard Lumio. | Tự phát hiện 14 thực thể cảm biến, điều khiển và thông báo. Client như Node-RED cũng có thể dùng các topic. |
+| Ghép nối, quản trị và OTA | Dùng kết nối đã ghép để thiết lập, quản lý Wi-Fi, PIN, kiosk, quyền mở Cài đặt và cập nhật firmware. | Giới hạn ở các cảm biến và lệnh điều khiển hằng ngày đã công bố. |
+
+Lumio Link vẫn là kết nối chính. Một panel có thể dùng cả hai kết nối. [Topic, payload và lệnh MQTT mẫu](docs/mqtt.md) · [In payload MQTT ngoại tuyến](simulator/README.md#in-payload-mqtt-ngoại-tuyến)
+
+## Cài trước khi vào danh mục
+
+Cách này dùng được sau khi kho mã và một bản phát hành đã được công khai.
+
+1. Mở **Cài đặt → Marketplace → Add from link** rồi nhập `Felix-Nguyen05/lumio-ha`. Xác nhận cảnh báo của Marketplace nếu có và chọn loại kho **Integration** nếu được hỏi.
+2. Nếu Marketplace yêu cầu kết nối GitHub, làm theo hướng dẫn nhập mã thiết bị trên màn hình để cấp quyền thêm kho.
+3. Chọn **Cài đặt** trên trang Lumio Panel, khởi động lại Core nếu **Cài đặt → Sửa chữa (Repairs)** yêu cầu, rồi [ghép nối panel](#ghép-nối-panel).
+
+Từ Home Assistant 2026.11, Marketplace thay cho HACS. **Add from link** chính là bước **Custom repositories** của HACS trước đây, dùng cùng kho mã và tệp ZIP phát hành.
+
+## Cài từ tệp ZIP
+
+1. Dùng tệp `lumio_panel.zip` đã tạo cục bộ hoặc tải từ một [bản phát hành đã công bố](https://github.com/Felix-Nguyen05/lumio-ha/releases).
+2. Giải nén nội dung vào `/config/custom_components/lumio_panel/`. Kiểm tra `manifest.json` nằm ngay trong thư mục đó.
+3. Khởi động lại Home Assistant, sau đó [ghép nối panel](#ghép-nối-panel).
+
+Để tạo gói cục bộ, chạy các lệnh sau trong thư mục chứa `hacs.json`. Kết quả là tệp `lumio_panel.zip`.
+
+```text
+python -I scripts/check_version.py v0.3.2
+python -I scripts/package_release.py
+```
+
+Tệp ZIP phát hành có kèm các blueprint tự động hóa của Lumio. Khi Home Assistant khởi động, Lumio chép những blueprint còn thiếu vào `/config/blueprints/automation/lumio_panel/`. Blueprint đã có, kể cả bản bạn đã sửa, được giữ nguyên.
+
+## Dashboard Lumio
+
+Lần ghép thành công đầu tiên sẽ tạo dashboard **Lumio** tại `/lumio` nếu đường dẫn còn trống. Mở dashboard từ thanh bên để dùng strategy `custom:lumio`, card và theme đi kèm tích hợp. Trong **Cấu hình → Dashboard** của tích hợp, tắt tùy chọn để ẩn dashboard gốc khỏi thanh bên. Bật lại để hiện dashboard hoặc tạo lại sau khi đã xóa. Lumio giữ nguyên dashboard bạn đã chỉnh sửa và dashboard đã có ở đường dẫn này.
+
+## Thực thể
+
+| Thực thể | Chức năng |
+| --- | --- |
+| Đèn | Bật, tắt và chỉnh độ sáng đèn nền. |
+| Cảm biến | Trạng thái màn hình, lần khởi động gần nhất và mức pin khi panel có báo. Cảm biến chẩn đoán tín hiệu Wi-Fi mặc định bị tắt. |
+| Cảm biến nhị phân | Phát hiện chuyển động trên panel. |
+| Nút | Đánh thức màn hình, khởi động lại ứng dụng và khởi động lại panel. |
+| Thông báo | Gửi nội dung và tiêu đề tùy chọn tới panel. |
+| Cập nhật | Hai thực thể cập nhật riêng cho ứng dụng Lumio và Lumio Core. |
+| Danh sách chọn | Chủ đề panel, bố cục và chủ đề màn chờ. |
+| Công tắc và giá trị số | Màn chờ, hiệu ứng âm thanh, thời gian chờ và âm lượng. |
+| Camera | Ảnh chụp từ camera panel, kèm công tắc camera, chọn chế độ và số khung hình/giây. |
+| Trình phát media | Loa panel để đọc TTS và phát âm thanh. |
+| Sự kiện | Chạm trên panel: chạm thẻ, bật cảnh, giữ để mở khóa hoặc đổi trang (panel có báo chạm). |
+| Chẩn đoán | Mạng Wi-Fi, hiển thị Cài đặt, trạng thái PIN và khóa kiosk. |
+
+Các mục cài đặt và chẩn đoán phụ thuộc vào khả năng của firmware trên panel. Tên hiển thị theo ngôn ngữ trong Home Assistant. Các thực thể báo không khả dụng khi panel mất kết nối và hoạt động lại khi panel kết nối trở lại.
+
+## Hành động trên panel
+
+Dùng dashboard **Lumio** hoặc hành động Home Assistant để đọc tin nhắn thành tiếng (`lumio_panel.speak`), ẩn hoặc hiện Cài đặt trên panel (`lumio_panel.set_settings_visible`), khóa hoặc mở tạm chế độ kiosk (`lumio_panel.set_kiosk`), hoặc yêu cầu đặt PIN mới ở lần mở Cài đặt kế tiếp (`lumio_panel.reset_pin`). Chỉ quản trị viên được đổi hiển thị Cài đặt, chế độ kiosk và PIN.
+
+Để đặt PIN hoặc đổi Wi-Fi, quản trị viên mở **Cấu hình** của panel và chọn biểu mẫu tương ứng. Cần có người tại panel xác nhận đổi Wi-Fi trong vòng 30 giây. Nếu panel không nối lại được Lumio Link trong 90 giây sau khi đổi, panel sẽ quay về mạng cũ.
+
+## Cập nhật
+
+- **Tích hợp Home Assistant** — Cài bản cập nhật Marketplace trong **Cài đặt → Cập nhật (Updates)**. Khởi động lại Home Assistant Core qua **Cài đặt → Sửa chữa (Repairs)** khi được nhắc. Nếu đã cài bằng ZIP, thay các tệp tích hợp bằng nội dung ZIP phát hành mới rồi khởi động lại Home Assistant.
+- **OTA cho panel Lumio** — Mở thiết bị panel và dùng thực thể cập nhật **Ứng dụng** hoặc **Core**. Home Assistant chuẩn bị firmware rồi gửi yêu cầu cập nhật qua Lumio Link. Panel tải tệp từ Home Assistant và kiểm tra chữ ký manifest, SHA-256 của gói và chứng chỉ ký trước khi cài.
+
+Trong mục **Cấu hình** của Lumio Panel, chọn kênh **stable** để sử dụng hằng ngày. Kênh **beta** dành cho máy thử. Khi để trống ô **Token GitHub**, tích hợp dùng [kho firmware công khai](https://github.com/Felix-Nguyen05/lumio-releases). Nếu có quyền truy cập kho firmware riêng, nhập token GitHub fine-grained chỉ cho kho `Felix-Nguyen05/lumio-panel` với quyền kho duy nhất là **Contents: Read**. Để trống ô này rồi lưu để quay lại kho công khai.
+
+## Dùng thử bộ giả lập trên PC
+
+Từ thư mục gốc của kho `lumio-ha`, chuẩn bị môi trường ảo Python 3.14 nếu bạn chưa có môi trường chứa các gói của bộ giả lập. [Tùy chọn bộ giả lập](simulator/README.md)
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r simulator/requirements.txt
+```
+
+Khởi chạy bộ giả lập trong PowerShell tương tác.
+
+```powershell
+.\.venv\Scripts\python.exe simulator/lumio_sim.py
+```
+
+Trong hồ sơ mạng riêng tư của tường lửa Windows, cho phép kết nối TCP vào cổng **8766** của bộ giả lập và lưu lượng mDNS qua UDP **5353**. Mở panel vừa được phát hiện trong Home Assistant và nhập mã 6 số trên cửa sổ dòng lệnh. Nhấn Ctrl+C để dừng bộ giả lập.
+
+## Gỡ Lumio Panel
+
+1. Giữ panel trực tuyến. Trong **Cài đặt → Thiết bị & dịch vụ → Lumio Panel**, mở menu của mục cấu hình panel, chọn **Xóa** rồi xác nhận. Nếu panel ngoại tuyến lúc xóa, hãy xóa ghép nối cũ trên panel trước khi ghép lại.
+2. Để gỡ phần mềm, xóa các mục Lumio Panel còn lại rồi gỡ **Lumio Panel** trong **Cài đặt → Marketplace**. Nếu cài bằng ZIP, xóa thư mục `/config/custom_components/lumio_panel/`. Khởi động lại Home Assistant Core sau khi gỡ thủ công hoặc khi Marketplace yêu cầu.
+
+## Khắc phục sự cố
+
+- **Không thấy panel.** Kiểm tra Home Assistant và panel có thể kết nối với nhau và mạng cho phép multicast mDNS. Nếu dùng bộ giả lập, kiểm tra tường lửa. Nếu panel dùng WSS vẫn chưa xuất hiện, mở [cấu hình thủ công trong Home Assistant](https://my.home-assistant.io/redirect/config_flow_start/?domain=lumio_panel) hoặc **Cài đặt → Thiết bị & dịch vụ → Thêm tích hợp → Lumio Panel**. Nhập địa chỉ panel và cổng (mặc định **8766**), sau đó nhập mã ghép nối.
+- **Mã không được chấp nhận.** Mở lại **Ghép với Home Assistant** để lấy mã mới. Nếu Home Assistant yêu cầu xác thực lại, hãy kiểm tra đúng panel trước khi ghép lại.
+- **Cập nhật panel thất bại.** Kiểm tra panel đang trực tuyến, có thể kết nối tới Home Assistant và có bản phát hành trên kênh firmware đã chọn. Nếu dùng kho riêng, kiểm tra quyền truy cập kho và quyền của token trên GitHub.
+
+## Quyền riêng tư và phản hồi
+
+Panel có app Lumio hỗ trợ sẽ hỏi lúc thiết lập có chia sẻ dữ liệu phân tích ẩn danh không; không thu gì cho tới khi bạn đồng ý trên panel. Mỗi panel có hai công tắc trên Home Assistant để tắt từng lựa chọn: *Gửi số liệu sử dụng định kỳ* và, với panel mới, *Gửi báo cáo lỗi từng lần*. Khi panel dừng đột ngột, cập nhật lỗi hoặc mất kết nối 30 phút, một mục Sửa chữa (Repairs) mời bạn gửi báo cáo sự cố; bảng điều khiển Lumio có tab Phản hồi và các action `send_feedback`, `delete_analytics_data`. Integration không giữ bí mật nào: báo cáo đi tới relay của tác giả, relay ghi vào kho riêng. Đọc [chính sách quyền riêng tư](docs/PRIVACY.vi.md).
+
+## Bảo mật và giấy phép
+
+Báo lỗ hổng riêng qua nút **Report a vulnerability** trong thẻ Security của kho. Nếu không thấy nút, hãy xin kênh liên hệ riêng từ người bảo trì và giữ chi tiết lỗ hổng cũng như thông tin xác thực ngoài các issue công khai. [GitHub Security](https://github.com/Felix-Nguyen05/lumio-ha/security) · [Người bảo trì](https://github.com/Felix-Nguyen05)
+
+Phát hành theo giấy phép [Apache-2.0](LICENSE). Xem [NOTICE](NOTICE).
+
+## Tác giả
+
+Lumio Panel do **Felix Nguyễn (Nguyễn Tiến Thành)** tạo ra và duy trì · [felixnguyen.tech](https://felixnguyen.tech/gioi-thieu/) · [@Felix-Nguyen05](https://github.com/Felix-Nguyen05). © 2026 Felix Nguyễn.
+
+Bản sao và bản fork phải giữ tệp [LICENSE](LICENSE), [NOTICE](NOTICE) và dòng ghi công này (Apache-2.0, mục 4). App panel, Lumio Core và ROM Lumio là phần mềm độc quyền, không thuộc giấy phép này. Home Assistant hiện tác giả ở trang thiết bị (nhà sản xuất và liên kết **Truy cập**), ở **Cài đặt › Hệ thống › Sửa chữa › Thông tin hệ thống** và trong chẩn đoán.

@@ -1,0 +1,287 @@
+{
+  "entity": {
+    "select": {
+      "theme": {
+        "default": "mdi:palette"
+      },
+      "screensaver_theme": {
+        "default": "mdi:image-outline"
+      },
+      "layout": {
+        "default": "mdi:view-grid-outline"
+      },
+      "layout_style": {
+        "default": "mdi:view-dashboard-outline"
+      },
+      "layout_density": {
+        "default": "mdi:format-line-spacing"
+      },
+      "default_page": {
+        "default": "mdi:page-layout-header"
+      },
+      "camera_mode": {
+        "default": "mdi:cctv"
+      }
+    },
+    "number": {
+      "screensaver_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "volume": {
+        "default": "mdi:volume-high",
+        "range": {
+          "0": "mdi:volume-mute",
+          "1": "mdi:volume-low",
+          "34": "mdi:volume-medium",
+          "67": "mdi:volume-high"
+        }
+      },
+      "camera_fps": {
+        "default": "mdi:filmstrip"
+      }
+    },
+    "switch": {
+      "screensaver": {
+        "default": "mdi:monitor-eye",
+        "state": {
+          "on": "mdi:monitor-eye",
+          "off": "mdi:monitor-off"
+        }
+      },
+      "sfx": {
+        "default": "mdi:music-note",
+        "state": {
+          "on": "mdi:music-note",
+          "off": "mdi:music-note-off"
+        }
+      },
+      "camera": {
+        "default": "mdi:cctv",
+        "state": {
+          "off": "mdi:cctv-off"
+        }
+      },
+      "share_analytics": {
+        "default": "mdi:chart-box-outline",
+        "state": {
+          "on": "mdi:chart-box-outline",
+          "off": "mdi:chart-box-minus-outline"
+        }
+      },
+      "share_crash_reports": {
+        "default": "mdi:bug-outline",
+        "state": {
+          "on": "mdi:bug-check-outline",
+          "off": "mdi:bug-outline"
+        }
+      },
+      "simple_mode": {
+        "default": "mdi:view-grid-outline",
+        "state": {
+          "on": "mdi:view-grid",
+          "off": "mdi:view-grid-outline"
+        }
+      }
+    },
+    "binary_sensor": {
+      "settings_visible": {
+        "default": "mdi:eye-outline",
+        "state": {
+          "on": "mdi:eye",
+          "off": "mdi:eye-off-outline"
+        }
+      },
+      "settings_escape": {
+        "default": "mdi:gesture-tap-hold",
+        "state": {
+          "on": "mdi:gesture-tap-hold",
+          "off": "mdi:gesture-tap"
+        }
+      },
+      "pin_set": {
+        "default": "mdi:lock-outline",
+        "state": {
+          "on": "mdi:lock",
+          "off": "mdi:lock-open-outline"
+        }
+      },
+      "pin_reset_pending": {
+        "default": "mdi:lock-reset",
+        "state": {
+          "on": "mdi:lock-reset",
+          "off": "mdi:lock-check-outline"
+        }
+      },
+      "kiosk_locked": {
+        "default": "mdi:tablet-lock",
+        "state": {
+          "on": "mdi:tablet-lock",
+          "off": "mdi:tablet"
+        }
+      },
+      "overheated": {
+        "default": "mdi:thermometer-alert",
+        "state": {
+          "off": "mdi:thermometer-check"
+        }
+      },
+      "motion": {
+        "default": "mdi:motion-sensor-off",
+        "state": {
+          "on": "mdi:motion-sensor"
+        }
+      }
+    },
+    "light": {
+      "backlight": {
+        "default": "mdi:brightness-6"
+      }
+    },
+    "sensor": {
+      "wifi_ssid": {
+        "default": "mdi:wifi"
+      },
+      "screen": {
+        "default": "mdi:monitor",
+        "state": {
+          "off": "mdi:monitor-off",
+          "screensaver": "mdi:monitor-eye"
+        }
+      },
+      "zone_temperature": {
+        "default": "mdi:thermometer"
+      },
+      "battery": {
+        "default": "mdi:battery"
+      },
+      "wifi_signal": {
+        "default": "mdi:wifi-strength-2"
+      },
+      "boot_time": {
+        "default": "mdi:clock-start"
+      },
+      "power_mode": {
+        "default": "mdi:power-plug",
+        "state": {
+          "battery": "mdi:battery",
+          "wall_dummy": "mdi:power-plug-battery",
+          "no_battery": "mdi:power-plug"
+        }
+      },
+      "voltage": {
+        "default": "mdi:sine-wave"
+      }
+    },
+    "button": {
+      "wake": {
+        "default": "mdi:monitor-eye"
+      },
+      "restart_app": {
+        "default": "mdi:application-cog"
+      },
+      "reboot": {
+        "default": "mdi:restart"
+      }
+    },
+    "update": {
+      "rom": {
+        "default": "mdi:cellphone-arrow-down"
+      },
+      "app": {
+        "default": "mdi:application-outline"
+      },
+      "core": {
+        "default": "mdi:chip"
+      }
+    },
+    "notify": {
+      "notify": {
+        "default": "mdi:message-text-outline"
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "default": "mdi:speaker"
+      }
+    },
+    "event": {
+      "panel_event": {
+        "default": "mdi:gesture-tap"
+      }
+    }
+  },
+  "services": {
+    "speak": {
+      "service": "mdi:bullhorn"
+    },
+    "set_settings_visible": {
+      "service": "mdi:cog"
+    },
+    "set_kiosk": {
+      "service": "mdi:tablet-lock"
+    },
+    "reset_pin": {
+      "service": "mdi:lock-reset"
+    },
+    "reboot": {
+      "service": "mdi:restart"
+    },
+    "set_dev_mode": {
+      "service": "mdi:developer-board"
+    },
+    "collect_logs": {
+      "service": "mdi:text-box-search-outline"
+    },
+    "rollback": {
+      "service": "mdi:backup-restore"
+    },
+    "set_channel": {
+      "service": "mdi:source-branch"
+    },
+    "install_rom": {
+      "service": "mdi:cellphone-arrow-down"
+    },
+    "set_layout": {
+      "service": "mdi:view-dashboard-edit-outline"
+    },
+    "save_template": {
+      "service": "mdi:led-strip-variant"
+    },
+    "delete_template": {
+      "service": "mdi:delete-outline"
+    },
+    "reorder_templates": {
+      "service": "mdi:sort"
+    },
+    "send_notification": {
+      "service": "mdi:message-alert-outline"
+    },
+    "backup_config": {
+      "service": "mdi:cloud-upload-outline"
+    },
+    "restore_config": {
+      "service": "mdi:cloud-download-outline"
+    },
+    "configure_voice": {
+      "service": "mdi:account-voice"
+    },
+    "end_voice_session": {
+      "service": "mdi:microphone-off"
+    },
+    "alarm_disarm": {
+      "service": "mdi:shield-off"
+    },
+    "show_camera": {
+      "service": "mdi:cctv"
+    },
+    "send_feedback": {
+      "service": "mdi:message-alert-outline"
+    },
+    "delete_analytics_data": {
+      "service": "mdi:delete-sweep-outline"
+    },
+    "set_simple_mode": {
+      "service": "mdi:view-grid-plus-outline"
+    }
+  }
+}

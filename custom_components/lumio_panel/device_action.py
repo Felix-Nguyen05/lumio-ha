@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
+"""Device actions for the panel (PLAN-035), sent over Lumio Link like the services."""
+
+from typing import Any
+
+import voluptuous as vol
+from homeassistant.const import CONF_DEVICE_ID, CONF_DOMAIN, CONF_TYPE
+from homeassistant.core import Context, HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType, TemplateVarsType
+
+from .automation_services import (
+    MESSAGE_TEXT,
+    TITLE_TEXT,
+    async_send_notification,
+)
+from .const import DOMAIN
+from .device_trigger import loaded_caps
+from .services import entry_for_device, fail, panel_caps, send_control
+
+MESSAGE: dict[vol.Marker, Any] = {vol.Required("message"): MESSAGE_TEXT}
+TEXT = {**MESSAGE, vol.Optional("title"): TITLE_TEXT}
+EXTRA: dict[str, dict[vol.Marker, Any]] = {
+    "notify": TEXT,
+    "notify_critical": TEXT,
+    "wake": {},
+    "screen_off": {},
+    "show_page": {vol.Required("page"): vol.All(cv.string, vol.Length(min=1, max=64))},
+    "speak": MESSAGE,
+}
+# Panel caps an action needs before it is offered.
+NEEDS = {"notify_critical": "notify_v2", "show_page": "show_page", "speak": "speak"}
+
+ACTION_SCHEMA = vol.Any(
+    *(
+        cv.DEVICE_ACTION_BASE_SCHEMA.extend({vol.Required(CONF_TYPE): kind, **fields})
+        for kind, fields in EXTRA.items()
+    )
+)
+
+
+async def async_get_actions(
+    hass: HomeAssistant, device_id: str
+) -> list[dict[str, str]]:
+    caps = loaded_caps(hass, device_id)
+    return [
+        {CONF_DOMAIN: DOMAIN, CONF_DEVICE_ID: device_id, CONF_TYPE: kind}
+        for kind in EXTRA
+        if kind not in NEEDS or NEEDS[kind] in caps
+    ]
+
+
+async def async_get_action_capabilities(
+    hass: HomeAssistant, config: ConfigType
+) -> dict[str, vol.Schema]:
+    fields = EXTRA[config[CONF_TYPE]]
+    return {"extra_fields": vol.Schema(fields)} if fields else {}
+
+
+async def async_call_action_from_config(
+    hass: HomeAssistant,
+    config: ConfigType,
+    variables: TemplateVarsType,
+    context: Context | None,
+) -> None:
+    entry = entry_for_device(hass, config[CONF_DEVICE_ID])
+    kind = config[CONF_TYPE]
+    if kind in ("notify", "notify_critical"):
+        data: dict[str, Any] = {
+            key: config[key] for key in ("message", "title") if key in config
+        }
+        if kind == "notify_critical":
+            data["priority"] = "critical"
+        await async_send_notification(entry, data)
+    elif kind == "show_page":
+        if "show_page" not in panel_caps(entry):
+            raise fail("page_unsupported")
+        await send_control(entry, "show_page", {"page": config["page"]})
+    elif kind == "screen_off":
+        await send_control(entry, "screen", {"on": False})
+    elif kind == "speak":
+        await send_control(entry, "speak", {"message": config["message"]})
+    else:
+        await send_control(entry, "wake", {})

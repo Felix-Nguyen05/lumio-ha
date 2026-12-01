@@ -1,0 +1,61 @@
+# Tự động hóa với Lumio Panel
+
+Hợp đồng kỹ thuật: [automation-contract.md](automation-contract.md). Mọi tính năng mới tự bật khi panel báo hỗ trợ; panel cũ vẫn chạy phần cơ bản.
+
+## Thông báo
+
+- `notify.<panel>_notify` (`notify.send_message`): thông báo thường, mọi panel.
+- `lumio_panel.send_notification`: thêm `priority` và `tag`.
+  - `priority: critical`: banner đỏ, không tự ẩn, **luôn kêu**, kể cả trong giờ đêm. Panel chưa hỗ trợ sẽ báo lỗi chứ không lặng lẽ hạ xuống mức thường.
+  - `tag`: cùng nhãn thì thay thông báo cũ (ví dụ `door.front`). Panel cũ bỏ qua nhãn.
+  - Thông báo thường im lặng trong giờ đêm của panel. Hàng đợi tối đa 3, trùng nội dung thì gộp.
+
+```yaml
+action: lumio_panel.send_notification
+data:
+  device_id: 0123456789abcdef
+  title: Cửa trước
+  message: Đang mở 5 phút
+  priority: critical
+  tag: door.front
+```
+
+## Trigger, điều kiện, hành động theo thiết bị
+
+Trong trình tạo automation, chọn **Thiết bị → panel Lumio**.
+
+| Loại | Mục | Ghi chú |
+|---|---|---|
+| Trigger | Có người / Không còn người | Theo cảm biến chuyển động camera của panel |
+| Trigger | Vào / Thoát màn chờ | Theo cảm biến `screen` |
+| Trigger | Chạm thẻ, Chạy ngữ cảnh, Giữ mở khoá, Đổi trang | Cần app hỗ trợ `panel_events_v2`. Lọc theo `entity_id` hoặc `page` |
+| Trigger | Sai mã PIN, Quá nhiệt, Đã cài cập nhật, Đã khôi phục bản cũ | Mọi panel |
+| Điều kiện | Có người, Đang ở màn chờ, Đang khoá kiosk, Đang quá nhiệt | |
+| Hành động | Gửi thông báo, Cảnh báo khẩn, Bật màn, Tắt màn, Mở trang, Đọc thông báo | Cảnh báo khẩn và Mở trang chỉ hiện khi panel hỗ trợ. Trang: `home`, `scenes` hoặc `area_id` của khu vực HA (vd. `phong_khach`) |
+
+## Blueprint mẫu
+
+Chép thư mục `blueprints/automation/lumio_panel/` vào `config/blueprints/automation/`, hoặc nhập từng file bằng URL `source_url` trong file.
+
+| File | Việc |
+|---|---|
+| `night_hours.yaml` | Vào giờ đêm thì giảm sáng, sau đó tắt màn; sáng thì bật lại |
+| `presence_wake.yaml` | Có người trước panel thì bật màn (tuỳ chọn khung giờ) |
+| `door_open_banner.yaml` | Cửa mở quá N phút thì hiện banner, thường hoặc khẩn |
+| `alarm_triggered.yaml` | Báo động chuyển `triggered` thì mọi panel đã chọn: cảnh báo khẩn (banner đỏ, luôn kêu), bật màn, mở camera cửa (tuỳ chọn, `lumio_panel.show_camera`), đọc thông báo. Bước panel không hỗ trợ được bỏ qua |
+| `away_all_off.yaml` | Không còn ai ở nhà (`zone.home` = 0) thì tắt đèn, công tắc ở các khu vực đã chọn và báo panel |
+
+## Ngữ cảnh
+
+Trang **Ngữ cảnh** của panel lấy `scene.*` và `script.*` từ HA.
+
+- Gắn nhãn HA tên **`lumio`** cho ngữ cảnh muốn hiện. Khi có ít nhất một entity mang nhãn, panel chỉ hiện các entity đó, xếp theo tên. Chưa gắn nhãn nào thì panel hiện như cũ.
+- Muốn biết người dùng chạy ngữ cảnh nào từ panel, dùng trigger **Chạy ngữ cảnh**. Không nên dùng trigger trạng thái của `scene.*` vì nó không cho biết ai bấm.
+- Cần app hỗ trợ lọc nhãn (đề xuất P-3). Trên panel chưa cập nhật, nhãn không có tác dụng.
+
+## Sao lưu cấu hình panel (T-139)
+
+- Panel tự đẩy bản sao lưu (bố cục, cài đặt không bí mật) lên HA tại `config/lumio_panel/backups/<panel>.json`.
+- `lumio_panel.backup_config`: yêu cầu panel sao lưu ngay, trả `saved_at`.
+- `lumio_panel.restore_config`: panel tải bản sao lưu từ HA và áp dụng, trả `restored` (số mục). Chưa có bản sao lưu → lỗi `backup_missing`.
+- Cả hai cần quyền quản trị và panel hỗ trợ (`backup_now`/`restore_backup`).

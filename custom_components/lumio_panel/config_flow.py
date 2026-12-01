@@ -1,0 +1,764 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
+"""Discover, pair and reauthenticate a single Lumio Panel."""
+
+import logging
+import re
+from collections.abc import Mapping
+from importlib import import_module
+from time import monotonic
+from typing import Any, cast
+
+import voluptuous as vol
+from aiohttp import ClientError
+from homeassistant import config_entries
+from homeassistant.components.http.const import KEY_HASS_USER
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlowResult
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError, Unauthorized
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.http import current_request
+from homeassistant.helpers.selector import (
+    BooleanSelector,
+    EntitySelector,
+    EntitySelectorConfig,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+
+from . import energy, voice_defaults
+from .client import LinkAuthError, LinkConnectionError, LinkPairError, LumioLinkClient
+from .const import CONF_CHANNEL, CONF_GITHUB_TOKEN, DEFAULT_PORT, DOMAIN
+from .credentials import async_revoke
+from .firmware import valid_token
+from .frontend_setup import async_dashboard_enabled, async_ensure_dashboard
+from .manifest_store import voice_packs
+from .protocol import VOICE_SESSION
+from .services import SECURITY, send_control
+
+_LOGGER = logging.getLogger(__name__)
+_ENDPOINT = vol.Schema(
+    {vol.Required("host"): str, vol.Required("port", default=DEFAULT_PORT): cv.port}
+)
+_SECRET = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+_ATTEMPT_LIMIT = 5
+_SESSION_STEPS = {"end_silence_ms": 50, "session_idle_s": 10}
+_INT_SESSION = {k for k, spec in VOICE_SESSION.items() if spec[0] is int}
+# Keyed by HomeAssistantError.translation_key, which may be None.
+_VOICE_ERRORS: dict[str | None, str] = {
+    "voice_no_key": "api_key_required",
+    "voice_invalid_key": "invalid_api_key",
+    "voice_cannot_connect": "cannot_connect_ai",
+    "voice_not_ready": "assistant_not_ready",
+    "invalid_args": "invalid_settings",
+}
+_ATTEMPT_WINDOW = 30
+
+
+def _allow_attempt(hass: HomeAssistant, device_id: str | None) -> bool:
+    """Share a short attempt budget across user, discovery and reauth flows."""
+    attempts = hass.data.setdefault(f"{DOMAIN}.pair_attempts", {})
+    now = monotonic()
+    for key, (deadline, _) in list(attempts.items()):
+        if deadline <= now:
+            del attempts[key]
+    deadline, count = attempts.get(device_id, (now + _ATTEMPT_WINDOW, 0))
+    if count >= _ATTEMPT_LIMIT:
+        return False
+    attempts[device_id] = (deadline, count + 1)
+    return True
+
+
+_DELIVERY_KEYS = ("panel_api_token_id", "panel_api_url")  # credentials.py
+
+
+def _move_identity(hass: HomeAssistant, entry: ConfigEntry, new_id: str) -> None:
+    """Point the old entry's device and entities at the panel's new Link id."""
+    old_id = entry.unique_id
+    assert old_id is not None  # Lumio entries always carry the Link id
+    registry = er.async_get(hass)
+    for item in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if item.unique_id.startswith(f"{old_id}_"):
+            registry.async_update_entity(
+                item.entity_id,
+                new_unique_id=new_id + item.unique_id.removeprefix(old_id),
+            )
+    devices = dr.async_get(hass)
+    device = devices.async_get_device(identifiers={(DOMAIN, old_id)})
+    if device is not None:
+        devices.async_update_device(device.id, new_identifiers={(DOMAIN, new_id)})
+
+
+def _error(err: BaseException) -> str:
+    if isinstance(err, LinkPairError):
+        return str(err)
+    if isinstance(err, LinkAuthError):
+        return "invalid_auth"
+    if isinstance(err, (LinkConnectionError, ValueError)):
+        return "unsupported_api" if str(err) == "unsupported_api" else "cannot_connect"
+    # Keep the stack without including exception text derived from peer data.
+    _LOGGER.exception(
+        "Unexpected Lumio Link error",
+        exc_info=(RuntimeError, RuntimeError("Unexpected failure"), err.__traceback__),
+    )
+    return "unknown"
+
+
+class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+    VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> LumioOptionsFlow:
+        return LumioOptionsFlow()
+
+    def _endpoint(
+        self, host: str, port: int, tls: bool, device_id: str | None = None
+    ) -> None:
+        self._address = {"host": host, "port": port, "tls": tls}
+        self._client = LumioLinkClient(
+            async_get_clientsession(self.hass),
+            host,
+            port,
+            None,
+            tls=tls,
+        )
+        self._client.device_id = device_id
+        self._client.client_name = f"Home Assistant {self.hass.config.location_name}"
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors = {}
+        # Discovery flows keep the endpoint in extra context keys (set below).
+        discovered: dict[str, dict[str, Any]] = {
+            ctx["unique_id"]: ctx
+            for flow in self._async_in_progress(match_context={"source": "zeroconf"})
+            if "panel_address" in (ctx := cast("dict[str, Any]", flow["context"]))
+        }
+        inputs = user_input or {}
+        selected = inputs.get("lumio_id") or inputs.get("panel")
+        if isinstance(selected, str) and selected in discovered:
+            ctx = discovered[selected]
+            self._endpoint(**ctx["panel_address"], device_id=selected)
+            self._client.fingerprint = ctx["panel_fingerprint"]
+            self._name = ctx["title_placeholders"]["name"]
+            # Keep the discovery available if the user cancels. HA dismisses it
+            # when either flow successfully creates the entry.
+            await self.async_set_unique_id(selected, raise_on_progress=False)
+            self._abort_if_unique_id_configured()
+            if inputs.get("lumio_secret") and self._client.tls:
+                return await self._credentials(
+                    "pair", {"code": inputs["lumio_secret"]}, secret_kind="qr"
+                )
+            return await self.async_step_pair()
+        if inputs.get("host") and not selected:
+            try:
+                self._endpoint(
+                    inputs["host"].strip(), inputs.get("port", DEFAULT_PORT), True
+                )
+                hello, _ = await self._client.probe()
+            except Exception as err:
+                errors["base"] = _error(err)
+            else:
+                await self.async_set_unique_id(hello.id)
+                self._abort_if_unique_id_configured()
+                self._name = hello.name
+                return await self.async_step_pair()
+        elif selected or "host" in inputs:
+            errors["base"] = "cannot_connect"
+        schema = _ENDPOINT
+        if discovered:
+            choices = {
+                key: f"{ctx['title_placeholders']['name']} ({key})"
+                for key, ctx in discovered.items()
+            }
+            schema = vol.Schema(
+                {
+                    vol.Optional("panel"): vol.In(choices),
+                    vol.Optional("host"): str,
+                    vol.Optional("port", default=DEFAULT_PORT): cv.port,
+                }
+            )
+        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+
+    async def async_step_zeroconf(
+        self, discovery_info: ZeroconfServiceInfo
+    ) -> ConfigFlowResult:
+        props = discovery_info.properties
+        device_id, tls = props.get("id"), props.get("tls")
+        if not isinstance(device_id, str) or not re.fullmatch(
+            "[a-z0-9]{8,32}", device_id
+        ):
+            return self.async_abort(reason="cannot_connect")
+        host, port = discovery_info.host, discovery_info.port or DEFAULT_PORT
+        await self.async_set_unique_id(device_id)
+        self._abort_if_unique_id_configured(updates={"host": host, "port": port})
+        if tls not in ("0", "1"):
+            return self.async_abort(reason="cannot_connect")
+        self._name = props.get("name") or device_id
+        try:
+            self._endpoint(host, port, tls == "1", device_id)
+            if self._client.tls:
+                hello, _ = await self._client.probe()
+                self._name = hello.name
+        except Exception as err:
+            return self.async_abort(reason=_error(err))
+        self.context["title_placeholders"] = {"name": self._name}
+        context = cast("dict[str, Any]", self.context)
+        context["panel_address"] = self._address
+        context["panel_fingerprint"] = self._client.fingerprint
+        return await self.async_step_pair()
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Move a paired panel to a new address. The pinned identity must match."""
+        entry = self._get_reconfigure_entry()
+        errors = {}
+        if user_input is not None:
+            data = entry.data
+            host, port = user_input["host"].strip(), user_input["port"]
+            tls = data["fingerprint"] is not None or data.get("tls", True)
+            self._endpoint(host, port, tls, entry.unique_id)
+            self._client.fingerprint = data["fingerprint"]
+            try:
+                if tls:
+                    await self._client.probe()
+                else:
+                    await self._client.connect(data["token"])
+            except LinkConnectionError as err:
+                errors["base"] = (
+                    "wrong_device" if str(err) == "wrong_device" else _error(err)
+                )
+            except Exception as err:  # noqa: BLE001 -- mapped like other steps
+                errors["base"] = _error(err)
+            finally:
+                await self._client.close()
+            if not errors:
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={"host": host, "port": port}
+                )
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(
+                _ENDPOINT, user_input or entry.data
+            ),
+            errors=errors,
+        )
+
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        entry = self._get_reauth_entry()
+        self._name = entry.title
+        self._endpoint(
+            entry_data["host"],
+            entry_data["port"],
+            entry_data.get("fingerprint") is not None or entry_data.get("tls", True),
+            entry.unique_id,
+        )
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self._credentials("reauth_confirm", user_input)
+
+    def _replaceable(self) -> list[ConfigEntry]:
+        """Offline Lumio entries a re-flashed panel (new Link id) may take over."""
+        return [
+            entry
+            for entry in self._async_current_entries(include_ignore=False)
+            if entry.unique_id != self.unique_id
+            and not (
+                entry.state is ConfigEntryState.LOADED
+                and entry.runtime_data.coordinator.available
+            )
+        ]
+
+    async def async_step_replace(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """D5: a re-flashed panel keeps the old entry, entity ids and settings."""
+        name, data = self._paired
+        old = {entry.entry_id: entry for entry in self._replaceable()}
+        if user_input is not None:
+            entry = old.get(user_input["replace"])
+            if entry is None:
+                return self.async_create_entry(title=name, data=data)
+            assert self.unique_id is not None  # set while pairing
+            _move_identity(self.hass, entry, self.unique_id)
+            # The re-flashed panel lost its HA token: revoke it and send a new one.
+            await async_revoke(self.hass, entry)
+            kept = {k: v for k, v in entry.data.items() if k not in _DELIVERY_KEYS}
+            return self.async_update_reload_and_abort(
+                entry,
+                unique_id=self.unique_id,
+                title=name,
+                data={**kept, **data},
+                reason="panel_replaced",
+            )
+        host = data.get("host")
+        ordered = sorted(old.values(), key=lambda e: e.data.get("host") != host)
+        options = [SelectOptionDict(value="new", label=name)] + [
+            SelectOptionDict(
+                value=e.entry_id, label=f"{e.title} ({e.data.get('host')})"
+            )
+            for e in ordered
+        ]
+        return self.async_show_form(
+            step_id="replace",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        "replace",
+                        default=ordered[0].entry_id
+                        if ordered[0].data.get("host") == host
+                        else "new",
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=options, mode=SelectSelectorMode.LIST
+                        )
+                    )
+                }
+            ),
+            description_placeholders={"name": name},
+        )
+
+    async def async_step_pair(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self._credentials("pair", user_input)
+
+    async def _credentials(
+        self,
+        step: str,
+        user_input: dict[str, Any] | None,
+        *,
+        secret_kind: str = "code",
+    ) -> ConfigFlowResult:
+        errors = {}
+        field = "code" if self._client.tls else "token"
+        if user_input is not None:
+            try:
+                if self._client.tls:
+                    if not _allow_attempt(self.hass, self._client.device_id):
+                        raise LinkPairError("rate_limited")
+                    token = await self._client.pair(
+                        user_input[field], secret_kind=secret_kind
+                    )
+                    self.hass.data[f"{DOMAIN}.pair_attempts"].pop(
+                        self._client.device_id, None
+                    )
+                else:
+                    token = user_input[field]
+                    await self._client.connect(token)
+            except Exception as err:
+                errors["base"] = _error(err)
+            finally:
+                await self._client.close()
+            if not errors:
+                hello = self._client.hello
+                assert hello is not None  # pair/connect completed the handshake
+                data = {
+                    **self._address,
+                    "fingerprint": self._client.fingerprint,
+                    "device_id": hello.id,
+                    "token": token,
+                }
+                if step == "reauth_confirm":
+                    await async_revoke(self.hass, self._get_reauth_entry())
+                    return self.async_update_reload_and_abort(
+                        self._get_reauth_entry(),
+                        data_updates=data,
+                        title=hello.name,
+                    )
+                self._abort_if_unique_id_configured()
+                self._paired = (hello.name, data)
+                if self._replaceable():
+                    return await self.async_step_replace()
+                return self.async_create_entry(title=hello.name, data=data)
+        return self.async_show_form(
+            step_id=step,
+            data_schema=vol.Schema({vol.Required(field): _SECRET}),
+            description_placeholders={"name": self._name},
+            errors=errors,
+        )
+
+
+class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        menu = [
+            "firmware",
+            "dashboard",
+            "assistant",
+            "assistant_advanced",
+            "assistant_reset",
+            "security",
+            "electricity",
+        ]
+        if self.config_entry.state is ConfigEntryState.LOADED:
+            caps = self.config_entry.runtime_data.client.hello.caps
+            menu.extend(step for step in ("set_wifi", "set_pin") if step in caps)
+        return self.async_show_menu(step_id="init", menu_options=menu)
+
+    async def async_step_dashboard(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors = {}
+        if user_input is not None:
+            try:
+                await async_ensure_dashboard(self.hass, enabled=user_input["enabled"])
+            except HomeAssistantError:
+                errors["base"] = "dashboard_unavailable"
+            else:
+                return self.async_abort(reason="dashboard_saved")
+        return self.async_show_form(
+            step_id="dashboard",
+            errors=errors,
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        "enabled", default=await async_dashboard_enabled(self.hass)
+                    ): bool
+                }
+            ),
+        )
+
+    async def async_step_assistant(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Gemini voice assistant (PLAN-038). A blank key keeps the stored one."""
+        voice = await self.hass.async_add_import_executor_job(
+            import_module, ".voice", __package__
+        )
+        errors = {}
+        if user_input is not None:
+            try:
+                await voice.async_configure(
+                    self.hass,
+                    self.config_entry,
+                    api_key=user_input.get("api_key") or None,
+                    name=user_input.get("name"),
+                    rules=user_input.get("rules"),
+                    language=user_input.get("language"),
+                    tts=user_input.get("tts"),
+                )
+            except HomeAssistantError as err:
+                errors["base"] = _VOICE_ERRORS.get(err.translation_key, "unknown")
+            else:
+                return self.async_abort(reason="assistant_saved")
+        status = voice.async_status(self.hass, self.config_entry)
+        defaults = {
+            k: status[k] for k in ("name", "rules", "language", "tts") if status.get(k)
+        }
+        defaults.setdefault("tts", "fast")
+        schema = vol.Schema(
+            {
+                vol.Optional("api_key"): _SECRET,
+                vol.Optional("name"): vol.All(str, vol.Length(min=1, max=40)),
+                vol.Optional("rules"): TextSelector(TextSelectorConfig(multiline=True)),
+                vol.Optional("language"): vol.In(("vi", "en")),
+                vol.Optional("tts"): SelectSelector(
+                    SelectSelectorConfig(
+                        options=["fast", "natural"],
+                        translation_key="voice_tts",
+                        mode=SelectSelectorMode.LIST,
+                    )
+                ),
+            }
+        )
+        return self.async_show_form(
+            step_id="assistant",
+            data_schema=self.add_suggested_values_to_schema(
+                schema, user_input or defaults
+            ),
+            errors=errors,
+            description_placeholders={
+                "key_hint": status["key_hint"] or "—",
+                "agent": status["conversation_agent"] or "—",
+                # PLAN-050 B06: local-only Vietnamese speech suggestion.
+                "local_stt": voice_defaults.LOCAL_STT_MODEL,
+                "local_tts": voice_defaults.LOCAL_TTS_VOICE,
+            },
+        )
+
+    async def async_step_assistant_advanced(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """PLAN-039 Gemini voice and conversation session settings."""
+        voice = await self.hass.async_add_import_executor_job(
+            import_module, ".voice", __package__
+        )
+        errors = {}
+        if user_input is not None:
+            fields = dict(user_input)
+            tts_voice = fields.pop("tts_voice", "")
+            offline_voice = fields.pop("offline_voice", "")
+            wake_word = {
+                "enabled": fields.pop("wake_word_enabled", False),
+                "id": fields.pop("wake_word_id", None) or None,
+            }
+            session = {k: int(v) if k in _INT_SESSION else v for k, v in fields.items()}
+            try:
+                await voice.async_configure(
+                    self.hass,
+                    self.config_entry,
+                    tts_voice=tts_voice,
+                    session=session,
+                    wake_word=wake_word,
+                    offline_voice=offline_voice,
+                )
+            except HomeAssistantError as err:
+                errors["base"] = _VOICE_ERRORS.get(err.translation_key, "unknown")
+            else:
+                return self.async_abort(reason="assistant_saved")
+        status = voice.async_status(self.hass, self.config_entry)
+        voices = voice.tts_voices(self.hass, self.config_entry)
+        words = await voice.async_wake_words(self.hass)
+        schema: dict[vol.Marker, Any] = {
+            vol.Optional("tts_voice"): SelectSelector(
+                SelectSelectorConfig(
+                    options=[
+                        SelectOptionDict(value=v, label=label) for v, label in voices
+                    ],
+                    custom_value=True,
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            )
+        }
+        runtime = getattr(self.config_entry, "runtime_data", None)
+        store = getattr(runtime, "voice_firmware", None)
+        packs = voice_packs(store.latest_manifest() if store else None)
+        schema[vol.Optional("offline_voice")] = SelectSelector(
+            SelectSelectorConfig(
+                options=[
+                    SelectOptionDict(
+                        value=p["package"],
+                        label=f"{p['package']} {p['versionName']}",
+                    )
+                    for p in packs
+                ],
+                custom_value=True,
+                mode=SelectSelectorMode.DROPDOWN,
+            )
+        )
+        schema[vol.Required("wake_word_enabled")] = BooleanSelector()
+        schema[vol.Optional("wake_word_id")] = SelectSelector(
+            SelectSelectorConfig(
+                options=[SelectOptionDict(value=w, label=label) for w, label in words],
+                custom_value=True,
+                mode=SelectSelectorMode.DROPDOWN,
+            )
+        )
+        for key, (kind, low, high, _) in VOICE_SESSION.items():
+            if kind is bool:
+                schema[vol.Required(key)] = BooleanSelector()
+                continue
+            assert low is not None and high is not None  # int settings have bounds
+            schema[vol.Required(key)] = NumberSelector(
+                NumberSelectorConfig(
+                    min=low,
+                    max=high,
+                    step=_SESSION_STEPS.get(key, 1),
+                    mode=NumberSelectorMode.SLIDER,
+                )
+            )
+        suggested = {
+            **status["session"],
+            "tts_voice": status["tts_voice"] or "",
+            "wake_word_enabled": status["wake_word"]["enabled"],
+            "wake_word_id": status["wake_word"]["id"] or "",
+            "offline_voice": status["offline_voice"] or "",
+        }
+        return self.async_show_form(
+            step_id="assistant_advanced",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(schema), user_input or suggested
+            ),
+            errors=errors,
+        )
+
+    async def async_step_security(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """PLAN-042 Q6: HA alarm code the panel may use after its admin PIN."""
+        if user_input is not None:
+            security = dict(self.config_entry.data.get(SECURITY) or {})
+            if user_input.get("clear_alarm_code"):
+                security.pop("alarm_code", None)
+            elif user_input.get("alarm_code"):
+                security["alarm_code"] = user_input["alarm_code"]
+            self.hass.config_entries.async_update_entry(
+                self.config_entry,
+                data={**self.config_entry.data, SECURITY: security},
+            )
+            return self.async_abort(reason="security_saved")
+        stored = bool((self.config_entry.data.get(SECURITY) or {}).get("alarm_code"))
+        return self.async_show_form(
+            step_id="security",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional("alarm_code"): _SECRET,
+                    vol.Optional("clear_alarm_code", default=False): bool,
+                }
+            ),
+            description_placeholders={"stored": "✓" if stored else "—"},
+        )
+
+    async def async_step_assistant_reset(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Confirm, then restore the template name and rules."""
+        if user_input is not None:
+            voice = await self.hass.async_add_import_executor_job(
+                import_module, ".voice", __package__
+            )
+            try:
+                await voice.async_configure(self.hass, self.config_entry, reset=True)
+            except HomeAssistantError as err:
+                return self.async_abort(
+                    reason=_VOICE_ERRORS.get(err.translation_key, "unknown")
+                )
+            return self.async_abort(reason="assistant_reset_done")
+        return self.async_show_form(step_id="assistant_reset")
+
+    async def async_step_set_wifi(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        schema = vol.Schema(
+            {
+                vol.Required("ssid"): str,
+                vol.Required("security", default="wpa"): vol.In(("wpa", "open", "wep")),
+                vol.Optional("password"): _SECRET,
+                vol.Optional("hidden", default=False): bool,
+            }
+        )
+        return await self._control_form("set_wifi", schema, user_input)
+
+    async def async_step_set_pin(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self._control_form(
+            "set_pin", vol.Schema({vol.Required("pin"): _SECRET}), user_input
+        )
+
+    async def _control_form(
+        self, cmd: str, schema: vol.Schema, user_input: dict[str, Any] | None
+    ) -> ConfigFlowResult:
+        request = current_request.get()
+        if request is not None and not request[KEY_HASS_USER].is_admin:
+            raise Unauthorized()
+        # translation_key may be None for errors raised outside send_control.
+        errors: dict[str, Any] = {}
+        if user_input is not None:
+            args = dict(user_input)
+            if cmd == "set_wifi" and not args.get("password"):
+                args.pop("password", None)
+            try:
+                await send_control(self.config_entry, cmd, args)
+            except HomeAssistantError as err:
+                errors["base"] = err.translation_key
+            else:
+                return self.async_abort(reason=f"{cmd}_complete")
+        return self.async_show_form(step_id=cmd, data_schema=schema, errors=errors)
+
+    async def async_step_electricity(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """PLAN-050 B17: energy sensor and editable EVN residential tiers."""
+        errors: dict[str, str] = {}
+        stored = dict(self.config_entry.options.get(energy.CONF_ELECTRICITY) or {})
+        if user_input is not None:
+            try:
+                energy.parse_tiers(user_input[energy.CONF_TIERS])
+            except ValueError:
+                errors[energy.CONF_TIERS] = "invalid_tiers"
+            else:
+                options = dict(self.config_entry.options)
+                if user_input.get(energy.CONF_ENTITY):
+                    options[energy.CONF_ELECTRICITY] = {
+                        energy.CONF_ENTITY: user_input[energy.CONF_ENTITY],
+                        energy.CONF_TIERS: user_input[energy.CONF_TIERS],
+                        energy.CONF_VAT: user_input[energy.CONF_VAT],
+                    }
+                else:
+                    options.pop(energy.CONF_ELECTRICITY, None)
+                return self.async_create_entry(title="", data=options)
+        defaults = {
+            energy.CONF_TIERS: energy.format_tiers(energy.DEFAULT_TIERS),
+            energy.CONF_VAT: energy.DEFAULT_VAT,
+            **stored,
+        }
+        schema = vol.Schema(
+            {
+                vol.Optional(energy.CONF_ENTITY): EntitySelector(
+                    EntitySelectorConfig(domain="sensor", device_class="energy")
+                ),
+                vol.Required(energy.CONF_TIERS): TextSelector(),
+                vol.Required(energy.CONF_VAT): NumberSelector(
+                    NumberSelectorConfig(
+                        min=0, max=20, step=0.5, mode=NumberSelectorMode.BOX
+                    )
+                ),
+            }
+        )
+        return self.async_show_form(
+            step_id="electricity",
+            data_schema=self.add_suggested_values_to_schema(
+                schema, user_input or defaults
+            ),
+            errors=errors,
+        )
+
+    async def async_step_firmware(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors = {}
+        if user_input is not None:
+            data = {CONF_CHANNEL: user_input[CONF_CHANNEL]}
+            token = user_input.get(CONF_GITHUB_TOKEN, "").strip()
+            if token:
+                try:
+                    if await valid_token(self.hass, token):
+                        data[CONF_GITHUB_TOKEN] = token
+                    else:
+                        errors["base"] = "invalid_auth"
+                except ClientError, TimeoutError:
+                    errors["base"] = "cannot_connect"
+            if not errors:
+                # Keep other steps' options (electricity); a blank token drops it.
+                kept = {
+                    key: value
+                    for key, value in self.config_entry.options.items()
+                    if key not in (CONF_CHANNEL, CONF_GITHUB_TOKEN)
+                }
+                return self.async_create_entry(title="", data={**kept, **data})
+        channel = (user_input or self.config_entry.options).get(CONF_CHANNEL, "stable")
+        return self.async_show_form(
+            step_id="firmware",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_CHANNEL, default=channel): vol.In(
+                        ("stable", "beta")
+                    ),
+                    vol.Optional(CONF_GITHUB_TOKEN): _SECRET,
+                }
+            ),
+            errors=errors,
+        )

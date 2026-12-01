@@ -1,0 +1,469 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
+"""Fetch GitHub release assets and publish verified channel snapshots."""
+
+import asyncio
+import hashlib
+import json
+import logging
+import os
+import re
+import shutil
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from http import HTTPStatus
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+from uuid import uuid4
+
+from aiohttp import ClientError, ClientResponse, ClientSession, ClientTimeout
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.util import dt as dt_util
+from yarl import URL
+
+from . import manifest_store
+from .client import LinkCommandError
+from .const import (
+    CONF_CHANNEL,
+    CONF_GITHUB_TOKEN,
+    DOMAIN,
+    FIRMWARE_CHANNELS,
+    FIRMWARE_DIR,
+    MIRROR_REPO,
+    PRIVATE_REPO,
+)
+
+if TYPE_CHECKING:
+    from .coordinator import LumioConfigEntry
+
+_LOGGER = logging.getLogger(__name__)
+INTERVAL = timedelta(hours=6)
+MAX_ASSET = 200 * 1024 * 1024
+# The Core schema accepts recovery ZIP lengths up to Integer.MAX_VALUE.
+MAX_ROM_ASSET = 2**31 - 1
+MAX_METADATA = 4 * 1024 * 1024
+CHUNK = 128 * 1024
+API = URL("https://api.github.com")
+TIMEOUT = ClientTimeout(total=600, sock_connect=15, sock_read=60)
+REDIRECTS = {301, 302, 303, 307, 308}
+RELEASES_PER_PAGE = 100
+
+
+def start(
+    hass: HomeAssistant, entry: LumioConfigEntry, channel: str | None = None
+) -> FirmwareStore:
+    store = FirmwareStore(
+        hass,
+        channel or entry.options.get(CONF_CHANNEL, "stable"),
+        entry.options.get(CONF_GITHUB_TOKEN),
+    )
+
+    @callback
+    def scheduled(_now: datetime) -> None:
+        entry.async_create_background_task(
+            hass, store.refresh(), "Refresh Lumio firmware"
+        )
+
+    entry.async_on_unload(async_track_time_interval(hass, scheduled, INTERVAL))
+    entry.async_create_task(hass, store.refresh(), "Load Lumio firmware")
+    return store
+
+
+def watch_voice_packs(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
+    """PLAN-044: tell the panel's Core to pull voice packs when HA has new ones."""
+    store = entry.runtime_data.voice_firmware
+    assert store is not None  # async_setup_entry starts it before this runs
+
+    async def offer() -> None:
+        runtime = entry.runtime_data
+        client = runtime.client
+        if (
+            runtime.coordinator.available
+            and client.hello is not None
+            and "update_check" in client.hello.caps
+            and manifest_store.voice_packs(store.latest_manifest())
+        ):
+            try:
+                await client.command("update_check", {"kind": "voice"})
+            except LinkCommandError as err:
+                _LOGGER.debug("Panel did not take the voice pack check: %s", err.code)
+
+    @callback
+    def changed() -> None:
+        entry.async_create_background_task(hass, offer(), "Offer Lumio voice packs")
+
+    entry.async_on_unload(async_dispatcher_connect(hass, store.signal, changed))
+
+
+def source_name(github_token: str | None) -> str:
+    return "private" if github_token else "mirror"
+
+
+def headers(token: str | None, binary: bool = False) -> dict[str, str]:
+    result = {
+        "Accept": "application/octet-stream"
+        if binary
+        else "application/vnd.github+json"
+    }
+    if token:
+        result["Authorization"] = f"Bearer {token}"
+    return result
+
+
+async def valid_token(hass: HomeAssistant, token: str) -> bool:
+    if not token.isascii() or not token.isprintable() or " " in token:
+        return False
+    async with async_get_clientsession(hass).get(
+        API / "repos" / PRIVATE_REPO,
+        headers=headers(token),
+        allow_redirects=False,
+        timeout=ClientTimeout(total=15),
+    ) as response:
+        return response.status == HTTPStatus.OK
+
+
+def _redirect(url: URL, location: str) -> URL:
+    target = url.join(URL(location))
+    host = target.host or ""
+    if (
+        target.scheme != "https"
+        or target.port != API.port
+        or target.user is not None
+        or not (
+            host in ("api.github.com", "github.com")
+            or host.endswith(".githubusercontent.com")
+        )
+    ):
+        raise ValueError("invalid_asset_redirect")
+    return target
+
+
+@asynccontextmanager
+async def _response(
+    session: ClientSession, url: URL, token: str | None, *, asset: bool = False
+) -> AsyncIterator[ClientResponse]:
+    for _ in range(6):
+        async with session.get(
+            url, headers=headers(token, asset), timeout=TIMEOUT, allow_redirects=False
+        ) as response:
+            if response.status == HTTPStatus.OK:
+                yield response
+                return
+            # 401 only: GitHub answers 403 for rate limits even with a valid token.
+            if token and response.status == HTTPStatus.UNAUTHORIZED:
+                raise ValueError("token_rejected")
+            if not asset or response.status not in REDIRECTS:
+                raise ValueError("release_unavailable")
+            url = _redirect(url, response.headers["Location"])
+            token = None
+    raise ValueError("too_many_redirects")
+
+
+async def _chunks(response: ClientResponse, limit: int) -> AsyncIterator[bytes]:
+    if int(response.headers.get("Content-Length", 0)) > limit:
+        raise ValueError("asset_too_large")
+    size = 0
+    async for chunk in response.content.iter_chunked(CHUNK):
+        size += len(chunk)
+        if size > limit:
+            raise ValueError("asset_too_large")
+        yield chunk
+
+
+async def _metadata(session: ClientSession, url: URL, token: str | None) -> Any:
+    async with _response(session, url, token) as response:
+        return json.loads(
+            b"".join([part async for part in _chunks(response, MAX_METADATA)])
+        )
+
+
+def _artifacts(stage: Path, manifest: Any, channel: str) -> list[dict[str, Any]]:
+    if (
+        not isinstance(manifest, dict)
+        or type(manifest.get("schema")) is not int
+        or manifest["schema"] != 1
+        or manifest.get("channel") != channel
+        or not isinstance(manifest.get("artifacts"), list)
+        or not manifest["artifacts"]
+    ):
+        raise ValueError("invalid_manifest")
+    names = {"manifest.json", "manifest.json.sig"}
+    rom = manifest_store.rom_artifact(manifest) if channel == "rom" else None
+    if channel == "rom" and rom is None:
+        raise ValueError("invalid_rom_manifest")
+    if channel == "voice" and not all(
+        manifest_store.voice_pack(item) for item in manifest["artifacts"]
+    ):
+        raise ValueError("invalid_voice_manifest")
+    packages: set[str] = set()
+    for item in manifest["artifacts"]:
+        path = manifest_store.child_path(stage, item["file"])
+        size = item["size"]
+        if (
+            path.name.startswith(".")
+            or path.name.casefold() in names
+            or item["package"] in packages
+            or not isinstance(item["versionName"], str)
+            or not item["versionName"]
+            or not isinstance(item.get("notes", ""), str)
+            or not re.fullmatch("[0-9a-f]{64}", item["sha256"])
+            or type(size) is not int
+            or not 0 < size <= (MAX_ROM_ASSET if item is rom else MAX_ASSET)
+        ):
+            raise ValueError("invalid_artifact")
+        names.add(path.name.casefold())
+        packages.add(item["package"])
+    artifacts: list[dict[str, Any]] = manifest["artifacts"]
+    return artifacts
+
+
+def _stage(root: Path, channel: str, source: str) -> Path:
+    directory = manifest_store.child_path(
+        manifest_store.channel_path(root, channel), source
+    )
+    directory.mkdir(parents=True, exist_ok=True)
+    stage = directory / ("release-" + uuid4().hex)
+    stage.mkdir()
+    return stage
+
+
+def _publish(stage: Path, previous: Path) -> None:
+    # Files within a generation never change. One rename commits the signed set.
+    pointer = stage / ".pointer"
+    pointer.write_text(stage.name, encoding="ascii")
+    # Retain the active set and the last published set for in-flight responses.
+    for path in stage.parent.glob("release-*"):
+        if (
+            path not in (stage, previous)
+            and re.fullmatch("release-[0-9a-f]{32}", path.name)
+            and path.is_dir()
+            and not path.is_symlink()
+        ):
+            shutil.rmtree(path, ignore_errors=True)
+    os.replace(pointer, stage.parent / ".current")
+
+
+def _append(path: Path, chunk: bytes) -> None:
+    with path.open("ab") as stream:
+        stream.write(chunk)
+
+
+@dataclass
+class _Channel:
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    manifest: dict[str, Any] | None = None
+    revision: int = 0
+    identity: tuple[tuple[Any, ...], ...] | None = None
+    last_refresh: datetime | None = None
+    last_error: str | None = None
+
+
+class FirmwareStore:
+    """Share downloads only among entries using the same channel and repository."""
+
+    def __init__(
+        self, hass: HomeAssistant, channel: str, github_token: str | None
+    ) -> None:
+        if channel not in FIRMWARE_CHANNELS:
+            raise ValueError("invalid_channel")
+        self.hass = hass
+        self.channel = channel
+        self._token = github_token
+        self.source = source_name(github_token)
+        self.signal = f"{DOMAIN}_firmware_{channel}_{self.source}"
+        self.repo = PRIVATE_REPO if self.source == "private" else MIRROR_REPO
+        self.base = API / "repos" / self.repo / "releases"
+        self.root = Path(hass.config.path(FIRMWARE_DIR))
+        # HassDict stubs only type str/HassKey keys; this tuple key predates them.
+        channels: dict[tuple[str, str], _Channel] = hass.data.setdefault(
+            (DOMAIN, "firmware"),  # type: ignore[call-overload]
+            {},
+        )
+        self.shared = channels.setdefault((channel, self.source), _Channel())
+
+    def latest_manifest(self) -> dict[str, Any] | None:
+        return self.shared.manifest
+
+    async def _release(self, session: ClientSession) -> dict[str, Any]:
+        manifest_name = f"manifest-{self.channel}.json"
+
+        def has_manifest(release: dict[str, Any]) -> bool:
+            return any(a["name"] == manifest_name for a in release.get("assets", []))
+
+        if self.channel == "stable":
+            release: dict[str, Any] = await _metadata(
+                session, self.base / "latest", self._token
+            )
+            if release["draft"] or release["prerelease"]:
+                raise ValueError("invalid_stable_release")
+            if has_manifest(release):
+                return release
+        page = 1
+        while True:
+            url = self.base.with_query(per_page=RELEASES_PER_PAGE, page=page)
+            releases: list[dict[str, Any]] = await _metadata(session, url, self._token)
+            for release in releases:
+                if (
+                    not release["draft"]
+                    and release["prerelease"] == (self.channel == "beta")
+                    and has_manifest(release)
+                ):
+                    return release
+            if len(releases) < RELEASES_PER_PAGE:
+                raise ValueError("release_unavailable")
+            page += 1
+
+    async def _download(
+        self,
+        session: ClientSession,
+        asset: dict[str, Any],
+        output: Path,
+        limit: int,
+        expected: str | None = None,
+    ) -> None:
+        job = self.hass.async_add_executor_job
+        asset_id = asset["id"]
+        if type(asset_id) is not int or asset_id <= 0:
+            raise ValueError("invalid_asset_id")
+        url = self.base / "assets" / str(asset_id)
+        digest = hashlib.sha256()
+        size = 0
+        async with _response(session, url, self._token, asset=True) as response:
+            async for chunk in _chunks(response, limit):
+                await job(_append, output, chunk)
+                digest.update(chunk)
+                size += len(chunk)
+        if not size or (expected and (size != limit or digest.hexdigest() != expected)):
+            raise ValueError("invalid_asset_contents")
+
+    async def _fetch(
+        self, session: ClientSession, assets: dict[str, dict[str, Any]]
+    ) -> dict[str, Any]:
+        job = self.hass.async_add_executor_job
+        stage = await job(_stage, self.root, self.channel, self.source)
+        try:
+            name = f"manifest-{self.channel}.json"
+            manifest_path = stage / "manifest.json"
+            await self._download(session, assets[name], manifest_path, MAX_METADATA)
+            manifest: dict[str, Any] = json.loads(await job(manifest_path.read_bytes))
+            items = await job(_artifacts, stage, manifest, self.channel)
+            await self._download(
+                session,
+                assets[name + ".sig"],
+                stage / "manifest.json.sig",
+                MAX_METADATA,
+            )
+            for item in items:
+                await self._download(
+                    session,
+                    assets[item["file"]],
+                    stage / item["file"],
+                    item["size"],
+                    item["sha256"],
+                )
+            previous = await job(
+                manifest_store.file_path,
+                self.root,
+                self.channel,
+                "manifest.json",
+                self.source,
+            )
+            # Once the commit starts, finish it under the channel lock even on unload.
+            commit = job(_publish, stage, previous.parent)
+            try:
+                await asyncio.shield(commit)
+            except asyncio.CancelledError:
+                await commit
+                self.shared.manifest = manifest
+                self.shared.identity = None
+                async_dispatcher_send(self.hass, self.signal)
+                raise
+        except BaseException:
+            await job(_discard_unpublished, stage)
+            raise
+        return manifest
+
+    async def refresh(self, _now: datetime | None = None) -> None:
+        shared = self.shared
+        revision = shared.revision
+        async with shared.lock:
+            if revision != shared.revision:
+                return
+            try:
+                if shared.manifest is None:
+                    shared.manifest = await self.hass.async_add_executor_job(
+                        manifest_store.latest, self.root, self.channel, self.source
+                    )
+                    if shared.manifest:
+                        async_dispatcher_send(self.hass, self.signal)
+                session = async_get_clientsession(self.hass)
+                release = await self._release(session)
+                assets = {asset["name"]: asset for asset in release["assets"]}
+                identity = tuple(
+                    (a["name"], a["id"], a.get("updated_at")) for a in assets.values()
+                )
+                if shared.identity != identity:
+                    shared.manifest = await self._fetch(session, assets)
+                    shared.identity = identity
+                    shared.revision += 1
+                    async_dispatcher_send(self.hass, self.signal)
+            except (
+                ClientError,
+                OSError,
+                TimeoutError,
+                ValueError,
+                KeyError,
+                TypeError,
+                RecursionError,
+            ) as err:
+                # HTTP errors may contain credentials or signed URLs. Only publish
+                # known local codes, never an exception message from the remote.
+                known = (
+                    "release_unavailable",
+                    "invalid_asset_contents",
+                    "asset_too_large",
+                    "token_rejected",
+                )
+                shared.last_error = next(
+                    (code for code in known if err.args == (code,)), "refresh_failed"
+                )
+                _LOGGER.warning(
+                    "Could not refresh the %s firmware channel", self.channel
+                )
+            else:
+                shared.last_error = None
+            shared.last_refresh = dt_util.utcnow()
+            self._report_token(shared.last_error == "token_rejected")
+
+    def _report_token(self, rejected: bool) -> None:
+        """One shared issue: every private channel uses the same token."""
+        # shortcut: removing the token entirely leaves the issue until HA restarts;
+        # track private stores per entry if that case shows up in practice.
+        if self.source != "private":
+            return
+        if rejected:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                "github_token_rejected",
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="github_token_rejected",
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, "github_token_rejected")
+
+
+def _discard_unpublished(stage: Path) -> None:
+    pointer = stage.parent / ".current"
+    if not pointer.exists() or pointer.read_text(encoding="ascii") != stage.name:
+        shutil.rmtree(stage, ignore_errors=True)

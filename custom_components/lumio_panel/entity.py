@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
+"""Common identity and availability for Lumio entities."""
+
+from collections.abc import Mapping
+from typing import Any
+
+from homeassistant.const import EntityCategory
+from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .client import LinkCommandError
+from .const import AUTHOR_URL, DOMAIN, MANUFACTURER
+from .coordinator import LumioConfigEntry, LumioCoordinator
+
+
+class LumioEntity(CoordinatorEntity[LumioCoordinator]):
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator: LumioCoordinator, key: str) -> None:
+        super().__init__(coordinator)
+        hello = coordinator.hello
+        self._attr_unique_id = f"{hello.id}_{key}"
+        self._attr_translation_key = key
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, hello.id)},
+            name=hello.name,
+            manufacturer=MANUFACTURER,
+            model=hello.model,
+            sw_version=hello.sw_version,
+            configuration_url=AUTHOR_URL,
+        )
+
+    async def async_command(
+        self, command: str, args: dict[str, Any], **kwargs: Any
+    ) -> None:
+        """Dispatch a Link command and report failures through HA translations."""
+        try:
+            await self.coordinator.client.command(command, args, **kwargs)
+        except LinkCommandError as err:
+            code = (
+                err.code
+                if err.code
+                in {
+                    "unsupported",
+                    "invalid_args",
+                    "disconnected",
+                    "timeout",
+                    "stale_revision",
+                }
+                else "command_failed"
+            )
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key=code
+            ) from None
+
+
+class LumioControlEntity(LumioEntity):
+    """An optional control or diagnostic backed by advertised panel state."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(
+        self,
+        coordinator: LumioCoordinator,
+        key: str,
+        capability: str | None,
+        state_key: str,
+    ) -> None:
+        super().__init__(coordinator, key)
+        self.capability = capability
+        self.state_key = state_key
+
+    @staticmethod
+    def has_panel_state(data: Mapping[str, Any], state_key: str) -> bool:
+        return state_key in data
+
+    @property
+    def available(self) -> bool:
+        return (
+            super().available
+            and (
+                self.capability is None
+                or self.capability in self.coordinator.hello.caps
+            )
+            and self.has_panel_state(self.coordinator.data, self.state_key)
+        )
+
+    @property
+    def panel_value(self) -> Any:
+        return self.coordinator.data.get(self.state_key)
+
+    async def async_configure(self, value: Any) -> None:
+        await self.async_command("config", {self.state_key: value})
+
+
+def discover_controls(
+    entry: LumioConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+    entity_type: type[LumioControlEntity],
+    definitions: Mapping[str, tuple[str | None, str]],
+) -> None:
+    """Discover once per key, including after a firmware upgrade or reconnect."""
+    coordinator = entry.runtime_data.coordinator
+    missing = dict(definitions)
+
+    @callback
+    def discover() -> None:
+        entities: list[LumioControlEntity] = []
+        for key, (cap, state_key) in tuple(missing.items()):
+            if (
+                cap is None or cap in coordinator.hello.caps
+            ) and entity_type.has_panel_state(coordinator.data, state_key):
+                entities.append(entity_type(coordinator, key, cap, state_key))
+                del missing[key]
+        if entities:
+            async_add_entities(entities)
+
+    discover()
+    if missing:
+        entry.async_on_unload(coordinator.async_add_listener(discover))

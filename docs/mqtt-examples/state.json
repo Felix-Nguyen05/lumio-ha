@@ -1,0 +1,13 @@
+{
+  "temperature_c": 48,
+  "brightness": 128,
+  "motion": false,
+  "screen": "on",
+  "state": "ON",
+  "theme": "lumio",
+  "layout": "grid",
+  "screensaver_theme": "clock",
+  "volume": 40,
+  "idle_s": 60,
+  "screensaver": true
+}

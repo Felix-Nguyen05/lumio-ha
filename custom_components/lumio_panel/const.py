@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
+"""Constants shared by the Lumio Panel integration."""
+
+DOMAIN = "lumio_panel"
+# PLAN-047: authorship shown on the device page, System health and diagnostics.
+AUTHOR = "Felix Nguyễn (Nguyễn Tiến Thành)"
+AUTHOR_URL = "https://felixnguyen.tech/gioi-thieu/"
+MANUFACTURER = "Lumio · Felix Nguyễn"
+LICENSE = "Apache-2.0"
+COPYRIGHT = "© 2026 Felix Nguyễn (Nguyễn Tiến Thành)"
+DEFAULT_PORT = 8766
+API_VERSION = 1
+PING_INTERVAL = 15
+PONG_TIMEOUT = 10
+BACKOFF = (1, 2, 5, 10, 15)
+COMMAND_TIMEOUT = 10
+INSTALL_TIMEOUT = 600
+
+EVENT_UPDATE_INSTALLED = "lumio_panel_update_installed"
+EVENT_UPDATE_ROLLED_BACK = "lumio_panel_update_rolled_back"
+EVENT_PIN_FAILED = "lumio_panel_pin_failed"
+EVENT_MEDIA_ENDED = "lumio_panel_media_ended"
+# PLAN-035 (cap panel_events_v2); bus data also carries the Link device_id.
+EVENT_CARD_TAPPED = "lumio_panel_card_tapped"
+EVENT_SCENE_ACTIVATED = "lumio_panel_scene_activated"
+EVENT_UNLOCK_HELD = "lumio_panel_unlock_held"
+EVENT_PAGE_CHANGED = "lumio_panel_page_changed"
+
+APP_ID = "vn.lumio.panel"
+CORE_ID = "vn.lumio.updater"
+FIRMWARE_CHANNELS = ("stable", "beta", "rom", "voice")
+CONF_TOKEN = "token"
+CONF_FINGERPRINT = "fingerprint"
+CONF_CHANNEL = "channel"
+CONF_GITHUB_TOKEN = "github_token"
+PRIVATE_REPO = "Felix-Nguyen05/lumio-panel"
+MIRROR_REPO = "Felix-Nguyen05/lumio-releases"
+FIRMWARE_DIR = "lumio_panel/firmware"
+
+# PLAN-048 analytics/feedback. The relay holds the only write key (GitHub App);
+# this public URL is all the integration knows. Owner: set it after `wrangler deploy`.
+CAP_ANALYTICS = "analytics_v1"
+POLICY_VERSION = 1
+RELAY_URL = "https://lumio-feedback-relay.felix-nguyen05.workers.dev"
+FEEDBACK_DIR = "lumio_panel/feedback"
+# Packaged prompt (Q6): shown once per integration version, 3 days after it lands.
+FEEDBACK_PROMPTS = {
+    "vi": (
+        "Lumio {version}: bạn thấy bản mới thế nào?",
+        "Lumio vừa cập nhật lên {version}. Nếu có gì chưa ổn hoặc muốn góp ý, "
+        "mở [Lumio › Phản hồi](/lumio) và viết vài dòng. Phản hồi chỉ gửi khi bạn "
+        "bấm Gửi; đừng ghi thông tin cá nhân.",
+    ),
+    "en": (
+        "Lumio {version}: how is the new version?",
+        "Lumio was updated to {version}. If something feels off or you have an "
+        "idea, open [Lumio › Feedback](/lumio) and write a few lines. Feedback is "
+        "sent only when you press Send; please leave out personal details.",
+    ),
+}

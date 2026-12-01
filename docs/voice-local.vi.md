@@ -1,0 +1,47 @@
+# Giọng nói cho Lumio: nhận giọng Google AI + đọc giọng Piper cục bộ
+
+English: [voice-local.md](voice-local.md).
+
+Pipeline giọng nói của Lumio dùng **nhận giọng (STT) Google AI** và **đọc giọng (TTS) Piper** chạy ngay trên Home Assistant của bạn qua Wyoming. Nhận giọng cục bộ bằng add-on Whisper chỉ dùng được trên máy có CPU mạnh.
+
+| Phần | Bộ xử lý | Mô hình hoặc giọng | Máy chủ |
+| --- | --- | --- | --- |
+| STT (nên dùng) | Nhận giọng Google AI | — | mọi máy; cần Internet |
+| STT (tùy chọn, cục bộ) | add-on Whisper (Wyoming, faster-whisper) | `small-int8`, `language: vi` | chỉ máy CPU mạnh |
+| TTS | Piper (Wyoming) | `vi_VN-vais1000-medium` | mọi máy |
+
+Home Assistant hiện mục sửa chữa **Cài nhận và đọc giọng cho Lumio** cho tới khi có một bộ đọc giọng cục bộ (Wyoming) và một bộ nhận giọng bất kỳ. Bộ nhận giọng đám mây cũng được tính; mục sửa chữa tự biến mất ngay khi đủ hai bộ, không cần khởi động lại hay tải lại.
+
+## Vì sao không mặc định nhận giọng cục bộ
+
+Đo ngày 01/12/2026 trên máy ảo Home Assistant OS (qemux86-64):
+
+| Model add-on Whisper | Kết quả |
+| --- | --- |
+| `vinai/PhoWhisper-small` (transformers) | add-on bị dừng vì hết RAM |
+| `vinai/PhoWhisper-base` (transformers) | treo quá 120 giây |
+| `small-int8` (faster-whisper) | nhận đúng tiếng Việt, 38 giây |
+| `base-int8` (faster-whisper) | sai chữ, 22 giây |
+
+Chỉ dùng nhận giọng cục bộ khi máy chủ đọc xong câu 2 giây trong 5 giây trở xuống với `small-int8`.
+
+## Các bước
+
+1. **Piper**: cài add-on Piper (hoặc container `wyoming-piper`), chọn giọng `vi_VN-vais1000-medium`, khởi động. Home Assistant tự phát hiện qua tích hợp Wyoming.
+2. **Nhận giọng**: cài nhận giọng Google AI. Máy CPU mạnh có thể thay bằng add-on Whisper với:
+
+   ```yaml
+   model: small-int8
+   language: vi
+   ```
+
+3. Trong **Cài đặt › Trợ lý giọng nói**, mở pipeline Lumio, chọn bộ nhận giọng và Piper (`vi_VN-vais1000-medium`).
+
+## Giấy phép
+
+
+- **Piper** (`OHF-Voice/piper1-gpl`) dùng GPL-3.0. Piper chạy thành dịch vụ Wyoming riêng; Lumio không đóng gói, không liên kết và không phát hành mã Piper. Bản cũ `rhasspy/piper` dùng MIT. Mỗi giọng có giấy phép riêng trong `MODEL_CARD`; kiểm `vi_VN-vais1000-medium` trước khi dùng thương mại.
+- **Add-on Whisper** (`wyoming-faster-whisper`) và các model Whisper của OpenAI: MIT.
+- **Nhận giọng Google AI** gửi âm thanh lên Google; xem điều khoản của Google.
+
+Bản thân Lumio chỉ lưu các tên trên làm gợi ý.

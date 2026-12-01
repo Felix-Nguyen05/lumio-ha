@@ -1,0 +1,1072 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Bước 1/2 · Chọn panel Lumio",
+        "description": "Chọn panel được tìm thấy trong mạng, hoặc để trống và nhập địa chỉ của panel. Địa chỉ IP nằm ở `Cài đặt › Thông tin máy` trên panel.",
+        "data": {
+          "panel": "Panel đã phát hiện",
+          "host": "Địa chỉ panel",
+          "port": "Cổng"
+        },
+        "data_description": {
+          "panel": "Chọn panel được tìm thấy tự động. Không chọn thì tự nhập địa chỉ.",
+          "host": "Địa chỉ IP hoặc tên máy của panel. Ví dụ 192.0.2.57.",
+          "port": "Mặc định 8766, chỉ đổi nếu đã đổi trên panel."
+        }
+      },
+      "pair": {
+        "title": "Bước 2/2 · Nhập mã ghép nối",
+        "description": "Đã phát hiện {name}. Trên panel mở `Cài đặt › Kết nối › Ghép với Home Assistant` rồi nhập mã 6 số đang hiển thị.",
+        "data": {
+          "code": "Mã ghép nối 6 chữ số",
+          "token": "Khóa panel được cấp ngoài băng"
+        },
+        "data_description": {
+          "code": "Mã 6 số hiển thị trên panel. Mã hết hạn sau ít phút.",
+          "token": "Chỉ dùng nếu panel đã được cấp khóa trước. Để trống khi dùng mã."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Ghép nối lại",
+        "description": "Kiểm tra danh tính của {name}. Trên panel mở `Cài đặt › Kết nối › Ghép với Home Assistant` rồi nhập mã 6 số mới.",
+        "data": {
+          "code": "Mã ghép nối 6 chữ số",
+          "token": "Khóa panel được cấp ngoài băng"
+        },
+        "data_description": {
+          "code": "Mã 6 số hiển thị trên panel. Mã hết hạn sau ít phút.",
+          "token": "Chỉ dùng nếu panel đã được cấp khóa trước. Để trống khi dùng mã."
+        }
+      },
+      "reconfigure": {
+        "title": "Đổi địa chỉ panel",
+        "description": "Nhập địa chỉ mới của {name}, xem trên panel ở `Cài đặt › Thông tin máy`. Chỉ nhận đúng panel đã ghép nối nên không cần mã ghép mới.",
+        "data": {
+          "host": "Địa chỉ panel",
+          "port": "Cổng"
+        },
+        "data_description": {
+          "host": "Địa chỉ IP hoặc tên máy của panel. Ví dụ 192.0.2.57.",
+          "port": "Mặc định 8766, chỉ đổi nếu đã đổi trên panel."
+        }
+      },
+      "replace": {
+        "title": "Panel mới hay thay cho panel cũ?",
+        "description": "Đã ghép {name}. Nếu đây là panel từng cài rồi được nạp lại hoặc khôi phục, hãy chọn panel cũ để giữ thiết bị, entity ID và cài đặt.",
+        "data": {
+          "replace": "Panel này là"
+        }
+      }
+    },
+    "error": {
+      "rate_limited": "Vui lòng chờ 30 giây rồi nhập mã mới đang hiển thị trên panel.",
+      "cannot_connect": "Không thể kết nối đến panel. Kiểm tra địa chỉ và kết nối mạng.",
+      "invalid_code": "Mã ghép nối sai. Nhập mã đang hiển thị trên panel.",
+      "too_many_attempts": "Đã thử sai quá nhiều lần. Nhập mã mới trên panel.",
+      "pairing_closed": "Mở mục Ghép với Home Assistant trên panel rồi thử lại.",
+      "invalid_auth": "Panel không chấp nhận khóa. Kiểm tra khóa được cấp cho panel.",
+      "unsupported_api": "Phiên bản Lumio Link của panel chưa được hỗ trợ.",
+      "unknown": "Đã xảy ra lỗi khi kết nối với panel.",
+      "wrong_device": "Địa chỉ này là một panel khác. Nhập địa chỉ hiện trên panel đã ghép ở `Cài đặt › Thông tin máy`."
+    },
+    "abort": {
+      "already_configured": "Panel này đã được thêm.",
+      "reauth_successful": "Đã ghép nối lại với panel.",
+      "already_in_progress": "Đang ghép nối với panel này.",
+      "cannot_connect": "Không thể kết nối đến panel. Kiểm tra địa chỉ và kết nối mạng.",
+      "unsupported_api": "Phiên bản Lumio Link của panel chưa được hỗ trợ.",
+      "unknown": "Đã xảy ra lỗi khi kết nối với panel.",
+      "reconfigure_successful": "Đã cập nhật địa chỉ panel. Lumio sẽ tự kết nối lại.",
+      "panel_replaced": "Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên."
+    }
+  },
+  "options": {
+    "step": {
+      "firmware": {
+        "title": "Nguồn cập nhật",
+        "description": "Nhập token GitHub chỉ đọc để dùng kho riêng. Để trống và lưu để dùng kho công khai.",
+        "data": {
+          "channel": "Kênh phát hành",
+          "github_token": "Token GitHub"
+        },
+        "data_description": {
+          "channel": "Chọn kênh phát hành: ổn định hoặc kênh thử nghiệm.",
+          "github_token": "Token GitHub chỉ đọc cho kho riêng. Để trống để dùng kho công khai."
+        }
+      },
+      "init": {
+        "title": "Tùy chọn panel",
+        "menu_options": {
+          "firmware": "Nguồn firmware",
+          "dashboard": "Dashboard Lumio",
+          "set_wifi": "Cấu hình Wi-Fi",
+          "set_pin": "Đặt PIN",
+          "assistant": "Trợ lý giọng nói Lumio",
+          "assistant_reset": "Khôi phục mẫu trợ lý",
+          "assistant_advanced": "Trợ lý giọng nói nâng cao",
+          "security": "Bảo mật",
+          "electricity": "Tiền điện (EVN)"
+        }
+      },
+      "set_pin": {
+        "title": "Đặt PIN cho panel",
+        "data": {
+          "pin": "PIN mới (4–8 chữ số)"
+        },
+        "data_description": {
+          "pin": "Từ 4 đến 8 chữ số. Dùng để mở khóa phần cài đặt trên panel."
+        }
+      },
+      "set_wifi": {
+        "title": "Cấu hình Wi-Fi",
+        "description": "Xác nhận thay đổi trên panel trong 30 giây.",
+        "data": {
+          "ssid": "Tên mạng (SSID)",
+          "security": "Bảo mật",
+          "password": "Mật khẩu Wi-Fi",
+          "hidden": "Mạng ẩn"
+        },
+        "data_description": {
+          "ssid": "Tên mạng Wi-Fi mà panel sẽ kết nối.",
+          "security": "Kiểu bảo mật của mạng: WPA (phổ biến nhất), mở hoặc WEP.",
+          "password": "Mật khẩu mạng. Để trống nếu là mạng mở.",
+          "hidden": "Bật nếu mạng không phát tên."
+        }
+      },
+      "dashboard": {
+        "title": "Dashboard Lumio",
+        "data": {
+          "enabled": "Bật dashboard hoặc tạo lại nếu thiếu"
+        },
+        "description": "Tắt để ẩn dashboard Lumio gốc khỏi thanh bên. Dashboard đã chỉnh sửa được giữ nguyên.",
+        "data_description": {
+          "enabled": "Bật để hiện dashboard Lumio, hoặc tạo lại nếu đã bị xóa."
+        }
+      },
+      "assistant": {
+        "title": "Trợ lý giọng nói Lumio",
+        "description": "Lumio trò chuyện qua Assist của Home Assistant với Google Gemini. Lấy khóa miễn phí ở aistudio.google.com › Get API key. Khóa nằm trong tích hợp Google Gemini; Lumio chỉ hiện đuôi khóa: {key_hint}. Tác tử: {agent}. Pipeline giọng nói nên dùng: nhận giọng Google AI và đọc giọng Piper {local_tts} chạy ngay trên Home Assistant này (Wyoming). Máy chủ có CPU mạnh thì có thể nhận giọng cục bộ bằng add-on Whisper, model {local_stt}.",
+        "data": {
+          "api_key": "Khóa API Google AI Studio",
+          "name": "Tên trợ lý",
+          "rules": "Quy tắc",
+          "language": "Ngôn ngữ",
+          "tts": "Giọng đọc"
+        },
+        "data_description": {
+          "api_key": "Để trống để giữ khóa đã lưu. Khóa mới được kiểm với Google khi bấm Gửi.",
+          "name": "Tên panel dùng để gọi trợ lý, 1–40 ký tự. Ví dụ: Lumio.",
+          "rules": "Cách trợ lý trả lời và hành xử. Mẫu đã đánh dấu chỗ chèn tên trợ lý, hãy giữ dấu đó.",
+          "language": "vi hoặc en: ngôn ngữ nghe và nói.",
+          "tts": "Nhanh trả lời dưới 1 giây bằng giọng Google Translate. Tự nhiên dùng giọng Gemini, nghe giống người hơn nhưng chậm thêm khoảng 4 giây."
+        }
+      },
+      "assistant_reset": {
+        "title": "Khôi phục mẫu trợ lý",
+        "description": "Đưa tên và quy tắc của trợ lý về mẫu Lumio? Khóa API và ngôn ngữ giữ nguyên."
+      },
+      "assistant_advanced": {
+        "title": "Trợ lý giọng nói nâng cao",
+        "description": "Giọng Gemini và cách panel giữ cuộc trò chuyện. Thay đổi được gửi sang panel ngay sau khi bấm Gửi.",
+        "data": {
+          "tts_voice": "Giọng Gemini",
+          "offline_voice": "Gói giọng offline",
+          "follow_up": "Nghe tiếp sau khi trả lời",
+          "follow_up_window_s": "Chờ câu hỏi tiếp (giây)",
+          "end_silence_ms": "Im lặng để kết thúc câu (ms)",
+          "max_turns": "Số câu mỗi cuộc trò chuyện",
+          "session_idle_s": "Nhớ cuộc trò chuyện (giây)",
+          "chime": "Âm báo khi mở và đóng mic",
+          "wake_word_enabled": "Câu đánh thức",
+          "wake_word_id": "Mô hình câu đánh thức"
+        },
+        "data_description": {
+          "tts_voice": "Chỉ dùng khi giọng đọc là Tự nhiên. Chọn trong danh sách hoặc gõ tên giọng Gemini, ví dụ Zephyr. Để trống để dùng giọng mặc định.",
+          "offline_voice": "Giọng panel dùng để đọc câu trả lời khi mất Internet. Chọn gói đã phát hành trên kênh voice hoặc gõ mã gói. Để trống để panel tự chọn.",
+          "follow_up": "Đọc xong câu trả lời, panel mở mic lại để bạn hỏi tiếp mà không cần gọi tên.",
+          "follow_up_window_s": "Panel chờ bạn bắt đầu câu hỏi tiếp trong bao lâu, 2–15 giây.",
+          "end_silence_ms": "Bạn im lặng bao lâu thì panel coi là đã hỏi xong, 300–2000 ms. Tăng lên nếu panel ngắt lời bạn.",
+          "max_turns": "Cuộc trò chuyện tự đóng sau từng này câu hỏi liên tiếp, 1–20.",
+          "session_idle_s": "Trợ lý nhớ nội dung đã nói trong bao lâu để câu hỏi tiếp vẫn hiểu ngữ cảnh, 10–600 giây.",
+          "chime": "Phát tiếng báo ngắn khi mic mở và đóng."
+        }
+      },
+      "security": {
+        "title": "Bảo mật · báo động",
+        "description": "Panel có thể tắt báo động của Home Assistant sau khi nhập PIN quản trị Lumio trên panel. Với báo động cần mã, hãy lưu mã đó ở đây. Mã chỉ nằm trên máy chủ Home Assistant, không gửi sang panel. Mã đã lưu: {stored}.",
+        "data": {
+          "alarm_code": "Mã báo động Home Assistant",
+          "clear_alarm_code": "Xoá mã đã lưu"
+        },
+        "data_description": {
+          "alarm_code": "Để trống để giữ mã đã lưu. Nếu chưa lưu mã, panel sẽ hỏi mã báo động mỗi lần tắt.",
+          "clear_alarm_code": "Xoá mã đã lưu. Sau đó panel luôn hỏi mã báo động."
+        }
+      },
+      "electricity": {
+        "title": "Tiền điện (EVN)",
+        "description": "Lumio gửi cho panel lượng điện đã dùng trong 24 giờ, 30 ngày qua và tiền điện tháng này. Giá là bậc thang sinh hoạt EVN, đồng/kWh chưa VAT (QĐ 1279/QĐ-BCT, từ 10/05/2025); đối chiếu hóa đơn và sửa khi EVN đổi giá.",
+        "data": {
+          "entity_id": "Cảm biến điện năng",
+          "tiers": "Bậc giá",
+          "vat": "VAT (%)"
+        },
+        "data_description": {
+          "entity_id": "Tổng điện năng tính bằng kWh, ví dụ từ bảng Năng lượng. Để trống để ngừng gửi.",
+          "tiers": "Các cặp giới hạn trên:giá, cách nhau bằng dấu phẩy; bậc cuối để trống giới hạn. Ví dụ: 50:1984, 100:2050, 200:2380, 300:2998, 400:3350, :3460",
+          "vat": "VAT cộng vào giá bậc thang, ví dụ 8 hoặc 10."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Token không đọc được kho riêng của Lumio.",
+      "cannot_connect": "Không kết nối được với GitHub.",
+      "device_not_found": "Chọn thiết bị Lumio.",
+      "not_loaded": "Panel đang ngoại tuyến.",
+      "unsupported": "Panel chưa hỗ trợ thao tác này.",
+      "unknown_command": "Panel không nhận diện được lệnh.",
+      "invalid_args": "Kiểm tra giá trị và thử lại.",
+      "insecure_transport": "Kênh bảo mật không khả dụng.",
+      "busy": "Panel đang chờ xử lý yêu cầu trước.",
+      "not_authenticated": "Ghép lại với panel.",
+      "disconnected": "Panel đã ngắt kết nối.",
+      "timeout": "Panel không phản hồi kịp thời.",
+      "wifi_declined": "Người dùng đã từ chối đổi Wi-Fi trên panel.",
+      "wifi_timeout": "Đã hết thời gian xác nhận Wi-Fi.",
+      "dashboard_unavailable": "Không thể quản lý dashboard với phiên bản Lovelace này.",
+      "command_failed": "Panel không thực hiện được lệnh.",
+      "api_key_required": "Hãy nhập khóa API Google AI Studio trước.",
+      "invalid_api_key": "Google từ chối khóa API này. Chép lại khóa từ aistudio.google.com.",
+      "cannot_connect_ai": "Không kết nối được Google AI. Kiểm tra mạng của Home Assistant hoặc hạn mức của khóa rồi thử lại.",
+      "assistant_not_ready": "Trợ lý giọng nói chưa sẵn sàng. Chờ giây lát rồi bấm Gửi lại.",
+      "invalid_settings": "Có giá trị ngoài giới hạn. Xem giới hạn ghi dưới từng ô.",
+      "invalid_tiers": "Bậc giá phải là các cặp giới hạn:giá, giới hạn tăng dần và bậc cuối để trống."
+    },
+    "abort": {
+      "set_wifi_complete": "Panel đã xác nhận đổi mạng.",
+      "set_pin_complete": "Đã đổi PIN trên panel.",
+      "dashboard_saved": "Đã lưu tùy chọn dashboard.",
+      "assistant_saved": "Đã lưu trợ lý giọng nói. Panel dùng cấu hình mới từ câu hỏi kế tiếp.",
+      "assistant_reset_done": "Đã khôi phục tên và quy tắc theo mẫu.",
+      "api_key_required": "Hãy nhập khóa API Google AI Studio trước.",
+      "invalid_api_key": "Google từ chối khóa API này. Chép lại khóa từ aistudio.google.com.",
+      "cannot_connect_ai": "Không kết nối được Google AI. Kiểm tra mạng của Home Assistant hoặc hạn mức của khóa rồi thử lại.",
+      "assistant_not_ready": "Trợ lý giọng nói chưa sẵn sàng. Chờ giây lát rồi bấm Gửi lại.",
+      "security_saved": "Đã lưu thiết lập bảo mật."
+    }
+  },
+  "entity": {
+    "update": {
+      "rom": {
+        "name": "Bản ROM",
+        "state_attributes": {
+          "last_result": {
+            "name": "Kết quả gần nhất",
+            "state": {
+              "installed": "Đã cài",
+              "rolled_back": "Đã quay về bản trước",
+              "rescue": "Khởi động lặp · đang khôi phục ROM trước",
+              "rescue_failed": "Khôi phục thất bại · cần bảo hành",
+              "error": "Thất bại"
+            }
+          },
+          "last_error": {
+            "name": "Mã lỗi gần nhất"
+          }
+        }
+      },
+      "app": {
+        "name": "Ứng dụng",
+        "state_attributes": {
+          "last_result": {
+            "name": "Kết quả gần nhất",
+            "state": {
+              "installed": "Đã cài",
+              "rolled_back": "Đã quay về bản trước",
+              "rescue": "Khởi động lặp · đang khôi phục ROM trước",
+              "rescue_failed": "Khôi phục thất bại · cần bảo hành",
+              "error": "Thất bại"
+            }
+          },
+          "last_error": {
+            "name": "Mã lỗi gần nhất"
+          }
+        }
+      },
+      "core": {
+        "name": "Lõi Lumio",
+        "state_attributes": {
+          "last_result": {
+            "name": "Kết quả gần nhất",
+            "state": {
+              "installed": "Đã cài",
+              "rolled_back": "Đã quay về bản trước",
+              "rescue": "Khởi động lặp · đang khôi phục ROM trước",
+              "rescue_failed": "Khôi phục thất bại · cần bảo hành",
+              "error": "Thất bại"
+            }
+          },
+          "last_error": {
+            "name": "Mã lỗi gần nhất"
+          }
+        }
+      }
+    },
+    "light": {
+      "backlight": {
+        "name": "Đèn nền"
+      }
+    },
+    "sensor": {
+      "zone_temperature": {
+        "name": "Nhiệt độ {type} ({zone})"
+      },
+      "screen": {
+        "name": "Màn hình",
+        "state": {
+          "on": "Bật",
+          "screensaver": "Màn hình chờ",
+          "off": "Tắt"
+        }
+      },
+      "battery": {
+        "name": "Pin"
+      },
+      "wifi_signal": {
+        "name": "Tín hiệu Wi-Fi"
+      },
+      "boot_time": {
+        "name": "Thời điểm khởi động"
+      },
+      "wifi_ssid": {
+        "name": "Mạng Wi-Fi"
+      },
+      "power_mode": {
+        "name": "Nguồn điện",
+        "state": {
+          "battery": "Pin",
+          "wall_dummy": "Điện lưới (mạch giả pin)",
+          "no_battery": "Không có pin"
+        }
+      },
+      "voltage": {
+        "name": "Điện áp nguồn"
+      }
+    },
+    "binary_sensor": {
+      "overheated": {
+        "name": "Quá nhiệt"
+      },
+      "motion": {
+        "name": "Chuyển động"
+      },
+      "settings_visible": {
+        "name": "Hiện Cài đặt"
+      },
+      "settings_escape": {
+        "name": "Cho phép mở Cài đặt bằng cử chỉ"
+      },
+      "pin_set": {
+        "name": "Đã đặt PIN"
+      },
+      "pin_reset_pending": {
+        "name": "Chờ đặt lại PIN"
+      },
+      "kiosk_locked": {
+        "name": "Khóa kiosk"
+      }
+    },
+    "button": {
+      "wake": {
+        "name": "Đánh thức màn hình"
+      },
+      "restart_app": {
+        "name": "Khởi động lại ứng dụng"
+      },
+      "reboot": {
+        "name": "Khởi động lại panel"
+      }
+    },
+    "notify": {
+      "notify": {
+        "name": "Thông báo"
+      }
+    },
+    "select": {
+      "layout_style": {
+        "name": "Kiểu bố cục",
+        "state": {
+          "grid": "Lưới thẻ",
+          "compact_list": "Danh sách gọn",
+          "by_room": "Theo phòng",
+          "minimal": "Tối giản"
+        }
+      },
+      "layout_density": {
+        "name": "Mật độ bố cục",
+        "state": {
+          "comfortable": "Thoáng",
+          "compact": "Gọn"
+        }
+      },
+      "default_page": {
+        "name": "Trang mặc định",
+        "state": {
+          "home": "Trang chủ",
+          "rooms": "Phòng",
+          "scenes": "Ngữ cảnh"
+        }
+      },
+      "theme": {
+        "name": "Chủ đề giao diện"
+      },
+      "screensaver_theme": {
+        "name": "Kiểu màn chờ"
+      },
+      "layout": {
+        "name": "Bố cục"
+      },
+      "camera_mode": {
+        "name": "Chế độ camera",
+        "state": {
+          "off": "Tắt",
+          "motion": "Chỉ phát hiện chuyển động",
+          "stream": "Gửi hình lên Home Assistant"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "Loa"
+      }
+    },
+    "number": {
+      "volume": {
+        "name": "Âm lượng"
+      },
+      "screensaver_delay": {
+        "name": "Thời gian chờ"
+      },
+      "camera_fps": {
+        "name": "Tốc độ khung hình camera"
+      }
+    },
+    "switch": {
+      "screensaver": {
+        "name": "Màn chờ"
+      },
+      "sfx": {
+        "name": "Hiệu ứng âm thanh"
+      },
+      "camera": {
+        "name": "Camera"
+      },
+      "share_analytics": {
+        "name": "Gửi số liệu sử dụng định kỳ"
+      },
+      "share_crash_reports": {
+        "name": "Gửi báo cáo lỗi từng lần"
+      },
+      "simple_mode": {
+        "name": "Chế độ đơn giản"
+      }
+    },
+    "event": {
+      "panel_event": {
+        "name": "Chạm trên panel",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "card_tapped": "Chạm thẻ",
+              "scene_activated": "Bật cảnh",
+              "unlock_held": "Giữ để mở khóa",
+              "page_changed": "Đổi trang"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "rom_low_battery": {
+      "message": "Cần pin từ 30% hoặc nguồn sạc ổn định để cài ROM."
+    },
+    "stale_revision": {
+      "message": "Bố cục trên panel đã thay đổi. Hãy kiểm tra bố cục hiện tại rồi thử lại."
+    },
+    "template_order": {
+      "message": "Danh sách phải có đủ ID của các mẫu đã lưu, mỗi ID đúng một lần."
+    },
+    "template_size": {
+      "message": "Bộ mẫu quá lớn để gửi trong một khung Lumio Link."
+    },
+    "install_failed": {
+      "message": "Panel báo cập nhật thất bại ({code})."
+    },
+    "install_timeout": {
+      "message": "Hết thời gian chờ panel xác nhận phiên bản mới."
+    },
+    "command_failed": {
+      "message": "Panel không thực hiện được lệnh."
+    },
+    "device_not_found": {
+      "message": "Chọn thiết bị Lumio."
+    },
+    "not_loaded": {
+      "message": "Panel đang ngoại tuyến."
+    },
+    "unsupported": {
+      "message": "Panel chưa hỗ trợ thao tác này."
+    },
+    "unknown_command": {
+      "message": "Panel không nhận diện được lệnh."
+    },
+    "invalid_args": {
+      "message": "Kiểm tra giá trị và thử lại."
+    },
+    "insecure_transport": {
+      "message": "Kênh bảo mật không khả dụng."
+    },
+    "busy": {
+      "message": "Panel đang chờ xử lý yêu cầu trước."
+    },
+    "not_authenticated": {
+      "message": "Ghép lại với panel."
+    },
+    "disconnected": {
+      "message": "Panel đã ngắt kết nối."
+    },
+    "timeout": {
+      "message": "Panel không phản hồi kịp thời."
+    },
+    "wifi_declined": {
+      "message": "Người dùng đã từ chối đổi Wi-Fi trên panel."
+    },
+    "wifi_timeout": {
+      "message": "Đã hết thời gian xác nhận Wi-Fi."
+    },
+    "dashboard_unavailable": {
+      "message": "Không thể quản lý dashboard với phiên bản Lovelace này."
+    },
+    "critical_unsupported": {
+      "message": "Panel chưa hỗ trợ thông báo khẩn hoặc nhãn. Hãy cập nhật app Lumio."
+    },
+    "backup_unsupported": {
+      "message": "Panel chưa hỗ trợ sao lưu từ Home Assistant."
+    },
+    "backup_missing": {
+      "message": "Chưa có bản sao lưu của panel này."
+    },
+    "backup_failed": {
+      "message": "Sao lưu hoặc khôi phục cấu hình panel thất bại."
+    },
+    "page_unsupported": {
+      "message": "Panel chưa hỗ trợ mở trang từ Home Assistant."
+    },
+    "voice_no_key": {
+      "message": "Hãy nhập khóa API Google AI Studio trước."
+    },
+    "voice_invalid_key": {
+      "message": "Google từ chối khóa API này. Chép lại khóa từ aistudio.google.com."
+    },
+    "voice_cannot_connect": {
+      "message": "Không kết nối được Google AI. Kiểm tra mạng của Home Assistant rồi thử lại."
+    },
+    "voice_not_ready": {
+      "message": "Trợ lý giọng nói chưa sẵn sàng. Chờ giây lát rồi thử lại."
+    },
+    "alarm_code_missing": {
+      "message": "Báo động này cần mã nhưng chưa lưu mã. Thêm mã ở Lumio › Cấu hình › Bảo mật, hoặc nhập mã báo động trên panel."
+    },
+    "auth_changed": {
+      "message": "Panel không còn chấp nhận thông tin đã lưu. Hãy ghép nối lại."
+    },
+    "panel_unavailable": {
+      "message": "Không kết nối được panel trong mạng nội bộ."
+    },
+    "ha_url_unavailable": {
+      "message": "Home Assistant chưa có địa chỉ nội bộ để panel kết nối. Đặt ở Cài đặt › Hệ thống › Mạng."
+    },
+    "panel_user_invalid": {
+      "message": "Người dùng Lumio của panel phải đang hoạt động và không phải quản trị viên."
+    },
+    "credentials_rejected": {
+      "message": "Panel không chấp nhận thông tin đăng nhập Home Assistant."
+    },
+    "analytics_consent_on_panel": {
+      "message": "Chỉ bật chia sẻ lần đầu được trên chính panel, nơi hiển thị chính sách quyền riêng tư. Ở đây bạn có thể tắt bất cứ lúc nào."
+    },
+    "tts_unavailable": {
+      "message": "Không có bộ đọc giọng nào đọc được tin này. Hãy cài một bộ TTS (ví dụ Piper) cho ngôn ngữ này."
+    }
+  },
+  "services": {
+    "install_rom": {
+      "name": "Cài đặt ROM",
+      "description": "Cài bản ROM mới nhất trên panel đã chọn.",
+      "fields": {
+        "device_id": {
+          "name": "Màn điều khiển"
+        }
+      }
+    },
+    "set_layout": {
+      "name": "Đặt bố cục panel",
+      "description": "Áp dụng thay đổi vào phiên bản bố cục đang xem.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "layout": {
+          "name": "Thay đổi bố cục",
+          "description": "Lấy revision từ thực thể kiểu bố cục. Gửi style, density, default_page hoặc đủ bảy khối với id, visible và order tính từ 0."
+        }
+      }
+    },
+    "save_template": {
+      "name": "Lưu mẫu ARGB",
+      "description": "Tạo hoặc thay thế mẫu đèn dùng chung.",
+      "fields": {
+        "id": {
+          "name": "ID mẫu"
+        },
+        "name": {
+          "name": "Tên"
+        },
+        "order": {
+          "name": "Vị trí (bắt đầu từ 0)"
+        },
+        "colors": {
+          "name": "Bảng màu gồm các bộ ba RGB"
+        },
+        "effect": {
+          "name": "Hiệu ứng"
+        },
+        "speed": {
+          "name": "Tốc độ"
+        }
+      }
+    },
+    "delete_template": {
+      "name": "Xóa mẫu ARGB",
+      "description": "Xóa mẫu đèn khỏi tất cả các panel.",
+      "fields": {
+        "id": {
+          "name": "ID mẫu"
+        }
+      }
+    },
+    "reorder_templates": {
+      "name": "Sắp xếp mẫu ARGB",
+      "description": "Cập nhật thứ tự của toàn bộ mẫu đèn dùng chung.",
+      "fields": {
+        "ids": {
+          "name": "Danh sách ID theo thứ tự"
+        }
+      }
+    },
+    "speak": {
+      "name": "Đọc thông báo",
+      "description": "Đọc thông báo trên panel đã chọn.",
+      "fields": {
+        "device_id": {
+          "name": "Thiết bị Lumio"
+        },
+        "message": {
+          "name": "Nội dung"
+        },
+        "language": {
+          "name": "Ngôn ngữ"
+        }
+      }
+    },
+    "set_settings_visible": {
+      "name": "Ẩn hoặc hiện Cài đặt",
+      "description": "Thay đổi mục Cài đặt trên thanh điều hướng.",
+      "fields": {
+        "device_id": {
+          "name": "Thiết bị Lumio"
+        },
+        "visible": {
+          "name": "Hiển thị"
+        },
+        "escape": {
+          "name": "Cho phép mở Cài đặt bằng cử chỉ",
+          "description": "Cho phép giữ logo và nhập PIN để mở Cài đặt khi mục này bị ẩn."
+        }
+      }
+    },
+    "set_kiosk": {
+      "name": "Đặt chế độ kiosk",
+      "description": "Khóa panel hoặc mở khóa tạm thời.",
+      "fields": {
+        "device_id": {
+          "name": "Thiết bị Lumio"
+        },
+        "enabled": {
+          "name": "Khóa"
+        },
+        "minutes": {
+          "name": "Thời gian mở khóa (phút)"
+        }
+      }
+    },
+    "reset_pin": {
+      "name": "Yêu cầu đặt lại PIN",
+      "description": "Yêu cầu đặt PIN mới khi mở Cài đặt lần tới.",
+      "fields": {
+        "device_id": {
+          "name": "Thiết bị Lumio"
+        }
+      }
+    },
+    "reboot": {
+      "name": "Khởi động lại panel",
+      "description": "Khởi động lại thiết bị panel đã chọn.",
+      "fields": {
+        "device_id": {
+          "name": "Thiết bị Lumio"
+        }
+      }
+    },
+    "set_dev_mode": {
+      "name": "Đặt chế độ nhà phát triển",
+      "description": "Bật hoặc tắt chế độ nhà phát triển trên panel đã chọn.",
+      "fields": {
+        "device_id": {
+          "name": "Thiết bị Lumio"
+        },
+        "enabled": {
+          "name": "Bật"
+        },
+        "minutes": {
+          "name": "Thời lượng (phút)",
+          "description": "Tự động tắt chế độ nhà phát triển sau khoảng thời gian này (1–60 phút, mặc định 60)."
+        }
+      }
+    },
+    "collect_logs": {
+      "name": "Thu thập nhật ký panel",
+      "description": "Lấy nhật ký chẩn đoán gần đây từ panel đã chọn (cắt ở 64 KB).",
+      "fields": {
+        "device_id": {
+          "name": "Thiết bị Lumio"
+        }
+      }
+    },
+    "rollback": {
+      "name": "Khôi phục phiên bản trước",
+      "description": "Hoàn tác bản cập nhật ứng dụng hoặc ROM trên panel đã chọn.",
+      "fields": {
+        "device_id": {
+          "name": "Thiết bị Lumio"
+        },
+        "kind": {
+          "name": "Thành phần",
+          "description": "Thành phần phần mềm cần hoàn tác (app hoặc rom)."
+        }
+      }
+    },
+    "set_channel": {
+      "name": "Đặt kênh cập nhật",
+      "description": "Chuyển kênh phát hành trên panel đã chọn.",
+      "fields": {
+        "device_id": {
+          "name": "Thiết bị Lumio"
+        },
+        "channel": {
+          "name": "Kênh phát hành",
+          "description": "Chọn giữa bản ổn định (stable) và thử nghiệm (beta)."
+        }
+      }
+    },
+    "send_notification": {
+      "name": "Gửi thông báo tới panel",
+      "description": "Hiện thông báo trên panel đã chọn.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "message": {
+          "name": "Nội dung"
+        },
+        "title": {
+          "name": "Tiêu đề"
+        },
+        "priority": {
+          "name": "Mức",
+          "description": "Khẩn luôn kêu, kể cả giờ đêm."
+        },
+        "tag": {
+          "name": "Nhãn gộp",
+          "description": "Thông báo mới cùng nhãn sẽ thay thông báo cũ."
+        }
+      }
+    },
+    "backup_config": {
+      "name": "Sao lưu cấu hình panel",
+      "description": "Lưu cấu hình panel lên Home Assistant.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        }
+      }
+    },
+    "restore_config": {
+      "name": "Khôi phục cấu hình panel",
+      "description": "Khôi phục cấu hình panel từ bản đã lưu trên Home Assistant.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        }
+      }
+    },
+    "configure_voice": {
+      "name": "Cấu hình trợ lý giọng nói",
+      "description": "Tạo hoặc cập nhật trợ lý Gemini của Lumio và pipeline Assist. Không có trường nào thì chỉ trả về trạng thái hiện tại.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Bắt buộc khi quản trị viên gọi từ Home Assistant."
+        },
+        "api_key": {
+          "name": "Khóa API Google AI Studio",
+          "description": "Chỉ gửi khi đặt hoặc đổi khóa."
+        },
+        "name": {
+          "name": "Tên trợ lý",
+          "description": "1–40 ký tự."
+        },
+        "rules": {
+          "name": "Quy tắc",
+          "description": "Lời nhắc (prompt) của trợ lý. Mẫu có đánh dấu chỗ chèn tên."
+        },
+        "language": {
+          "name": "Ngôn ngữ",
+          "description": "vi hoặc en."
+        },
+        "reset": {
+          "name": "Khôi phục mẫu",
+          "description": "Đưa tên và quy tắc về mẫu."
+        },
+        "tts": {
+          "name": "Giọng đọc",
+          "description": "Tên cũ của tts_mode, vẫn nhận."
+        },
+        "tts_mode": {
+          "name": "Giọng đọc",
+          "description": "fast (Google Translate, nhanh) hoặc natural (Gemini, chậm hơn)."
+        },
+        "offline_voice": {
+          "name": "Gói giọng offline",
+          "description": "Mã gói giọng offline, ví dụ lumio-voice-vi-north. Chuỗi rỗng để panel tự chọn."
+        },
+        "tts_voice": {
+          "name": "Giọng Gemini",
+          "description": "Tên giọng Gemini dùng khi natural, ví dụ Zephyr. Chuỗi rỗng để xoá."
+        },
+        "session": {
+          "name": "Thiết lập cuộc trò chuyện",
+          "description": "Bất kỳ khoá nào trong follow_up, follow_up_window_s, end_silence_ms, max_turns, session_idle_s, chime. Khoá không gửi giữ giá trị đã lưu."
+        },
+        "wake_word": {
+          "name": "Câu đánh thức"
+        }
+      }
+    },
+    "end_voice_session": {
+      "name": "Kết thúc phiên trò chuyện",
+      "description": "Đóng phiên trò chuyện đang mở trên một panel, hoặc trên mọi panel nếu không chọn panel. Panel ngừng nghe và quên nội dung cuộc trò chuyện.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Để trống để áp cho mọi panel."
+        }
+      }
+    },
+    "alarm_disarm": {
+      "name": "Tắt báo động",
+      "description": "Tắt báo động bằng mã đã lưu trong thiết lập Bảo mật của Lumio. Panel chỉ gọi sau khi nhập đúng PIN quản trị Lumio.",
+      "fields": {
+        "entity_id": {
+          "name": "Báo động",
+          "description": "Thực thể alarm_control_panel cần tắt."
+        },
+        "device_id": {
+          "name": "Panel",
+          "description": "Bắt buộc khi quản trị viên gọi từ Home Assistant."
+        }
+      }
+    },
+    "show_camera": {
+      "name": "Mở camera trên panel",
+      "description": "Bật màn hình panel và mở toàn màn luồng camera. Panel cần hỗ trợ show_camera.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Panel sẽ mở camera."
+        },
+        "entity_id": {
+          "name": "Camera",
+          "description": "Thực thể camera cần mở."
+        }
+      }
+    },
+    "send_feedback": {
+      "name": "Gửi phản hồi",
+      "description": "Gửi phản hồi cho tác giả Lumio. Chỉ gửi nội dung bạn viết, phiên bản app/HA và log đã lọc nếu bạn chọn. Không tới được relay của tác giả thì báo cáo nằm trong hộp thư đi `/config/lumio_panel/feedback/outbox`, tải được từ bảng điều khiển Lumio.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Panel liên quan (không bắt buộc)."
+        },
+        "text": {
+          "name": "Nội dung",
+          "description": "Tối đa 2000 ký tự. Đừng ghi thông tin cá nhân."
+        },
+        "kind": {
+          "name": "Loại",
+          "description": "Lỗi, ý tưởng hoặc đánh giá."
+        },
+        "include_logs": {
+          "name": "Kèm log",
+          "description": "Kèm log cảnh báo gần đây của panel và Home Assistant, đã lọc dữ liệu cá nhân."
+        },
+        "rating": {
+          "name": "Đánh giá",
+          "description": "1 đến 5 sao (không bắt buộc)."
+        }
+      }
+    },
+    "delete_analytics_data": {
+      "name": "Xóa dữ liệu phân tích",
+      "description": "Xóa dữ liệu phân tích của một panel, ở HA và trên panel. Không chọn panel thì xóa tất cả, yêu cầu relay của tác giả xóa dữ liệu của nhà này và tạo mã ẩn danh mới.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Để trống để xóa tất cả."
+        }
+      }
+    },
+    "set_simple_mode": {
+      "name": "Đặt chế độ đơn giản",
+      "description": "Bật hoặc tắt màn hình đơn giản (khách) của panel và chọn 4–6 ô.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Panel Lumio cần đổi."
+        },
+        "enabled": {
+          "name": "Chế độ đơn giản",
+          "description": "Hiện màn hình đơn giản với các ô lớn."
+        },
+        "tiles": {
+          "name": "Các ô",
+          "description": "Từ 4 đến 6 đèn, rèm, điều hòa, quạt, công tắc, trình phát media, ngữ cảnh hoặc script. Để trống để giữ các ô hiện tại."
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "card_tapped": "Chạm thẻ thiết bị",
+      "scene_activated": "Chạy ngữ cảnh",
+      "presence_detected": "Có người trước panel",
+      "presence_cleared": "Không còn người trước panel",
+      "screensaver_started": "Vào màn hình chờ",
+      "screensaver_stopped": "Thoát màn hình chờ",
+      "unlock_held": "Giữ để mở khoá",
+      "page_changed": "Đổi trang",
+      "pin_failed": "Nhập sai mã PIN",
+      "overheat": "Quá nhiệt",
+      "update_installed": "Đã cài cập nhật",
+      "update_rolled_back": "Đã khôi phục bản cũ"
+    },
+    "action_type": {
+      "notify": "Gửi thông báo",
+      "notify_critical": "Gửi cảnh báo khẩn",
+      "wake": "Bật màn hình",
+      "screen_off": "Tắt màn hình",
+      "show_page": "Mở trang",
+      "speak": "Đọc thông báo"
+    },
+    "condition_type": {
+      "is_presence": "Có người trước panel",
+      "is_screensaver": "Đang ở màn hình chờ",
+      "is_kiosk_locked": "Đang khoá kiosk",
+      "is_overheated": "Đang quá nhiệt"
+    },
+    "extra_fields": {
+      "entity_id": "Thiết bị",
+      "page": "Trang",
+      "message": "Nội dung",
+      "title": "Tiêu đề"
+    }
+  },
+  "selector": {
+    "priority": {
+      "options": {
+        "normal": "Thường",
+        "critical": "Khẩn"
+      }
+    },
+    "voice_tts": {
+      "options": {
+        "fast": "Nhanh · Google Translate",
+        "natural": "Tự nhiên · Gemini"
+      }
+    },
+    "feedback_kind": {
+      "options": {
+        "bug": "Lỗi",
+        "idea": "Ý tưởng",
+        "rating": "Đánh giá"
+      }
+    }
+  },
+  "issues": {
+    "wrong_device": {
+      "title": "{name}: một panel khác đang ở {host}",
+      "description": "Home Assistant kết nối được tới {host} nhưng panel ở đó không phải {name}. Thường do router cấp địa chỉ IP mới cho panel. Xem địa chỉ hiện tại trên panel ở `Cài đặt › Thông tin máy`, rồi mở tích hợp Lumio Panel, chọn **Cấu hình lại** và nhập địa chỉ đó."
+    },
+    "panel_problem_feedback": {
+      "title": "{name} gặp sự cố ({problem})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Gửi báo cáo sự cố của {name}",
+            "description": "Panel báo sự cố: **{problem}** (crash = ứng dụng dừng, anr = không phản hồi, ota_error = cập nhật lỗi, boot_loop = khởi động lặp, offline = mất kết nối hơn 30 phút). Panel có thể khởi động lại hoặc bỏ lỡ lệnh cho tới khi được sửa.\n\nBấm **Gửi** để gửi báo cáo cho tác giả Lumio: ghi chú của bạn bên dưới, phiên bản app/HA và, nếu là crash, stack trace đã lọc. Tick ô để kèm log cảnh báo gần đây; địa chỉ IP/MAC, tên Wi-Fi, token, URL và entity ID được xóa trước khi gửi. Chọn **Bỏ qua** thì không gửi gì. Đừng ghi thông tin cá nhân.",
+            "data": {
+              "description": "Chuyện gì đã xảy ra? (không bắt buộc)",
+              "include_logs": "Kèm log đã lọc"
+            }
+          }
+        }
+      }
+    },
+    "outdated_firmware": {
+      "title": "{name}: app panel {version} quá cũ để điều khiển",
+      "description": "{name} đang chạy app Lumio {version}, chỉ hỗ trợ các tính năng Lumio Link cơ bản. Chủ đề, bố cục, màn chờ, âm lượng, Wi-Fi và PIN sẽ chưa dùng được cho tới khi bạn cài app Lumio mới nhất từ thực thể cập nhật **App Lumio** của panel. Mục này tự biến mất khi panel đã cập nhật kết nối lại."
+    },
+    "github_token_rejected": {
+      "title": "GitHub từ chối token firmware Lumio",
+      "description": "Lumio không đọc được kho firmware riêng vì GitHub từ chối token (hết hạn hoặc đã thu hồi). Tạo token chỉ đọc mới, rồi mở integration Lumio Panel, chọn **Cấu hình › Nguồn cập nhật** và dán vào. Trong lúc đó cập nhật từ bản mirror công khai vẫn hoạt động."
+    },
+    "local_voice_suggested": {
+      "title": "Cài nhận và đọc giọng cho Lumio",
+      "description": "Trợ lý giọng nói Lumio chưa có bộ đọc giọng cục bộ hoặc chưa có bộ nhận giọng nào trên Home Assistant này. Thêm **Piper** (Wyoming) với giọng `{tts_voice}` để đọc. Để nhận giọng, bộ nhận giọng Google AI chạy được trên mọi máy chủ. Muốn nhận giọng cục bộ thì dùng add-on **Whisper** với `model: {stt_model}` và `language: vi`; cách này cần CPU mạnh (nên đọc xong câu 2 giây trong dưới 5 giây, máy ảo nhỏ quá chậm). Sau đó chọn cả hai trong pipeline Assist của Lumio. Piper dùng giấy phép GPL-3.0 và chạy thành dịch vụ riêng; Lumio không đóng gói Piper. Thông báo này tự biến mất khi đã có bộ đọc giọng cục bộ và một bộ nhận giọng bất kỳ."
+    }
+  },
+  "system_health": {
+    "info": {
+      "version": "Phiên bản",
+      "author": "Tác giả",
+      "homepage": "Trang chủ",
+      "license": "Giấy phép",
+      "panels": "Số panel",
+      "panels_online": "Panel đang kết nối"
+    }
+  }
+}

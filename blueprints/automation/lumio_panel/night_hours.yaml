@@ -1,0 +1,71 @@
+blueprint:
+  name: "Lumio · Giờ đêm / Night hours"
+  description: >-
+    Giảm sáng panel khi vào giờ đêm, tắt màn sau đó và bật lại buổi sáng.
+    Dims the panel at night, turns the screen off, and wakes it in the morning.
+  domain: automation
+  source_url: https://github.com/Felix-Nguyen05/lumio-ha/blob/main/blueprints/automation/lumio_panel/night_hours.yaml
+  input:
+    panel:
+      name: "Panel"
+      selector:
+        device:
+          integration: lumio_panel
+    backlight:
+      name: "Đèn nền panel / Panel backlight"
+      selector:
+        entity:
+          filter:
+            integration: lumio_panel
+            domain: light
+    night_start:
+      name: "Bắt đầu giờ đêm / Night starts"
+      default: "22:00:00"
+      selector:
+        time: {}
+    night_end:
+      name: "Kết thúc giờ đêm / Night ends"
+      default: "06:30:00"
+      selector:
+        time: {}
+    night_brightness:
+      name: "Độ sáng giờ đêm (%) / Night brightness (%)"
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    screen_off_after:
+      name: "Tắt màn sau / Screen off after"
+      default:
+        minutes: 30
+      selector:
+        duration: {}
+mode: restart
+trigger:
+  - trigger: time
+    at: !input night_start
+    id: night
+  - trigger: time
+    at: !input night_end
+    id: morning
+action:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: night
+        sequence:
+          - action: light.turn_on
+            target:
+              entity_id: !input backlight
+            data:
+              brightness_pct: !input night_brightness
+          - delay: !input screen_off_after
+          - domain: lumio_panel
+            device_id: !input panel
+            type: screen_off
+    default:
+      - domain: lumio_panel
+        device_id: !input panel
+        type: wake

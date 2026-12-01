@@ -1,2 +1,150 @@
-# lumio-ha
-Home Assistant integration for Lumio smart home panels (HACS)
+# Lumio Panel for Home Assistant
+
+[Tiếng Việt](README.vi.md) · [Changelog](CHANGELOG.md) · [Reference: devices, functions, parameters, examples, limitations, troubleshooting](docs/reference.md)
+
+Lumio Panel connects your panel to Home Assistant over your local network. Each panel appears as a device with controls for the screen and backlight, notifications, motion and battery readings, and updates for the Lumio app and Lumio Core.
+
+## Requirements
+
+- Home Assistant Core **2026.11.0 or later** and a Home Assistant administrator account.
+- A Lumio Panel or the [Lumio Panel simulator](simulator/README.md) on the same local network as Home Assistant.
+
+## Install from Marketplace
+
+Once a release is public, use the My Home Assistant button to open Lumio Panel in Marketplace. If you need to add the repository manually, use [Add from link](#install-before-catalog-approval). To try a local build, use the [ZIP instructions](#install-from-a-zip).
+
+[![Open Lumio Panel in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Felix-Nguyen05&repository=lumio-ha&category=integration)
+
+1. Open the button above and choose **Install** on the **Lumio Panel** listing. You can also find the listing by searching for **Lumio Panel** or **lumio-ha** in **Settings → Marketplace**.
+2. If **Settings → Repairs** asks you to restart Home Assistant Core, complete the restart before pairing.
+
+## Pair a panel
+
+[![Open Devices & services in Home Assistant to pair Lumio Panel](https://my.home-assistant.io/badges/integrations.svg)](https://my.home-assistant.io/redirect/integrations/)
+
+1. On the panel, open **Pair with Home Assistant** in the setup wizard or in panel settings. For the simulator, use the six-digit code shown in its terminal.
+2. Scan the panel's QR code if it shows one. You can also use the button above to open **Settings → Devices & services** and select **Add** on the discovered **Lumio Panel** card.
+3. If Home Assistant asks for a code, enter the six digits shown by that panel and confirm.
+
+Lumio Link v1 uses the panel's zeroconf advertisement to select the connection mode. The standard six-digit flow uses encrypted WebSocket (`tls=1`, WSS) and Home Assistant pins the panel's certificate. The LAN fallback (`tls=0`, signed WS) requires a pre-provisioned panel key. WS signatures authenticate messages. Other devices monitoring LAN traffic can read ordinary WS messages.
+
+## Connect via MQTT (optional)
+
+MQTT is off by default. Enable it on a panel with MQTT support to expose its sensors and everyday controls through an existing broker. Home Assistant discovers the panel through its built-in **MQTT** integration.
+
+1. Connect Home Assistant's **MQTT** integration to your broker and enable discovery.
+2. On the panel, unlock **Settings → Connections → MQTT** with the panel PIN and enable MQTT. Enter the broker hostname, port and credentials. Enable TLS if your broker uses it (typically port **8883**). For a self-signed certificate, enter its SHA-256 fingerprint.
+3. Match the discovery prefix to Home Assistant's MQTT settings (default `homeassistant`). Select **Test connection**, then look for the panel under **Settings → Devices & services → MQTT**.
+
+| | Lumio Link | MQTT |
+| --- | --- | --- |
+| Setup | Install **Lumio Panel** and pair directly with the panel. | Connect the built-in **MQTT** integration and the panel to the same broker. |
+| Everyday use | Panel controls, sensors, notifications and the Lumio dashboard. | 14 discovered entities for sensors, everyday controls and notifications. Clients such as Node-RED can also use the topics. |
+| Pairing, administration and OTA | Use the paired connection for setup, Wi-Fi, PIN, kiosk, Settings access and firmware updates. | Limited to the documented sensors and everyday controls. |
+
+Lumio Link remains the primary connection. The same panel can use both connections. [MQTT topics, payloads and command examples](docs/mqtt.en.md) · [Offline simulator dump](simulator/README.md#dump-mqtt-payloads-offline)
+
+## Install before catalog approval
+
+This method is available after the repository and a release are public.
+
+1. Open **Settings → Marketplace → Add from link** and enter `Felix-Nguyen05/lumio-ha`. Accept the Marketplace warning if shown and choose **Integration** if prompted.
+2. If Marketplace asks to connect GitHub, follow its device-code prompt. This authorizes Marketplace to add the repository.
+3. Choose **Install** on the Lumio Panel listing, complete any Core restart requested in **Settings → Repairs**, and [pair the panel](#pair-a-panel).
+
+Marketplace replaced HACS in Home Assistant 2026.11. **Add from link** is the former HACS **Custom repositories** step and uses the same repository and release ZIP.
+
+## Install from a ZIP
+
+1. Use your local `lumio_panel.zip` or download it from a [published release](https://github.com/Felix-Nguyen05/lumio-ha/releases).
+2. Extract its contents into `/config/custom_components/lumio_panel/`. Check that `manifest.json` is directly inside that folder.
+3. Restart Home Assistant, then [pair the panel](#pair-a-panel).
+
+For a local build, run these commands from the directory containing `hacs.json` to create `lumio_panel.zip`.
+
+```text
+python -I scripts/check_version.py v0.3.2
+python -I scripts/package_release.py
+```
+
+The release ZIP also carries the Lumio automation blueprints. When Home Assistant starts, Lumio copies any missing ones to `/config/blueprints/automation/lumio_panel/`. Blueprints you already have, including edited copies, are left unchanged.
+
+## Lumio dashboard
+
+The first successful pairing creates **Lumio** at `/lumio` if the path is free. Open it from the sidebar to use the bundled `custom:lumio` strategy, card and theme. In the integration's **Configure → Dashboard** options, turn the original dashboard off to hide it from the sidebar. Turn it on to restore it to the sidebar or recreate it after deletion. Lumio preserves dashboards you've edited and existing dashboards at that path.
+
+## Entities
+
+| Entity | What it does |
+| --- | --- |
+| Light | Turns the backlight on or off and adjusts brightness. |
+| Sensors | Screen state, last boot, and battery level when reported by the panel. The Wi-Fi signal diagnostic is disabled by default. |
+| Binary sensor | Panel motion detection. |
+| Buttons | Wake the screen, restart the app, and reboot the panel. |
+| Notify | Sends a message and optional title to the panel. |
+| Updates | Separate firmware update entities for the Lumio app and Lumio Core. |
+| Selects | Panel theme, layout and screensaver theme. |
+| Switches and numbers | Screensaver, sound effects, idle delay and volume. |
+| Camera | Panel camera snapshots, with a camera switch, mode select and frame-rate number. |
+| Media player | Panel speaker for TTS and audio. |
+| Event | Panel touch: card tapped, scene activated, unlock held or page changed (panels that report touches). |
+| Diagnostics | Wi-Fi network, Settings visibility, PIN status and kiosk lock state. |
+
+Settings and diagnostics depend on what the panel firmware supports. Labels follow the Home Assistant language settings. Entities become unavailable if the panel disconnects and recover when it reconnects.
+
+## Panel actions
+
+Use the **Lumio** dashboard or Home Assistant actions to read a message aloud (`lumio_panel.speak`), show or hide panel Settings (`lumio_panel.set_settings_visible`), lock or temporarily unlock kiosk mode (`lumio_panel.set_kiosk`), or require a new PIN at the next Settings visit (`lumio_panel.reset_pin`). Settings visibility, kiosk and PIN controls require an administrator.
+
+To set a PIN or change Wi-Fi, an administrator opens **Configure** for the panel and selects the corresponding form. Keep someone at the panel to confirm Wi-Fi changes within 30 seconds. If the panel cannot reconnect to Lumio Link within 90 seconds after switching, it restores the previous network.
+
+## Updates
+
+- **Home Assistant integration** — Install Marketplace updates in **Settings → Updates**. Restart Home Assistant Core through **Settings → Repairs** when prompted. For a manual ZIP install, replace the integration files with the new release ZIP contents and restart Home Assistant.
+- **Lumio panel OTA** — Open the panel device and use its **App** or **Core** update entity. Home Assistant prepares firmware, then sends an update request over Lumio Link. The panel downloads the files from Home Assistant and checks the manifest signature, package SHA-256 and signing certificate before installing.
+
+In the Lumio Panel entry's **Configure** options, choose **stable** for normal use. The **beta** channel is for test devices. With the **GitHub token** field empty, the integration uses the public [firmware mirror](https://github.com/Felix-Nguyen05/lumio-releases). If you have access to the private firmware repository, enter a fine-grained GitHub token limited to `Felix-Nguyen05/lumio-panel` with only **Contents: Read** under repository permissions. Save with the field empty to switch back to the mirror.
+
+## Try the simulator on a PC
+
+From the `lumio-ha` repository root, prepare a Python 3.14 virtual environment for the simulator if you do not already have one with its dependencies. [Simulator options](simulator/README.md)
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r simulator/requirements.txt
+```
+
+Start the simulator in an interactive PowerShell terminal.
+
+```powershell
+.\.venv\Scripts\python.exe simulator/lumio_sim.py
+```
+
+On the Windows private-network firewall profile, allow the simulator's inbound TCP port **8766** and mDNS traffic on UDP **5353**. Open the discovered panel in Home Assistant and enter the terminal's six-digit code. Press Ctrl+C to stop the simulator.
+
+## Remove Lumio Panel
+
+1. Keep the panel online. In **Settings → Devices & services → Lumio Panel**, open the menu for the panel's configuration entry, choose **Delete**, and confirm. If the panel was offline, clear its old pairing on the panel before pairing it again.
+2. To remove the software, delete any remaining Lumio Panel entries and uninstall **Lumio Panel** from **Settings → Marketplace**. For a ZIP install, remove `/config/custom_components/lumio_panel/` instead. Restart Home Assistant Core after manual removal or when Marketplace prompts you.
+
+## Troubleshooting
+
+- **The panel is missing.** Check that Home Assistant and the panel can reach each other and that the network passes mDNS multicast. Check the firewall when using the simulator. If a WSS panel still does not appear, use [manual setup in Home Assistant](https://my.home-assistant.io/redirect/config_flow_start/?domain=lumio_panel) or **Settings → Devices & services → Add integration → Lumio Panel**. Enter the panel address and port (default **8766**), then enter the pairing code.
+- **The code is rejected.** Reopen **Pair with Home Assistant** to get a fresh code. If Home Assistant requests reauthentication, confirm you have the intended panel before pairing it again.
+- **A panel update fails.** Check that the panel is online, can reach Home Assistant, and has a release available on the configured firmware channel. For the private source, verify the token's repository access and permissions in GitHub.
+
+## Privacy and feedback
+
+Panels with Lumio app support ask during setup whether to share anonymous analytics; nothing is collected until you agree there. Home Assistant shows two switches per panel that can turn each choice off: *Send periodic usage stats* and, on newer panels, *Send each crash report*. When a panel crashes, fails an update or stays offline for 30 minutes, a repair offers to send a problem report; the Lumio dashboard has a Feedback tab and the `send_feedback` and `delete_analytics_data` actions. No secret is stored in this integration: reports go to the author's relay, which writes them to a private repository. Read the [privacy policy](docs/PRIVACY.md).
+
+## Security and license
+
+Report security issues privately through **Report a vulnerability** in the repository's Security tab. If the option is unavailable, request a private contact channel through the project maintainer without posting vulnerability details or credentials in public issues. [GitHub Security](https://github.com/Felix-Nguyen05/lumio-ha/security) · [Maintainer](https://github.com/Felix-Nguyen05)
+
+Licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE).
+
+## Author
+
+Lumio Panel is created and maintained by **Felix Nguyễn (Nguyễn Tiến Thành)** · [felixnguyen.tech](https://felixnguyen.tech/en/about/) · [@Felix-Nguyen05](https://github.com/Felix-Nguyen05). © 2026 Felix Nguyễn.
+
+Copies and forks must keep the [LICENSE](LICENSE) and [NOTICE](NOTICE) files and this attribution (Apache-2.0, section 4). The panel app, Lumio Core and the Lumio ROM are proprietary and are not covered by this license. Home Assistant shows the author on the device page (manufacturer and **Visit** link), in **Settings › System › Repairs › System information** and in diagnostics.

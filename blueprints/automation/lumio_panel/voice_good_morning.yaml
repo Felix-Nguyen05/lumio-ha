@@ -1,0 +1,40 @@
+blueprint:
+  name: "Lumio · Câu lệnh giọng nói → ngữ cảnh / Voice phrase → scene"
+  description: >-
+    Nói một câu (mặc định "chào buổi sáng") với trợ lý Lumio để bật một ngữ cảnh, trợ lý trả lời một câu ngắn.
+    Say a phrase (default "good morning") to the Lumio assistant to activate a scene; it answers briefly.
+  domain: automation
+  source_url: https://github.com/Felix-Nguyen05/lumio-ha/blob/main/blueprints/automation/lumio_panel/voice_good_morning.yaml
+  input:
+    sentences:
+      name: "Câu lệnh / Phrases"
+      description: "Mỗi dòng một câu. [từ] là tuỳ chọn. / One per line, [word] is optional."
+      default:
+        - "chào buổi sáng"
+        - "[chúc] buổi sáng [tốt lành]"
+        - "good morning"
+      selector:
+        text:
+          multiple: true
+    scene:
+      name: "Ngữ cảnh / Scene"
+      selector:
+        entity:
+          filter:
+            domain:
+              - scene
+              - script
+    reply:
+      name: "Câu trả lời / Reply"
+      default: "Chào buổi sáng! Đã bật ngữ cảnh."
+      selector:
+        text:
+mode: single
+trigger:
+  - trigger: conversation
+    command: !input sentences
+action:
+  - action: homeassistant.turn_on
+    target:
+      entity_id: !input scene
+  - set_conversation_response: !input reply

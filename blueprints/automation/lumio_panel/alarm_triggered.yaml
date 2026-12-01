@@ -1,0 +1,80 @@
+blueprint:
+  name: "Lumio · Báo động kêu → panel / Alarm triggered → panel"
+  description: >-
+    Khi hệ thống báo động chuyển sang "triggered": bật màn các panel, hiện cảnh báo khẩn (banner đỏ,
+    luôn kêu kể cả giờ đêm), mở camera cửa (tuỳ chọn) và đọc thông báo. Panel chưa hỗ trợ một bước thì bỏ qua bước đó.
+    When the alarm goes "triggered": wakes the panels, shows a critical alert (red banner, audible
+    even at night), opens the door camera (optional) and speaks a message. Steps a panel does not support are skipped.
+  domain: automation
+  source_url: https://github.com/Felix-Nguyen05/lumio-ha/blob/main/blueprints/automation/lumio_panel/alarm_triggered.yaml
+  input:
+    alarm:
+      name: "Báo động / Alarm"
+      selector:
+        entity:
+          filter:
+            domain: alarm_control_panel
+    panels:
+      name: "Panel"
+      selector:
+        device:
+          integration: lumio_panel
+          multiple: true
+    camera:
+      name: "Camera cửa (tuỳ chọn) / Door camera (optional)"
+      description: "Mở toàn màn trên panel. Để trống thì bỏ qua. / Opened full screen on the panel. Leave empty to skip."
+      default: ""
+      selector:
+        entity:
+          filter:
+            domain: camera
+    message:
+      name: "Nội dung / Message"
+      default: "Báo động đang kêu! / Alarm triggered!"
+      selector:
+        text:
+    speak:
+      name: "Đọc thông báo / Speak"
+      default: "Báo động đang kêu"
+      selector:
+        text:
+mode: single
+variables:
+  panels: !input panels
+  camera: !input camera
+  message: !input message
+  speak: !input speak
+trigger:
+  - trigger: state
+    entity_id: !input alarm
+    to: triggered
+action:
+  - repeat:
+      for_each: "{{ panels }}"
+      sequence:
+        # One panel failing (offline, older app) must not stop the others.
+        - action: lumio_panel.send_notification
+          continue_on_error: true
+          data:
+            device_id: "{{ repeat.item }}"
+            title: "{{ state_attr(trigger.entity_id, 'friendly_name') or trigger.entity_id }}"
+            message: "{{ message }}"
+            priority: critical
+            tag: alarm.triggered
+        # Device actions take no templated device_id; the panel backlight light wakes the screen.
+        - action: light.turn_on
+          continue_on_error: true
+          target:
+            entity_id: "{{ device_entities(repeat.item) | select('match', 'light[.]') | list }}"
+        - if: "{{ camera != '' }}"
+          then:
+            - action: lumio_panel.show_camera
+              continue_on_error: true
+              data:
+                device_id: "{{ repeat.item }}"
+                entity_id: "{{ camera }}"
+        - action: lumio_panel.speak
+          continue_on_error: true
+          data:
+            device_id: "{{ repeat.item }}"
+            message: "{{ speak }}"

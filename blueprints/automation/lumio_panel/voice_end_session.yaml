@@ -1,0 +1,52 @@
+blueprint:
+  name: "Lumio · Câu kết thúc hội thoại / End-of-conversation phrase"
+  description: >-
+    Khi người dùng nói "cảm ơn", "thôi", "xong rồi"…, trợ lý Lumio đáp một câu ngắn và đóng phiên
+    hội thoại liên tục trên panel (không mở mic nghe tiếp).
+    When the user says "thank you", "stop", "that's all"…, the Lumio assistant answers briefly and
+    ends the panel's continuous conversation (the mic does not reopen).
+  domain: automation
+  source_url: https://github.com/Felix-Nguyen05/lumio-ha/blob/main/blueprints/automation/lumio_panel/voice_end_session.yaml
+  input:
+    sentences:
+      name: "Câu kết thúc / End phrases"
+      description: "Mỗi dòng một câu. [từ] là tuỳ chọn. / One per line, [word] is optional."
+      default:
+        - "(cảm ơn|cám ơn) [nhé|nha|bạn]"
+        - "thôi [nhé|nha]"
+        - "xong rồi"
+        - "stop"
+        - "thank you"
+        - "thanks"
+        - "that's all"
+      selector:
+        text:
+          multiple: true
+    panel:
+      name: "Panel (tuỳ chọn) / Panel (optional)"
+      description: "Để trống: đóng phiên trên mọi panel. / Empty: ends the session on every panel."
+      default: ""
+      selector:
+        device:
+          integration: lumio_panel
+    reply:
+      name: "Câu đáp / Reply"
+      default: "Không có gì!"
+      selector:
+        text:
+mode: parallel
+variables:
+  panel: !input panel
+trigger:
+  - trigger: conversation
+    command: !input sentences
+action:
+  - set_conversation_response: !input reply
+  # C-006: tell the panel to stop listening; offline or older panels are skipped.
+  - if: "{{ panel != '' }}"
+    then:
+      - action: lumio_panel.end_voice_session
+        data:
+          device_id: "{{ panel }}"
+    else:
+      - action: lumio_panel.end_voice_session

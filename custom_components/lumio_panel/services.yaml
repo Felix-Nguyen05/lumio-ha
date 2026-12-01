@@ -1,0 +1,390 @@
+install_rom:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+set_layout:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    layout:
+      required: true
+      example: '{"revision": 4, "style": "minimal"}'
+      selector:
+        object: {}
+speak:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    message:
+      required: true
+      selector:
+        text:
+          multiline: true
+    language:
+      required: false
+      selector:
+        select:
+          options: ["vi", "en"]
+save_template:
+  fields:
+    id:
+      required: true
+      selector:
+        text: {}
+    name:
+      required: true
+      selector:
+        text: {}
+    order:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 2147483647
+          mode: box
+    colors:
+      required: true
+      example: "[[255, 128, 0], [32, 0, 48]]"
+      selector:
+        object: {}
+    effect:
+      selector:
+        text: {}
+    speed:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+delete_template:
+  fields:
+    id:
+      required: true
+      selector:
+        text: {}
+reorder_templates:
+  fields:
+    ids:
+      required: true
+      example: '["dawn", "dusk"]'
+      selector:
+        object: {}
+set_settings_visible:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    visible:
+      required: true
+      selector:
+        boolean: {}
+    escape:
+      required: false
+      default: true
+      selector:
+        boolean: {}
+set_kiosk:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    enabled:
+      required: true
+      selector:
+        boolean: {}
+    minutes:
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 60
+          mode: box
+reset_pin:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+reboot:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+set_dev_mode:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    enabled:
+      required: true
+      selector:
+        boolean: {}
+    minutes:
+      required: false
+      default: 60
+      selector:
+        number:
+          min: 1
+          max: 60
+          mode: box
+collect_logs:
+  response:
+    optional: false
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+rollback:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    kind:
+      required: true
+      selector:
+        select:
+          options: ["app", "rom"]
+set_channel:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    channel:
+      required: true
+      selector:
+        select:
+          options: ["stable", "beta"]
+# PLAN-035 automation actions (HA-Automation).
+send_notification:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    message:
+      required: true
+      example: "Cửa trước mở 5 phút"
+      selector:
+        text:
+          multiline: true
+    title:
+      required: false
+      selector:
+        text:
+    priority:
+      required: false
+      default: normal
+      selector:
+        select:
+          translation_key: priority
+          options: ["normal", "critical"]
+    tag:
+      required: false
+      example: door.front
+      selector:
+        text:
+backup_config:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+restore_config:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+configure_voice:
+  fields:
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: lumio_panel
+    api_key:
+      required: false
+      selector:
+        text:
+          type: password
+    name:
+      required: false
+      example: Lumio
+      selector:
+        text:
+    rules:
+      required: false
+      selector:
+        text:
+          multiline: true
+    language:
+      required: false
+      selector:
+        select:
+          options:
+            - vi
+            - en
+    reset:
+      required: false
+      selector:
+        boolean:
+    tts:
+      required: false
+      selector:
+        select:
+          translation_key: voice_tts
+          options:
+            - fast
+            - natural
+    tts_mode:
+      required: false
+      selector:
+        select:
+          translation_key: voice_tts
+          options:
+            - fast
+            - natural
+    offline_voice:
+      required: false
+      selector:
+        text:
+    tts_voice:
+      required: false
+      selector:
+        text:
+    wake_word:
+      required: false
+      example: '{"enabled": true, "id": "ok_nabu"}'
+      selector:
+        object: {}
+    session:
+      required: false
+      example: '{"follow_up": true, "follow_up_window_s": 6, "end_silence_ms": 700, "max_turns": 5, "session_idle_s": 60, "chime": true}'
+      selector:
+        object: {}
+end_voice_session:
+  fields:
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: lumio_panel
+alarm_disarm:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          domain: alarm_control_panel
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: lumio_panel
+show_camera:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    entity_id:
+      required: true
+      selector:
+        entity:
+          filter:
+            domain: camera
+send_feedback:
+  fields:
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: lumio_panel
+    text:
+      required: true
+      selector:
+        text:
+          multiline: true
+    kind:
+      required: false
+      default: bug
+      selector:
+        select:
+          options: [bug, idea, rating]
+          translation_key: feedback_kind
+    include_logs:
+      required: false
+      default: false
+      selector:
+        boolean: {}
+    rating:
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 5
+          mode: box
+delete_analytics_data:
+  fields:
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: lumio_panel
+# PLAN-050 B11 (C-012): simple mode with 4–6 owner-picked tiles.
+set_simple_mode:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    enabled:
+      required: true
+      selector:
+        boolean:
+    tiles:
+      required: false
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain:
+              - light
+              - cover
+              - climate
+              - fan
+              - switch
+              - input_boolean
+              - media_player
+              - scene
+              - script

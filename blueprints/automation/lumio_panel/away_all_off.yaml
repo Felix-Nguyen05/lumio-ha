@@ -1,0 +1,43 @@
+blueprint:
+  name: "Lumio · Rời nhà → tắt hết / Away → all off"
+  description: >-
+    Khi không còn ai ở nhà (zone.home = 0), tắt đèn và công tắc trong các khu vực đã chọn rồi báo lên panel.
+    When nobody is home (zone.home = 0), turns off lights and switches in the chosen areas and tells the panel.
+  domain: automation
+  source_url: https://github.com/Felix-Nguyen05/lumio-ha/blob/main/blueprints/automation/lumio_panel/away_all_off.yaml
+  input:
+    areas:
+      name: "Khu vực / Areas"
+      selector:
+        area:
+          multiple: true
+    panel:
+      name: "Panel"
+      selector:
+        device:
+          integration: lumio_panel
+    delay:
+      name: "Chờ sau khi rời / Wait after leaving"
+      default:
+        minutes: 2
+      selector:
+        duration: {}
+mode: single
+trigger:
+  - trigger: numeric_state
+    entity_id: zone.home
+    below: 1
+    for: !input delay
+action:
+  - action: light.turn_off
+    target:
+      area_id: !input areas
+  - action: switch.turn_off
+    target:
+      area_id: !input areas
+  - action: lumio_panel.send_notification
+    data:
+      device_id: !input panel
+      title: "Lumio"
+      message: "Đã tắt đèn và công tắc vì mọi người đã rời nhà / All off: everyone left"
+      tag: away.all_off

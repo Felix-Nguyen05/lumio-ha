@@ -1,0 +1,59 @@
+blueprint:
+  name: "Lumio · Cửa mở quá lâu → banner / Door left open → banner"
+  description: >-
+    Hiện banner trên panel khi cửa mở quá số phút đặt trước. Chọn "khẩn" để banner đỏ
+    và luôn kêu kể cả giờ đêm (cần panel hỗ trợ notify_v2).
+    Shows a panel banner when a door stays open too long. "Critical" makes it red and
+    audible even at night (needs a notify_v2 panel).
+  domain: automation
+  source_url: https://github.com/Felix-Nguyen05/lumio-ha/blob/main/blueprints/automation/lumio_panel/door_open_banner.yaml
+  input:
+    door:
+      name: "Cảm biến cửa / Door sensor"
+      selector:
+        entity:
+          filter:
+            domain: binary_sensor
+            device_class:
+              - door
+              - window
+              - garage_door
+              - opening
+    panel:
+      name: "Panel"
+      selector:
+        device:
+          integration: lumio_panel
+    open_for:
+      name: "Mở quá / Open for"
+      default:
+        minutes: 5
+      selector:
+        duration: {}
+    priority:
+      name: "Mức / Priority"
+      default: normal
+      selector:
+        select:
+          options:
+            - label: "Thường / Normal"
+              value: normal
+            - label: "Khẩn / Critical"
+              value: critical
+mode: single
+variables:
+  door: !input door
+  priority: !input priority
+trigger:
+  - trigger: state
+    entity_id: !input door
+    to: "on"
+    for: !input open_for
+action:
+  - action: lumio_panel.send_notification
+    data:
+      device_id: !input panel
+      title: "{{ state_attr(door, 'friendly_name') or door }}"
+      message: "Đang mở / Still open"
+      priority: "{{ priority }}"
+      tag: "door.{{ door.split('.')[1][:59] }}"

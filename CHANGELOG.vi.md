@@ -1,0 +1,115 @@
+# Nhật ký thay đổi
+
+Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home Assistant. Bản tiếng Anh: [CHANGELOG.md](CHANGELOG.md).
+
+## [0.3.7] - 2026-12-01
+
+### Sửa lỗi
+
+- Bộ lọc ẩn danh viết quy tắc địa chỉ MAC giống app Lumio (`[-:]`), để cả hai an toàn trên Android 6 và vẫn khớp bộ vector test chung.
+
+## [0.3.6] - 2026-12-01
+
+### Sửa lỗi
+
+- Mục sửa chữa "offline" của panel nay tự biến mất ngay khi panel kết nối lại, kể cả sau khi nạp lại ROM.
+
+### Thay đổi
+
+- Giọng nói: pipeline Lumio gợi ý nay là nhận giọng Google AI với đọc giọng Piper cục bộ. Đo trên máy ảo Home Assistant, PhoWhisper (transformers) hết RAM hoặc treo nên Lumio không gợi ý nữa; nhận giọng cục bộ chỉ được gợi ý là faster-whisper `small-int8` trên máy CPU mạnh. Mục sửa chữa giọng nói tính mọi bộ nhận giọng, kể cả đám mây, và không hiện lại khi đã có đọc giọng cục bộ.
+
+## [0.3.5] - 2026-12-01
+
+### Sửa lỗi
+
+- `lumio_panel.speak` chạy được trên panel không có giọng đọc văn bản tự do: Home Assistant dùng bộ đọc giọng mặc định (ví dụ Piper) theo ngôn ngữ đã chọn rồi phát lên loa panel như một thông báo. Không có bộ đọc giọng thì hành động báo thiếu bộ TTS.
+- Panel gửi thanh bên rỗng với bảng chính mặc định `home` không còn bị từ chối bố cục.
+- Khóa kiosk dùng được trên panel có cap `kiosk` (bản app Lumio mới).
+
+## [0.3.4] - 2026-12-01
+
+### Sửa lỗi
+
+- Hướng dẫn giọng tiếng Việt cục bộ: PhoWhisper là model transformers, nên add-on Whisper cần `model: custom`, `custom_model_type: transformers` và `language: vi`. Mục sửa chữa, tùy chọn trợ lý giọng nói và `docs/voice-local.vi.md` đã ghi đúng; gợi ý "faster-whisper int8" trước đây là sai.
+- Mục sửa chữa giọng cục bộ nay tự biến mất (hoặc hiện lại) ngay khi thêm hoặc gỡ bộ nhận giọng hay đọc giọng, không cần tải lại integration.
+
+## [0.3.3] - 2026-12-01
+
+### Thêm mới
+
+- Hai lựa chọn quyền riêng tư riêng cho mỗi panel: **Gửi số liệu sử dụng định kỳ** (công tắc phân tích cũ, đổi tên) và công tắc mới **Gửi báo cáo lỗi từng lần**, hiện với panel có báo lựa chọn này. Tắt ô nào chỉ xóa dữ liệu của ô đó. Panel cũ vẫn chạy; báo cáo lỗi của panel cũ đi theo lựa chọn số liệu như trước.
+- Gợi ý nhận và đọc giọng tiếng Việt cục bộ: tùy chọn trợ lý giọng nói và một mục sửa chữa gợi ý faster-whisper với PhoWhisper (`base` int8 cho ARM hoặc máy nhỏ, `small` int8 cho x86) và giọng Piper `vi_VN-vais1000-medium`, cả hai qua Wyoming. Chỉ gợi ý bộ xử lý cục bộ. Hướng dẫn kèm giấy phép: `docs/voice-local.vi.md` (Piper dùng GPL-3.0, chạy thành dịch vụ riêng).
+- Tùy chọn **Tiền điện (EVN)**: chọn cảm biến điện năng; Lumio gửi cho panel có hỗ trợ lượng điện 24 giờ, 30 ngày qua và tiền điện tháng này theo bậc thang sinh hoạt EVN (QĐ 1279/QĐ-BCT, sửa được, VAT chỉnh được). Lệnh Link mới `energy_summary` (hợp đồng C-015); biểu đồ trên panel sẽ có ở bản app sau.
+- Chế độ đơn giản (khách): công tắc *Chế độ đơn giản* và action `lumio_panel.set_simple_mode` (kèm 4–6 ô) cho panel có hỗ trợ (hợp đồng C-012). Panel không báo ngược chế độ về, nên công tắc giữ trạng thái Home Assistant gửi gần nhất.
+
+- Sensor chẩn đoán *Nguồn điện* (pin, điện lưới qua mạch giả pin, không có pin) và *Điện áp nguồn* cho panel có báo (hợp đồng C-013). Sensor pin báo không khả dụng khi panel không chạy pin thật.
+
+### Thay đổi
+
+- Quyền riêng tư: kho riêng của tác giả nay giữ báo lỗi và phản hồi 90 ngày, số liệu thô theo ngày 30 ngày (trước là 180 ngày).
+
+### Sửa lỗi
+
+- Panel chạy điện lưới qua mạch giả pin hoặc không có pin cài được bản cập nhật ROM; quy tắc pin 30 % chỉ áp dụng cho pin thật.
+- Lưu tùy chọn nguồn cập nhật không còn làm mất các tùy chọn khác của integration.
+- Ví dụ trong tài liệu dùng địa chỉ IP dành cho tài liệu (192.0.2.x) và không còn liên kết tới ghi chú nội bộ.
+
+## [0.3.2] - 2026-12-01
+
+### Thêm mới
+
+- Mục sửa chữa khi panel chạy app Lumio quá cũ, không có điều khiển (chỉ Lumio Link v1). Mục tự biến mất khi panel đã cập nhật kết nối lại.
+- Mục sửa chữa khi GitHub từ chối token của kho firmware riêng. Mục tự biến mất sau lần kiểm thành công với token mới.
+- Tài liệu tham chiếu tiếng Việt và tiếng Anh (`docs/reference.vi.md`): thiết bị và chức năng hỗ trợ, thông số cài đặt và cấu hình, cách cập nhật dữ liệu, tình huống sử dụng, ví dụ, giới hạn đã biết và khắc phục sự cố.
+- Dashboard Lumio có dòng ghi công tác giả nhỏ kèm liên kết tới trang tác giả.
+
+### Thay đổi
+
+- Mã integration được chú thích kiểu đầy đủ và kiểm bằng `mypy --strict`. Mọi module có độ phủ test trên 95 %.
+- Thang chất lượng: các quy tắc tài liệu, strict typing và độ phủ test đã hoàn thành.
+
+## [0.3.1] - 2026-12-01
+
+### Thêm mới
+
+- Phân tích tôn trọng quyền riêng tư (PLAN-048): panel đã đồng ý trên màn hình sẽ chia sẻ số tổng ẩn danh theo ngày. Mỗi panel có công tắc *Chia sẻ dữ liệu phân tích ẩn danh* để tắt (chỉ bật lại được với chính sách đã đồng ý trên panel). Không kéo, không gửi gì khi chưa đồng ý.
+- Phản hồi: mục Sửa chữa mời gửi báo cáo khi panel dừng đột ngột, cập nhật bị hoàn tác hoặc mất kết nối 30 phút. Bảng điều khiển Lumio có tab Phản hồi, thêm action `send_feedback` và `delete_analytics_data`.
+- Thông báo hỏi ý kiến một lần, ba ngày sau mỗi bản cập nhật integration.
+- Báo cáo chưa gửi được nằm trong hộp thư đi (30 ngày, 5 MB), tải được từ tab Phản hồi.
+- Chính sách quyền riêng tư tiếng Việt và tiếng Anh (`docs/PRIVACY.vi.md`).
+
+### Bảo mật
+
+- Dữ liệu cá nhân (IP, MAC, tên Wi-Fi, URL, token, số điện thoại, email, đường dẫn, entity ID) bị xóa khỏi văn bản và log trước khi lưu hoặc gửi. Chẩn đoán chỉ hiện trạng thái đồng ý và số lượng.
+
+## [0.3.0] - 2026-12-01
+
+### Thêm mới
+
+- Camera panel: ảnh chụp `camera.<panel>`, công tắc bật/tắt camera, chọn chế độ (tắt, chuyển động, phát trực tiếp) và số khung hình/giây. Hành động `show_camera` mở camera trên các panel đã chọn.
+- Báo động: `alarm_disarm` nhận PIN Lumio hoặc mã báo động của Home Assistant. Blueprint "báo động kích hoạt" gửi cảnh báo khẩn, bật màn hình và đọc thông báo trên mọi panel.
+- Trợ lý giọng nói: các bước tùy chọn cho trợ lý Lumio (tên, quy tắc, giọng nhanh hoặc tự nhiên, hội thoại nối tiếp, câu đánh thức "Okay Lumio"), hành động `configure_voice` và `end_voice_session`, gói giọng offline gửi tới Lumio Core.
+- Tự động hóa: device trigger khi chạm thẻ, bật cảnh, giữ để mở khóa, đổi trang, có người và màn chờ; device action và condition; `send_notification` có mức ưu tiên và tag; `backup_config` và `restore_config`. Bốn blueprint được chép vào thư mục blueprint khi cài.
+- Thực thể mới `event.<panel>_panel_touch` trên panel có báo chạm, dùng để tạo tự động hóa trong giao diện.
+- Trang tình trạng hệ thống (Cài đặt › Hệ thống › Sửa chữa › Thông tin hệ thống) hiện phiên bản, tác giả, giấy phép và số panel đang kết nối.
+- Chẩn đoán có thêm khối Giới thiệu với tác giả và giấy phép.
+- Thực thể cập nhật báo kết quả lần cuối (đã cài, đã hoàn tác, cứu hộ, lỗi). Thêm kênh gói giọng.
+- Luồng cấu hình lại. Ghép lại panel vừa nạp lại vẫn giữ entry và entity ID cũ.
+
+### Thay đổi
+
+- PIN panel nhận từ 4 đến 8 số.
+- Thẻ dashboard v4 theo bố cục panel v2 (trang, thanh bên), có lịch sử, dự báo và âm lịch. Băng đỏ **Tải lại** hiện khi bố cục panel bị đổi ở nơi khác.
+- Các bước cài đặt và tùy chọn có đánh số và mô tả từng ô bằng tiếng Việt và tiếng Anh.
+- Lỗi khi thiết lập (không kết nối được panel, thông tin đăng nhập đã đổi, Home Assistant chưa có địa chỉ nội bộ) đã được dịch.
+- Trang thiết bị ghi nhà sản xuất "Lumio · Felix Nguyễn" và có liên kết tới trang tác giả.
+
+### Sửa lỗi
+
+- Trạng thái panel sai định dạng không còn làm ngắt kết nối Link. Integration tự kết nối lại sau lỗi bất ngờ.
+
+### Ghi công
+
+- Lumio Panel do Felix Nguyễn (Nguyễn Tiến Thành) tạo ra. NOTICE, README và mọi tệp mã nguồn ghi tên tác giả; tệp ZIP phát hành nay kèm LICENSE và NOTICE.
+
+[0.3.0]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.0

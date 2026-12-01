@@ -1,0 +1,1158 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
+"""Pure helpers for Lumio Link v1 messages and WSS pairing."""
+
+import base64
+import hashlib
+import hmac
+import re
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from . import media_cmd
+from .const import API_VERSION
+
+V1_COMMANDS = frozenset(
+    {
+        "screen",
+        "wake",
+        "restart_app",
+        "reboot",
+        "notify",
+        "update_check",
+        "unpair",
+    }
+)
+CONTROL_COMMANDS = {
+    "ha_credentials",
+    "config",
+    "sync_templates",
+    "speak",
+    "set_wifi",
+    "settings_visible",
+    "set_pin",
+    "reset_pin",
+    "kiosk",
+    "set_layout",
+    "media_play",
+    "media_stop",
+    "set_dev_mode",
+    "collect_logs",
+    "rollback",
+    "set_channel",
+    "camera_snapshot",
+    "show_page",
+    "backup_now",
+    "restore_backup",
+    "voice_config",
+    "voice_end",
+    "show_camera",
+    "energy_summary",  # PLAN-050 B17, contract C-015
+    "simple_mode",  # PLAN-050 B11, contract C-012
+}
+_ENUM_COMMANDS = {
+    "rollback": ("kind", ("app", "rom")),
+    "set_channel": ("channel", ("stable", "beta")),
+}
+# PLAN-048 cap `analytics_v1` (one flag, not a cap per command).
+ANALYTICS_COMMANDS = frozenset(
+    {"set_analytics", "analytics_pull", "analytics_ack", "analytics_wipe"}
+)
+_COMMANDS = V1_COMMANDS | CONTROL_COMMANDS | ANALYTICS_COMMANDS
+_CONFIG_TYPES = {
+    "theme": str,
+    "screensaver": bool,
+    "screensaver_theme": str,
+    "layout": str,
+    "idle_s": int,
+    "volume": int,
+    "sfx": bool,
+    "camera": bool,
+    "camera_mode": str,
+    "camera_fps": int,
+}
+_CHOICES = {
+    "theme": "themes",
+    "layout": "layouts",
+    "screensaver_theme": "screensaver_themes",
+    "camera_mode": "camera_modes",
+}
+CAMERA_MODES = ("off", "motion", "stream")
+CAMERA_FPS = (1, 5)
+LAYOUT_OPTIONS = {
+    "style": ["grid", "compact_list", "by_room", "minimal"],
+    "density": ["comfortable", "compact"],
+    "default_page": ["home", "rooms", "scenes"],
+}
+_BLOCK_IDS = {"weather", "clock", "rooms", "scenes", "favorites", "camera", "energy"}
+_MAX_REVISION = 2**63 - 1
+_LAYOUT_V2 = 2
+_LAYOUT_VERSIONS = (1, _LAYOUT_V2)
+_MAX_PAGES, _MAX_PAGE_KEY, _MAX_TILES, _MAX_TILE_ID = 64, 64, 256, 255
+_MAX_TILE_W, _MAX_TILE_H = 4, 3
+_MAX_LABEL = 64
+_RAIL_MODES = ("show", "auto")
+_MIN_CELSIUS, _MAX_CELSIUS = -50, 200
+_MIN_IDLE, _MAX_IDLE = 15, 3600
+_MAX_VOLUME, _MAX_MINUTES = 100, 60
+_MAX_MESSAGE, _MAX_SSID = 500, 32
+_MIN_PASSWORD, _MAX_PASSWORD = 8, 63
+_RGB_CHANNELS = 3
+_UPDATE_PHASES = {
+    "idle",
+    "checking",
+    "downloading",
+    "verifying",
+    "installing",
+    "installed",
+    "rolled_back",
+}
+_STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
+    "thermal_zones": list,
+    "overheated": bool,
+    "layout_config": dict,
+    **_CONFIG_TYPES,
+    **dict.fromkeys(_CHOICES.values(), list),
+    "settings_visible": bool,
+    "settings_escape": bool,
+    "pin_set": bool,
+    "pin_reset_pending": bool,
+    "kiosk": str,
+    "wifi_ssid": (str, type(None)),
+    "screen": str,
+    "brightness": int,
+    "motion": bool,
+    "battery": (int, type(None)),
+    "charging": bool,
+    "wifi_rssi": int,
+    "ip": str,
+    "boot_time": str,
+    "app_version": str,
+    "core_version": str,
+    "rom_version": str,
+    "update_kind": (str, type(None)),
+    "update_state": str,
+    "update_progress": (int, type(None)),
+    "media_state": str,
+    "analytics": dict,
+    # C-013 (PLAN-050 B24): wall_dummy/no_battery send battery = null.
+    "power_mode": str,
+    "voltage_mv": int,
+}
+POWER_MODES = ("battery", "wall_dummy", "no_battery")
+_STATE_LIMITS = {"brightness": 255, "battery": 100, "update_progress": 100}
+_STATE_RANGES = {
+    "idle_s": (_MIN_IDLE, _MAX_IDLE),
+    "volume": (0, _MAX_VOLUME),
+    "camera_fps": CAMERA_FPS,
+    "voltage_mv": (0, 20000),
+}
+_STATE_ENUMS: dict[str, tuple[str, ...]] = {
+    "screen": ("on", "screensaver", "off"),
+    "media_state": ("idle", "playing"),
+    "kiosk": ("locked", "temporary_exit", "unavailable"),
+    "power_mode": POWER_MODES,
+}
+
+
+class ProtocolError(ValueError):
+    """The peer or caller supplied an invalid v1 message or field."""
+
+
+@dataclass(frozen=True, slots=True)
+class Hello:
+    """Panel identity and challenge from the opening frame."""
+
+    api: int
+    id: str
+    name: str
+    model: str
+    sw_version: str
+    nonce: str
+    paired: bool
+    caps: frozenset[str] = V1_COMMANDS
+
+
+def fingerprint(cert_der: bytes) -> str:
+    """Return the lowercase SHA-256 fingerprint of the observed DER certificate."""
+    if not isinstance(cert_der, bytes) or not cert_der:
+        raise ProtocolError("invalid_certificate")
+    return hashlib.sha256(cert_der).hexdigest()
+
+
+def _nonce_bytes(nonce: str) -> bytes:
+    # A 16-byte challenge has 22 base64url characters (4 unused trailing bits).
+    if not isinstance(nonce, str) or not re.fullmatch(
+        r"[A-Za-z0-9_-]{21}[AQgw](?:==)?", nonce
+    ):
+        raise ProtocolError("invalid_nonce")
+    return base64.urlsafe_b64decode(nonce[:22] + "==")
+
+
+def pair_proof(
+    code: str, nonce_b64: str, fingerprint_hex: str | None, *, secret_kind: str = "code"
+) -> str:
+    """Bind the decoded challenge to the certificate seen on this WSS connection."""
+    pattern = {"code": r"[0-9]{6}", "qr": r"[A-Za-z0-9_-]{21}[AQgw]"}.get(secret_kind)
+    if not pattern or not isinstance(code, str) or not re.fullmatch(pattern, code):
+        raise ProtocolError("invalid_code")
+    if not isinstance(fingerprint_hex, str) or not re.fullmatch(
+        r"[0-9a-f]{64}", fingerprint_hex
+    ):
+        raise ProtocolError("invalid_fingerprint")
+    message = _nonce_bytes(nonce_b64) + fingerprint_hex.encode("ascii")
+    return hmac.digest(code.encode("ascii"), message, "sha256").hex()
+
+
+def parse_hello(msg: Any) -> Hello:
+    """Parse a v1 hello, ignoring extension fields."""
+    if not isinstance(msg, dict) or msg.get("type") != "hello":
+        raise ProtocolError("invalid_hello")
+    api = msg.get("api")
+    if type(api) is not int:
+        raise ProtocolError("invalid_hello")
+    if api != API_VERSION:
+        raise ProtocolError("unsupported_api")
+    fields = ("id", "name", "model", "sw_version", "nonce")
+    if not all(isinstance(msg.get(field), str) for field in fields):
+        raise ProtocolError("invalid_hello")
+    if not re.fullmatch(r"[a-z0-9]{8,32}", msg["id"]):
+        raise ProtocolError("invalid_device_id")
+    if type(msg.get("paired")) is not bool:
+        raise ProtocolError("invalid_hello")
+    _nonce_bytes(msg["nonce"])
+    caps = msg.get("caps", [])
+    if not isinstance(caps, list) or not all(isinstance(cap, str) for cap in caps):
+        raise ProtocolError("invalid_hello")
+    return Hello(
+        api,
+        msg["id"],
+        msg["name"],
+        msg["model"],
+        msg["sw_version"],
+        msg["nonce"],
+        msg["paired"],
+        V1_COMMANDS.union(caps),
+    )
+
+
+def parse_update_state(s: object) -> tuple[str, str | None]:
+    """Split a documented update phase or an error with its panel-supplied code."""
+    if isinstance(s, str):
+        if s in _UPDATE_PHASES:
+            return s, None
+        phase, _, code = s.partition(":")
+        if phase == "error" and code:
+            return phase, code
+    raise ProtocolError("invalid_update_state")
+
+
+def _validate_state_value(key: str, value: Any) -> None:
+    if not isinstance(value, _STATE_TYPES[key]) or (
+        isinstance(value, bool) and _STATE_TYPES[key] is not bool
+    ):
+        raise ProtocolError("invalid_state_value")
+    if (
+        key in _STATE_LIMITS
+        and value is not None
+        and not 0 <= value <= _STATE_LIMITS[key]
+    ):
+        raise ProtocolError("invalid_state_value")
+    if key in _STATE_ENUMS and value not in _STATE_ENUMS[key]:
+        raise ProtocolError("invalid_state_value")
+    if key in _CHOICES.values() and not all(isinstance(item, str) for item in value):
+        raise ProtocolError("invalid_state_value")
+    if key in _STATE_RANGES and not (
+        _STATE_RANGES[key][0] <= value <= _STATE_RANGES[key][1]
+    ):
+        raise ProtocolError("invalid_state_value")
+    if key == "camera_mode" and value not in CAMERA_MODES:
+        raise ProtocolError("invalid_state_value")
+    if key == "update_state":
+        parse_update_state(value)
+    if key == "thermal_zones" and not valid_thermal_zones(value):
+        raise ProtocolError("invalid_state_value")
+    if key == "analytics" and not valid_analytics_state(value):
+        raise ProtocolError("invalid_state_value")
+    if key == "layout_config" and not (
+        {"version", "blocks", *LAYOUT_OPTIONS} <= value.keys() and _valid_layout(value)
+    ):
+        raise ProtocolError("invalid_state_value")
+
+
+def valid_thermal_zones(zones: object) -> bool:
+    """Check the panel's named readings before creating entities or firing events."""
+    if not isinstance(zones, list):
+        return False
+    seen: set[str] = set()
+    for zone in zones:
+        if not (
+            isinstance(zone, dict)
+            and zone.keys() == {"name", "type", "celsius"}
+            and isinstance(zone["name"], str)
+            and zone["name"]
+            and zone["name"] not in seen
+            and isinstance(zone["type"], str)
+            and zone["type"]
+            and type(zone["celsius"]) is int
+            and _MIN_CELSIUS <= zone["celsius"] <= _MAX_CELSIUS
+        ):
+            return False
+        seen.add(zone["name"])
+    return True
+
+
+def _page_key(value: object) -> bool:
+    return isinstance(value, str) and 1 <= len(value) <= _MAX_PAGE_KEY
+
+
+_PANEL_EVENT_FIELDS = {
+    "card_tapped": {"entity_id", "page"},
+    "scene_activated": {"entity_id"},
+    "unlock_held": {"entity_id"},
+    "page_changed": {"page"},
+}
+_EVENT_DOMAINS = {"scene_activated": ("scene.", "script."), "unlock_held": ("lock.",)}
+
+
+def valid_panel_event(name: str, data: dict[str, Any]) -> bool:
+    """PLAN-035 panel events: exact fields, entity ids and page keys as strings."""
+    fields = _PANEL_EVENT_FIELDS[name]
+    if data.keys() != fields:
+        return False
+    if "page" in fields and not _page_key(data["page"]):
+        return False
+    if "entity_id" in fields:
+        entity_id = data["entity_id"]
+        if not (
+            isinstance(entity_id, str)
+            and re.fullmatch(r"[a-z0-9_]+\.[a-z0-9_]+", entity_id)
+            and entity_id.startswith(_EVENT_DOMAINS.get(name, ""))
+        ):
+            return False
+    return True
+
+
+def _valid_pages(pages: object) -> bool:
+    """LayoutConfig v2 tiles per page. HA stores them without interpreting sizes."""
+    if not isinstance(pages, dict) or len(pages) > _MAX_PAGES:
+        return False
+    for key, tiles in pages.items():
+        if not (
+            _page_key(key) and isinstance(tiles, list) and len(tiles) <= _MAX_TILES
+        ):
+            return False
+        ids: set[str] = set()
+        for tile in tiles:
+            if not (
+                isinstance(tile, dict)
+                and tile.keys() == {"id", "w", "h"}
+                and isinstance(tile["id"], str)
+                and 1 <= len(tile["id"]) <= _MAX_TILE_ID
+                and tile["id"] not in ids
+                and type(tile["w"]) is int
+                and 1 <= tile["w"] <= _MAX_TILE_W
+                and type(tile["h"]) is int
+                and 1 <= tile["h"] <= _MAX_TILE_H
+            ):
+                return False
+            ids.add(tile["id"])
+    return True
+
+
+def _short_text(value: object) -> bool:
+    return isinstance(value, str) and 1 <= len(value) <= _MAX_LABEL
+
+
+def _valid_rail(rail: Any) -> bool:
+    """Side rail boards. Extra scalar keys pass through for newer panels."""
+    if not (
+        isinstance(rail, dict)
+        and rail.get("mode", "show") in _RAIL_MODES
+        and _short_text(rail.get("main", "home"))
+        and type(rail.get("scroll_bar", False)) is bool
+        and isinstance(rail.get("boards"), list)
+        and len(rail["boards"]) <= _MAX_PAGES
+    ):
+        return False
+    ids: set[str] = set()
+    for board in rail["boards"]:
+        if not (
+            isinstance(board, dict)
+            and len(board) <= _MAX_LABEL
+            and all(_short_text(board.get(k)) for k in ("id", "name", "icon"))
+            and type(board.get("show")) is bool
+            and board["id"] not in ids
+            and all(
+                isinstance(k, str) and isinstance(v, str | int | float | bool | None)
+                for k, v in board.items()
+            )
+        ):
+            return False
+        ids.add(board["id"])
+    # An empty rail still names its default main board, "home" (DEV 1 signed9).
+    return (
+        "main" not in rail
+        or rail["main"] in ids
+        or (not ids and rail["main"] == "home")
+    )
+
+
+def _valid_layout(layout: dict[str, Any]) -> bool:
+    revision = layout.get("revision")
+    version = layout.get("version", 1)
+    fields = {"blocks", *LAYOUT_OPTIONS} | (
+        {"pages", "rail"} if version == _LAYOUT_V2 else set()
+    )
+    if (
+        type(revision) is not int
+        or not 0 <= revision <= _MAX_REVISION
+        or type(version) is not int
+        or version not in _LAYOUT_VERSIONS
+        or layout.keys() - {"version", "revision", *fields}
+        or not layout.keys() & fields
+        or ("pages" in layout and not _valid_pages(layout["pages"]))
+        or ("rail" in layout and not _valid_rail(layout["rail"]))
+        or any(
+            layout[k] not in options
+            for k, options in LAYOUT_OPTIONS.items()
+            if k in layout
+        )
+    ):
+        return False
+    if "blocks" not in layout:
+        return True
+    blocks = layout["blocks"]
+    if not isinstance(blocks, list) or len(blocks) != len(_BLOCK_IDS):
+        return False
+    ids: set[str] = set()
+    orders: set[int] = set()
+    for block in blocks:
+        if not (
+            isinstance(block, dict)
+            and block.keys() == {"id", "order", "visible"}
+            and isinstance(block["id"], str)
+            and type(block["order"]) is int
+            and type(block["visible"]) is bool
+        ):
+            return False
+        ids.add(block["id"])
+        orders.add(block["order"])
+    return ids == _BLOCK_IDS and orders == set(range(len(blocks)))
+
+
+def merge_state(old: dict[str, Any], msg: Any) -> dict[str, Any]:
+    """Return a new state snapshot, replacing the cache on a full frame."""
+    if not isinstance(msg, dict) or msg.get("type") != "state":
+        raise ProtocolError("invalid_state")
+    data = msg.get("data")
+    full = msg.get("full", False)
+    if not isinstance(data, dict) or type(full) is not bool:
+        raise ProtocolError("invalid_state")
+    state = {} if full else {k: v for k, v in old.items() if k in _STATE_TYPES}
+    for key, value in data.items():
+        if key in _STATE_TYPES:
+            _validate_state_value(key, value)
+            state[key] = value
+    return state
+
+
+def valid_state_data(data: dict[str, Any]) -> dict[str, Any]:
+    """Keep only the known keys whose values pass validation."""
+    valid: dict[str, Any] = {}
+    for key, value in data.items():
+        if key in _STATE_TYPES:
+            try:
+                _validate_state_value(key, value)
+            except ProtocolError:
+                continue
+            valid[key] = value
+    return valid
+
+
+def _valid_wifi(args: dict[str, Any]) -> bool:
+    ssid = args.get("ssid")
+    if (
+        not isinstance(ssid, str)
+        or not ssid
+        or args.keys() - {"ssid", "security", "password", "hidden"}
+        or type(args.get("hidden", False)) is not bool
+    ):
+        return False
+    try:
+        if len(ssid.encode("utf-8")) > _MAX_SSID:
+            return False
+    except UnicodeEncodeError:
+        return False
+    if args.get("security") == "open":
+        return "password" not in args
+    password = args.get("password")
+    return (
+        args.get("security") in ("wpa", "wep")
+        and isinstance(password, str)
+        and _MIN_PASSWORD <= len(password) <= _MAX_PASSWORD
+    )
+
+
+def _valid_config(args: dict[str, Any], state: dict[str, Any] | None) -> bool:
+    if not args or args.keys() - _CONFIG_TYPES.keys():
+        return False
+    for key, value in args.items():
+        try:
+            _validate_state_value(key, value)
+        except ProtocolError:
+            return False
+        if state is not None and key not in state:
+            return False
+        if key in _CHOICES and (
+            not value
+            or (state is not None and value not in state.get(_CHOICES[key], []))
+        ):
+            return False
+    return True
+
+
+def valid_template(row: Any) -> bool:
+    """Match the panel's ArgbTemplate wire representation."""
+
+    def integer(value: object, maximum: int) -> bool:
+        return type(value) is int and 0 <= value <= maximum
+
+    return (
+        isinstance(row, dict)
+        and not row.keys() - {"id", "name", "order", "colors", "effect", "speed"}
+        and all(isinstance(row.get(k), str) and row[k].strip() for k in ("id", "name"))
+        and integer(row.get("order"), 2**31 - 1)
+        and integer(row.get("speed"), 100)
+        and (row.get("effect") is None or isinstance(row["effect"], str))
+        and isinstance(row.get("colors"), list)
+        and all(
+            isinstance(rgb, list)
+            and len(rgb) == _RGB_CHANNELS
+            and all(integer(c, 255) for c in rgb)
+            for rgb in row["colors"]
+        )
+    )
+
+
+def validate_args(
+    cmd: str, args: dict[str, Any], state: dict[str, Any] | None = None
+) -> None:
+    """Check control fields before dispatch. Validation never echoes peer input."""
+    if not isinstance(args, dict):
+        raise ProtocolError("invalid_args")
+    if cmd in ANALYTICS_COMMANDS:
+        valid = valid_analytics_args(cmd, args)
+    elif cmd == "energy_summary":
+        valid = valid_energy_summary(args)
+    elif cmd == "simple_mode":
+        valid = valid_simple_mode(args)
+    else:
+        valid = cmd in V1_COMMANDS or _valid_control_args(cmd, args, state)
+    if not valid:
+        raise ProtocolError("invalid_args")
+
+
+_EMPTY_COMMANDS = frozenset(
+    {
+        "reset_pin",
+        "media_stop",
+        "collect_logs",
+        "camera_snapshot",
+        "backup_now",
+        "restore_backup",
+        "voice_end",
+    }
+)
+_TIMED_TOGGLE_DEFAULTS = {"kiosk": 10, "set_dev_mode": _MAX_MINUTES}
+
+
+def _valid_timed_toggle(cmd: str, args: dict[str, Any]) -> bool:
+    minutes = args.get("minutes", _TIMED_TOGGLE_DEFAULTS[cmd])
+    return (
+        args.keys() <= {"enabled", "minutes"}
+        and type(args.get("enabled")) is bool
+        and type(minutes) is int
+        and 1 <= minutes <= _MAX_MINUTES
+    )
+
+
+def _valid_simple_control_args(cmd: str, args: dict[str, Any]) -> bool | None:
+    if cmd in _EMPTY_COMMANDS:
+        return not args
+    if cmd in _TIMED_TOGGLE_DEFAULTS:
+        return _valid_timed_toggle(cmd, args)
+    if cmd == "voice_config":
+        return _valid_voice_config(args)
+    if cmd == "show_camera":
+        camera = args.get("entity_id")
+        return (
+            args.keys() == {"entity_id"}
+            and isinstance(camera, str)
+            and re.fullmatch(r"camera\.[a-z0-9_]+", camera) is not None
+        )
+    if cmd in _ENUM_COMMANDS:
+        field, allowed = _ENUM_COMMANDS[cmd]
+        return args.keys() == {field} and args.get(field) in allowed
+    return None
+
+
+# PLAN-039 voice session settings: (type, minimum, maximum, default).
+VOICE_SESSION: dict[str, tuple[type[Any], int | None, int | None, bool | int]] = {
+    "follow_up": (bool, None, None, True),
+    "follow_up_window_s": (int, 2, 15, 6),
+    "end_silence_ms": (int, 300, 2000, 700),
+    "max_turns": (int, 1, 20, 5),
+    "session_idle_s": (int, 10, 600, 60),
+    "chime": (bool, None, None, True),
+}
+TTS_MODES = ("fast", "natural")
+
+
+def valid_voice_session(session: object) -> bool:
+    """Every key present, exact types, inside the ranges."""
+    if not isinstance(session, dict) or session.keys() != VOICE_SESSION.keys():
+        return False
+    for key, (kind, low, high, _) in VOICE_SESSION.items():
+        value = session[key]
+        if type(value) is not kind or (low is not None and not low <= value <= high):
+            return False
+    return True
+
+
+def valid_wake_word(wake: object) -> bool:
+    """C-007: {"enabled": bool, "id": wake word id or None}."""
+    return (
+        isinstance(wake, dict)
+        and wake.keys() == {"enabled", "id"}
+        and type(wake["enabled"]) is bool
+        and (wake["id"] is None or _page_key(wake["id"]))
+    )
+
+
+def _valid_voice_config(args: dict[str, Any]) -> bool:
+    pipeline = args.get("pipeline_id")
+    return (
+        args.keys() - {"wake_word", "offline_voice"}
+        == {"configured", "pipeline_id", "tts_mode", "session"}
+        and ("wake_word" not in args or valid_wake_word(args["wake_word"]))
+        and (
+            args.get("offline_voice") is None
+            or (
+                isinstance(args["offline_voice"], str)
+                and re.fullmatch("lumio-voice-[a-z0-9-]{1,52}", args["offline_voice"])
+                is not None
+            )
+        )
+        and type(args["configured"]) is bool
+        and (pipeline is None or _page_key(pipeline))
+        and args["tts_mode"] in TTS_MODES
+        and valid_voice_session(args["session"])
+    )
+
+
+def _valid_control_args(
+    cmd: str, args: dict[str, Any], state: dict[str, Any] | None
+) -> bool:
+    simple = _valid_simple_control_args(cmd, args)
+    if simple is not None:
+        return simple
+    if cmd == "ha_credentials":
+        valid = (
+            args.keys() == {"url", "token"}
+            and isinstance(args["url"], str)
+            and args["url"].startswith(("https://", "http://"))
+            and isinstance(args["token"], str)
+            and bool(args["token"])
+        )
+    elif cmd == "config":
+        valid = _valid_config(args, state)
+    elif cmd == "set_layout":
+        valid = _valid_layout(args)
+    elif cmd == "sync_templates":
+        rows = args.get("templates")
+        valid = (
+            args.keys() == {"templates"}
+            and isinstance(rows, list)
+            and all(valid_template(row) for row in rows)
+            and len({row["id"] for row in rows}) == len(rows)
+        )
+    elif cmd == "speak":
+        msg = args.get("message")
+        valid = (
+            args.keys() <= {"message", "lang"}
+            and isinstance(msg, str)
+            and bool(msg.strip())
+            and len(msg) <= _MAX_MESSAGE
+            and args.get("lang", "vi") in ("vi", "en")
+        )
+    elif cmd == "set_wifi":
+        valid = _valid_wifi(args)
+    elif cmd == "settings_visible":
+        valid = (
+            args.keys() <= {"visible", "escape"}
+            and type(args.get("visible")) is bool
+            and type(args.get("escape", True)) is bool
+        )
+    elif cmd == "set_pin":
+        pin = args.get("pin")
+        valid = (
+            args.keys() == {"pin"}
+            and isinstance(pin, str)
+            and re.fullmatch("[0-9]{4,8}", pin) is not None
+        )
+    elif cmd == "show_page":
+        valid = args.keys() == {"page"} and _page_key(args["page"])
+    elif cmd == "media_play":
+        valid = (
+            args.keys() <= {"url", "announce"}
+            and media_cmd.valid_url(args.get("url"))
+            and type(args.get("announce", False)) is bool
+        )
+    else:
+        raise ProtocolError("unknown_command")
+    return valid
+
+
+SIMPLE_TILE_DOMAINS = (
+    "light.",
+    "cover.",
+    "climate.",
+    "fan.",
+    "switch.",
+    "input_boolean.",
+    "media_player.",
+    "scene.",
+    "script.",
+)
+SIMPLE_TILES_MIN, SIMPLE_TILES_MAX, _MAX_TILE = 4, 6, 255
+
+
+def valid_simple_mode(args: dict[str, Any]) -> bool:
+    """C-012 `simple_mode`: {enabled, tiles?}; tiles are 4–6 distinct entity ids."""
+    tiles = args.get("tiles", [])
+    return (
+        {"enabled"} <= args.keys() <= {"enabled", "tiles"}
+        and type(args["enabled"]) is bool
+        and isinstance(tiles, list)
+        and ("tiles" not in args or SIMPLE_TILES_MIN <= len(tiles) <= SIMPLE_TILES_MAX)
+        and len(set(map(str, tiles))) == len(tiles)
+        and all(
+            isinstance(tile, str)
+            and len(tile) <= _MAX_TILE
+            and "\n" not in tile
+            and "\r" not in tile
+            and tile.startswith(SIMPLE_TILE_DOMAINS)
+            and len(tile.split(".", 1)[1]) > 0
+            for tile in tiles
+        )
+    )
+
+
+_ENERGY_KEYS = {
+    "v",
+    "unit",
+    "currency",
+    "hours",
+    "days",
+    "month_kwh",
+    "month_cost",
+    "vat",
+    "tiers",
+    "updated",
+}
+_HOURS, _DAYS, _MAX_TIERS, _MAX_TIMESTAMP, _MAX_KWH, _MAX_VAT = 24, 30, 10, 40, 1e7, 100
+
+
+def _kwh(value: object) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and 0 <= value < _MAX_KWH
+    )
+
+
+def valid_energy_summary(args: dict[str, Any]) -> bool:
+    """C-015 `energy_summary`: 24 hourly and 30 daily kWh plus EVN tiered cost."""
+    tiers = args.get("tiers")
+    return (
+        args.keys() == _ENERGY_KEYS
+        and args["v"] == 1
+        and args["unit"] == "kWh"
+        and args["currency"] == "VND"
+        and isinstance(args["hours"], list)
+        and len(args["hours"]) == _HOURS
+        and isinstance(args["days"], list)
+        and len(args["days"]) == _DAYS
+        and all(_kwh(v) for v in args["hours"] + args["days"])
+        and _kwh(args["month_kwh"])
+        and type(args["month_cost"]) is int
+        and args["month_cost"] >= 0
+        and type(args["vat"]) in (int, float)
+        and 0 <= args["vat"] <= _MAX_VAT
+        and isinstance(tiers, list)
+        and 0 < len(tiers) <= _MAX_TIERS
+        and all(
+            isinstance(t, dict)
+            and t.keys() == {"up_to", "price", "kwh"}
+            and (t["up_to"] is None or (type(t["up_to"]) is int and t["up_to"] > 0))
+            and type(t["price"]) is int
+            and t["price"] > 0
+            and _kwh(t["kwh"])
+            for t in tiers
+        )
+        and isinstance(args["updated"], str)
+        and len(args["updated"]) <= _MAX_TIMESTAMP
+    )
+
+
+def command(
+    id: int, cmd: str, args: dict[str, Any], *, state: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Build the v1 command envelope using the caller's sequence number."""
+    if type(id) is not int or not isinstance(args, dict):
+        raise ProtocolError("invalid_command")
+    if not isinstance(cmd, str) or cmd not in _COMMANDS:
+        raise ProtocolError("unknown_command")
+    validate_args(cmd, args, state)
+    return {"type": "command", "id": id, "cmd": cmd, "args": args}
+
+
+# --- PLAN-048 analytics_v1 (C-011). Unknown fields drop the record, never the link.
+_MAX_COUNT = 10_000_000
+_MAX_POLICY = 1000
+_MAX_PULL_RECORDS = 1000
+_MAX_LOG_LINES, _MAX_LOG_LINE = 300, 500
+_MAX_FRAMES, _MAX_FRAME, _MAX_CLASS = 30, 300, 200
+CRASH_KINDS = ("crash", "anr", "ota_error", "boot_loop")
+# Page keys are fixed names: area pages report "room" so area names never leave.
+PAGE_KEYS = frozenset(
+    {
+        "home",
+        "rooms",
+        "room",
+        "scenes",
+        "security",
+        "energy",
+        "camera",
+        "media",
+        "settings",
+        "voice",
+        "screensaver",
+        "other",
+    }
+)
+HA_DOMAINS = frozenset(
+    {
+        "alarm_control_panel",
+        "automation",
+        "binary_sensor",
+        "button",
+        "calendar",
+        "camera",
+        "climate",
+        "counter",
+        "cover",
+        "date",
+        "datetime",
+        "device_tracker",
+        "event",
+        "fan",
+        "group",
+        "humidifier",
+        "image",
+        "input_boolean",
+        "input_button",
+        "input_datetime",
+        "input_number",
+        "input_select",
+        "input_text",
+        "lawn_mower",
+        "light",
+        "lock",
+        "media_player",
+        "notify",
+        "number",
+        "person",
+        "remote",
+        "scene",
+        "script",
+        "select",
+        "sensor",
+        "siren",
+        "switch",
+        "text",
+        "time",
+        "timer",
+        "todo",
+        "update",
+        "vacuum",
+        "valve",
+        "water_heater",
+        "weather",
+        "zone",
+    }
+)
+_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_CODE = re.compile(r"[A-Za-z0-9_]{1,40}")
+_VERSION = re.compile(r"[0-9A-Za-z._+-]{1,40}")
+_CLASS = re.compile(r"[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*){0,30}")
+_THREAD = re.compile(r"[A-Za-z0-9_ .#-]{1,64}")
+_FRAME = re.compile(
+    r"(?:vn\.lumio|android|java)\.[\w$.<>-]{1,200}"
+    r"\((?:[\w$.-]{1,100}(?::\d{1,6})?|Native Method|Unknown Source)\)"
+)
+_DAY = re.compile(r"20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])")
+
+
+type _Check = Callable[[Any], bool]
+
+
+def _count(value: object) -> bool:
+    return type(value) is int and 0 <= value <= _MAX_COUNT
+
+
+def _enum(*allowed: str) -> _Check:
+    return lambda value: isinstance(value, str) and value in allowed
+
+
+def _match(pattern: re.Pattern[str]) -> _Check:
+    return lambda value: isinstance(value, str) and pattern.fullmatch(value) is not None
+
+
+def _counts(valid_key: _Check, limit: int = 64) -> _Check:
+    return lambda value: (
+        isinstance(value, dict)
+        and len(value) <= limit
+        and all(valid_key(k) and _count(v) for k, v in value.items())
+    )
+
+
+def _frames(value: object) -> bool:
+    return (
+        isinstance(value, list)
+        and len(value) <= _MAX_FRAMES
+        and all(
+            isinstance(f, str) and len(f) <= _MAX_FRAME and _FRAME.fullmatch(f)
+            for f in value
+        )
+    )
+
+
+_VALID_VERSION = _match(_VERSION)
+_VALID_ID = _match(_ID)
+_VALID_CODE = _match(_CODE)
+ANALYTICS_FIELDS: dict[str, dict[str, _Check]] = {
+    "usage": {
+        "page_views": _counts(lambda k: k in PAGE_KEYS),
+        "card_taps": _counts(lambda k: k in HA_DOMAINS),
+        "scene_runs": _count,
+        "voice_sessions": _count,
+        "voice_errors": _counts(_VALID_CODE, 32),
+        "camera_open_min": _count,
+        "screensaver_min": _count,
+        "settings_opens": _count,
+        "quick_settings_opens": _count,
+    },
+    "activity": {
+        "uptime_h": _count,
+        "screen_on_min": _count,
+        "boots": _count,
+        "link_reconnects": _count,
+        "link_offline_min": _count,
+        "wifi_rssi_bucket": _enum("ge-60", "ge-70", "ge-80", "lt-80"),
+        "ram_free_mb_p50": _count,
+        "thermal_max_c": lambda v: type(v) is int and _MIN_CELSIUS <= v <= _MAX_CELSIUS,
+        "overheat_events": _count,
+        "app_version": _VALID_VERSION,
+        "core_version": _VALID_VERSION,
+        "rom_version": _VALID_VERSION,
+        "board": _enum("j2", "j3"),
+        "lang": _enum("vi", "en"),
+    },
+    "error": {"anr": _count, "ha_errors": _counts(_VALID_CODE, 32)},
+    "crash": {
+        "crash_id": _VALID_ID,
+        "kind": _enum(*CRASH_KINDS),
+        "exception": lambda v: (
+            isinstance(v, str)
+            and len(v) <= _MAX_CLASS
+            and _CLASS.fullmatch(v) is not None
+        ),
+        "frames": _frames,
+        "thread": _match(_THREAD),
+        "app_version": _VALID_VERSION,
+    },
+    "ota": {
+        "kind": _enum("app", "core", "rom", "voice"),
+        "code": _VALID_CODE,
+        "version": _VALID_VERSION,
+    },
+}
+
+
+def _revision(value: object) -> bool:
+    return type(value) is int and 0 <= value <= _MAX_REVISION
+
+
+def valid_analytics_state(value: Any) -> bool:
+    """State key `analytics`: {consent, rev, policy, pending?, crash?, crash_rev?}.
+
+    `consent`/`rev` cover periodic usage; `crash`/`crash_rev` (PLAN-050 B02) the
+    separate crash-report box, sent together by newer panels.
+    """
+    return (
+        isinstance(value, dict)
+        and {"consent", "rev", "policy"}
+        <= value.keys()
+        <= {"consent", "rev", "policy", "pending", "crash", "crash_rev"}
+        and value["consent"] in (True, False, None)
+        and _revision(value["rev"])
+        and type(value["policy"]) is int
+        and 0 <= value["policy"] <= _MAX_POLICY
+        and _count(value.get("pending", 0))
+        and ("crash" in value) == ("crash_rev" in value)
+        and value.get("crash", False) in (True, False, None)
+        and _revision(value.get("crash_rev", 0))
+    )
+
+
+def valid_analytics_args(cmd: str, args: dict[str, Any]) -> bool:
+    if cmd == "set_analytics":
+        # No `kind` means usage, which old panels expect (PLAN-048 §15).
+        return (
+            {"consent", "rev", "policy"}
+            <= args.keys()
+            <= {"consent", "rev", "policy", "kind"}
+            and args.get("kind", "usage") in ("usage", "crash")
+            and type(args["consent"]) is bool
+            and _revision(args["rev"])
+            and type(args["policy"]) is int
+            and 1 <= args["policy"] <= _MAX_POLICY
+        )
+    if cmd == "analytics_pull":
+        return (
+            {"after_seq", "logs"} <= args.keys() <= {"after_seq", "logs", "crash_id"}
+            and _revision(args["after_seq"])
+            and type(args["logs"]) is bool
+            and ("crash_id" not in args or _VALID_ID(args["crash_id"]))
+        )
+    if cmd == "analytics_ack":
+        return args.keys() == {"upto_seq"} and _revision(args["upto_seq"])
+    return not args  # analytics_wipe
+
+
+def valid_crash_event(data: dict[str, Any]) -> bool:
+    """Event `crash_reported`: exactly {crash_id, kind}."""
+    return (
+        data.keys() == {"crash_id", "kind"}
+        and _VALID_ID(data["crash_id"])
+        and data["kind"] in CRASH_KINDS
+    )
+
+
+def valid_analytics_record(record: Any) -> bool:
+    """One pulled record: {seq, day, type, data} with allowlisted data only."""
+    if not (
+        isinstance(record, dict)
+        and record.keys() == {"seq", "day", "type", "data"}
+        and type(record["seq"]) is int
+        and 1 <= record["seq"] <= _MAX_REVISION
+        and _match(_DAY)(record["day"])
+        and record["type"] in ANALYTICS_FIELDS
+        and isinstance(record["data"], dict)
+    ):
+        return False
+    fields = ANALYTICS_FIELDS[record["type"]]
+    return all(
+        key in fields and fields[key](value) for key, value in record["data"].items()
+    )
+
+
+def parse_analytics_pull(
+    result: Any,
+) -> tuple[list[dict[str, Any]], int, bool, list[str]]:
+    """Return (valid records, next_seq, more, redacted log lines)."""
+    if not (
+        isinstance(result, dict)
+        and {"records", "next_seq", "more"} <= result.keys()
+        and isinstance(result["records"], list)
+        and len(result["records"]) <= _MAX_PULL_RECORDS
+        and _revision(result["next_seq"])
+        and type(result["more"]) is bool
+        and isinstance(result.get("logs", []), list)
+    ):
+        raise ProtocolError("invalid_analytics")
+    lines = [
+        redact(line[:_MAX_LOG_LINE])
+        for line in result.get("logs", [])[:_MAX_LOG_LINES]
+        if isinstance(line, str)
+    ]
+    records = [r for r in result["records"] if valid_analytics_record(r)]
+    return records, result["next_seq"], result["more"], lines
+
+
+# Plan 3.3 redaction (C-011). The app's Redactor.RULES holds the same pattern texts
+# in the same order and both run tests/fixtures/redact_vectors.json. Patterns use
+# only syntax that Python re, the desktop JVM and Android 6 ICU read alike: explicit
+# ASCII classes instead of \w \b \d \s (Unicode-aware in Python and ICU, ASCII on
+# the JVM), scoped (?i:...) instead of flags, and no class opening with ":" (ICU
+# reads "[:x:]" as a POSIX set).
+_W = "A-Za-z0-9_"
+_SP = "\t\n\x0b\f\r "
+_HEX4 = "[0-9A-Fa-f]{1,4}"
+# Redaction covers every HA domain, wider than the entity domains the panel accepts.
+_REDACT_DOMAINS = HA_DOMAINS | {"assist_satellite", "conversation", "stt", "sun", "tts"}
+REDACT_RULES: tuple[tuple[str, str], ...] = (
+    (f"(?<![{_W}])(?i:bearer)[{_SP}]+[^{_SP}]+", "<redacted:token>"),
+    (f"(?<![{_W}])([A-Za-z][A-Za-z0-9+.-]*)://[^{_SP}\"'<>]+", r"\1://<redacted:url>"),
+    ("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "<redacted:email>"),
+    (
+        f"(?<![{_W}])((?i:b?ssid)(?:[{_SP}]*[=:][{_SP}]*|[{_SP}]+)(?=[\"'])"
+        f"|(?i:b?ssid)[{_SP}]*[=:][{_SP}]*)"
+        f"(\"[^\"]*\"|'[^']*'|[^{_SP},;]+)",
+        r"\1<redacted:ssid>",
+    ),
+    (
+        f"(?<![{_W}:])(?:[0-9A-Fa-f]{{2}}[-:]){{5}}[0-9A-Fa-f]{{2}}(?![{_W}:])",
+        "<redacted:mac>",
+    ),
+    (
+        f"(?<![{_W}:.])(?:(?:{_HEX4}:){{7}}{_HEX4}"
+        f"|(?:{_HEX4}:){{1,7}}:(?:{_HEX4}(?::{_HEX4}){{0,6}})?"
+        f"|::{_HEX4}(?::{_HEX4}){{0,6}})(?:%[{_W}]+)?(?![{_W}:])",
+        "<redacted:ip>",
+    ),
+    (f"(?<![{_W}.])(?:[0-9]{{1,3}}\\.){{3}}[0-9]{{1,3}}(?![{_W}.])", "<redacted:ip>"),
+    (
+        f"(?<![{_W}+])(?:(?:\\+84|84|0)[35789][0-9]{{8}}"
+        f"|0[0-9]{{2,3}}[ .][0-9]{{3,4}}[ .][0-9]{{3,4}}"
+        f"|\\+[0-9][0-9 .-]{{6,16}}[0-9])(?![{_W}])",
+        "<redacted:phone>",
+    ),
+    (
+        f"(?:/sdcard|/storage|/data|/mnt)(?:/[^{_SP}/\"']+)*/([^{_SP}/\"']+)",
+        r"<redacted:path>/\1",
+    ),
+    (f"(?<![{_W}])VS[0-9][0-9A-Z]{{10}}(?![{_W}])", "<redacted:serial>"),
+    (
+        f"(?<![{_W}+/-])(?=[A-Za-z_+/-]*[0-9])(?=[0-9_+/-]*[A-Za-z])"
+        f"[A-Za-z0-9+/_-]{{20,}}={{0,2}}(?![{_W}+/=-])",
+        "<redacted:token>",
+    ),
+    (
+        f"(?<![{_W}.])(?:"
+        + "|".join(sorted(_REDACT_DOMAINS, key=lambda d: (-len(d), d)))
+        + f")\\.[a-z0-9_]+(?![{_W}.])",
+        "<redacted:entity>",
+    ),
+)
+_REDACTIONS = tuple((re.compile(pattern), repl) for pattern, repl in REDACT_RULES)
+
+
+def redact(text: str) -> str:
+    """Replace personal data in free text with `<redacted:kind>` markers."""
+    for pattern, replacement in _REDACTIONS:
+        text = pattern.sub(replacement, text)
+    return text

@@ -1,0 +1,38 @@
+blueprint:
+  name: "Lumio · Có người thì bật màn / Wake on presence"
+  description: >-
+    Bật màn panel khi camera panel thấy có người, tuỳ chọn chỉ trong một khung giờ.
+    Wakes the panel screen when its camera sees someone, optionally only within a time window.
+  domain: automation
+  source_url: https://github.com/Felix-Nguyen05/lumio-ha/blob/main/blueprints/automation/lumio_panel/presence_wake.yaml
+  input:
+    panel:
+      name: "Panel"
+      selector:
+        device:
+          integration: lumio_panel
+    after:
+      name: "Từ / From"
+      default: "00:00:00"
+      selector:
+        time: {}
+    before:
+      name: "Đến / Until"
+      default: "23:59:59"
+      selector:
+        time: {}
+mode: single
+max_exceeded: silent
+trigger:
+  - trigger: device
+    domain: lumio_panel
+    device_id: !input panel
+    type: presence_detected
+condition:
+  - condition: time
+    after: !input after
+    before: !input before
+action:
+  - domain: lumio_panel
+    device_id: !input panel
+    type: wake

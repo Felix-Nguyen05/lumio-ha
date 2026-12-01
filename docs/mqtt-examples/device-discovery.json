@@ -1,0 +1,188 @@
+{
+  "device": {
+    "identifiers": [
+      "lumio_demo1234"
+    ],
+    "name": "Lumio Panel",
+    "manufacturer": "Lumio",
+    "model": "Lumio Panel",
+    "sw_version": "1.0.0"
+  },
+  "origin": {
+    "name": "Lumio Panel",
+    "sw_version": "1.0.0"
+  },
+  "availability": [
+    {
+      "topic": "lumio/demo1234/availability",
+      "payload_available": "online",
+      "payload_not_available": "offline"
+    }
+  ],
+  "qos": 1,
+  "components": {
+    "temperature": {
+      "platform": "sensor",
+      "name": "Device temperature",
+      "state_topic": "lumio/demo1234/state",
+      "value_template": "{{ value_json.temperature_c }}",
+      "device_class": "temperature",
+      "state_class": "measurement",
+      "unit_of_measurement": "°C",
+      "unique_id": "lumio_demo1234_temperature"
+    },
+    "brightness": {
+      "platform": "sensor",
+      "name": "Screen brightness",
+      "state_topic": "lumio/demo1234/state",
+      "value_template": "{{ value_json.brightness }}",
+      "unique_id": "lumio_demo1234_brightness"
+    },
+    "motion": {
+      "platform": "binary_sensor",
+      "name": "Motion",
+      "state_topic": "lumio/demo1234/state",
+      "value_template": "{{ 'ON' if value_json.motion else 'OFF' }}",
+      "device_class": "motion",
+      "payload_on": "ON",
+      "payload_off": "OFF",
+      "unique_id": "lumio_demo1234_motion"
+    },
+    "screen": {
+      "platform": "sensor",
+      "name": "Screen state",
+      "state_topic": "lumio/demo1234/state",
+      "value_template": "{{ value_json.screen }}",
+      "device_class": "enum",
+      "options": [
+        "on",
+        "screensaver",
+        "off"
+      ],
+      "unique_id": "lumio_demo1234_screen"
+    },
+    "backlight": {
+      "platform": "light",
+      "name": "Backlight",
+      "state_topic": "lumio/demo1234/state",
+      "command_topic": "lumio/demo1234/backlight/set",
+      "retain": false,
+      "schema": "json",
+      "brightness": true,
+      "brightness_scale": 255,
+      "flash": false,
+      "transition": false,
+      "supported_color_modes": [
+        "brightness"
+      ],
+      "optimistic": false,
+      "unique_id": "lumio_demo1234_backlight"
+    },
+    "theme": {
+      "platform": "select",
+      "name": "Theme",
+      "state_topic": "lumio/demo1234/state",
+      "command_topic": "lumio/demo1234/theme/set",
+      "retain": false,
+      "value_template": "{{ value_json.theme }}",
+      "options": [
+        "lumio",
+        "lumio_dark"
+      ],
+      "optimistic": false,
+      "unique_id": "lumio_demo1234_theme"
+    },
+    "layout": {
+      "platform": "select",
+      "name": "Layout",
+      "state_topic": "lumio/demo1234/state",
+      "command_topic": "lumio/demo1234/layout/set",
+      "retain": false,
+      "value_template": "{{ value_json.layout }}",
+      "options": [
+        "grid",
+        "rooms"
+      ],
+      "optimistic": false,
+      "unique_id": "lumio_demo1234_layout"
+    },
+    "screensaver_theme": {
+      "platform": "select",
+      "name": "Screensaver style",
+      "state_topic": "lumio/demo1234/state",
+      "command_topic": "lumio/demo1234/screensaver_theme/set",
+      "retain": false,
+      "value_template": "{{ value_json.screensaver_theme }}",
+      "options": [
+        "clock",
+        "minimal"
+      ],
+      "optimistic": false,
+      "unique_id": "lumio_demo1234_screensaver_theme"
+    },
+    "volume": {
+      "platform": "number",
+      "name": "Volume",
+      "state_topic": "lumio/demo1234/state",
+      "command_topic": "lumio/demo1234/volume/set",
+      "retain": false,
+      "value_template": "{{ value_json.volume }}",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit_of_measurement": "%",
+      "optimistic": false,
+      "unique_id": "lumio_demo1234_volume"
+    },
+    "idle_s": {
+      "platform": "number",
+      "name": "Idle timeout",
+      "state_topic": "lumio/demo1234/state",
+      "command_topic": "lumio/demo1234/idle_s/set",
+      "retain": false,
+      "value_template": "{{ value_json.idle_s }}",
+      "min": 15,
+      "max": 3600,
+      "step": 1,
+      "unit_of_measurement": "s",
+      "optimistic": false,
+      "unique_id": "lumio_demo1234_idle_s"
+    },
+    "wake": {
+      "platform": "button",
+      "name": "Wake",
+      "command_topic": "lumio/demo1234/wake/set",
+      "retain": false,
+      "payload_press": "PRESS",
+      "unique_id": "lumio_demo1234_wake"
+    },
+    "restart_app": {
+      "platform": "button",
+      "name": "Restart app",
+      "command_topic": "lumio/demo1234/restart_app/set",
+      "retain": false,
+      "payload_press": "PRESS",
+      "device_class": "restart",
+      "unique_id": "lumio_demo1234_restart_app"
+    },
+    "notify": {
+      "platform": "notify",
+      "name": "Display notification",
+      "command_topic": "lumio/demo1234/notify/set",
+      "retain": false,
+      "unique_id": "lumio_demo1234_notify"
+    },
+    "screensaver": {
+      "platform": "switch",
+      "name": "Screensaver",
+      "state_topic": "lumio/demo1234/state",
+      "command_topic": "lumio/demo1234/screensaver/set",
+      "retain": false,
+      "value_template": "{{ 'ON' if value_json.screensaver else 'OFF' }}",
+      "payload_on": "ON",
+      "payload_off": "OFF",
+      "optimistic": false,
+      "unique_id": "lumio_demo1234_screensaver"
+    }
+  }
+}
