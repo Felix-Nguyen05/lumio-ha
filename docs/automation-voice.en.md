@@ -32,3 +32,11 @@ A `conversation` trigger with optional phrases (`[word]` is optional) that turns
 - The default rules tell the assistant to remember the device and room from earlier turns ("turn it off"), ask only when needed, and end questions with "?" so the panel keeps listening.
 - Blueprint `voice_end_session.yaml`: when the user says "thank you", "stop", "that's all", "cảm ơn", "thôi"…, the assistant answers briefly ("Không có gì!") then calls `lumio_panel.end_voice_session` (C-006) so the panel ends the session without reopening the mic. Pick a panel in the blueprint or leave it empty for all panels. Handled locally, Gemini is not called.
 - Phrase syntax: `(a|b)` picks one, `[word]` is optional. Each phrase needs at least one required word.
+
+## Northern and southern Vietnamese commands (PLAN-050 B19)
+
+`custom_sentences/vi/lumio_panel.yaml` adds Assist sentences in both northern and southern Vietnamese (for example "bật đèn" / "mở đèn", "điều hoà" / "máy lạnh", "tắt hộ" / "tắt giùm"). Copy it to `/config/custom_sentences/vi/` and restart HA.
+
+- Covers lights, fans, air conditioners (on/off and temperature), curtains, scenes and state questions.
+- Every sentence names a device type, so "mở ..." ("open") can never unlock a door.
+- A bare "kéo rèm" (pull the curtain) is ambiguous and left out; the Gemini assistant asks back.

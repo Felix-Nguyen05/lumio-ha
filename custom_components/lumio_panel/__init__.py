@@ -18,6 +18,8 @@ if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry, LumioCoordinator
     from .firmware import FirmwareStore
 
+from homeassistant.exceptions import ConfigEntryAuthFailed
+
 from .const import DOMAIN
 
 try:  # standalone protocol consumers import this package without Home Assistant installed
@@ -54,16 +56,19 @@ class LumioData:
 
 
 _BUNDLED_BLUEPRINTS = Path(__file__).parent / "blueprints"
+# B19 Vietnamese Assist sentences; HA reads them from /config/custom_sentences/vi.
+_BUNDLED_SENTENCES = Path(__file__).parent / "custom_sentences" / "vi"
 
 
-def _install_blueprints(target: Path) -> list[str]:
-    """Copy release-bundled blueprints that the user does not have yet."""
+def _install_blueprints(target: Path, bundled: Path | None = None) -> list[str]:
+    """Copy release-bundled YAML files (blueprints, sentences) the user lacks."""
     # shortcut: never overwrites, so edited or older copies stay; add a version
-    # check when a blueprint needs a breaking update.
-    if not _BUNDLED_BLUEPRINTS.is_dir():
+    # check when a bundled file needs a breaking update.
+    bundled = bundled or _BUNDLED_BLUEPRINTS
+    if not bundled.is_dir():
         return []
     installed: list[str] = []
-    for source in sorted(_BUNDLED_BLUEPRINTS.glob("*.yaml")):
+    for source in sorted(bundled.glob("*.yaml")):
         destination = target / source.name
         if not destination.exists():
             target.mkdir(parents=True, exist_ok=True)
@@ -79,6 +84,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     voice.async_register_websocket(hass)
     await hass.async_add_executor_job(
         _install_blueprints, Path(hass.config.path("blueprints/automation", DOMAIN))
+    )
+    # A first copy takes effect after the next HA restart (Assist loads it then).
+    await hass.async_add_executor_job(
+        _install_blueprints,
+        Path(hass.config.path("custom_sentences", "vi")),
+        _BUNDLED_SENTENCES,
     )
     http = await hass.async_add_import_executor_job(import_module, ".http", __package__)
     http.register(hass)
@@ -105,6 +116,11 @@ async def _runtime(hass: HomeAssistant) -> ModuleType:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> bool:
+    if entry.data.get("panel_revoked"):
+        # B23: access was revoked from HA; only a new pairing (reauth) restores it.
+        raise ConfigEntryAuthFailed(
+            translation_domain=DOMAIN, translation_key="panel_revoked"
+        )
     runtime = await _runtime(hass)
     client = runtime.entry_client(hass, entry)
     coordinator = runtime.LumioCoordinator(hass, entry, client)

@@ -7,6 +7,7 @@ Hợp đồng kỹ thuật: [automation-contract.md](automation-contract.md). M�
 - `notify.<panel>_notify` (`notify.send_message`): thông báo thường, mọi panel.
 - `lumio_panel.send_notification`: thêm `priority` và `tag`.
   - `priority: critical`: banner đỏ, không tự ẩn, **luôn kêu**, kể cả trong giờ đêm. Panel chưa hỗ trợ sẽ báo lỗi chứ không lặng lẽ hạ xuống mức thường.
+  - `priority: silent`: không banner, không kêu, chỉ vào danh sách thông báo (bảng kéo xuống). Panel cũ hiện như thông báo thường.
   - `tag`: cùng nhãn thì thay thông báo cũ (ví dụ `door.front`). Panel cũ bỏ qua nhãn.
   - Thông báo thường im lặng trong giờ đêm của panel. Hàng đợi tối đa 3, trùng nội dung thì gộp.
 

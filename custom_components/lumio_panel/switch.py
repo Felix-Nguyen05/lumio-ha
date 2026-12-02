@@ -46,6 +46,15 @@ async def async_setup_entry(
         LumioCrashReportSwitch,
         {"share_crash_reports": (CAP_ANALYTICS, "analytics")},
     )
+    discover_controls(
+        entry,
+        async_add_entities,
+        LumioVisibilitySwitch,
+        {
+            "show_settings": ("settings_visible", "settings_visible"),
+            "allow_edit": ("edit_visible", "edit_visible"),
+        },
+    )
     coordinator = entry.runtime_data.coordinator
     if CAP_SIMPLE_MODE in coordinator.hello.caps:
         async_add_entities([LumioSimpleModeSwitch(coordinator, CAP_SIMPLE_MODE)])
@@ -85,6 +94,27 @@ class LumioSimpleModeSwitch(LumioEntity, SwitchEntity, RestoreEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self._set(False)
+
+
+class LumioVisibilitySwitch(LumioControlEntity, SwitchEntity):
+    """Show Settings / allow layout editing on the panel; it reports the state back.
+
+    Panels without the command never get the switch; the matching service fails
+    with `unsupported` instead.
+    """
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    @property
+    def is_on(self) -> bool | None:
+        on: bool | None = self.panel_value
+        return on
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.async_command(self.state_key, {"visible": True})
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.async_command(self.state_key, {"visible": False})
 
 
 class LumioSwitch(LumioControlEntity, SwitchEntity):

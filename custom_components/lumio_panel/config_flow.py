@@ -81,7 +81,8 @@ def _allow_attempt(hass: HomeAssistant, device_id: str | None) -> bool:
     return True
 
 
-_DELIVERY_KEYS = ("panel_api_token_id", "panel_api_url")  # credentials.py
+# credentials.py: delivery markers and the B23 revoked flag.
+_DELIVERY_KEYS = ("panel_api_token_id", "panel_api_url", "panel_revoked")
 
 
 def _move_identity(hass: HomeAssistant, entry: ConfigEntry, new_id: str) -> None:
@@ -383,7 +384,7 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     await async_revoke(self.hass, self._get_reauth_entry())
                     return self.async_update_reload_and_abort(
                         self._get_reauth_entry(),
-                        data_updates=data,
+                        data_updates={**data, "panel_revoked": False},
                         title=hello.name,
                     )
                 self._abort_if_unique_id_configured()

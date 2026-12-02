@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 """Issue revocable HA API access for one authenticated panel."""
 
+from contextlib import suppress
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
@@ -9,6 +10,8 @@ from homeassistant.auth.const import GROUP_ID_USER
 from homeassistant.auth.models import User
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 
 from .client import LinkCommandError, LumioLinkClient
@@ -20,6 +23,7 @@ if TYPE_CHECKING:
 _USER_ID = "panel_user_id"
 _DELIVERED = "panel_api_token_id"
 _DELIVERED_URL = "panel_api_url"
+REVOKED = "panel_revoked"  # set by the revoke button; cleared by a new pairing
 _LIFETIME = timedelta(days=3650)
 
 
@@ -29,6 +33,34 @@ async def _entry_user(hass: HomeAssistant, entry: LumioConfigEntry) -> User | No
         if user is not None and user.system_generated:
             return user
     return None
+
+
+def _user_name(hass: HomeAssistant, entry: LumioConfigEntry) -> str:
+    """One HA user per panel, named with its room so Settings › People shows it."""
+    name = f"Lumio Panel {entry.title}"
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.unique_id), entry.entry_id
+    )
+    area = (
+        device and device.area_id and ar.async_get(hass).async_get_area(device.area_id)
+    )
+    return f"{name} · {area.name}" if area else name
+
+
+async def async_revoke_panel(
+    hass: HomeAssistant, entry: LumioConfigEntry, client: LumioLinkClient
+) -> None:
+    """B23: cut the panel off now; it must be paired again to come back."""
+    await async_revoke(hass, entry)
+    # Online, the panel forgets HA and shows its pairing screen. Offline, its HA
+    # token is already dead and the entry stays revoked.
+    with suppress(LinkCommandError):
+        await client.command("unpair", {})
+    data = {
+        k: v for k, v in entry.data.items() if k not in (_DELIVERED, _DELIVERED_URL)
+    }
+    hass.config_entries.async_update_entry(entry, data={**data, REVOKED: True})
+    hass.config_entries.async_schedule_reload(entry.entry_id)
 
 
 async def async_revoke(
@@ -56,14 +88,16 @@ async def async_provision(
         ) from None
 
     user = await _entry_user(hass, entry)
+    name = _user_name(hass, entry)
     if user is None:
         # A system user can never become the owner during first-time HA setup.
-        user = await hass.auth.async_create_system_user(
-            f"Lumio Panel {entry.title}", group_ids=[GROUP_ID_USER]
-        )
+        user = await hass.auth.async_create_system_user(name, group_ids=[GROUP_ID_USER])
         hass.config_entries.async_update_entry(
             entry, data={**entry.data, _USER_ID: user.id}
         )
+    elif user.name != name:
+        # B23 migration: existing panels keep their user and token, gain the room.
+        await hass.auth.async_update_user(user, name=name)
     if user.is_admin or not user.is_active:
         await async_revoke(hass, entry)
         raise ConfigEntryNotReady(

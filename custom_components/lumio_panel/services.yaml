@@ -79,6 +79,17 @@ reorder_templates:
       example: '["dawn", "dusk"]'
       selector:
         object: {}
+set_edit_visible:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    visible:
+      required: true
+      selector:
+        boolean: {}
 set_settings_visible:
   fields:
     device_id:
@@ -201,7 +212,7 @@ send_notification:
       selector:
         select:
           translation_key: priority
-          options: ["normal", "critical"]
+          options: ["normal", "critical", "silent"]
     tag:
       required: false
       example: door.front

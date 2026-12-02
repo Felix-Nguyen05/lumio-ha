@@ -32,7 +32,9 @@ TITLE_TEXT = vol.All(cv.string, vol.Length(min=1, max=80))
 NOTIFY_FIELDS: dict[vol.Marker, Any] = {
     vol.Required("message"): MESSAGE_TEXT,
     vol.Optional("title"): TITLE_TEXT,
-    vol.Optional("priority", default="normal"): vol.In(("normal", "critical")),
+    vol.Optional("priority", default="normal"): vol.In(
+        ("normal", "critical", "silent")
+    ),
     vol.Optional("tag"): vol.All(cv.string, vol.Match(r"^[a-z0-9_.-]{1,64}$")),
 }
 
@@ -58,8 +60,8 @@ def notify_args(entry: LumioConfigEntry, data: Mapping[str, Any]) -> dict[str, A
         args["priority"] = data.get("priority", "normal")
         if "tag" in data:
             args["tag"] = data["tag"]
-    elif data.get("priority", "normal") != "normal":
-        # A critical alert must not silently degrade into a quiet one.
+    elif data.get("priority") == "critical":
+        # Critical must never degrade to quiet; "silent" may show as normal.
         raise fail("critical_unsupported")
     return args
 

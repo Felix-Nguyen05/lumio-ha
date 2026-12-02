@@ -387,6 +387,9 @@
       },
       "reboot": {
         "name": "Khởi động lại panel"
+      },
+      "revoke_access": {
+        "name": "Thu hồi quyền panel"
       }
     },
     "notify": {
@@ -471,6 +474,12 @@
       },
       "simple_mode": {
         "name": "Chế độ đơn giản"
+      },
+      "show_settings": {
+        "name": "Hiện Cài đặt trên panel"
+      },
+      "allow_edit": {
+        "name": "Cho phép chỉnh sửa bố cục"
       }
     },
     "event": {
@@ -600,6 +609,9 @@
     },
     "tts_unavailable": {
       "message": "Không có bộ đọc giọng nào đọc được tin này. Hãy cài một bộ TTS (ví dụ Piper) cho ngôn ngữ này."
+    },
+    "panel_revoked": {
+      "message": "Quyền của panel này đã bị thu hồi từ Home Assistant. Hãy ghép lại panel để dùng tiếp."
     }
   },
   "services": {
@@ -797,7 +809,7 @@
         },
         "priority": {
           "name": "Mức",
-          "description": "Khẩn luôn kêu, kể cả giờ đêm."
+          "description": "Khẩn luôn kêu, kể cả giờ đêm. Im lặng: không banner, không kêu, chỉ thêm vào danh sách."
         },
         "tag": {
           "name": "Nhãn gộp",
@@ -967,6 +979,18 @@
           "description": "Từ 4 đến 6 đèn, rèm, điều hòa, quạt, công tắc, trình phát media, ngữ cảnh hoặc script. Để trống để giữ các ô hiện tại."
         }
       }
+    },
+    "set_edit_visible": {
+      "name": "Cho phép chỉnh sửa bố cục",
+      "description": "Hiện hoặc ẩn phần chỉnh sửa bố cục trên panel.",
+      "fields": {
+        "device_id": {
+          "name": "Panel"
+        },
+        "visible": {
+          "name": "Cho phép"
+        }
+      }
     }
   },
   "device_automation": {
@@ -1009,7 +1033,8 @@
     "priority": {
       "options": {
         "normal": "Thường",
-        "critical": "Khẩn"
+        "critical": "Khẩn",
+        "silent": "Im lặng (chỉ vào danh sách)"
       }
     },
     "voice_tts": {

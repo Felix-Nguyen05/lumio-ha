@@ -7,6 +7,7 @@ Technical contract: [automation-contract.md](automation-contract.md) (Vietnamese
 - `notify.<panel>_notify` (`notify.send_message`): plain notification, every panel.
 - `lumio_panel.send_notification`: adds `priority` and `tag`.
   - `priority: critical`: red banner, never auto-hides, **always audible**, even during night hours. A panel without support fails the call instead of silently downgrading.
+  - `priority: silent`: no banner, no sound, only added to the notification list (pull-down panel). Older panels show it as a normal notice.
   - `tag`: a new message with the same tag replaces the old one (for example `door.front`). Older panels ignore it.
   - Normal notifications stay silent during the panel's night hours. At most 3 queued, duplicates merge.
 

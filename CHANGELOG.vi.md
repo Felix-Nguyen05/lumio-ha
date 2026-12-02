@@ -2,6 +2,29 @@
 
 Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home Assistant. Bản tiếng Anh: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.3.10] - 2026-12-02
+
+### Sửa lỗi
+
+- Bộ câu lệnh Assist tiếng Việt (`custom_sentences/vi/lumio_panel.yaml`) nay có trong tệp ZIP phát hành. Khi khởi động, integration chép vào `/config/custom_sentences/vi/` nếu chưa có, không ghi đè bản bạn đã sửa. Khởi động lại Home Assistant một lần để Assist nạp câu lệnh.
+
+## [0.3.9] - 2026-12-02
+
+### Thêm mới
+
+- Nút "Thu hồi quyền panel" trên mỗi thiết bị panel. Bấm là panel mất quyền vào Home Assistant ngay, kể cả khi đang offline; panel đang kết nối sẽ hiện màn ghép lại. Entry chờ ghép lại bằng mã 6 số.
+
+### Thay đổi
+
+- User Home Assistant của mỗi panel mang tên phòng ("Lumio Panel <tên> · <phòng>"). Panel đã ghép được đổi tên ở lần kết nối sau, giữ nguyên user và token.
+
+## [0.3.8] - 2026-12-02
+
+### Thêm mới
+
+- Hai công tắc trên mỗi thiết bị panel: "Hiện Cài đặt trên panel" và "Cho phép chỉnh sửa bố cục". Cả hai bật sẵn và chỉ hiện khi panel hỗ trợ.
+- Action `lumio_panel.set_edit_visible`, đi kèm lệnh Link `edit_visible`. Panel cũ trả `unsupported`, entry vẫn chạy bình thường.
+
 ## [0.3.7] - 2026-12-01
 
 ### Sửa lỗi

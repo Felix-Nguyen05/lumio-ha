@@ -4,6 +4,29 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.3.10] - 2026-12-02
+
+### Fixed
+
+- The Vietnamese Assist sentences (`custom_sentences/vi/lumio_panel.yaml`) now ship in the release ZIP. On setup the integration copies them to `/config/custom_sentences/vi/` when the file is missing, without overwriting a copy you edited. Restart Home Assistant once so Assist loads them.
+
+## [0.3.9] - 2026-12-02
+
+### Added
+
+- "Revoke panel access" button on each panel device. It cuts the panel's Home Assistant access at once (even when the panel is offline), tells an online panel to show its pairing screen, and keeps the entry waiting for a new pairing code.
+
+### Changed
+
+- Each panel's Home Assistant user is named after its room ("Lumio Panel <name> · <room>"). Existing panels are renamed on their next connection and keep their user and token.
+
+## [0.3.8] - 2026-12-02
+
+### Added
+
+- Two switches on each panel device: "Show settings on the panel" and "Allow layout editing". Both are on by default and appear only when the panel supports them.
+- `lumio_panel.set_edit_visible` action, with the Link command `edit_visible`. An older panel answers `unsupported` and its entry keeps working.
+
 ## [0.3.7] - 2026-12-01
 
 ### Fixed
@@ -146,7 +169,10 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - Lumio app and Core update entities, with stable and beta firmware channels, a public mirror, and optional read-only access to the private firmware repository.
 - English and Vietnamese setup guides and a Python simulator for testing pairing, controls and update progress.
 
-[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.3.7...HEAD
+[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.3.10...HEAD
+[0.3.10]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.10
+[0.3.9]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.9
+[0.3.8]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.8
 [0.3.7]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.7
 [0.3.6]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.6
 [0.3.5]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.5

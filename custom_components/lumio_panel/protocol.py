@@ -31,6 +31,7 @@ CONTROL_COMMANDS = {
     "speak",
     "set_wifi",
     "settings_visible",
+    "edit_visible",
     "set_pin",
     "reset_pin",
     "kiosk",
@@ -116,6 +117,7 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     **dict.fromkeys(_CHOICES.values(), list),
     "settings_visible": bool,
     "settings_escape": bool,
+    "edit_visible": bool,
     "pin_set": bool,
     "pin_reset_pending": bool,
     "kiosk": str,
@@ -689,9 +691,11 @@ def _valid_control_args(
         )
     elif cmd == "set_wifi":
         valid = _valid_wifi(args)
-    elif cmd == "settings_visible":
+    elif cmd in ("settings_visible", "edit_visible"):
+        # Only settings_visible takes `escape`.
         valid = (
-            args.keys() <= {"visible", "escape"}
+            args.keys()
+            <= ({"visible", "escape"} if cmd == "settings_visible" else {"visible"})
             and type(args.get("visible")) is bool
             and type(args.get("escape", True)) is bool
         )

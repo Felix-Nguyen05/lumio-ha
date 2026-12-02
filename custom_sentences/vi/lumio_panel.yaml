@@ -1,0 +1,93 @@
+# Lumio · câu lệnh Assist tiếng Việt Bắc–Nam (PLAN-050 B19).
+# Chép vào /config/custom_sentences/vi/ rồi tải lại "Conversation" (hoặc khởi động lại HA).
+# Cú pháp hassil: (a|b) chọn một, [x] tuỳ chọn, <rule> quy tắc bên dưới, {slot} danh sách HA.
+# Câu nào cũng có tên loại thiết bị nên "mở ..." không bao giờ chạm vào khoá cửa.
+language: vi
+intents:
+  HassTurnOn:
+    data:
+      - sentences:
+          - "<bat> <nho> [cái] (đèn|bóng đèn) <o> {area} <cuoi>"
+          - "<bat> <nho> [cái] (đèn|bóng đèn) {name} <cuoi>"
+        slots:
+          domain: light
+      - sentences:
+          - "<bat> <nho> [cái] quạt <o> {area} <cuoi>"
+          - "<bat> <nho> [cái] quạt {name} <cuoi>"
+        slots:
+          domain: fan
+      - sentences:
+          - "<bat> <nho> [cái] <maylanh> <o> {area} <cuoi>"
+          - "<bat> <nho> [cái] <maylanh> {name} <cuoi>"
+        slots:
+          domain: climate
+      - sentences:
+          - "(mở|kéo lên|kéo ra|vén) <nho> [cái] (rèm|màn) <o> {area} <cuoi>"
+          - "(mở|kéo lên|kéo ra|vén) <nho> [cái] (rèm|màn) {name} <cuoi>"
+          - "kéo <nho> (rèm|màn) (lên|ra) <o> {area} <cuoi>"
+        slots:
+          domain: cover
+      - sentences:
+          - "(bật|mở|chạy|kích hoạt) <nho> (cảnh|ngữ cảnh|chế độ) {name} <cuoi>"
+        slots:
+          domain: scene
+  HassTurnOff:
+    data:
+      - sentences:
+          - "tắt <nho> [cái] (đèn|bóng đèn) <o> {area} <cuoi>"
+          - "tắt <nho> [cái] (đèn|bóng đèn) {name} <cuoi>"
+        slots:
+          domain: light
+      - sentences:
+          - "tắt <nho> [cái] quạt <o> {area} <cuoi>"
+          - "tắt <nho> [cái] quạt {name} <cuoi>"
+        slots:
+          domain: fan
+      - sentences:
+          - "tắt <nho> [cái] <maylanh> <o> {area} <cuoi>"
+          - "tắt <nho> [cái] <maylanh> {name} <cuoi>"
+        slots:
+          domain: climate
+      - sentences:
+          - "(đóng|hạ|kéo xuống|kéo lại|buông) <nho> [cái] (rèm|màn) <o> {area} <cuoi>"
+          - "(đóng|hạ|kéo xuống|kéo lại|buông) <nho> [cái] (rèm|màn) {name} <cuoi>"
+          - "kéo <nho> (rèm|màn) (xuống|lại) <o> {area} <cuoi>"
+        slots:
+          domain: cover
+  HassClimateSetTemperature:
+    data:
+      - sentences:
+          - "(chỉnh|để|cài|đặt|cho|hạ|tăng) <nho> <maylanh> <o> {area} [xuống|lên] {temperature} độ <cuoi>"
+          - "(chỉnh|để|cài|đặt|cho|hạ|tăng) <nho> <maylanh> [xuống|lên] {temperature} độ <cuoi>"
+  HassGetState:
+    data:
+      - sentences:
+          - "(đèn|bóng đèn) <o> {area} (đang|có đang) (bật|mở) (không|hông|ko|chưa)"
+        slots:
+          domain: light
+          state: "on"
+        response: one_yesno
+      - sentences:
+          - "<maylanh> <o> {area} (đang|có đang) (bật|mở|chạy) (không|hông|ko|chưa)"
+        slots:
+          domain: climate
+          state: "on"
+        response: one_yesno
+      - sentences:
+          - "{name} (thế nào|ra sao|sao rồi|đang sao|giờ sao)"
+          - "{name} (đang|hiện) (thế nào|ra sao|bao nhiêu)"
+lists:
+  temperature:
+    range:
+      from: 16
+      to: 32
+expansion_rules:
+  # Bắc "bật", Nam "mở".
+  bat: "(bật|mở)"
+  # Bắc "điều hoà", Nam "máy lạnh".
+  maylanh: "(điều hòa|điều hoà|máy lạnh|máy điều hòa|máy điều hoà)"
+  # Nhờ: Bắc "hộ/giúp", Nam "giùm/dùm".
+  nho: "[giùm|dùm|hộ|giúp] [tôi|mình|em|anh|chị]"
+  o: "[ở|trong|phòng|ở phòng|trong phòng]"
+  # Bắc "nhé/với", Nam "nha/đi".
+  cuoi: "[nhé|nha|đi|với|cái|giùm|dùm|hộ]"

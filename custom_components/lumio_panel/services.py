@@ -36,6 +36,7 @@ ACTIONS: dict[str, tuple[str, dict[vol.Marker, Any]]] = {
         "speak",
         {vol.Required("message"): str, vol.Optional("language"): vol.In(("vi", "en"))},
     ),
+    "set_edit_visible": ("edit_visible", {vol.Required("visible"): bool}),
     "set_settings_visible": (
         "settings_visible",
         {vol.Required("visible"): bool, vol.Optional("escape", default=True): bool},

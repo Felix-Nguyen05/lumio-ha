@@ -9,6 +9,9 @@ COMPONENT = Path("custom_components/lumio_panel")
 # HA-Automation keeps blueprints at the repository root; the integration installs
 # the bundled copy into /config/blueprints on setup.
 BLUEPRINTS = Path("blueprints/automation/lumio_panel")
+# B19 Assist sentences, also outside the component; setup copies them into
+# /config/custom_sentences/vi.
+SENTENCES = Path("custom_sentences/vi")
 ASSET = Path("lumio_panel.zip")
 MINIMUM_CORE = (2026, 11, 0)
 # Apache-2.0 §4: every redistributed copy carries the license and attribution.
@@ -59,6 +62,8 @@ def main():
                 package.write(source, member)
         for source in sorted(BLUEPRINTS.glob("*.yaml")):
             package.write(source, Path("blueprints") / source.name)
+        for source in sorted(SENTENCES.glob("*.yaml")):
+            package.write(source, SENTENCES / source.name)
         for name in ATTRIBUTION:
             package.write(name, name)
 

@@ -40,6 +40,8 @@ blueprint:
               value: normal
             - label: "Khẩn / Critical"
               value: critical
+            - label: "Im lặng, chỉ vào danh sách / Silent, list only"
+              value: silent
 mode: single
 variables:
   door: !input door

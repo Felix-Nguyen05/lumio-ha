@@ -15,7 +15,7 @@ Nguồn: HA-Automation. HA-Core chép/trỏ vào `ha/docs/CONTRACTS.md`. Mọi t
 
 | Lệnh | Args | Kết quả OK | Lỗi |
 |---|---|---|---|
-| `notify` (cap `notify_v2`) | `message` str 1–500 (bắt buộc), `title` str 1–80, `priority` `"normal"\|"critical"` (mặc định normal), `tag` str 1–64 `[a-z0-9_.-]` | `{}` | `invalid_args` |
+| `notify` (cap `notify_v2`) | `message` str 1–500 (bắt buộc), `title` str 1–80, `priority` `"normal"\|"critical"\|"silent"` (mặc định normal; `silent` = không banner, chỉ vào danh sách, PLAN-050 B15), `tag` str 1–64 `[a-z0-9_.-]` | `{}` | `invalid_args` |
 | `show_page` | `page` str 1–64: `"home"`, `"scenes"` hoặc `area_id` HA (bảng phòng, xem `rail` trong layout v2). `"rooms"` đã bỏ | `{}` | `invalid_args` (trang không có, kể cả `rooms`) |
 | `backup_now` | `{}` | `{"saved_at": <epoch giây, int>}` | `busy`, `backup_failed` |
 | `restore_backup` | `{}` | `{"restored": <số khoá đã áp, int>}` | `backup_missing` (HA trả 404), `busy`, `backup_failed` |

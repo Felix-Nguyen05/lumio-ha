@@ -60,6 +60,7 @@ CONTROL_COMMANDS = (
     "speak",
     "set_wifi",
     "settings_visible",
+    "edit_visible",
     "set_pin",
     "reset_pin",
     "kiosk",
@@ -444,6 +445,7 @@ class SimPanel:
                 volume=50,
                 sfx=True,
                 settings_visible=True,
+                edit_visible=True,
                 pin_set=False,
                 pin_reset_pending=False,
                 kiosk="locked",
@@ -1013,7 +1015,7 @@ class SimPanel:
             valid = valid_config(self.state, args)
         elif cmd == "sync_templates":
             valid = args.keys() == {"templates"} and isinstance(args["templates"], list)
-        elif cmd == "settings_visible":
+        elif cmd in ("settings_visible", "edit_visible"):
             valid = args.keys() == {"visible"} and type(args["visible"]) is bool
         elif cmd == "set_pin":
             valid = (
@@ -1165,8 +1167,8 @@ class SimPanel:
             elif args.get("camera") and self.state.get("camera_mode") == "off":
                 args = {**args, "camera_mode": "motion"}
             await self.set_state(**args)
-        elif cmd == "settings_visible":
-            await self.set_state(settings_visible=args["visible"])
+        elif cmd in ("settings_visible", "edit_visible"):
+            await self.set_state(**{cmd: args["visible"]})
         elif cmd == "set_pin":
             self._pin_hash = hashlib.sha256(args["pin"].encode("ascii")).digest()
             await self.set_state(pin_set=True, pin_reset_pending=False)

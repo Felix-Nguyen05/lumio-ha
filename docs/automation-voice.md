@@ -32,3 +32,19 @@ Trigger `conversation` với danh sách câu tuỳ chọn (`[từ]` là tuỳ ch
 - Quy tắc mẫu nhắc trợ lý nhớ thiết bị và phòng ở lượt trước ("tắt nó đi"), chỉ hỏi lại khi cần và kết thúc câu hỏi bằng "?" để panel nghe tiếp.
 - Blueprint `voice_end_session.yaml`: khi người dùng nói "cảm ơn", "thôi", "xong rồi", "stop", "thank you"…, trợ lý đáp một câu ngắn ("Không có gì!") rồi gọi `lumio_panel.end_voice_session` (C-006) để panel đóng phiên, không mở mic lại. Chọn panel trong blueprint hoặc để trống cho mọi panel. Câu được xử lý tại chỗ, không gọi Gemini.
 - Cú pháp câu: `(a|b)` là chọn một, `[từ]` là tuỳ chọn. Mỗi câu phải có ít nhất một từ bắt buộc.
+
+## Câu lệnh tiếng Việt Bắc–Nam (PLAN-050 B19)
+
+File `custom_sentences/vi/lumio_panel.yaml` thêm câu cho Assist cả kiểu Bắc và kiểu Nam. Chép vào `/config/custom_sentences/vi/` rồi khởi động lại HA.
+
+| Việc | Kiểu Bắc | Kiểu Nam |
+|---|---|---|
+| Bật/tắt đèn | "bật đèn phòng khách nhé", "tắt hộ đèn bếp" | "mở đèn phòng khách nha", "tắt giùm đèn bếp" |
+| Quạt | "bật quạt phòng ngủ" | "mở dùm cái quạt phòng ngủ đi" |
+| Điều hoà | "bật điều hoà phòng ngủ", "để điều hoà 26 độ nhé" | "mở máy lạnh phòng ngủ", "chỉnh máy lạnh 25 độ" |
+| Rèm | "hạ rèm phòng khách", "kéo rèm lên" | "đóng màn phòng khách", "kéo màn xuống" |
+| Cảnh | "bật cảnh Đi ngủ" | "chạy ngữ cảnh Đi ngủ giùm" |
+| Hỏi trạng thái | "đèn bếp đang bật không", "điều hoà thế nào" | "đèn bếp đang mở hông", "máy lạnh sao rồi" |
+
+- Câu nào cũng phải có loại thiết bị (đèn, quạt, máy lạnh, rèm, cảnh). Vì vậy "mở ..." không bao giờ mở khoá cửa.
+- "kéo rèm" không kèm "lên/xuống" là câu mơ hồ nên không có trong file; trợ lý Gemini sẽ hỏi lại.

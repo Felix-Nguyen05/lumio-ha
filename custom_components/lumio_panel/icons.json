@@ -81,6 +81,18 @@
           "on": "mdi:view-grid",
           "off": "mdi:view-grid-outline"
         }
+      },
+      "show_settings": {
+        "default": "mdi:cog",
+        "state": {
+          "off": "mdi:cog-off"
+        }
+      },
+      "allow_edit": {
+        "default": "mdi:view-dashboard-edit",
+        "state": {
+          "off": "mdi:lock"
+        }
       }
     },
     "binary_sensor": {
@@ -181,6 +193,9 @@
       },
       "reboot": {
         "default": "mdi:restart"
+      },
+      "revoke_access": {
+        "default": "mdi:account-cancel"
       }
     },
     "update": {
@@ -282,6 +297,9 @@
     },
     "set_simple_mode": {
       "service": "mdi:view-grid-plus-outline"
+    },
+    "set_edit_visible": {
+      "service": "mdi:view-dashboard-edit"
     }
   }
 }
