@@ -17,7 +17,16 @@ from .automation_services import (
 )
 from .const import DOMAIN
 from .device_trigger import loaded_caps
-from .services import entry_for_device, fail, panel_caps, send_control
+from .protocol import CAP_SAVER
+from .saver_config import PRESETS
+from .services import (
+    entry_for_device,
+    fail,
+    panel_caps,
+    saver_state,
+    send_control,
+    send_saver_patch,
+)
 
 MESSAGE: dict[vol.Marker, Any] = {vol.Required("message"): MESSAGE_TEXT}
 TEXT = {**MESSAGE, vol.Optional("title"): TITLE_TEXT}
@@ -28,9 +37,18 @@ EXTRA: dict[str, dict[vol.Marker, Any]] = {
     "screen_off": {},
     "show_page": {vol.Required("page"): vol.All(cv.string, vol.Length(min=1, max=64))},
     "speak": MESSAGE,
+    # PLAN-052 S10: load a C-019 preset ("custom" is a label, not loadable).
+    "set_screensaver_preset": {
+        vol.Required("preset"): vol.In([p for p in PRESETS if p != "custom"])
+    },
 }
 # Panel caps an action needs before it is offered.
-NEEDS = {"notify_critical": "notify_v2", "show_page": "show_page", "speak": "speak"}
+NEEDS = {
+    "notify_critical": "notify_v2",
+    "show_page": "show_page",
+    "speak": "speak",
+    "set_screensaver_preset": CAP_SAVER,
+}
 
 ACTION_SCHEMA = vol.Any(
     *(
@@ -81,5 +99,10 @@ async def async_call_action_from_config(
         await send_control(entry, "screen", {"on": False})
     elif kind == "speak":
         await send_control(entry, "speak", {"message": config["message"]})
+    elif kind == "set_screensaver_preset":
+        current = saver_state(entry)
+        await send_saver_patch(
+            entry, {"revision": current["revision"], "preset": config["preset"]}
+        )
     else:
         await send_control(entry, "wake", {})

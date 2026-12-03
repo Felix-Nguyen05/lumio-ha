@@ -30,6 +30,10 @@ EVENT_PAGE_CHANGED = "lumio_panel_page_changed"
 APP_ID = "vn.lumio.panel"
 CORE_ID = "vn.lumio.updater"
 FIRMWARE_CHANNELS = ("stable", "beta", "rom", "voice")
+# Channels not published on purpose (0.5.0 ships no ROM OTA): a missing release
+# there is no fault, so it is neither logged nor shown in diagnostics (AUDIT B2).
+# Remove "rom" once manifest-rom.json is published.
+UNPUBLISHED_CHANNELS = frozenset({"rom"})
 CONF_TOKEN = "token"
 CONF_FINGERPRINT = "fingerprint"
 CONF_CHANNEL = "channel"

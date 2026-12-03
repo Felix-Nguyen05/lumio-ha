@@ -2,6 +2,48 @@
 
 Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home Assistant. Bản tiếng Anh: [CHANGELOG.md](CHANGELOG.md).
 
+## [Chưa phát hành]
+
+## [0.5.0] - 2026-12-04
+
+### Thêm
+
+- Kiểu đồng hồ màn chờ cho panel hỗ trợ (app Lumio có khả năng `saver_clock`): danh sách chọn cấu hình `screensaver_clock` gồm Số, Kim, Cung mặt trời, Âm lịch và Số lớn, cùng trường `clock_style` của hành động `set_screensaver`. Panel cũ không có danh sách chọn này, và hành động trả `unsupported` thay vì gửi kiểu đồng hồ.
+- Tên tiếng Việt và tiếng Anh cho 13 cảnh màn chờ trong ROM ở danh sách chọn chủ đề màn chờ. Cảnh bản này chưa biết thì hiện nguyên id.
+- Mục **Màn chờ** trong card panel chọn cảnh trong lưới ảnh xem trước nhỏ và chọn kiểu đồng hồ trong hàng 5 mặt; cả hai lưu cùng các thay đổi màn chờ khác.
+- Thông báo rõ khi panel từ chối cập nhật ROM: ROM cũ hơn ROM đang cài (`ROM_DOWNGRADE`), hoặc không đọc/so được phiên bản ROM (`ROM_VERSION_UNKNOWN`). Thực thể cập nhật ROM hiện lý do trong kết quả lần trước.
+
+### Thay đổi
+
+- Trường `config` của `set_screensaver` nay tùy chọn, nên tự động hóa có thể chỉ đổi kiểu đồng hồ.
+- Cài mới thì cảm biến điện áp nguồn và nhiệt độ từng vùng tắt mặc định, vì chúng đổi liên tục và làm đầy recorder. Thực thể đã có giữ nguyên thiết lập. Cảm biến và sự kiện quá nhiệt vẫn bật.
+- Kênh firmware chưa có manifest đăng tải chỉ ghi log một lần ở mức info, thay vì cảnh báo mỗi 6 giờ. Kênh ROM, mà bản này cố ý chưa phát, không ghi gì.
+- Thực thể cập nhật ROM chỉ gợi ý ROM khi panel báo phiên bản ROM Lumio dạng `x.y.z` (hoặc `x.y.z-dev`) và bản phát hành mới hơn. ROM gốc, panel cũ báo tên bản dựng, hoặc thiếu phiên bản thì hiện không rõ, thay vì gợi ý một bản cập nhật mà panel sẽ từ chối.
+
+## [0.4.0] - 2026-12-03
+
+### Thêm
+
+- Màu chủ đề cho panel hỗ trợ (app Lumio có khả năng `accent`): 16 màu gốc cùng sắc độ và đậm nhạt, đổi trên panel hoặc từ Home Assistant qua Lumio Link. Ba thực thể cấu hình: danh sách chọn `accent` (Màu chủ đề) và giá trị số `accent_shade` (Sắc độ), `accent_tone` (Đậm nhạt). Panel giữ màu dễ đọc và khác màu thiết bị, nên giá trị số có thể dừng ở mức hơi khác mức bạn đặt. Panel cũ không có các thực thể này và giữ màu hổ phách mặc định.
+- Card phòng Lumio theo màu chủ đề của panel, kể cả nút gạt công tắc. Không có panel hỗ trợ thì giữ màu hổ phách.
+- Màn chờ tùy biến cho panel hỗ trợ: mục **Màn chờ** trong card panel Lumio (xem trước, 5 mẫu, nền cảnh/màu/ảnh, thư viện ảnh có tải lên và hộp duyệt Media, khối theo vùng, cảm biến, kiểu ngày và đêm), danh sách chọn `screensaver_preset` và `screensaver_background`, giá trị số `screensaver_photo_interval`, hành động `set_screensaver`, `add_screensaver_image`, `remove_screensaver_image`, device action **Đổi kiểu màn chờ** và blueprint `screensaver_context.yaml`.
+
+### Thay đổi
+
+- Khi panel chuyển sang màn chờ tùy biến, chủ đề cũ `flat` thành mẫu Cổ điển với kiểu đêm tối hơn; các chủ đề khác thành mẫu Kính & kim loại với cảnh đó.
+- Mẫu mặc định Kính & kim loại để khối không khí (AQI) tắt. Bật trong **Màn chờ → Khối**.
+
+### Sửa lỗi
+
+- Các test integration chập chờn (vòng kết nối lại và thời gian của bộ giả lập) nay chạy ổn định.
+
+## [0.3.11] - 2026-12-02
+
+### Sửa lỗi
+
+- Các công cụ protocol chạy riêng lại import được package mà không cần Home Assistant (một lệnh import thêm ở 0.3.9 chạy quá sớm).
+- `hacs.json` bỏ khóa `render_readme`, khóa này không còn trong tài liệu HACS.
+
 ## [0.3.10] - 2026-12-02
 
 ### Sửa lỗi

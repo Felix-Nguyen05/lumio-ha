@@ -23,6 +23,7 @@ from .const import (
 )
 from .coordinator import LumioConfigEntry
 from .manifest_store import package
+from .saver_config import clock_style
 
 _MAX_PORT = 65535
 _PRIVATE = {
@@ -142,6 +143,14 @@ async def async_get_config_entry_diagnostics(
                 # Panel error details are free text on the wire.
                 state["update_state"] = "error"
             result["state"] = {key: public_value(value) for key, value in state.items()}
+            if saver := data.get("saver_config"):
+                # C-019 §7: counts and kinds only, never image ids or sensors.
+                result["screensaver"] = {
+                    "preset": saver["preset"],
+                    "background": saver["background"]["type"],
+                    "images": len(saver["background"]["images"]),
+                    "clock": clock_style(saver),
+                }
         store = runtime.firmware
         manifest = store.latest_manifest() or {}
         versions: dict[str, object] = {}

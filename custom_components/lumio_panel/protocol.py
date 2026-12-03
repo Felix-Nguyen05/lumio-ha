@@ -5,13 +5,16 @@
 import base64
 import hashlib
 import hmac
+import logging
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from . import media_cmd
+from . import media_cmd, saver_config
 from .const import API_VERSION
+
+_LOGGER = logging.getLogger(__name__)
 
 V1_COMMANDS = frozenset(
     {
@@ -60,7 +63,42 @@ _ENUM_COMMANDS = {
 ANALYTICS_COMMANDS = frozenset(
     {"set_analytics", "analytics_pull", "analytics_ack", "analytics_wipe"}
 )
-_COMMANDS = V1_COMMANDS | CONTROL_COMMANDS | ANALYTICS_COMMANDS
+# PLAN-052 cap `saver_config` (C-019); the command name differs from the cap.
+CAP_SAVER = "saver_config"
+# C-019 1.1: the panel draws the faces in screensaver_clocks; HA may send `clock`.
+CAP_SAVER_CLOCK = "saver_clock"
+SAVER_COMMANDS = frozenset({"set_saver_config"})
+# PLAN-056 cap `accent` (C-020): 16 base colours, shade/tone after the panel's rails.
+CAP_ACCENT = "accent"
+ACCENT_COMMANDS = frozenset({"set_accent"})
+ACCENT_IDS = (
+    "red",
+    "coral",
+    "copper",
+    "orange",
+    "amber",
+    "lime",
+    "sprout",
+    "green",
+    "teal",
+    "sky",
+    "blue",
+    "indigo",
+    "violet",
+    "orchid",
+    "rose",
+    "silver",
+)
+ACCENT_RANGE = (-100, 100)
+_HEX = re.compile(r"#[0-9A-F]{6}")
+_ON_ACCENT = ("#1A1206", "#FFFFFF")
+_COMMANDS = (
+    V1_COMMANDS
+    | CONTROL_COMMANDS
+    | ANALYTICS_COMMANDS
+    | SAVER_COMMANDS
+    | ACCENT_COMMANDS
+)
 _CONFIG_TYPES = {
     "theme": str,
     "screensaver": bool,
@@ -113,6 +151,11 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     "thermal_zones": list,
     "overheated": bool,
     "layout_config": dict,
+    # Checked in merge_state against the themes of the same frame (C-019 §3.1).
+    "saver_config": dict,
+    "accent": dict,  # checked in merge_state like saver_config (C-020 §3.1)
+    "screensaver_clock": str,
+    "screensaver_clocks": list,
     **_CONFIG_TYPES,
     **dict.fromkeys(_CHOICES.values(), list),
     "settings_visible": bool,
@@ -263,7 +306,9 @@ def _validate_state_value(key: str, value: Any) -> None:
         raise ProtocolError("invalid_state_value")
     if key in _STATE_ENUMS and value not in _STATE_ENUMS[key]:
         raise ProtocolError("invalid_state_value")
-    if key in _CHOICES.values() and not all(isinstance(item, str) for item in value):
+    if key in (*_CHOICES.values(), "screensaver_clocks") and not all(
+        isinstance(item, str) for item in value
+    ):
         raise ProtocolError("invalid_state_value")
     if key in _STATE_RANGES and not (
         _STATE_RANGES[key][0] <= value <= _STATE_RANGES[key][1]
@@ -454,10 +499,61 @@ def merge_state(old: dict[str, Any], msg: Any) -> dict[str, Any]:
         raise ProtocolError("invalid_state")
     state = {} if full else {k: v for k, v in old.items() if k in _STATE_TYPES}
     for key, value in data.items():
-        if key in _STATE_TYPES:
+        if key in _STATE_TYPES and key not in ("saver_config", "accent"):
             _validate_state_value(key, value)
             state[key] = value
+    if "saver_config" in data:
+        try:
+            state["saver_config"] = saver_config.validate(
+                data["saver_config"], state.get("screensaver_themes", ())
+            )
+        except saver_config.SaverError:
+            # Panel-side bug: drop only this key (an older copy stays), C-019 §3.1.
+            _LOGGER.debug("Ignoring invalid saver_config from the panel")
+    if "accent" in data:
+        if valid_accent(data["accent"]):
+            state["accent"] = data["accent"]
+        else:  # drop only this key, an older copy stays (C-020 §3.1)
+            _LOGGER.debug("Ignoring invalid accent from the panel")
     return state
+
+
+def _accent_level(value: object) -> bool:
+    return type(value) is int and ACCENT_RANGE[0] <= value <= ACCENT_RANGE[1]
+
+
+def valid_accent(value: object) -> bool:
+    """C-020 state: the six keys, colours as #RRGGBB upper case."""
+    return (
+        isinstance(value, dict)
+        and value.keys() == {"id", "shade", "tone", "color", "second", "on_accent"}
+        and value["id"] in ACCENT_IDS
+        and _accent_level(value["shade"])
+        and _accent_level(value["tone"])
+        and all(
+            isinstance(value[k], str) and _HEX.fullmatch(value[k])
+            for k in ("color", "second")
+        )
+        and value["on_accent"] in _ON_ACCENT
+    )
+
+
+def _valid_accent_args(args: dict[str, Any]) -> bool:
+    return (
+        args.keys() <= {"id", "shade", "tone"}
+        and args.get("id") in ACCENT_IDS
+        and all(_accent_level(args[k]) for k in ("shade", "tone") if k in args)
+    )
+
+
+def _valid_saver_args(args: dict[str, Any]) -> bool:
+    if args.keys() != {"config"}:
+        return False
+    try:
+        saver_config.check_patch(args["config"])
+    except saver_config.SaverError:
+        return False
+    return True
 
 
 def valid_state_data(data: dict[str, Any]) -> dict[str, Any]:
@@ -550,6 +646,10 @@ def validate_args(
         valid = valid_energy_summary(args)
     elif cmd == "simple_mode":
         valid = valid_simple_mode(args)
+    elif cmd in SAVER_COMMANDS:
+        valid = _valid_saver_args(args)
+    elif cmd in ACCENT_COMMANDS:
+        valid = _valid_accent_args(args)
     else:
         valid = cmd in V1_COMMANDS or _valid_control_args(cmd, args, state)
     if not valid:

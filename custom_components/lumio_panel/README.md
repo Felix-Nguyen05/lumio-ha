@@ -71,6 +71,9 @@ Assistant. The selected panel must support the action.
 | `lumio_panel.set_kiosk` | Admin only. Set `enabled` to `true` to lock, or `false` to unlock temporarily for `minutes` (1–60, default 10). |
 | `lumio_panel.set_simple_mode` | Admin only. Turn the simple (guest) screen on or off with `enabled`; optional `tiles` picks 4–6 lights, covers, climate, fans, switches, media players, scenes or scripts. Also available as the *Simple mode* switch on newer panels. |
 | `lumio_panel.reset_pin` | Admin only. Requires a new PIN to be set on the panel the next time Settings is opened. Only `device_id` is required. |
+| `lumio_panel.set_screensaver` | Admin only. Sends `config`, a screensaver patch such as `{"preset": "photo"}` or `{"background": {"dim": 50}}`. Returns the new `revision`. |
+| `lumio_panel.add_screensaver_image` | Admin only. Adds a local Media image (`media_content_id`) to the panel's photo library; optional `use` is `image` or `album`. |
+| `lumio_panel.remove_screensaver_image` | Admin only. Removes `image_id` from the photo library. |
 
 To change Wi-Fi or set a PIN, open **Settings → Devices & services → Lumio Panel
 → Configure** and select the corresponding form. Confirm Wi-Fi changes on
@@ -153,6 +156,9 @@ Home Assistant. Thiết bị đã chọn phải hỗ trợ hành động tương
 | `lumio_panel.set_kiosk` | Dành cho quản trị viên. Đặt `enabled` thành `true` để khóa hoặc `false` để mở tạm trong `minutes` (1–60 phút, mặc định 10). |
 | `lumio_panel.set_simple_mode` | Dành cho quản trị viên. Bật hoặc tắt màn hình đơn giản (khách) bằng `enabled`; `tiles` (tùy chọn) chọn 4–6 đèn, rèm, điều hòa, quạt, công tắc, trình phát media, ngữ cảnh hoặc script. Panel mới có thêm công tắc *Chế độ đơn giản*. |
 | `lumio_panel.reset_pin` | Dành cho quản trị viên. Yêu cầu đặt PIN mới tại panel ở lần mở Cài đặt kế tiếp. Chỉ cần `device_id`. |
+| `lumio_panel.set_screensaver` | Dành cho quản trị viên. Gửi `config`, phần thiết lập màn chờ cần đổi, ví dụ `{"preset": "photo"}` hoặc `{"background": {"dim": 50}}`. Trả `revision` mới. |
+| `lumio_panel.add_screensaver_image` | Dành cho quản trị viên. Thêm ảnh Media cục bộ (`media_content_id`) vào thư viện ảnh của panel; `use` tùy chọn là `image` hoặc `album`. |
+| `lumio_panel.remove_screensaver_image` | Dành cho quản trị viên. Bỏ `image_id` khỏi thư viện ảnh. |
 
 Để đổi Wi-Fi hoặc đặt PIN, mở **Cài đặt → Thiết bị & dịch vụ → Lumio Panel
 → Cấu hình** rồi chọn biểu mẫu tương ứng. Xác nhận đổi Wi-Fi trên panel

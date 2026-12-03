@@ -1,0 +1,98 @@
+blueprint:
+  name: "Lumio · Màn chờ theo ngữ cảnh / Screensaver by context"
+  description: >-
+    Đổi kiểu màn chờ của panel theo một thực thể: bật (hoặc có người ở nhà) thì
+    dùng một kiểu, tắt thì dùng kiểu khác. Muốn đổi theo giờ, chọn một helper
+    Lịch (schedule). Ví dụ: có khách thì "photo", đi ngủ thì "minimal".
+    Switches the panel screensaver preset by one entity: on (or someone home)
+    uses one preset, off uses another. For a time of day, pick a Schedule helper.
+  domain: automation
+  source_url: https://github.com/Felix-Nguyen05/lumio-ha/blob/main/blueprints/automation/lumio_panel/screensaver_context.yaml
+  input:
+    panel:
+      name: "Panel"
+      selector:
+        device:
+          integration: lumio_panel
+    context:
+      name: "Ngữ cảnh / Context"
+      description: >-
+        Công tắc, cảm biến, lịch (giờ) hoặc người / A switch, sensor,
+        schedule (time of day) or person.
+      selector:
+        entity:
+          filter:
+            - domain:
+                - input_boolean
+                - binary_sensor
+                - switch
+                - schedule
+                - person
+    preset_on:
+      name: "Kiểu khi bật / Preset when on"
+      description: >-
+        "photo" cần ít nhất 1 ảnh trong thư viện màn chờ của panel.
+        "photo" needs at least one picture in the panel's screensaver library.
+      default: classic
+      selector:
+        select:
+          options:
+            - scene
+            - classic
+            - photo
+            - minimal
+            - dashboard
+    preset_off:
+      name: "Kiểu khi tắt / Preset when off"
+      default: scene
+      selector:
+        select:
+          options:
+            - scene
+            - classic
+            - photo
+            - minimal
+            - dashboard
+mode: restart
+max_exceeded: silent
+variables:
+  context_entity: !input context
+  panel_id: !input panel
+trigger:
+  - trigger: state
+    entity_id: !input context
+    # State changes only: a person's GPS update must not reload the preset
+    # over what the user just customised on the panel (BUG-1202-59).
+    to: ~
+  - trigger: homeassistant
+    event: start
+condition:
+  # Ignore unavailable/unknown: keep whatever the panel shows now.
+  - condition: template
+    value_template: "{{ states(context_entity) not in ['unavailable', 'unknown'] }}"
+  # Panel offline (e.g. right after HA starts): skip without an error in the log.
+  # Its selects are unavailable then; the next context change applies again.
+  - condition: template
+    value_template: >-
+      {{ device_entities(panel_id) | select('match', 'select[.]')
+         | reject('is_state', ['unavailable', 'unknown']) | list | count > 0 }}
+action:
+  - choose:
+      - conditions:
+          - condition: state
+            entity_id: !input context
+            state:
+              - "on"
+              - home
+        sequence:
+          - domain: lumio_panel
+            device_id: !input panel
+            type: set_screensaver_preset
+            preset: !input preset_on
+            continue_on_error: true  # panel dropped between check and send
+    default:
+      - domain: lumio_panel
+        device_id: !input panel
+        type: set_screensaver_preset
+        preset: !input preset_off
+        continue_on_error: true

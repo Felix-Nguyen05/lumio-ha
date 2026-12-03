@@ -33,6 +33,7 @@ In the automation editor pick **Device → your Lumio panel**.
 | Trigger | Wrong PIN, Overheat, Update installed, Update rolled back | Every panel |
 | Condition | Presence, Screensaver on, Kiosk locked, Overheated | |
 | Action | Notify, Critical alert, Wake, Screen off, Show page, Speak | Critical alert and Show page appear only when supported. Page: `home`, `scenes` or a HA area id (e.g. `living_room`) |
+| Action | Set screensaver preset | Only when the panel supports the custom screensaver (cap `saver_config`). Pick `scene`, `classic`, `photo`, `minimal` or `dashboard`; `photo` needs images in the library |
 
 ## Blueprints
 
@@ -45,6 +46,14 @@ Copy `blueprints/automation/lumio_panel/` into `config/blueprints/automation/`, 
 | `door_open_banner.yaml` | Banner when a door stays open for N minutes, normal or critical |
 | `alarm_triggered.yaml` | When the alarm goes `triggered`, every chosen panel gets a critical alert (red, always audible), wakes, opens the door camera (optional, `lumio_panel.show_camera`) and speaks. Unsupported steps are skipped |
 | `away_all_off.yaml` | When nobody is home (`zone.home` = 0), turns off lights and switches in chosen areas and tells the panel |
+| `screensaver_context.yaml` | Switches the screensaver preset by one entity: on (or someone home) uses one preset, off another. For a time of day pick a **Schedule** helper. E.g. `photo` with guests, `minimal` at bedtime. An `unavailable`/`unknown` entity, an attribute-only change (e.g. GPS) or an offline panel keeps the current preset. Default when on is `classic`; `photo` needs at least one picture |
+
+### Screensaver actions (admin)
+
+- `lumio_panel.set_screensaver` (`device_id`, `config`, `clock_style`): sends one C-019 patch, e.g. `{"preset": "photo"}` or `{"background": {"dim": 50}}`. `clock_style` (`digital`, `analog`, `solar`, `lunar`, `bold`) sets the clock face; panels without clock styles answer `unsupported`. Without `revision`, HA fills in the current one. Returns `{"revision": n}`.
+- `lumio_panel.add_screensaver_image` (`device_id`, `media_content_id`, optional `use`: `image` or `album`): takes a picture from HA local media, normalizes it (JPEG ≤ 600 KB, fits 1280×720, no metadata), stores it and adds it to the panel library. Returns `{"id", "revision"}`.
+- `lumio_panel.remove_screensaver_image` (`device_id`, `image_id`): drops a picture from the library; with none left the background turns to a colour.
+- Common errors: `panel_offline`, `saver_stale` (someone just edited on the panel: reload and retry), `unsupported` (panel not updated), `library_full` (24 images), `too_large`, `unsupported_type`.
 
 ## Scenes
 

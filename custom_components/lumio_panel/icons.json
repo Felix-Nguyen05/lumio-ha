@@ -21,6 +21,18 @@
       },
       "camera_mode": {
         "default": "mdi:cctv"
+      },
+      "screensaver_preset": {
+        "default": "mdi:monitor-shimmer"
+      },
+      "screensaver_background": {
+        "default": "mdi:image-area"
+      },
+      "screensaver_clock": {
+        "default": "mdi:clock-time-four-outline"
+      },
+      "accent": {
+        "default": "mdi:palette-swatch"
       }
     },
     "number": {
@@ -38,6 +50,15 @@
       },
       "camera_fps": {
         "default": "mdi:filmstrip"
+      },
+      "screensaver_photo_interval": {
+        "default": "mdi:image-multiple-outline"
+      },
+      "accent_shade": {
+        "default": "mdi:palette-swatch-variant"
+      },
+      "accent_tone": {
+        "default": "mdi:brightness-6"
       }
     },
     "switch": {
@@ -300,6 +321,15 @@
     },
     "set_edit_visible": {
       "service": "mdi:view-dashboard-edit"
+    },
+    "set_screensaver": {
+      "service": "mdi:monitor-edit"
+    },
+    "add_screensaver_image": {
+      "service": "mdi:image-plus"
+    },
+    "remove_screensaver_image": {
+      "service": "mdi:image-remove"
     }
   }
 }

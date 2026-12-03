@@ -66,6 +66,8 @@ POWER = (
         suggested_display_precision=2,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
+        # mV moves with every battery broadcast: one recorder row per change.
+        entity_registry_enabled_default=False,
     ),
 )
 _STATE_KEY = {"voltage": "voltage_mv"}
@@ -193,6 +195,8 @@ class LumioTemperature(LumioEntity, SensorEntity):
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    # Read every 30 s per zone; binary_sensor overheated stays on for alerts.
+    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: LumioCoordinator, zone: dict[str, Any]) -> None:
         self.zone_name = zone["name"]

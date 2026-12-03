@@ -4,6 +4,12 @@
 
 Lumio Panel connects your panel to Home Assistant over your local network. Each panel appears as a device with controls for the screen and backlight, notifications, motion and battery readings, and updates for the Lumio app and Lumio Core.
 
+| Room card on the Lumio dashboard | Screensaver section of the panel card |
+| --- | --- |
+| ![Lumio room card with lights, curtain, air conditioner and weather tiles](docs/img/room-card.png) | ![Screensaver presets with a live preview](docs/img/screensaver-presets.png)<br>![Media browser for screensaver photos](docs/img/screensaver-media.png) |
+
+Screenshots use sample data.
+
 ## Requirements
 
 - Home Assistant Core **2026.11.0 or later** and a Home Assistant administrator account.
@@ -83,14 +89,22 @@ The first successful pairing creates **Lumio** at `/lumio` if the path is free. 
 | Buttons | Wake the screen, restart the app, and reboot the panel. |
 | Notify | Sends a message and optional title to the panel. |
 | Updates | Separate firmware update entities for the Lumio app and Lumio Core. |
-| Selects | Panel theme, layout and screensaver theme. |
-| Switches and numbers | Screensaver, sound effects, idle delay and volume. |
+| Selects | Panel theme, layout and screensaver theme. Panels with a customizable screensaver add its preset and background. |
+| Switches and numbers | Screensaver, sound effects, idle delay, volume and the screensaver photo interval. |
 | Camera | Panel camera snapshots, with a camera switch, mode select and frame-rate number. |
 | Media player | Panel speaker for TTS and audio. |
 | Event | Panel touch: card tapped, scene activated, unlock held or page changed (panels that report touches). |
 | Diagnostics | Wi-Fi network, Settings visibility, PIN status and kiosk lock state. |
 
 Settings and diagnostics depend on what the panel firmware supports. Labels follow the Home Assistant language settings. Entities become unavailable if the panel disconnects and recover when it reconnects.
+
+## Screensaver
+
+On panels that support it, the panel card's **Screensaver** section edits the screensaver: five presets with a live preview, an animated scene picked from a grid of previews, five clock styles on panels that support them, colour or photos (upload or pick from Media, up to 24), the blocks shown and where, and the day and night look. Details: [reference](docs/reference.md#screensaver).
+
+## Theme colour
+
+Panels with a Lumio app that supports it add **Theme colour** (16 colours), **Hue shift** and **Lightness** (−100 to 100). Picking a colour resets both numbers. The panel keeps the colour readable, so a number may settle near the value you set. The Lumio room card follows the panel's colour; older panels keep amber.
 
 ## Panel actions
 

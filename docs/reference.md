@@ -4,7 +4,7 @@ Vietnamese: [reference.vi.md](reference.vi.md). Installation and pairing steps a
 
 ## Supported devices
 
-- Lumio panels: Sunmi V1s hardware (J2 and J3 boards) running the Lumio ROM with the Lumio app and Lumio Core. One config entry pairs one panel.
+- Lumio panels: Sunmi V1s hardware (V1s Ver 1 and V1s Ver 2 boards) running the Lumio ROM with the Lumio app and Lumio Core. One config entry pairs one panel.
 - The Lumio simulator in `simulator/` behaves like a panel for testing on a PC.
 - Panels with an old Lumio app (Lumio Link v1 only) pair and report status, but have no controls. Home Assistant raises a repair until the app is updated.
 
@@ -21,9 +21,9 @@ Other Android tablets, phones or kiosk browsers are not supported.
 | Notify | Panel notification | Title and message. |
 | Media player | Panel speaker | TTS and audio URLs from Home Assistant media sources. |
 | Camera | Panel camera | Snapshots over Lumio Link; switch, mode select and frame-rate number control it. |
-| Select | Theme, screensaver theme, layout, layout style, density, default page, camera mode | |
+| Select | Theme, screensaver theme, layout, layout style, density, default page, camera mode, screensaver preset, screensaver background | The last two only on panels with a customizable screensaver ([Screensaver](#screensaver)). |
 | Switch | Screensaver, sound effects, camera, periodic usage stats, each crash report | |
-| Number | Volume, screensaver delay, camera frame rate | |
+| Number | Volume, screensaver delay, camera frame rate, screensaver photo interval | |
 | Update | Lumio app, Lumio Core, Lumio ROM | Stable or beta channel, public mirror or private repository. |
 | Event | Panel touch | Card tapped, scene activated, unlock held, page changed. |
 
@@ -59,6 +59,65 @@ Open **Settings › Devices & services › Lumio Panel › Configure**.
 For the voice pipeline (Google AI speech-to-text, local Piper `vi_VN-vais1000-medium`) see [voice-local.md](voice-local.md).
 
 Polling intervals are not configurable.
+
+## Screensaver
+
+Panels with a customizable screensaver (Lumio app with the `saver_config` capability) get a **Screensaver** section in the Lumio card and three extra entities. The panel keeps the settings; Home Assistant reads them and sends changes with the revision it last saw. Older panels keep only the screensaver theme select.
+
+![Screensaver section of the Lumio card](img/screensaver-presets.png)
+
+| Tab | What you can change |
+| --- | --- |
+| Presets | Glass & metal (`scene`), Classic (`classic`), Photos (`photo`), Minimal (`minimal`), Dashboard (`dashboard`). Changing anything else turns the label into Custom (`custom`). Photos needs at least one photo. |
+| Background | Animated scene, one photo, photo album or solid colour (drawn at most 20 % bright). Photo library of up to 24 photos: upload JPEG, PNG or WebP up to 15 MB and 40 megapixels, or pick from local Media. Home Assistant stores each photo as a JPEG of at most 600 KB fitted to 1280×720. Album interval 10 s to 1 h, shuffle, fit, overlay darkness 0–80 %. Scenes are picked from a poster grid; a scene the card has no picture for shows its name. |
+| Blocks | Clock, date, lunar date, weather, air quality (AQI), indoor, activity, notices and up to 4 sensors, each on or off, in the main area, the side column or the bottom bar. Drag the handle, or use the arrow keys on it. Blocks in an area the layout does not draw are kept but hidden; the card warns about them. Panels with clock faces (0.5.0) also offer the clock style here: Digital, Analog, Solar arc, Lunar calendar or Bold. |
+| Light & night | Daytime backlight 5–40 %. At night: amber clock only, or keep the layout and dim. Each preset has its own night default (Glass & metal and Minimal: clock; the others: dim). Night hours follow the panel's night setting. |
+
+| Entity | Values |
+| --- | --- |
+| Select **Screensaver preset** (`screensaver_preset`) | `scene`, `classic`, `photo`, `minimal`, `dashboard`, `custom` (label only, cannot be selected). Its attributes carry the full configuration and revision. |
+| Select **Screensaver background** (`screensaver_background`) | `scene`, `image`, `album`, `color` |
+| Number **Photo change interval** (`screensaver_photo_interval`) | Album interval in seconds, 10–3600 |
+| Select **Screensaver clock** (`screensaver_clock`) | `digital`, `analog`, `solar` (sun arc), `lunar` (moon phase and lunar date), `bold`. Only on panels that report clock styles (`saver_clock`); the list shows the styles the panel can draw. |
+
+The screensaver theme select names the 13 ROM scenes (Glass bubble, Cosmos, Crystal, Dune, Geometric, Helix, Kinetic, Lantern, Liquid, Lotus, Silk, Terrazzo, Tourbillon); a scene this version does not know shows its id.
+
+Actions (administrators), the device action **Set screensaver preset** and the blueprint `screensaver_context.yaml` are described in [automation.en.md](automation.en.md). If the panel changed its screensaver meanwhile, an action fails with `saver_stale` and the card offers **Reload**.
+
+## Actions
+
+All Lumio actions, as listed in **Developer tools → Actions**. Each takes the panel as `device_id` unless noted in its fields. Some actions need an administrator (for example Settings visibility, kiosk and PIN); Home Assistant refuses them for other users. Errors are translated; see [Troubleshooting](#troubleshooting). Field details and examples: [automation.en.md](automation.en.md).
+
+| Action | Name | What it does |
+| --- | --- | --- |
+| `lumio_panel.install_rom` | Install ROM | Install the latest ROM on the selected panel. |
+| `lumio_panel.set_layout` | Set panel layout | Apply changes to the panel layout at the observed revision. |
+| `lumio_panel.set_screensaver` | Set screensaver | Change the screensaver of a panel. Send either a preset alone or the fields to change, with the current revision. |
+| `lumio_panel.add_screensaver_image` | Add screensaver photo | Add a photo from the media browser to the panel screensaver. Home Assistant resizes it to 1280×720 JPEG. |
+| `lumio_panel.remove_screensaver_image` | Remove screensaver photo | Delete a photo that Home Assistant stored for the panel screensaver. |
+| `lumio_panel.speak` | Speak | Read a message on the selected panel. |
+| `lumio_panel.save_template` | Save ARGB template | Create or replace a shared lighting template. |
+| `lumio_panel.delete_template` | Delete ARGB template | Remove a lighting template from all panels. |
+| `lumio_panel.reorder_templates` | Reorder ARGB templates | Apply a complete ordering to the shared lighting templates. |
+| `lumio_panel.set_edit_visible` | Allow layout editing | Show or hide the layout editing controls on the panel. |
+| `lumio_panel.set_settings_visible` | Show or hide settings | Change settings navigation on the panel. |
+| `lumio_panel.set_kiosk` | Set kiosk mode | Lock the panel or temporarily unlock it. |
+| `lumio_panel.reset_pin` | Request PIN reset | Require a new PIN the next time settings open. |
+| `lumio_panel.reboot` | Reboot panel | Restart the selected panel device. |
+| `lumio_panel.set_dev_mode` | Set developer mode | Enable or disable developer mode on the selected panel. |
+| `lumio_panel.collect_logs` | Collect panel logs | Retrieve recent diagnostic logs from the selected panel (truncated to 64 KB). |
+| `lumio_panel.rollback` | Roll back panel software | Roll back the application or ROM on the selected panel. |
+| `lumio_panel.set_channel` | Set update channel | Switch the release channel on the selected panel. |
+| `lumio_panel.send_notification` | Send notification to panel | Show a notification on the selected panel. |
+| `lumio_panel.backup_config` | Back up panel settings | Save the panel settings to Home Assistant. |
+| `lumio_panel.restore_config` | Restore panel settings | Restore the panel settings saved in Home Assistant. |
+| `lumio_panel.configure_voice` | Configure the voice assistant | Create or update the Lumio Gemini assistant and its Assist pipeline. With no fields it only returns the current status. |
+| `lumio_panel.end_voice_session` | End voice session | Close the open voice session on one panel, or on every panel when no panel is chosen. The panel stops listening and forgets the conversation. |
+| `lumio_panel.alarm_disarm` | Disarm alarm | Disarm an alarm with the code stored in Lumio security settings. The panel calls it only after its Lumio admin PIN is entered. |
+| `lumio_panel.show_camera` | Show camera on panel | Turn on the panel screen and show the camera full screen. The panel must support show_camera. |
+| `lumio_panel.send_feedback` | Send feedback | Send your feedback to the Lumio author. Only what you write, the app/HA versions and, if chosen, filtered logs are sent. If the author's relay cannot be reached, the report waits in the outbox under `/config/lumio_panel/feedback/outbox` and can be downloaded from the Lumio dashboard. |
+| `lumio_panel.delete_analytics_data` | Delete analytics data | Delete analytics collected for one panel, here and on the panel. With no panel chosen, delete everything for every panel, ask the author's relay to delete this home's data and start a new anonymous ID. |
+| `lumio_panel.set_simple_mode` | Set simple mode | Turn the panel's simple (guest) screen on or off and choose its 4–6 tiles. |
 
 ## Data updates
 
@@ -113,7 +172,21 @@ actions:
   - action: script.movie_mode
 ```
 
-More examples and four bundled blueprints are in [automation.en.md](automation.en.md).
+Switch the screensaver to Minimal at bedtime (an administrator runs the automation):
+
+```yaml
+triggers:
+  - trigger: time
+    at: "22:30:00"
+actions:
+  - action: lumio_panel.set_screensaver
+    data:
+      device_id: 0123456789abcdef0123456789abcdef  # the panel's device ID
+      config:
+        preset: minimal
+```
+
+More examples and the bundled blueprints are in [automation.en.md](automation.en.md).
 
 ## Known limitations
 
@@ -121,6 +194,7 @@ More examples and four bundled blueprints are in [automation.en.md](automation.e
 - Discovery needs multicast DNS between the panel and Home Assistant. Some routers and VM bridges block it (for a Home Assistant VM on a macvtap bridge, enable `trustGuestRxFilters` on its network interface); see [troubleshooting.md](troubleshooting.md). You can always add a panel by address.
 - The panel needs a local Home Assistant URL (Settings › System › Network) to call Home Assistant back.
 - The camera is snapshot based; it is not a continuous RTSP stream.
+- Photos imported on the panel itself have no preview in Home Assistant, and the card preview of the 3D scene is a still image.
 - The voice assistant needs a Google API key for the cloud voices. Offline voice packs only read answers.
 - Controls depend on the Lumio app version. Old apps show a repair and only basic entities.
 - A reflashed panel has a new identity; pairing it again offers to replace the old entry so entity IDs stay.

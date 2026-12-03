@@ -3,6 +3,7 @@
 """App, Core and ROM OTA entities driven by Lumio Link state."""
 
 import asyncio
+import re
 from typing import Any
 
 from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
@@ -19,6 +20,9 @@ from .entity import LumioEntity
 from .manifest_store import package, rom_artifact
 
 _ACTIVE = {"checking", "downloading", "verifying", "installing"}
+# Core 0.5.0 RomPolicy: the ROMs it can compare; anything else it refuses.
+_ROM_INSTALLED = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(-dev)?")
+_ROM_TARGET = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 MIN_ROM_BATTERY = 30
 # Core's ROM boot-loop codes: rescue reboots into recovery to restore the previous ROM.
 _RESULTS = {
@@ -26,6 +30,14 @@ _RESULTS = {
     "rolled_back": "rolled_back",
     "error:ROM_BOOT_LOOP": "rescue",
     "error:ROM_BOOT_LOOP_RESCUE_FAILED": "rescue_failed",
+    # Core 0.5.0 RomPolicy: refuses an older ROM, or a ROM it cannot compare.
+    "error:ROM_DOWNGRADE": "downgrade",
+    "error:ROM_VERSION_UNKNOWN": "version_unknown",
+}
+# Install failures with their own message instead of install_failed ({code}).
+_FAILURE_KEYS = {
+    "ROM_DOWNGRADE": "rom_downgrade",
+    "ROM_VERSION_UNKNOWN": "rom_version_unknown",
 }
 
 
@@ -102,8 +114,13 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
 
     @property
     def installed_version(self) -> str | None:
+        # Panel 0.5.0 sends "" when ro.lumio.rom.version is missing (stock ROM);
+        # older panels sent Build.DISPLAY. Core cannot compare either, so HA shows
+        # "unknown" instead of offering an update Core would refuse.
         version: str | None = self.coordinator.data.get(f"{self.kind}_version")
-        return version
+        if self.kind == "rom" and not (version and _ROM_INSTALLED.fullmatch(version)):
+            return None
+        return version or None
 
     def _artifact(self) -> dict[str, Any]:
         manifest = self.store.latest_manifest() or {}
@@ -115,6 +132,8 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
     @property
     def latest_version(self) -> str | None:
         version: str | None = self._artifact().get("versionName")
+        if self.kind == "rom" and version and not _ROM_TARGET.fullmatch(version):
+            return None  # Core answers ROM_VERSION_UNKNOWN; do not offer it
         return version
 
     @property
@@ -207,6 +226,11 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
                 if failure == "disconnected":
                     raise HomeAssistantError(
                         translation_domain=DOMAIN, translation_key="disconnected"
+                    )
+                if failure in _FAILURE_KEYS:
+                    raise HomeAssistantError(
+                        translation_domain=DOMAIN,
+                        translation_key=_FAILURE_KEYS[failure],
                     )
                 if failure:
                     raise HomeAssistantError(

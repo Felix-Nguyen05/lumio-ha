@@ -4,7 +4,7 @@ Tiếng Anh: [reference.md](reference.md). Cách cài và ghép nối nằm tron
 
 ## Thiết bị hỗ trợ
 
-- Panel Lumio: phần cứng Sunmi V1s (bo J2 và J3) chạy ROM Lumio cùng app Lumio và Lumio Core. Mỗi config entry ghép một panel.
+- Panel Lumio: phần cứng Sunmi V1s (bo V1s Ver 1 và V1s Ver 2) chạy ROM Lumio cùng app Lumio và Lumio Core. Mỗi config entry ghép một panel.
 - Bộ giả lập Lumio trong `simulator/` hoạt động như một panel để thử trên PC.
 - Panel có app Lumio cũ (chỉ Lumio Link v1) vẫn ghép nối và báo trạng thái nhưng không có điều khiển. Home Assistant hiện mục sửa chữa cho tới khi cập nhật app.
 
@@ -21,9 +21,9 @@ Không hỗ trợ máy tính bảng, điện thoại Android khác hay trình du
 | Thông báo | Thông báo trên panel | Tiêu đề và nội dung. |
 | Trình phát media | Loa panel | TTS và âm thanh từ nguồn media của Home Assistant. |
 | Camera | Camera panel | Ảnh chụp qua Lumio Link; điều khiển bằng công tắc, chọn chế độ và số khung hình. |
-| Danh sách chọn | Chủ đề, chủ đề màn chờ, bố cục, kiểu bố cục, mật độ, trang mặc định, chế độ camera | |
+| Danh sách chọn | Chủ đề, chủ đề màn chờ, bố cục, kiểu bố cục, mật độ, trang mặc định, chế độ camera, kiểu màn chờ, nền màn chờ | Hai mục cuối chỉ có ở panel có màn chờ tùy biến ([Màn chờ](#màn-chờ)). |
 | Công tắc | Màn chờ, hiệu ứng âm thanh, camera, gửi số liệu sử dụng định kỳ, gửi báo cáo lỗi từng lần | |
-| Giá trị số | Âm lượng, thời gian chờ màn chờ, số khung hình camera | |
+| Giá trị số | Âm lượng, thời gian chờ màn chờ, số khung hình camera, đổi ảnh màn chờ sau | |
 | Cập nhật | App Lumio, Lumio Core, ROM Lumio | Kênh ổn định hoặc beta, mirror công khai hoặc kho riêng. |
 | Sự kiện | Chạm trên panel | Chạm thẻ, bật cảnh, giữ để mở khóa, đổi trang. |
 
@@ -59,6 +59,65 @@ Mở **Cài đặt › Thiết bị & dịch vụ › Lumio Panel › Cấu hìn
 Pipeline giọng nói (nhận giọng Google AI, đọc giọng Piper `vi_VN-vais1000-medium` cục bộ): xem [voice-local.vi.md](voice-local.vi.md).
 
 Chu kỳ cập nhật không chỉnh được.
+
+## Màn chờ
+
+Panel có màn chờ tùy biến (app Lumio có cap `saver_config`) có thêm mục **Màn chờ** trong card Lumio và ba thực thể. Panel giữ thiết lập; Home Assistant đọc và gửi thay đổi kèm revision vừa thấy. Panel cũ chỉ có danh sách chọn chủ đề màn chờ.
+
+![Mục Màn chờ trong card Lumio](img/screensaver-presets.png)
+
+| Thẻ | Sửa được gì |
+| --- | --- |
+| Mẫu | Kính & kim loại (`scene`), Cổ điển (`classic`), Ảnh (`photo`), Tối giản (`minimal`), Bảng tin (`dashboard`). Sửa thêm bất kỳ mục nào thì nhãn thành Tùy chỉnh (`custom`). Mẫu Ảnh cần ít nhất một ảnh. |
+| Nền | Cảnh động, một ảnh, album ảnh hoặc màu trơn (vẽ tối đa 20 % độ sáng). Thư viện tối đa 24 ảnh: tải lên JPEG, PNG hoặc WebP dưới 15 MB và 40 megapixel, hoặc chọn trong Media cục bộ. Home Assistant lưu mỗi ảnh thành JPEG tối đa 600 KB, vừa 1280×720. Đổi ảnh sau 10 giây đến 1 giờ, trộn ngẫu nhiên, khung ảnh, độ tối lớp phủ 0–80 %. Chọn cảnh trên lưới ảnh; cảnh card chưa có ảnh hiện tên. |
+| Khối | Đồng hồ, ngày, âm lịch, thời tiết, không khí (AQI), trong nhà, hoạt động, thông báo và tối đa 4 cảm biến; mỗi khối bật/tắt, nằm ở vùng chính, cột phải hoặc dải dưới. Kéo tay nắm, hoặc dùng phím mũi tên trên tay nắm. Khối ở vùng mà bố cục không vẽ vẫn được giữ nhưng không hiện; card có cảnh báo. Panel có mặt đồng hồ (0.5.0) cho chọn thêm kiểu đồng hồ ở đây: Số, Kim, Cung mặt trời, Âm lịch hoặc Số lớn. |
+| Sáng và đêm | Đèn nền ban ngày 5–40 %. Ban đêm: chỉ đồng hồ hổ phách, hoặc giữ bố cục và tối hơn. Mỗi mẫu có mặc định đêm riêng (Kính & kim loại, Tối giản: đồng hồ; các mẫu khác: tối hơn). Giờ đêm theo thiết lập đêm của panel. |
+
+| Thực thể | Giá trị |
+| --- | --- |
+| Select **Screensaver preset** (`screensaver_preset`) | `scene`, `classic`, `photo`, `minimal`, `dashboard`, `custom` (chỉ là nhãn, không chọn được). Thuộc tính chứa toàn bộ cấu hình và revision. |
+| Select **Screensaver background** (`screensaver_background`) | `scene`, `image`, `album`, `color` |
+| Giá trị số **Đổi ảnh sau** (`screensaver_photo_interval`) | Đổi ảnh album sau (giây), 10–3600 |
+| Danh sách chọn **Đồng hồ màn chờ** (`screensaver_clock`) | `digital` (Số), `analog` (Kim), `solar` (Cung mặt trời), `lunar` (Âm lịch: pha trăng và ngày âm), `bold` (Số lớn). Chỉ có ở panel báo hỗ trợ kiểu đồng hồ (`saver_clock`); danh sách là các kiểu panel vẽ được. |
+
+Danh sách chọn chủ đề màn chờ có tên 13 cảnh ROM (Bọt thủy tinh, Vũ trụ, Pha lê, Đồi cát, Khối hình học, Xoắn kép, Lò xo, Đèn lồng, Chất lỏng, Hoa sen, Dải lụa, Đá mài, Bánh răng); cảnh bản này chưa biết thì hiện nguyên id.
+
+Hành động (quản trị), device action **Đổi kiểu màn chờ** và blueprint `screensaver_context.yaml` có trong [automation.md](automation.md). Nếu màn chờ trên panel vừa đổi, hành động báo lỗi `saver_stale` và card hiện nút **Tải lại**.
+
+## Hành động
+
+Mọi hành động Lumio, như trong **Công cụ nhà phát triển → Hành động**. Mỗi hành động nhận panel qua `device_id` trừ khi trường ghi khác. Một số hành động cần quyền quản trị (ví dụ hiện Cài đặt, kiosk và PIN); Home Assistant từ chối với người dùng khác. Lỗi có bản dịch; xem [Khắc phục sự cố](#khắc-phục-sự-cố). Chi tiết trường và ví dụ: [automation.md](automation.md).
+
+| Hành động | Tên | Chức năng |
+| --- | --- | --- |
+| `lumio_panel.install_rom` | Cài đặt ROM | Cài bản ROM mới nhất trên panel đã chọn. |
+| `lumio_panel.set_layout` | Đặt bố cục panel | Áp dụng thay đổi vào phiên bản bố cục đang xem. |
+| `lumio_panel.set_screensaver` | Đặt màn chờ | Đổi màn chờ của panel. Gửi riêng một kiểu mẫu, hoặc các trường cần đổi, kèm revision hiện tại. |
+| `lumio_panel.add_screensaver_image` | Thêm ảnh màn chờ | Thêm ảnh từ trình duyệt media vào màn chờ của panel. Home Assistant thu ảnh về JPEG 1280×720. |
+| `lumio_panel.remove_screensaver_image` | Xóa ảnh màn chờ | Xóa ảnh Home Assistant đã lưu cho màn chờ của panel. |
+| `lumio_panel.speak` | Đọc thông báo | Đọc thông báo trên panel đã chọn. |
+| `lumio_panel.save_template` | Lưu mẫu ARGB | Tạo hoặc thay thế mẫu đèn dùng chung. |
+| `lumio_panel.delete_template` | Xóa mẫu ARGB | Xóa mẫu đèn khỏi tất cả các panel. |
+| `lumio_panel.reorder_templates` | Sắp xếp mẫu ARGB | Cập nhật thứ tự của toàn bộ mẫu đèn dùng chung. |
+| `lumio_panel.set_edit_visible` | Cho phép chỉnh sửa bố cục | Hiện hoặc ẩn phần chỉnh sửa bố cục trên panel. |
+| `lumio_panel.set_settings_visible` | Ẩn hoặc hiện Cài đặt | Thay đổi mục Cài đặt trên thanh điều hướng. |
+| `lumio_panel.set_kiosk` | Đặt chế độ kiosk | Khóa panel hoặc mở khóa tạm thời. |
+| `lumio_panel.reset_pin` | Yêu cầu đặt lại PIN | Yêu cầu đặt PIN mới khi mở Cài đặt lần tới. |
+| `lumio_panel.reboot` | Khởi động lại panel | Khởi động lại thiết bị panel đã chọn. |
+| `lumio_panel.set_dev_mode` | Đặt chế độ nhà phát triển | Bật hoặc tắt chế độ nhà phát triển trên panel đã chọn. |
+| `lumio_panel.collect_logs` | Thu thập nhật ký panel | Lấy nhật ký chẩn đoán gần đây từ panel đã chọn (cắt ở 64 KB). |
+| `lumio_panel.rollback` | Khôi phục phiên bản trước | Hoàn tác bản cập nhật ứng dụng hoặc ROM trên panel đã chọn. |
+| `lumio_panel.set_channel` | Đặt kênh cập nhật | Chuyển kênh phát hành trên panel đã chọn. |
+| `lumio_panel.send_notification` | Gửi thông báo tới panel | Hiện thông báo trên panel đã chọn. |
+| `lumio_panel.backup_config` | Sao lưu cấu hình panel | Lưu cấu hình panel lên Home Assistant. |
+| `lumio_panel.restore_config` | Khôi phục cấu hình panel | Khôi phục cấu hình panel từ bản đã lưu trên Home Assistant. |
+| `lumio_panel.configure_voice` | Cấu hình trợ lý giọng nói | Tạo hoặc cập nhật trợ lý Gemini của Lumio và pipeline Assist. Không có trường nào thì chỉ trả về trạng thái hiện tại. |
+| `lumio_panel.end_voice_session` | Kết thúc phiên trò chuyện | Đóng phiên trò chuyện đang mở trên một panel, hoặc trên mọi panel nếu không chọn panel. Panel ngừng nghe và quên nội dung cuộc trò chuyện. |
+| `lumio_panel.alarm_disarm` | Tắt báo động | Tắt báo động bằng mã đã lưu trong thiết lập Bảo mật của Lumio. Panel chỉ gọi sau khi nhập đúng PIN quản trị Lumio. |
+| `lumio_panel.show_camera` | Mở camera trên panel | Bật màn hình panel và mở toàn màn luồng camera. Panel cần hỗ trợ show_camera. |
+| `lumio_panel.send_feedback` | Gửi phản hồi | Gửi phản hồi cho tác giả Lumio. Chỉ gửi nội dung bạn viết, phiên bản app/HA và log đã lọc nếu bạn chọn. Không tới được relay của tác giả thì báo cáo nằm trong hộp thư đi `/config/lumio_panel/feedback/outbox`, tải được từ bảng điều khiển Lumio. |
+| `lumio_panel.delete_analytics_data` | Xóa dữ liệu phân tích | Xóa dữ liệu phân tích của một panel, ở HA và trên panel. Không chọn panel thì xóa tất cả, yêu cầu relay của tác giả xóa dữ liệu của nhà này và tạo mã ẩn danh mới. |
+| `lumio_panel.set_simple_mode` | Đặt chế độ đơn giản | Bật hoặc tắt màn hình đơn giản (khách) của panel và chọn 4–6 ô. |
 
 ## Cập nhật dữ liệu
 
@@ -113,7 +172,21 @@ actions:
   - action: script.movie_mode
 ```
 
-Thêm ví dụ và bốn blueprint kèm sẵn trong [automation.md](automation.md).
+Đổi màn chờ sang Tối giản lúc đi ngủ (automation chạy với quyền quản trị):
+
+```yaml
+triggers:
+  - trigger: time
+    at: "22:30:00"
+actions:
+  - action: lumio_panel.set_screensaver
+    data:
+      device_id: 0123456789abcdef0123456789abcdef  # device ID của panel
+      config:
+        preset: minimal
+```
+
+Thêm ví dụ và các blueprint kèm sẵn trong [automation.md](automation.md).
 
 ## Giới hạn đã biết
 
@@ -121,6 +194,7 @@ Thêm ví dụ và bốn blueprint kèm sẵn trong [automation.md](automation.m
 - Tự phát hiện cần mDNS giữa panel và Home Assistant. Một số router và cầu mạng máy ảo chặn mDNS (máy ảo Home Assistant nối mạng qua macvtap cần bật `trustGuestRxFilters` cho card mạng); xem [troubleshooting.md](troubleshooting.md). Luôn thêm được panel bằng địa chỉ.
 - Panel cần địa chỉ Home Assistant nội bộ (Cài đặt › Hệ thống › Mạng) để gọi ngược lại.
 - Camera dựa trên ảnh chụp, không phải luồng RTSP liên tục.
+- Ảnh nhập ngay trên panel không có bản xem trong Home Assistant; xem trước cảnh 3D trong card là ảnh tĩnh.
 - Trợ lý giọng nói cần khóa API Google cho giọng cloud. Gói giọng offline chỉ dùng để đọc câu trả lời.
 - Điều khiển phụ thuộc phiên bản app Lumio. App cũ hiện mục sửa chữa và chỉ có thực thể cơ bản.
 - Panel nạp lại có danh tính mới; ghép lại sẽ đề nghị thay entry cũ để giữ entity ID.

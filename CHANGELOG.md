@@ -4,6 +4,46 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
+### Added
+
+- Screensaver clock styles for panels that support them (Lumio app with the `saver_clock` capability): the `screensaver_clock` configuration select with Digital, Analog, Solar arc, Lunar calendar and Bold, and the `clock_style` field of the `set_screensaver` action. Older panels do not get the select, and the action answers `unsupported` instead of sending the style.
+- Names in English and Vietnamese for the 13 ROM screensaver scenes in the screensaver theme select. A scene this version does not know shows its id.
+- The panel card's **Screensaver** section picks the scene from a grid of small previews and the clock style from a row of five faces; both are saved together with the other screensaver changes.
+- Clear messages when the panel refuses a ROM update: an older ROM than the one installed (`ROM_DOWNGRADE`), or a ROM version it cannot read or compare (`ROM_VERSION_UNKNOWN`). The ROM update entity shows them in its last result.
+
+### Changed
+
+- The `config` field of `set_screensaver` is now optional, so an automation can change only the clock style.
+- New installs get the supply voltage and the per-zone temperature sensors disabled by default; they changed often and filled the recorder. Existing entities keep their setting. The overheat binary sensor and event stay on.
+- A firmware channel with no published manifest yet is logged once at info level instead of a warning every six hours. The ROM channel, which this release does not publish on purpose, stays silent.
+- The ROM update entity offers a ROM only when the panel reports its Lumio ROM version as `x.y.z` (or `x.y.z-dev`) and the release is newer. A stock ROM, an older panel that reports its build name, or a missing version shows as unknown instead of offering an update the panel would refuse.
+
+## [0.4.0] - 2026-12-03
+
+### Added
+
+- Theme colour for panels that support it (Lumio app with the `accent` capability): 16 base colours plus hue shift and lightness, set on the panel or from Home Assistant over Lumio Link. Three configuration entities: the `accent` select (Theme colour) and the `accent_shade` (Hue shift) and `accent_tone` (Lightness) numbers. The panel keeps colours readable and apart from device colours, so a number can settle on a slightly different value than the one you set. Older panels do not get these entities and keep the default amber.
+- The Lumio room card follows the panel's theme colour, including the switch toggles. Without a supporting panel it stays amber.
+- Customizable screensaver for panels that support it: a **Screensaver** section in the Lumio panel card (live preview, five presets, scene/colour/photo backgrounds, a photo library with upload and a Media browser, blocks by area, sensors, day and night look), the `screensaver_preset` and `screensaver_background` selects, the `screensaver_photo_interval` number, the actions `set_screensaver`, `add_screensaver_image` and `remove_screensaver_image`, the device action **Set screensaver preset** and the blueprint `screensaver_context.yaml`.
+
+### Changed
+
+- When a panel moves to the customizable screensaver, the old `flat` screensaver theme becomes the Classic preset with the dimmed night look; other themes become the Glass & metal preset with that scene.
+- The default Glass & metal preset leaves the air quality (AQI) block off. Turn it on in **Screensaver → Blocks**.
+
+### Fixed
+
+- Flaky integration tests (reconnect loop and simulator timing) now pass reliably.
+
+## [0.3.11] - 2026-12-02
+
+### Fixed
+
+- The integration package imports again without Home Assistant for the standalone protocol tools (an import added in 0.3.9 ran too early).
+- `hacs.json` drops `render_readme`, which HACS no longer documents.
+
 ## [0.3.10] - 2026-12-02
 
 ### Fixed
@@ -169,7 +209,10 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - Lumio app and Core update entities, with stable and beta firmware channels, a public mirror, and optional read-only access to the private firmware repository.
 - English and Vietnamese setup guides and a Python simulator for testing pairing, controls and update progress.
 
-[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.3.10...HEAD
+[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.0
+[0.4.0]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.4.0
+[0.3.11]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.11
 [0.3.10]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.10
 [0.3.9]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.9
 [0.3.8]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.8

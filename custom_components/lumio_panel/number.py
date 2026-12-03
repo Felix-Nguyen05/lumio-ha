@@ -11,7 +11,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import DOMAIN
 from .coordinator import LumioConfigEntry, LumioCoordinator
 from .entity import LumioControlEntity, discover_controls
-from .protocol import CAMERA_FPS
+from .protocol import ACCENT_RANGE, CAMERA_FPS, CAP_ACCENT, CAP_SAVER
+from .services import send_saver_patch
 
 PARALLEL_UPDATES = 0
 
@@ -29,6 +30,21 @@ async def async_setup_entry(
             "screensaver_delay": ("config", "idle_s"),
             "volume": ("config", "volume"),
             "camera_fps": ("config", "camera_fps"),
+        },
+    )
+    discover_controls(
+        entry,
+        async_add_entities,
+        LumioSaverInterval,
+        {"screensaver_photo_interval": (CAP_SAVER, "saver_config")},
+    )
+    discover_controls(
+        entry,
+        async_add_entities,
+        LumioAccentLevel,
+        {
+            "accent_shade": (CAP_ACCENT, "accent"),
+            "accent_tone": (CAP_ACCENT, "accent"),
         },
     )
 
@@ -70,3 +86,56 @@ class LumioNumber(LumioControlEntity, NumberEntity):
                 translation_domain=DOMAIN, translation_key="invalid_args"
             )
         await self.async_configure(int(value))
+
+
+class LumioSaverInterval(LumioControlEntity, NumberEntity):
+    """PLAN-052 C-019: seconds per photo in album mode."""
+
+    _attr_mode = NumberMode.BOX
+    _attr_native_min_value = 10
+    _attr_native_max_value = 3600
+    _attr_native_step = 1
+    _attr_native_unit_of_measurement = UnitOfTime.SECONDS
+
+    @property
+    def native_value(self) -> float | None:
+        config = self.coordinator.data.get("saver_config")
+        return config["background"]["interval_s"] if config else None
+
+    async def async_set_native_value(self, value: float) -> None:
+        if value != int(value):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="invalid_args"
+            )
+        config = self.coordinator.data["saver_config"]
+        await send_saver_patch(
+            self.coordinator.config_entry,
+            {"revision": config["revision"], "background": {"interval_s": int(value)}},
+        )
+
+
+class LumioAccentLevel(LumioControlEntity, NumberEntity):
+    """PLAN-056 C-020: shade or tone; shows what the panel kept after its rails."""
+
+    _attr_mode = NumberMode.BOX
+    _attr_native_min_value, _attr_native_max_value = ACCENT_RANGE
+    _attr_native_step = 1
+
+    @property
+    def _field(self) -> str:
+        return "shade" if self.translation_key == "accent_shade" else "tone"
+
+    @property
+    def native_value(self) -> float | None:
+        accent = self.coordinator.data.get("accent")
+        return accent[self._field] if accent else None
+
+    async def async_set_native_value(self, value: float) -> None:
+        if value != int(value):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="invalid_args"
+            )
+        accent = self.coordinator.data["accent"]
+        args = {"id": accent["id"], "shade": accent["shade"], "tone": accent["tone"]}
+        args[self._field] = int(value)
+        await self.async_command("set_accent", args)

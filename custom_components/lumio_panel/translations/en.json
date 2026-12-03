@@ -269,6 +269,8 @@
               "rolled_back": "Rolled back to the previous version",
               "rescue": "Boot loop · restoring the previous ROM",
               "rescue_failed": "Restore failed · needs service",
+              "downgrade": "Refused · older than the installed ROM",
+              "version_unknown": "Refused · installed ROM version unknown",
               "error": "Failed"
             }
           },
@@ -287,6 +289,8 @@
               "rolled_back": "Rolled back to the previous version",
               "rescue": "Boot loop · restoring the previous ROM",
               "rescue_failed": "Restore failed · needs service",
+              "downgrade": "Refused · older than the installed ROM",
+              "version_unknown": "Refused · installed ROM version unknown",
               "error": "Failed"
             }
           },
@@ -305,6 +309,8 @@
               "rolled_back": "Rolled back to the previous version",
               "rescue": "Boot loop · restoring the previous ROM",
               "rescue_failed": "Restore failed · needs service",
+              "downgrade": "Refused · older than the installed ROM",
+              "version_unknown": "Refused · installed ROM version unknown",
               "error": "Failed"
             }
           },
@@ -426,7 +432,24 @@
         "name": "Interface theme"
       },
       "screensaver_theme": {
-        "name": "Screensaver style"
+        "name": "Screensaver style",
+        "state": {
+          "flat": "Flat clock",
+          "glass": "Glass & metal",
+          "bubble": "Glass bubble",
+          "cosmos": "Cosmos",
+          "crystal": "Crystal",
+          "dune": "Dune",
+          "helix": "Helix",
+          "kinetic": "Kinetic",
+          "lantern": "Lantern",
+          "liquid": "Liquid",
+          "lotus": "Lotus",
+          "shapes": "Geometric",
+          "silk": "Silk",
+          "terrazzo": "Terrazzo",
+          "tourbillon": "Tourbillon"
+        }
       },
       "layout": {
         "name": "Layout"
@@ -437,6 +460,57 @@
           "off": "Off",
           "motion": "Motion only",
           "stream": "Share with Home Assistant"
+        }
+      },
+      "screensaver_preset": {
+        "name": "Screensaver preset",
+        "state": {
+          "scene": "Scene",
+          "classic": "Classic",
+          "photo": "Photos",
+          "minimal": "Minimal",
+          "dashboard": "Dashboard",
+          "custom": "Custom"
+        }
+      },
+      "screensaver_background": {
+        "name": "Screensaver background",
+        "state": {
+          "scene": "Animated scene",
+          "image": "One photo",
+          "album": "Photo album",
+          "color": "Solid color"
+        }
+      },
+      "screensaver_clock": {
+        "name": "Screensaver clock",
+        "state": {
+          "digital": "Digital",
+          "analog": "Analog",
+          "solar": "Solar arc",
+          "lunar": "Lunar calendar",
+          "bold": "Bold"
+        }
+      },
+      "accent": {
+        "name": "Theme colour",
+        "state": {
+          "red": "Red",
+          "coral": "Coral",
+          "copper": "Copper",
+          "orange": "Orange",
+          "amber": "Amber",
+          "lime": "Lime",
+          "sprout": "Sprout",
+          "green": "Green",
+          "teal": "Teal",
+          "sky": "Sky",
+          "blue": "Blue",
+          "indigo": "Indigo",
+          "violet": "Violet",
+          "orchid": "Orchid",
+          "rose": "Rose",
+          "silver": "Silver"
         }
       }
     },
@@ -454,6 +528,15 @@
       },
       "camera_fps": {
         "name": "Camera frame rate"
+      },
+      "screensaver_photo_interval": {
+        "name": "Photo change interval"
+      },
+      "accent_shade": {
+        "name": "Hue shift"
+      },
+      "accent_tone": {
+        "name": "Lightness"
       }
     },
     "switch": {
@@ -513,6 +596,12 @@
     },
     "install_failed": {
       "message": "The panel reported an update failure ({code})."
+    },
+    "rom_downgrade": {
+      "message": "The panel refused this ROM because it is older than the installed one."
+    },
+    "rom_version_unknown": {
+      "message": "The panel refused the ROM update because it cannot read or compare the ROM version (for example a stock ROM). Flash Lumio with Lumio Flasher instead."
     },
     "install_timeout": {
       "message": "Timed out waiting for the panel to report the new version."
@@ -612,6 +701,27 @@
     },
     "panel_revoked": {
       "message": "Access for this panel was revoked from Home Assistant. Pair the panel again to restore it."
+    },
+    "panel_offline": {
+      "message": "The panel is offline. Wake it or check its network, then try again."
+    },
+    "saver_stale": {
+      "message": "The screensaver changed on the panel meanwhile. Read the current settings and try again."
+    },
+    "storage_full": {
+      "message": "The panel has no room for more photos. Remove some photos and try again."
+    },
+    "too_large": {
+      "message": "This photo is too large. Use a photo under 15 MB and 40 megapixels."
+    },
+    "unsupported_type": {
+      "message": "This file is not a supported photo. Use a JPEG, PNG or WebP image."
+    },
+    "library_full": {
+      "message": "The panel already has 24 photos. Remove one before adding another."
+    },
+    "not_found": {
+      "message": "The panel or photo was not found."
     }
   },
   "services": {
@@ -991,6 +1101,56 @@
           "name": "Allowed"
         }
       }
+    },
+    "set_screensaver": {
+      "name": "Set screensaver",
+      "description": "Change the screensaver of a panel. Send either a preset alone or the fields to change, with the current revision.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "The panel to change."
+        },
+        "config": {
+          "name": "Settings",
+          "description": "Patch of the screensaver settings with the current revision, for example {\"revision\": 3, \"preset\": \"photo\"}."
+        },
+        "clock_style": {
+          "name": "Clock style",
+          "description": "Clock face of the screensaver. Only for panels that support clock styles."
+        }
+      }
+    },
+    "add_screensaver_image": {
+      "name": "Add screensaver photo",
+      "description": "Add a photo from the media browser to the panel screensaver. Home Assistant resizes it to 1280×720 JPEG.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "The panel that shows the photo."
+        },
+        "media_content_id": {
+          "name": "Photo",
+          "description": "Image from the media browser."
+        },
+        "use": {
+          "name": "Use as",
+          "description": "image: show only this photo. album: add it to the photo album."
+        }
+      }
+    },
+    "remove_screensaver_image": {
+      "name": "Remove screensaver photo",
+      "description": "Delete a photo that Home Assistant stored for the panel screensaver.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "The panel that owns the photo."
+        },
+        "image_id": {
+          "name": "Photo id",
+          "description": "Id of the stored photo, for example h-0123456789abcdef.jpg."
+        }
+      }
     }
   },
   "device_automation": {
@@ -1014,7 +1174,8 @@
       "wake": "Turn the screen on",
       "screen_off": "Turn the screen off",
       "show_page": "Open a page",
-      "speak": "Read a message aloud"
+      "speak": "Read a message aloud",
+      "set_screensaver_preset": "Set screensaver preset"
     },
     "condition_type": {
       "is_presence": "Someone is in front of the panel",
@@ -1026,7 +1187,8 @@
       "entity_id": "Device",
       "page": "Page",
       "message": "Message",
-      "title": "Title"
+      "title": "Title",
+      "preset": "Preset"
     }
   },
   "selector": {
@@ -1048,6 +1210,21 @@
         "bug": "Bug",
         "idea": "Idea",
         "rating": "Rating"
+      }
+    },
+    "screensaver_use": {
+      "options": {
+        "image": "Only this photo",
+        "album": "Add to album"
+      }
+    },
+    "screensaver_clock": {
+      "options": {
+        "digital": "Digital",
+        "analog": "Analog",
+        "solar": "Solar arc",
+        "lunar": "Lunar calendar",
+        "bold": "Bold"
       }
     }
   },

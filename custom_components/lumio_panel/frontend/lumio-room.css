@@ -96,7 +96,7 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .toggle { width: 48px; height: 28px; border-radius: 14px; background: rgba(255, 255, 255, .16); position: relative; flex: none; }
 .toggle i { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .16s var(--std); }
 .toggle.sel { background: var(--grad); }
-.toggle.sel i { transform: translateX(20px); background: #1a1206; }
+.toggle.sel i { transform: translateX(20px); background: var(--on-amber); }
 .tile .row.chips { flex-wrap: wrap; }
 .row > span { display: inline-flex; align-items: center; gap: 6px; }
 .l .col, .xl .col { gap: 4px; }
@@ -265,3 +265,11 @@ h3 { margin: 0 0 12px; font-size: 1rem; }
 @media (prefers-reduced-motion: reduce) { .spin.on svg, .art.play .eq i { animation: none; } }
 .low *, .low *::after { animation: none !important; transition: none !important; }
 .low .holdbar.holding .hf { transform: scaleX(1); }
+/* Cover buttons: labels only when they fit (BUG-1202-67); the aria-label keeps the name for icons alone. */
+.btns { container-type: inline-size; }
+@container (max-width: 260px) { .btns .mini > span { display: none; } }
+/* Small sensor: the value sits left of the more-info chevron instead of under it. */
+.sensor.s .corner { right: 44px; }
+/* 2×1 media tile: one row is too short for source, title, artist and the controls. The artist is hidden from sight
+   only (screen readers keep it); it shows from 2×2 up. */
+.media_player.m .meta .st { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

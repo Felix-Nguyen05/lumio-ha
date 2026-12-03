@@ -26,9 +26,20 @@ const words = {
 const lang = hass => (hass?.locale?.language || hass?.language || "en").startsWith("vi") ? 0 : 1;
 const fill = (text, ...args) => text.replace(/\{(\d)\}/g, (_, i) => args[i] ?? "");
 const domainOf = id => id.split(".")[0];
-const sheet = new URL("./lumio-room.css?v=3", import.meta.url).href;
+const sheet = new URL("./lumio-room.css?v=7", import.meta.url).href;
 const ON_DOMAINS = ["light", "switch", "fan", "media_player", "climate"];
 const HOUR = 3600e3;
+const HEX = /^#[0-9A-F]{6}$/;
+
+// C-020 §4: the panel's accent select carries the colours the panel computed; the card never recomputes them.
+function panelAccent(hass, deviceId) {
+  for (const [id, entry] of Object.entries(hass.entities || {})) {
+    if (!id.startsWith("select.") || entry.platform !== "lumio_panel" || (deviceId && entry.device_id !== deviceId)) continue;
+    const attrs = hass.states?.[id]?.attributes;
+    if (attrs && [attrs.color, attrs.second, attrs.on_accent].every(v => HEX.test(v))) return attrs;
+  }
+  return null;
+}
 
 function node(tag, parent, className) {
   const el = document.createElement(tag);
@@ -239,6 +250,17 @@ class LumioRoomCard extends HTMLElement {
     this.toast.textContent = this.t(message) + (name ? " · " + name : "");
     this.toastTimer = setTimeout(() => this.clearToast(), 2200);
   }
+  // Without the panel's accent (older panel, no cap) the stylesheet's amber stays.
+  paintAccent(accent) {
+    const key = accent ? accent.color + accent.second + accent.on_accent : "";
+    if (key === this.accentKey) return;
+    this.accentKey = key;
+    for (const [name, value] of [["--lumio-amber", accent?.color], ["--on-amber", accent?.on_accent],
+      ["--grad", accent && `linear-gradient(135deg, ${accent.color}, ${accent.second})`]]) {
+      if (value) this.style.setProperty(name, value);
+      else this.style.removeProperty(name);
+    }
+  }
   moreInfo(entityId) {
     this.dispatchEvent(new CustomEvent("hass-more-info", {detail: {entityId}, bubbles: true, composed: true}));
   }
@@ -249,6 +271,7 @@ class LumioRoomCard extends HTMLElement {
     const {config} = this;
     const index = roomIndex(hass);
     const layout = config.layout === "panel" ? panelLayout(hass, config.panel) : null;
+    this.paintAccent(panelAccent(hass, config.panel || layout?.device_id));
     const order = this.roomOrder(index, layout);
     const area = config.area || (order.includes(this.selected) ? this.selected : order[0]);
     if (!config.area) this.selected = area;

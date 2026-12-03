@@ -32,6 +32,8 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 _KEY = f"{DOMAIN}.dashboard"
 _URL = "/lumio_panel_static"
+# Bump ?v= when a module or anything it imports changes; tests read this tuple.
+MODULE_URLS = (f"{_URL}/lumio-panel.js?v=14", f"{_URL}/lumio-room-card.js?v=9")
 _PATH = "lumio"
 _STRATEGY = {"strategy": {"type": "custom:lumio"}}
 _METADATA = {"title": "Lumio", "icon": "mdi:tablet-dashboard", "url_path": _PATH}
@@ -59,8 +61,8 @@ async def async_register(
 
     @callback
     def register_frontend() -> None:
-        frontend.add_extra_js_url(hass, f"{_URL}/lumio-panel.js?v=10")
-        frontend.add_extra_js_url(hass, f"{_URL}/lumio-room-card.js?v=5")
+        for url in MODULE_URLS:
+            frontend.add_extra_js_url(hass, url)
         hass.bus.async_listen(EVENT_THEMES_UPDATED, add_theme)
         add_theme()
 

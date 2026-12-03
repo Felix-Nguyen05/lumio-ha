@@ -8,13 +8,16 @@ import re
 import tempfile
 from ipaddress import IPv4Address, IPv6Address, ip_address
 from pathlib import Path
+from typing import Any
 
-from aiohttp import web
+from aiohttp import BodyPartReader, web
+from aiohttp.http_exceptions import HttpProcessingError
 from homeassistant.components.http.const import KEY_HASS_USER
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
 
-from . import manifest_store
+from . import manifest_store, screensaver
 from .const import CONF_CHANNEL, CONF_GITHUB_TOKEN, DOMAIN, FIRMWARE_DIR
 from .firmware import source_name
 
@@ -204,8 +207,144 @@ class BackupView(HomeAssistantView):
         return web.Response(status=204)
 
 
+_STATUS = {
+    "not_found": 404,
+    "too_large": 413,
+    "unsupported_type": 400,
+    "library_full": 409,
+}
+
+
+def _error(code: str) -> web.Response:
+    """C-019 §4: every HTTP error has the shape {"error": {"code": ...}}."""
+    return web.json_response({"error": {"code": code}}, status=_STATUS[code])
+
+
+def _screensaver_entry(hass: HomeAssistant, panel_id: str) -> Any:
+    if not screensaver.PANEL_ID.fullmatch(panel_id):
+        return None
+    return next(
+        (
+            entry
+            for entry in hass.config_entries.async_entries(
+                DOMAIN, include_ignore=False, include_disabled=False
+            )
+            if entry.unique_id == panel_id
+        ),
+        None,
+    )
+
+
+async def _read_upload(request: web.Request) -> bytes:
+    """Exactly one multipart file, at most MAX_UPLOAD bytes."""
+    if (request.content_length or 0) > screensaver.MAX_UPLOAD + 64 * 1024:
+        raise screensaver.ImageError("too_large")
+    data: bytes | None = None
+    # A bad Content-Type, boundary or part header must be 400, never 500.
+    try:
+        reader = await request.multipart()
+        while (part := await reader.next()) is not None:
+            if (
+                not isinstance(part, BodyPartReader)
+                or part.filename is None
+                or data is not None
+            ):
+                raise screensaver.ImageError("unsupported_type")
+            body = bytearray()
+            while chunk := await part.read_chunk(256 * 1024):
+                body += chunk
+                if len(body) > screensaver.MAX_UPLOAD:
+                    raise screensaver.ImageError("too_large")
+            data = bytes(body)
+    # HttpProcessingError: InvalidHeader, LineTooLong in a part (BUG-1202-45).
+    except AssertionError, ValueError, KeyError, HttpProcessingError:
+        raise screensaver.ImageError("unsupported_type") from None
+    if not data:
+        raise screensaver.ImageError("unsupported_type")
+    return data
+
+
+def _store_upload(root: Path, panel_id: str, data: bytes) -> str:
+    return screensaver.save(root, panel_id, screensaver.normalize(data))
+
+
+class ScreensaverUploadView(HomeAssistantView):
+    """Admin upload into one panel's HA-side library (C-019 §4)."""
+
+    url = "/api/lumio_panel/screensaver/{panel_id}"
+    name = "api:lumio_panel:screensaver"
+    requires_auth = True
+
+    async def post(self, request: web.Request, panel_id: str) -> web.Response:
+        hass = request.app[KEY_HASS]
+        if not request[KEY_HASS_USER].is_admin:
+            raise Unauthorized
+        if _screensaver_entry(hass, panel_id) is None:
+            return _error("not_found")
+        try:
+            data = await _read_upload(request)
+            image = await hass.async_add_executor_job(
+                _store_upload, screensaver.store_root(hass), panel_id, data
+            )
+        except screensaver.ImageError as err:
+            return _error(err.code)
+        return web.json_response({"id": image})
+
+
+class ScreensaverImageView(HomeAssistantView):
+    """GET by the panel's own user or an admin; DELETE by an admin."""
+
+    url = "/api/lumio_panel/screensaver/{panel_id}/{image_id}"
+    name = "api:lumio_panel:screensaver:image"
+    requires_auth = True
+
+    async def get(
+        self, request: web.Request, panel_id: str, image_id: str
+    ) -> web.Response:
+        hass = request.app[KEY_HASS]
+        user = request[KEY_HASS_USER]
+        entry = _screensaver_entry(hass, panel_id)
+        # Wrong user, unknown panel and missing file all look the same.
+        if entry is None or not (
+            user.is_admin or entry.data.get("panel_user_id") == user.id
+        ):
+            return _error("not_found")
+        try:
+            body = await hass.async_add_executor_job(
+                screensaver.read, screensaver.store_root(hass), panel_id, image_id
+            )
+        except screensaver.ImageError as err:
+            return _error(err.code)
+        return web.Response(
+            body=body,
+            content_type="image/jpeg",
+            headers={
+                "Cache-Control": "private, max-age=31536000, immutable",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
+    async def delete(
+        self, request: web.Request, panel_id: str, image_id: str
+    ) -> web.Response:
+        hass = request.app[KEY_HASS]
+        if not request[KEY_HASS_USER].is_admin:
+            raise Unauthorized
+        if _screensaver_entry(hass, panel_id) is None:
+            return _error("not_found")
+        try:
+            await hass.async_add_executor_job(
+                screensaver.delete, screensaver.store_root(hass), panel_id, image_id
+            )
+        except screensaver.ImageError as err:
+            return _error(err.code)
+        return web.Response(status=204)
+
+
 @callback
 def register(hass: HomeAssistant) -> None:
     hass.http.register_view(FirmwareManifestView)
     hass.http.register_view(FirmwareFileView)
     hass.http.register_view(BackupView)
+    hass.http.register_view(ScreensaverUploadView)
+    hass.http.register_view(ScreensaverImageView)

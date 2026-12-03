@@ -6,6 +6,7 @@ import asyncio
 import base64
 import hashlib
 import hmac
+import importlib.util
 import json
 import math
 import os
@@ -70,6 +71,56 @@ WIFI_RECONNECT = ("ok", "fail")
 WIFI_CONFIRM_SECONDS = 30
 WIFI_RECONNECT_SECONDS = 90
 MQTT_DEMO_ID = "demo1234"
+CAP_SAVER = "saver_config"
+CAP_SAVER_CLOCK = "saver_clock"  # C-019 1.1
+
+
+def _load_saver_config():
+    # Same pure module the integration uses (C-019), loaded by path: no HA import.
+    path = Path(__file__).resolve().parents[1] / "custom_components/lumio_panel"
+    spec = importlib.util.spec_from_file_location(
+        "lumio_sim_saver_config", path / "saver_config.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+saver_config = _load_saver_config()
+CAP_ACCENT = "accent"
+ACCENT_LIMIT = 100  # shade and tone range is -100..100
+# C-020 base colours. The sim skips the OKLCH maths and rails: it reports the
+# base colour for every shade/tone (the panel's Java does the real maths).
+ACCENT_BASE = {
+    "red": "#FF5A5F",
+    "coral": "#FF7A66",
+    "copper": "#D9935F",
+    "orange": "#FF9A4D",
+    "amber": "#FFB547",
+    "lime": "#D4D64A",
+    "sprout": "#A6DB5C",
+    "green": "#6FCE78",
+    "teal": "#3DD6A8",
+    "sky": "#4CC9E8",
+    "blue": "#6EBDFF",
+    "indigo": "#8C9CFF",
+    "violet": "#8777F9",
+    "orchid": "#D77BEA",
+    "rose": "#FF6FA3",
+    "silver": "#D6DAE0",
+}
+
+
+def sim_accent(accent_id, shade=0, tone=0):
+    second = "#FF8438" if accent_id == "amber" else ACCENT_BASE[accent_id]
+    return {
+        "id": accent_id,
+        "shade": shade,
+        "tone": tone,
+        "color": ACCENT_BASE[accent_id],
+        "second": second,
+        "on_accent": "#1A1206",
+    }
 
 
 def discovery_addresses(host):
@@ -427,7 +478,7 @@ class SimPanel:
             boot_time=None,
             app_version="0.1.0",
             core_version="0.1.0",
-            rom_version="sim",
+            rom_version="0.4.0",
             update_state="idle",
             update_kind=None,
             update_progress=None,
@@ -438,7 +489,11 @@ class SimPanel:
                 themes=["lumio", "lumio_dark"],
                 screensaver=True,
                 screensaver_theme="clock",
-                screensaver_themes=["clock", "minimal"],
+                screensaver_themes=["clock", "minimal", "glass"],
+                saver_config=saver_config.default_config(),
+                screensaver_clock="digital",
+                screensaver_clocks=list(saver_config.CLOCK_STYLES),
+                accent=sim_accent("amber"),
                 idle_s=60,
                 layout="grid",
                 layouts=["grid", "rooms"],
@@ -933,7 +988,7 @@ class SimPanel:
                     sw_version=self.state["app_version"],
                     nonce=b64url(nonce),
                     paired=bool(self._digest),
-                    **({} if self.no_control else {"caps": list(CONTROL_COMMANDS)}),
+                    **({} if self.no_control else {"caps": self._caps()}),
                 )
             )
             await self._receive(ws, nonce)
@@ -985,6 +1040,63 @@ class SimPanel:
             elif kind == "command":
                 last_id = await self._command(ws, msg, last_id)
             del frame, msg
+
+    def _caps(self):
+        saver = [CAP_SAVER] if "saver_config" in self.state else []
+        if saver and "screensaver_clocks" in self.state:
+            saver.append(CAP_SAVER_CLOCK)
+        accent = [CAP_ACCENT] if "accent" in self.state else []
+        return [*CONTROL_COMMANDS, *saver, *accent]
+
+    def _accent_error(self, args):
+        if "accent" not in self.state:
+            return "unknown_command"
+        valid = (
+            args.keys() <= {"id", "shade", "tone"}
+            and args.get("id") in ACCENT_BASE
+            and all(
+                type(args[k]) is int and -ACCENT_LIMIT <= args[k] <= ACCENT_LIMIT
+                for k in ("shade", "tone")
+                if k in args
+            )
+        )
+        return None if valid else "invalid_args"
+
+    async def _apply_accent(self, ws, number, args):
+        accent = sim_accent(args["id"], args.get("shade", 0), args.get("tone", 0))
+        await ws.send_json(
+            dict(type="result", id=number, ok=True, data={"accent": accent})
+        )
+        await self.set_state(accent=accent)
+
+    def _saver_patch(self, args):
+        """(new config, changed) for set_saver_config, or raise SaverError."""
+        if not isinstance(args, dict) or args.keys() != {"config"}:
+            raise saver_config.SaverError
+        return saver_config.apply_patch(
+            self.state["saver_config"],
+            args["config"],
+            self.state["screensaver_themes"],
+            clock="screensaver_clocks" in self.state,  # a 0.4.x panel has no clock
+        )
+
+    def _saver_error(self):
+        # Only "is there a saver?" here; patch errors come from _apply_saver.
+        return None if "saver_config" in self.state else "unknown_command"
+
+    async def _apply_saver(self, ws, number, args):
+        try:
+            config, _ = self._saver_patch(args)
+        except saver_config.SaverError as err:
+            await ws.send_json(dict(type="result", id=number, ok=False, error=err.code))
+            return
+        data = {"revision": config["revision"]}
+        await ws.send_json(dict(type="result", id=number, ok=True, data=data))
+        if "screensaver_clocks" in self.state:
+            clock = saver_config.clock_style(config)
+            await self.set_state(saver_config=config, screensaver_clock=clock)
+        else:
+            await self.set_state(saver_config=config)
 
     def _control_error(self, cmd, args):
         if cmd == "set_wifi":
@@ -1042,6 +1154,10 @@ class SimPanel:
             return (
                 "unknown_command" if self.no_control else self._control_error(cmd, args)
             )
+        if cmd in ("set_saver_config", "set_accent"):
+            return (
+                self._accent_error(args) if cmd == "set_accent" else self._saver_error()
+            )
         valid = True
         if cmd == "screen":
             level = args.get("brightness", self.state["brightness"])
@@ -1092,7 +1208,12 @@ class SimPanel:
         if error:
             await ws.send_json(dict(type="result", id=number, ok=False, error=error))
             return number
-        await self._execute_command(ws, number, cmd, args)
+        if cmd == "set_saver_config":
+            await self._apply_saver(ws, number, args)
+        elif cmd == "set_accent":
+            await self._apply_accent(ws, number, args)
+        else:
+            await self._execute_command(ws, number, cmd, args)
         return number
 
     def _validate_command(self, ws, cmd, args):
@@ -1116,6 +1237,13 @@ class SimPanel:
                     return "insecure_transport"
         return self._command_error(cmd, args)
 
+    def _store_before_ack(self, cmd, args):
+        # Apply before the ack: HA may read the panel right after it (BUG-1202-12).
+        if cmd == "ha_credentials":
+            self.ha_credentials = args.copy()
+        elif cmd == "sync_templates":
+            self.templates = args["templates"]
+
     async def _execute_command(self, ws, number, cmd, args):
         if cmd == "unpair":
             self._save(None)
@@ -1128,8 +1256,7 @@ class SimPanel:
         if cmd == "set_wifi":
             args.pop("password", None)
             self._wifi_task = asyncio.create_task(self._confirm_wifi(args["ssid"]))
-        if cmd == "ha_credentials":
-            self.ha_credentials = args.copy()
+        self._store_before_ack(cmd, args)
         await ws.send_json(dict(type="result", id=number, ok=True))
         if cmd in CONTROL_COMMANDS:
             await self._apply_control(cmd, args)
@@ -1157,8 +1284,6 @@ class SimPanel:
         if cmd == "ha_credentials":
             display("Lumio | API credentials received / Đã nhận quyền API")
             await self.emit_event("paired_with", {"ha_name": self._ha_name})
-        elif cmd == "sync_templates":
-            self.templates = args["templates"]
         elif cmd == "config":
             if "camera_mode" in args:
                 args = {**args, "camera": args["camera_mode"] != "off"}

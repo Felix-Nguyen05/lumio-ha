@@ -87,11 +87,11 @@ def panel_entity(
 
 def loaded_caps(hass: HomeAssistant, device_id: str) -> frozenset[str]:
     device = dr.async_get(hass).async_get(device_id)
-    for entry_id in device.config_entries if device else ():
-        entry = hass.config_entries.async_get_entry(entry_id)
-        if entry and entry.domain == DOMAIN and entry.state is ConfigEntryState.LOADED:
-            caps: frozenset[str] = entry.runtime_data.client.hello.caps
-            return caps
+    # HA 2026.8+: one config entry per device (`config_entries` goes in 2027.8).
+    entry = device and hass.config_entries.async_get_entry(device.config_entry_id)
+    if entry and entry.domain == DOMAIN and entry.state is ConfigEntryState.LOADED:
+        caps: frozenset[str] = entry.runtime_data.client.hello.caps
+        return caps
     return frozenset()
 
 

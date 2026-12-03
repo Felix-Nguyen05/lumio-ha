@@ -17,6 +17,62 @@ set_layout:
       example: '{"revision": 4, "style": "minimal"}'
       selector:
         object: {}
+set_screensaver:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    config:
+      required: false
+      example: '{"preset": "photo"}'
+      selector:
+        object: {}
+    clock_style:
+      required: false
+      selector:
+        select:
+          translation_key: screensaver_clock
+          options:
+            - digital
+            - analog
+            - solar
+            - lunar
+            - bold
+add_screensaver_image:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    media_content_id:
+      required: true
+      selector:
+        media:
+          accept:
+            - image/*
+    use:
+      required: false
+      selector:
+        select:
+          translation_key: screensaver_use
+          options:
+            - image
+            - album
+remove_screensaver_image:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    image_id:
+      required: true
+      example: h-0123456789abcdef.jpg
+      selector:
+        text:
 speak:
   fields:
     device_id:

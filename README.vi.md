@@ -4,6 +4,12 @@
 
 Lumio Panel kết nối panel của bạn với Home Assistant qua mạng nội bộ. Mỗi panel xuất hiện dưới dạng một thiết bị để bạn điều khiển màn hình và đèn nền, gửi thông báo, xem trạng thái chuyển động và pin, hoặc cập nhật ứng dụng Lumio và Lumio Core.
 
+| Thẻ phòng trên dashboard Lumio | Mục Màn chờ trong card panel |
+| --- | --- |
+| ![Thẻ phòng Lumio với đèn, rèm, điều hòa và thời tiết](docs/img/room-card.png) | ![Các mẫu màn chờ kèm xem trước](docs/img/screensaver-presets.png)<br>![Hộp duyệt Media để chọn ảnh màn chờ](docs/img/screensaver-media.png) |
+
+Ảnh chụp dùng dữ liệu mẫu.
+
 ## Yêu cầu
 
 - Home Assistant Core **2026.11.0 trở lên** và tài khoản quản trị Home Assistant.
@@ -83,14 +89,22 @@ Lần ghép thành công đầu tiên sẽ tạo dashboard **Lumio** tại `/lum
 | Nút | Đánh thức màn hình, khởi động lại ứng dụng và khởi động lại panel. |
 | Thông báo | Gửi nội dung và tiêu đề tùy chọn tới panel. |
 | Cập nhật | Hai thực thể cập nhật riêng cho ứng dụng Lumio và Lumio Core. |
-| Danh sách chọn | Chủ đề panel, bố cục và chủ đề màn chờ. |
-| Công tắc và giá trị số | Màn chờ, hiệu ứng âm thanh, thời gian chờ và âm lượng. |
+| Danh sách chọn | Chủ đề panel, bố cục và chủ đề màn chờ. Panel có màn chờ tùy biến có thêm kiểu và nền màn chờ. |
+| Công tắc và giá trị số | Màn chờ, hiệu ứng âm thanh, thời gian chờ, âm lượng và thời gian đổi ảnh màn chờ. |
 | Camera | Ảnh chụp từ camera panel, kèm công tắc camera, chọn chế độ và số khung hình/giây. |
 | Trình phát media | Loa panel để đọc TTS và phát âm thanh. |
 | Sự kiện | Chạm trên panel: chạm thẻ, bật cảnh, giữ để mở khóa hoặc đổi trang (panel có báo chạm). |
 | Chẩn đoán | Mạng Wi-Fi, hiển thị Cài đặt, trạng thái PIN và khóa kiosk. |
 
 Các mục cài đặt và chẩn đoán phụ thuộc vào khả năng của firmware trên panel. Tên hiển thị theo ngôn ngữ trong Home Assistant. Các thực thể báo không khả dụng khi panel mất kết nối và hoạt động lại khi panel kết nối trở lại.
+
+## Màn chờ
+
+Với panel hỗ trợ, mục **Màn chờ** trong card panel sửa màn chờ: 5 mẫu có xem trước, nền cảnh động chọn trong lưới ảnh xem trước, 5 kiểu đồng hồ trên panel hỗ trợ, màu hoặc ảnh (tải lên hoặc chọn trong Media, tối đa 24 ảnh), khối hiện và vị trí, kiểu ban ngày và ban đêm. Chi tiết: [tham chiếu](docs/reference.vi.md#màn-chờ).
+
+## Màu chủ đề
+
+Panel có app Lumio hỗ trợ sẽ có thêm **Màu chủ đề** (16 màu), **Sắc độ** và **Đậm nhạt** (−100 đến 100). Chọn màu mới thì hai giá trị số về 0. Panel giữ màu dễ đọc nên giá trị số có thể dừng gần mức bạn đặt. Card phòng Lumio theo màu của panel; panel cũ giữ màu hổ phách.
 
 ## Hành động trên panel
 

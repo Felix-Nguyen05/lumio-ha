@@ -40,6 +40,7 @@ from .const import (
     FIRMWARE_DIR,
     MIRROR_REPO,
     PRIVATE_REPO,
+    UNPUBLISHED_CHANNELS,
 )
 
 if TYPE_CHECKING:
@@ -433,12 +434,27 @@ class FirmwareStore:
                     "asset_too_large",
                     "token_rejected",
                 )
-                shared.last_error = next(
-                    (code for code in known if err.args == (code,)), "refresh_failed"
+                code: str | None = next(
+                    (c for c in known if err.args == (c,)), "refresh_failed"
                 )
-                _LOGGER.warning(
-                    "Could not refresh the %s firmware channel", self.channel
-                )
+                if (
+                    self.channel in UNPUBLISHED_CHANNELS
+                    and code == "release_unavailable"
+                ):
+                    _LOGGER.debug("No %s release published yet", self.channel)
+                    code = None
+                # Log a new failure once, not every 6 h. No published manifest for
+                # the channel yet is normal (the public mirror may have none): INFO.
+                elif code != shared.last_error:
+                    _LOGGER.log(
+                        logging.INFO
+                        if code == "release_unavailable"
+                        else logging.WARNING,
+                        "Could not refresh the %s firmware channel (%s)",
+                        self.channel,
+                        code,
+                    )
+                shared.last_error = code
             else:
                 shared.last_error = None
             shared.last_refresh = dt_util.utcnow()

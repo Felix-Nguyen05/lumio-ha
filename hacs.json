@@ -2,6 +2,5 @@
   "name": "Lumio Panel",
   "homeassistant": "2026.11.0",
   "zip_release": true,
-  "filename": "lumio_panel.zip",
-  "render_readme": true
+  "filename": "lumio_panel.zip"
 }

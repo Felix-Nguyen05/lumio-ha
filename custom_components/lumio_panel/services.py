@@ -20,11 +20,13 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.service import async_register_admin_service
 
+from . import screensaver
 from .analytics import DATA_KEY as ANALYTICS
 from .analytics import FEEDBACK_KINDS
 from .client import LinkCommandError
 from .const import DOMAIN
-from .protocol import TTS_MODES, VOICE_SESSION
+from .protocol import CAP_SAVER, CAP_SAVER_CLOCK, TTS_MODES, VOICE_SESSION
+from .saver_config import CLOCK_STYLES, MAX_IMAGES
 from .templates import STORE_KEY, TemplateCatalog
 
 if TYPE_CHECKING:
@@ -235,14 +237,13 @@ def entry_for_device(hass: HomeAssistant, device_id: str) -> LumioConfigEntry:
     """Loaded or not, the Lumio config entry behind a device-registry id."""
     device = dr.async_get(hass).async_get(device_id)
     if device is not None:
-        for entry_id in device.config_entries:
-            entry = hass.config_entries.async_get_entry(entry_id)
-            if (
-                entry
-                and entry.domain == DOMAIN
-                and (DOMAIN, entry.unique_id) in device.identifiers
-            ):
-                return entry
+        entry = hass.config_entries.async_get_entry(device.config_entry_id)
+        if (
+            entry
+            and entry.domain == DOMAIN
+            and (DOMAIN, entry.unique_id) in device.identifiers
+        ):
+            return entry
     raise fail("device_not_found")
 
 
@@ -370,6 +371,136 @@ async def delete_analytics_data(call: ServiceCall) -> None:
     )
 
 
+# --- PLAN-052 screensaver (C-019). Panel is the source of truth; HA only patches.
+_SAVER_ERRORS = {
+    "disconnected": "panel_offline",
+    "stale_revision": "saver_stale",
+    "invalid_args": "invalid_args",
+    "storage_full": "storage_full",
+    "busy": "busy",
+    "unsupported": "unsupported",
+    "timeout": "timeout",
+}
+_MEDIA_PREFIX = "media-source://media_source/"
+
+
+def saver_state(entry: LumioConfigEntry) -> dict[str, Any]:
+    """The current saver_config, or the C-019 action error."""
+    if (
+        entry.state is not ConfigEntryState.LOADED
+        or not entry.runtime_data.coordinator.available
+    ):
+        raise fail("panel_offline")
+    config = entry.runtime_data.coordinator.data.get("saver_config")
+    if CAP_SAVER not in panel_caps(entry) or config is None:
+        raise fail("unsupported")
+    return dict(config)
+
+
+async def send_saver_patch(entry: LumioConfigEntry, patch: dict[str, Any]) -> int:
+    """Send one C-019 patch; returns the panel's revision afterwards."""
+    if "clock" in patch and CAP_SAVER_CLOCK not in panel_caps(entry):
+        raise fail("unsupported")  # a 0.4.x panel refuses the unknown key (C-019 1.1)
+    try:
+        result = await entry.runtime_data.client.command(
+            "set_saver_config", {"config": patch}
+        )
+    except LinkCommandError as err:
+        raise fail(_SAVER_ERRORS.get(err.code, "command_failed")) from None
+    revision = result.get("revision") if isinstance(result, dict) else None
+    return revision if type(revision) is int else patch["revision"]
+
+
+async def set_screensaver(call: ServiceCall) -> ServiceResponse:
+    entry = entry_for_device(call.hass, call.data["device_id"])
+    config = saver_state(entry)
+    patch = dict(call.data["config"])
+    if "clock_style" in call.data:
+        patch["clock"] = {"style": call.data["clock_style"]}
+    # Automations rarely know the revision: use the one HA holds now.
+    patch.setdefault("revision", config["revision"])
+    return {"revision": await send_saver_patch(entry, patch)}
+
+
+async def _media_bytes(hass: HomeAssistant, media_content_id: str) -> bytes:
+    if not media_content_id.startswith(_MEDIA_PREFIX):
+        raise fail("invalid_args")  # local media only, never an outside URL
+    from homeassistant.components import media_source  # noqa: PLC0415
+
+    try:
+        play = await media_source.async_resolve_media(hass, media_content_id, None)
+    except HomeAssistantError, AssertionError:  # no MIME type: HA asserts (BUG-51)
+        raise fail("not_found") from None
+    # `path` is set by the local source only (research/saver-custom.md).
+    path = getattr(play, "path", None)
+    if path is None:
+        raise fail("not_found")
+    try:
+        return await hass.async_add_executor_job(
+            screensaver.read_media, path, list(hass.config.media_dirs.values())
+        )
+    except screensaver.ImageError as err:
+        raise fail(err.code) from None
+
+
+def _with_image(config: dict[str, Any], image: str, use: str | None) -> dict[str, Any]:
+    background = config["background"]
+    images = list(background["images"])
+    if image not in images:
+        if len(images) >= MAX_IMAGES:
+            raise fail("library_full")
+        images.append(image)
+    patch: dict[str, Any] = {"revision": config["revision"]}
+    new_background: dict[str, Any] = {"images": images}
+    if use is not None:
+        new_background["type"] = use
+        if use == "image":
+            new_background["image"] = image
+        if config["layout"] == "stack":  # a photo background needs another layout
+            patch["layout"] = "split"
+    patch["background"] = new_background
+    return patch
+
+
+async def add_screensaver_image(call: ServiceCall) -> ServiceResponse:
+    hass = call.hass
+    entry = entry_for_device(hass, call.data["device_id"])
+    config = saver_state(entry)
+    if not entry.unique_id:
+        raise fail("not_found")
+    data = await _media_bytes(hass, call.data["media_content_id"])
+    try:
+        image = await hass.async_add_executor_job(
+            _normalize_and_save, screensaver.store_root(hass), entry.unique_id, data
+        )
+    except screensaver.ImageError as err:
+        raise fail(err.code) from None
+    patch = _with_image(config, image, call.data.get("use"))
+    return {"id": image, "revision": await send_saver_patch(entry, patch)}
+
+
+def _normalize_and_save(root: Any, panel_id: str, data: bytes) -> str:
+    return screensaver.save(root, panel_id, screensaver.normalize(data))
+
+
+async def remove_screensaver_image(call: ServiceCall) -> ServiceResponse:
+    entry = entry_for_device(call.hass, call.data["device_id"])
+    config = saver_state(entry)
+    background = config["background"]
+    image_id = call.data["image_id"]
+    if image_id not in background["images"]:
+        raise fail("not_found")
+    images = [i for i in background["images"] if i != image_id]
+    new_background: dict[str, Any] = {"images": images}
+    if background["image"] == image_id:
+        new_background["image"] = images[0] if images else None
+    if not images and background["type"] in ("image", "album"):
+        new_background["type"] = "color"  # layout is not stack for photo types
+    patch = {"revision": config["revision"], "background": new_background}
+    # The HA file stays until cleanup (C-019 §4 grace); DELETE removes it now.
+    return {"revision": await send_saver_patch(entry, patch)}
+
+
 FEEDBACK_SCHEMA = vol.Schema(
     {
         vol.Optional("device_id"): str,
@@ -488,6 +619,49 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         delete_analytics_data,
         vol.Schema({vol.Optional("device_id"): str}),
     )
+    device = {vol.Required("device_id"): str}
+    for action, handler, fields in (
+        (
+            "set_screensaver",
+            set_screensaver,
+            {
+                vol.Optional("config", default=dict): dict,
+                vol.Optional("clock_style"): vol.In(CLOCK_STYLES),
+            },
+        ),
+        (
+            "add_screensaver_image",
+            add_screensaver_image,
+            {
+                # A string, or the {media_content_id, ...} dict of the media selector.
+                vol.Required("media_content_id"): vol.Any(
+                    vol.All(str, vol.Length(max=1024)),
+                    vol.All(
+                        vol.Schema(
+                            {vol.Required("media_content_id"): str},
+                            extra=vol.ALLOW_EXTRA,
+                        ),
+                        lambda v: v["media_content_id"],
+                        vol.Length(max=1024),
+                    ),
+                ),
+                vol.Optional("use"): vol.In(("image", "album")),
+            },
+        ),
+        (
+            "remove_screensaver_image",
+            remove_screensaver_image,
+            {vol.Required("image_id"): str},
+        ),
+    ):
+        async_register_admin_service(
+            hass,
+            DOMAIN,
+            action,
+            handler,
+            vol.Schema({**device, **fields}),
+            supports_response=SupportsResponse.OPTIONAL,
+        )
     async_register_admin_service(
         hass,
         DOMAIN,

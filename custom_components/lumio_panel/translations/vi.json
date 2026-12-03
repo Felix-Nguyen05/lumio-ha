@@ -269,6 +269,8 @@
               "rolled_back": "Đã quay về bản trước",
               "rescue": "Khởi động lặp · đang khôi phục ROM trước",
               "rescue_failed": "Khôi phục thất bại · cần bảo hành",
+              "downgrade": "Từ chối · cũ hơn ROM đang cài",
+              "version_unknown": "Từ chối · không rõ phiên bản ROM đang cài",
               "error": "Thất bại"
             }
           },
@@ -287,6 +289,8 @@
               "rolled_back": "Đã quay về bản trước",
               "rescue": "Khởi động lặp · đang khôi phục ROM trước",
               "rescue_failed": "Khôi phục thất bại · cần bảo hành",
+              "downgrade": "Từ chối · cũ hơn ROM đang cài",
+              "version_unknown": "Từ chối · không rõ phiên bản ROM đang cài",
               "error": "Thất bại"
             }
           },
@@ -305,6 +309,8 @@
               "rolled_back": "Đã quay về bản trước",
               "rescue": "Khởi động lặp · đang khôi phục ROM trước",
               "rescue_failed": "Khôi phục thất bại · cần bảo hành",
+              "downgrade": "Từ chối · cũ hơn ROM đang cài",
+              "version_unknown": "Từ chối · không rõ phiên bản ROM đang cài",
               "error": "Thất bại"
             }
           },
@@ -426,7 +432,24 @@
         "name": "Chủ đề giao diện"
       },
       "screensaver_theme": {
-        "name": "Kiểu màn chờ"
+        "name": "Kiểu màn chờ",
+        "state": {
+          "flat": "Đồng hồ phẳng",
+          "glass": "Kính & kim loại",
+          "bubble": "Bọt thủy tinh",
+          "cosmos": "Vũ trụ",
+          "crystal": "Pha lê",
+          "dune": "Đồi cát",
+          "helix": "Xoắn kép",
+          "kinetic": "Lò xo",
+          "lantern": "Đèn lồng",
+          "liquid": "Chất lỏng",
+          "lotus": "Hoa sen",
+          "shapes": "Khối hình học",
+          "silk": "Dải lụa",
+          "terrazzo": "Đá mài",
+          "tourbillon": "Bánh răng"
+        }
       },
       "layout": {
         "name": "Bố cục"
@@ -437,6 +460,57 @@
           "off": "Tắt",
           "motion": "Chỉ phát hiện chuyển động",
           "stream": "Gửi hình lên Home Assistant"
+        }
+      },
+      "screensaver_preset": {
+        "name": "Kiểu màn chờ",
+        "state": {
+          "scene": "Cảnh động",
+          "classic": "Cổ điển",
+          "photo": "Ảnh",
+          "minimal": "Tối giản",
+          "dashboard": "Bảng tin",
+          "custom": "Tùy chỉnh"
+        }
+      },
+      "screensaver_background": {
+        "name": "Nền màn chờ",
+        "state": {
+          "scene": "Cảnh động",
+          "image": "Một ảnh",
+          "album": "Album ảnh",
+          "color": "Màu trơn"
+        }
+      },
+      "screensaver_clock": {
+        "name": "Đồng hồ màn chờ",
+        "state": {
+          "digital": "Số",
+          "analog": "Kim",
+          "solar": "Cung mặt trời",
+          "lunar": "Âm lịch",
+          "bold": "Số lớn"
+        }
+      },
+      "accent": {
+        "name": "Màu chủ đề",
+        "state": {
+          "red": "Đỏ",
+          "coral": "San hô",
+          "copper": "Nâu đồng",
+          "orange": "Cam",
+          "amber": "Hổ phách",
+          "lime": "Vàng chanh",
+          "sprout": "Xanh lá mạ",
+          "green": "Xanh lá",
+          "teal": "Xanh ngọc",
+          "sky": "Xanh lơ",
+          "blue": "Xanh dương",
+          "indigo": "Chàm",
+          "violet": "Tím",
+          "orchid": "Tím hồng",
+          "rose": "Hồng",
+          "silver": "Bạc"
         }
       }
     },
@@ -454,6 +528,15 @@
       },
       "camera_fps": {
         "name": "Tốc độ khung hình camera"
+      },
+      "screensaver_photo_interval": {
+        "name": "Đổi ảnh sau"
+      },
+      "accent_shade": {
+        "name": "Sắc độ"
+      },
+      "accent_tone": {
+        "name": "Đậm nhạt"
       }
     },
     "switch": {
@@ -513,6 +596,12 @@
     },
     "install_failed": {
       "message": "Panel báo cập nhật thất bại ({code})."
+    },
+    "rom_downgrade": {
+      "message": "Panel từ chối ROM này vì cũ hơn ROM đang cài."
+    },
+    "rom_version_unknown": {
+      "message": "Panel từ chối cập nhật ROM vì không đọc hoặc không so được phiên bản ROM (ví dụ ROM gốc). Hãy nạp Lumio bằng Lumio Flasher."
     },
     "install_timeout": {
       "message": "Hết thời gian chờ panel xác nhận phiên bản mới."
@@ -612,6 +701,27 @@
     },
     "panel_revoked": {
       "message": "Quyền của panel này đã bị thu hồi từ Home Assistant. Hãy ghép lại panel để dùng tiếp."
+    },
+    "panel_offline": {
+      "message": "Panel đang offline. Đánh thức panel hoặc kiểm tra mạng rồi thử lại."
+    },
+    "saver_stale": {
+      "message": "Màn chờ trên panel vừa đổi. Đọc lại thiết lập hiện tại rồi thử lại."
+    },
+    "storage_full": {
+      "message": "Panel hết chỗ chứa ảnh. Xóa bớt ảnh rồi thử lại."
+    },
+    "too_large": {
+      "message": "Ảnh quá lớn. Dùng ảnh dưới 15 MB và 40 megapixel."
+    },
+    "unsupported_type": {
+      "message": "Tệp này không phải ảnh được hỗ trợ. Dùng ảnh JPEG, PNG hoặc WebP."
+    },
+    "library_full": {
+      "message": "Panel đã có 24 ảnh. Xóa một ảnh trước khi thêm ảnh mới."
+    },
+    "not_found": {
+      "message": "Không tìm thấy panel hoặc ảnh."
     }
   },
   "services": {
@@ -991,6 +1101,56 @@
           "name": "Cho phép"
         }
       }
+    },
+    "set_screensaver": {
+      "name": "Đặt màn chờ",
+      "description": "Đổi màn chờ của panel. Gửi riêng một kiểu mẫu, hoặc các trường cần đổi, kèm revision hiện tại.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Panel cần đổi."
+        },
+        "config": {
+          "name": "Thiết lập",
+          "description": "Phần thiết lập màn chờ cần đổi, kèm revision hiện tại, ví dụ {\"revision\": 3, \"preset\": \"photo\"}."
+        },
+        "clock_style": {
+          "name": "Kiểu đồng hồ",
+          "description": "Mặt đồng hồ của màn chờ. Chỉ dùng cho panel hỗ trợ kiểu đồng hồ."
+        }
+      }
+    },
+    "add_screensaver_image": {
+      "name": "Thêm ảnh màn chờ",
+      "description": "Thêm ảnh từ trình duyệt media vào màn chờ của panel. Home Assistant thu ảnh về JPEG 1280×720.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Panel sẽ hiện ảnh."
+        },
+        "media_content_id": {
+          "name": "Ảnh",
+          "description": "Ảnh trong trình duyệt media."
+        },
+        "use": {
+          "name": "Dùng làm",
+          "description": "image: chỉ hiện ảnh này. album: thêm vào album ảnh."
+        }
+      }
+    },
+    "remove_screensaver_image": {
+      "name": "Xóa ảnh màn chờ",
+      "description": "Xóa ảnh Home Assistant đã lưu cho màn chờ của panel.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Panel có ảnh này."
+        },
+        "image_id": {
+          "name": "Mã ảnh",
+          "description": "Mã ảnh đã lưu, ví dụ h-0123456789abcdef.jpg."
+        }
+      }
     }
   },
   "device_automation": {
@@ -1014,7 +1174,8 @@
       "wake": "Bật màn hình",
       "screen_off": "Tắt màn hình",
       "show_page": "Mở trang",
-      "speak": "Đọc thông báo"
+      "speak": "Đọc thông báo",
+      "set_screensaver_preset": "Đổi kiểu màn chờ"
     },
     "condition_type": {
       "is_presence": "Có người trước panel",
@@ -1026,7 +1187,8 @@
       "entity_id": "Thiết bị",
       "page": "Trang",
       "message": "Nội dung",
-      "title": "Tiêu đề"
+      "title": "Tiêu đề",
+      "preset": "Kiểu màn chờ"
     }
   },
   "selector": {
@@ -1048,6 +1210,21 @@
         "bug": "Lỗi",
         "idea": "Ý tưởng",
         "rating": "Đánh giá"
+      }
+    },
+    "screensaver_use": {
+      "options": {
+        "image": "Chỉ ảnh này",
+        "album": "Thêm vào album"
+      }
+    },
+    "screensaver_clock": {
+      "options": {
+        "digital": "Số",
+        "analog": "Kim",
+        "solar": "Cung mặt trời",
+        "lunar": "Âm lịch",
+        "bold": "Số lớn"
       }
     }
   },

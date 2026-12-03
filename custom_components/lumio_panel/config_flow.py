@@ -38,7 +38,7 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-from . import energy, voice_defaults
+from . import energy, screensaver, voice_defaults
 from .client import LinkAuthError, LinkConnectionError, LinkPairError, LumioLinkClient
 from .const import CONF_CHANNEL, CONF_GITHUB_TOKEN, DEFAULT_PORT, DOMAIN
 from .credentials import async_revoke
@@ -97,7 +97,7 @@ def _move_identity(hass: HomeAssistant, entry: ConfigEntry, new_id: str) -> None
                 new_unique_id=new_id + item.unique_id.removeprefix(old_id),
             )
     devices = dr.async_get(hass)
-    device = devices.async_get_device(identifiers={(DOMAIN, old_id)})
+    device = devices.async_get_device_by_identifier((DOMAIN, old_id), entry.entry_id)
     if device is not None:
         devices.async_update_device(device.id, new_identifiers={(DOMAIN, new_id)})
 
@@ -301,7 +301,15 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if entry is None:
                 return self.async_create_entry(title=name, data=data)
             assert self.unique_id is not None  # set while pairing
+            old_id = entry.unique_id
             _move_identity(self.hass, entry, self.unique_id)
+            if old_id:
+                await self.hass.async_add_executor_job(
+                    screensaver.move_panel,
+                    screensaver.store_root(self.hass),
+                    old_id,
+                    self.unique_id,
+                )
             # The re-flashed panel lost its HA token: revoke it and send a new one.
             await async_revoke(self.hass, entry)
             kept = {k: v for k, v in entry.data.items() if k not in _DELIVERY_KEYS}
