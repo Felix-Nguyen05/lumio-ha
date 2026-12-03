@@ -4,6 +4,12 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.1] - 2026-12-04
+
+### Sửa lỗi
+
+- Sửa chuỗi mô tả trường `config` của `set_screensaver` làm hỏng kiểm hassfest (dấu ngoặc nhọn bị đọc thành placeholder).
+
 ## [0.5.0] - 2026-12-04
 
 ### Thêm

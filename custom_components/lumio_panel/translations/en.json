@@ -1112,7 +1112,7 @@
         },
         "config": {
           "name": "Settings",
-          "description": "Patch of the screensaver settings with the current revision, for example {\"revision\": 3, \"preset\": \"photo\"}."
+          "description": "Patch of the screensaver settings with the current revision, for example revision 3 and preset photo."
         },
         "clock_style": {
           "name": "Clock style",

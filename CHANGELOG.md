@@ -4,6 +4,12 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-04
+
+### Fixed
+
+- The description of the `config` field of `set_screensaver` no longer contains braces that the Home Assistant validator (hassfest) read as a placeholder.
+
 ## [0.5.0] - 2026-12-04
 
 ### Added
@@ -209,7 +215,8 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - Lumio app and Core update entities, with stable and beta firmware channels, a public mirror, and optional read-only access to the private firmware repository.
 - English and Vietnamese setup guides and a Python simulator for testing pairing, controls and update progress.
 
-[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.1
 [0.5.0]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.4.0
 [0.3.11]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.11
