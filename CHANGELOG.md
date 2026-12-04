@@ -4,6 +4,18 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-04
+
+### Fixed
+
+- On a phone-width room card the large clock tile no longer overlaps its weather column: the time scales with the tile, and on a narrow tile the weather moves to a line below. The wide climate tile wraps its mode buttons instead of overflowing.
+- On a light Home Assistant theme the state text and icons of tiles that are on (climate, lock, media, scenes) are readable.
+- The screensaver and Home previews are closer to the panel: indoor and activity lines use real values, the air-quality line shows its band and colour, the sun arc fills the part of the day that has passed, clock sizes and the left bar match, and a light that is on reads "On" the way the panel does.
+
+### Changed
+
+- The automatic update blueprint also skips a run when any entity of the Backup integration reports a backup or restore in progress, and its description says what happens without the Backup integration.
+
 ## [0.5.2] - 2026-12-04
 
 ### Added
@@ -235,7 +247,8 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - Lumio app and Core update entities, with stable and beta firmware channels, a public mirror, and optional read-only access to the private firmware repository.
 - English and Vietnamese setup guides and a Python simulator for testing pairing, controls and update progress.
 
-[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.3...HEAD
+[0.5.3]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.3
 [0.5.2]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.2
 [0.5.1]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.1
 [0.5.0]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.0

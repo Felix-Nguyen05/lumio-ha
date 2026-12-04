@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Lumio room card v4: PLAN-033 tiles (1×1, 2×1, 2×2, 4×2) in the panel's own layout (C-001 pages).
 import {DOMAINS, groupByArea, pickCards, dimOpacity, layoutFor, panelLayout} from "./lumio-room-core.js?v=3";
-import {renderTile, tapAction, kindOf, esc, svg} from "./lumio-room-tiles.js?v=3";
+import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=6";
 import {RoomSnapshot} from "./lumio-room-camera.js?v=3";
 
 const words = {
@@ -32,7 +32,7 @@ const words = {
 const lang = hass => (hass?.locale?.language || hass?.language || "en").startsWith("vi") ? 0 : 1;
 const fill = (text, ...args) => text.replace(/\{(\d)\}/g, (_, i) => args[i] ?? "");
 const domainOf = id => id.split(".")[0];
-const sheet = new URL("./lumio-room.css?v=10", import.meta.url).href;
+const sheet = new URL("./lumio-room.css?v=12", import.meta.url).href;
 const ON_DOMAINS = ["light", "switch", "fan", "media_player", "climate"];
 const HOUR = 3600e3;
 const HEX = /^#[0-9A-F]{6}$/;
@@ -316,6 +316,7 @@ class LumioRoomCard extends HTMLElement {
       const state = hass.states?.[entry.entity_id];
       if (state && config.domains.includes(domainOf(entry.entity_id))) members.push(state);
     }
+    this.roomMembers = members;
     const items = info ? layoutFor(layout?.pages, area, pickCards(members, config.domains), hass.states)
       .filter(item => !item.id.includes(".") || config.domains.includes(domainOf(item.id))) : [];
     const key = JSON.stringify([area, language, order, items, layout?.revision, config, hass.user?.is_admin]);
@@ -481,6 +482,8 @@ class LumioRoomCard extends HTMLElement {
     const out = renderTile({id: tile.id, state, lang: this.language, hass, w: tile.w, h: tile.h, timeZone: zone,
       power: tile.power, energy: tile.energy, week: tile.week, battery: tile.battery, history: tile.history,
       hourly: tile.hourly, daily: tile.daily, weatherLine,
+      // Like the panel: the room's own sensors, else every sensor in Home Assistant.
+      indoor: tile.kind === "clock" ? indoorLine(this.roomMembers || [], this.language) || indoorLine(Object.values(hass.states || {}), this.language) : "",
       changed: state?.last_changed ? new Date(state.last_changed).toLocaleTimeString(this.language ? "en-GB" : "vi-VN",
         {hour: "2-digit", minute: "2-digit", timeZone: zone}) : ""});
     const focusKey = this.root.activeElement && tile.el.contains(this.root.activeElement) ?

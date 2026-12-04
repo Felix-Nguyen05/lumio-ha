@@ -4,14 +4,16 @@ blueprint:
     Tới giờ đã chọn mà có bản Lumio Panel mới thì tự cài, báo bản cũ → mới và
     khởi động lại Home Assistant (nếu bật). Cài lỗi thì chỉ báo, không khởi động
     lại. Không chạy khi Home Assistant đang tạo, nhận hoặc khôi phục sao lưu
-    (theo cảm biến Backup Manager state của tích hợp Backup) hoặc đang cài bản
-    cập nhật khác. Cần cài Lumio Panel qua Marketplace để có thực thể cập nhật.
+    (theo cảm biến Backup Manager state của tích hợp Backup; không có tích hợp
+    Backup thì không chặn được) hoặc đang cài bản cập nhật khác. Cần cài Lumio
+    Panel qua Marketplace để có thực thể cập nhật.
     At the chosen time, when a new Lumio Panel release is available, installs it,
     reports the old → new version and restarts Home Assistant (if enabled). A
     failed install is only reported, without a restart. Needs Lumio Panel
     installed from the Marketplace so that its update entity exists. Skips while
     Home Assistant creates, receives or restores a backup (Backup integration's
-    Backup Manager state sensor) or installs another update.
+    Backup Manager state sensor; without the Backup integration this check cannot
+    block) or installs another update.
   domain: automation
   source_url: https://github.com/Felix-Nguyen05/lumio-ha/blob/main/blueprints/automation/lumio_panel/auto_update.yaml
   input:
@@ -69,10 +71,12 @@ condition:
     value_template: >-
       {{ states.update | selectattr('attributes.in_progress', 'eq', true)
          | list | count == 0 }}
-  # Nor during a backup or restore: Backup Manager state sensor (Core backup).
+  # Nor during a backup or restore. Any Backup entity in a busy state: only the
+  # Backup Manager state sensor has these values (the others hold timestamps),
+  # so a renamed entity_id still counts. No Backup integration = not blocked.
   - condition: template
     value_template: >-
-      {{ integration_entities('backup') | select('search', 'manager_state')
+      {{ integration_entities('backup')
          | select('is_state', ['create_backup', 'receive_backup',
                                 'restore_backup', 'blocked'])
          | list | count == 0 }}

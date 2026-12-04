@@ -6,7 +6,7 @@ import {ICONS} from "./lumio-room-icons.js?v=1";
 import {bucket, lunar, lunarYearName} from "./lumio-room-core.js?v=3";
 
 export const WORDS = {
-  on: ["Bật", "On"], off: ["Tắt", "Off"], unavailable: ["Mất kết nối", "Offline"], unknown: ["Chưa có dữ liệu", "Unknown"],
+  on: ["Bật", "On"], onNow: ["Đang bật", "On"], off: ["Tắt", "Off"], unavailable: ["Mất kết nối", "Offline"], unknown: ["Chưa có dữ liệu", "Unknown"],
   open: ["Mở", "Open"], close: ["Đóng", "Close"], stop: ["Dừng", "Stop"], opening: ["Đang mở…", "Opening…"],
   closing: ["Đang đóng…", "Closing…"], closed: ["Đã đóng", "Closed"], openAll: ["Mở hết", "Fully open"],
   partly: ["Mở một phần", "Partly open"], openPct: ["Mở {0}%", "Open {0}%"],
@@ -153,6 +153,8 @@ export function statusText(kind, state, lang, hass) {
   switch (kind) {
     case "light": {
       if (state.state !== "on") return t("off");
+      // Like the panel (HaDevice.status): a light without a brightness reading just says it is on.
+      if (!Number.isFinite(a.brightness)) return t("onNow");
       const extra = rgbOf(a.rgb_color) && a.color_mode !== "color_temp" ? hex(rgbOf(a.rgb_color)) :
         Number.isFinite(a.color_temp_kelvin) ? a.color_temp_kelvin + "K" : "";
       return pctOf(state) + "%" + (extra ? " · " + extra : "");
@@ -168,7 +170,7 @@ export function statusText(kind, state, lang, hass) {
       const mode = state.state === "cool" ? t("cool_mode") : WORDS[state.state] ? t(state.state) : state.state;
       return Number.isFinite(a.temperature) ? mode + " · " + a.temperature + "°" : mode;
     }
-    case "fan": return state.state === "on" ? (Number.isFinite(a.percentage) ? a.percentage + "%" : t("on")) : t("off");
+    case "fan": return state.state === "on" ? (Number.isFinite(a.percentage) ? a.percentage + "%" : t("onNow")) : t("off");
     case "media_player": return state.state === "playing" && a.media_title ? a.media_title : WORDS[state.state] ? t(state.state) : (hass?.formatEntityState?.(state) || state.state);
     case "lock": return WORDS[state.state] ? t(state.state) : state.state;
     case "sensor": return (hass?.formatEntityState?.(state)) || (state.state + (a.unit_of_measurement ? " " + a.unit_of_measurement : ""));
@@ -177,6 +179,7 @@ export function statusText(kind, state, lang, hass) {
     case "vacuum": return WORDS[state.state] ? t(state.state) : (hass?.formatEntityState?.(state) || state.state);
     case "weather": return hass?.formatEntityState?.(state) || state.state;
   }
+  if (state.state === "on") return t("onNow");
   return WORDS[state.state] ? t(state.state) : (hass?.formatEntityState?.(state) || state.state);
 }
 
@@ -345,6 +348,19 @@ K.vacuum = (c, size) => {
 K.camera = (c) => `<div class="preview" data-camera></div><div class="ft over"><b class="nm">${esc(c.name)}</b></div>` +
   `<div class="row corner">${btn("round", svg("ui_refresh", 16), word("refresh", c.lang) + " · " + c.name, undefined, undefined, " data-refresh hidden")}` +
   `${btn("round", svg("sys_display", 16), word("expand", c.lang) + " · " + c.name, undefined, undefined, " data-expand")}</div>`;
+// The 4×2 clock's indoor line (TileCard: home_indoor · dev_room_climate): mean of the temperature and humidity sensors given.
+export function indoorLine(states, lang) {
+  const mean = cls => {
+    const values = states.filter(s => s?.entity_id?.startsWith("sensor.") && s.attributes?.device_class === cls)
+      .map(s => parseFloat(s.state)).filter(Number.isFinite);
+    return values.length ? values.reduce((a, b) => a + b) / values.length : NaN;
+  };
+  const t = mean("temperature"), h = mean("humidity");
+  if (!Number.isFinite(t) && !Number.isFinite(h)) return "";
+  const temp = Number.isFinite(t) ? (lang ? t.toFixed(1) : t.toFixed(1).replace(".", ",")) + "°" : "—";
+  const hum = Number.isFinite(h) ? Math.round(h) + "%" : "—";
+  return lang ? `Indoors · Room ${temp} · ${hum}` : `Trong nhà · Phòng ${temp} · ${hum}`;
+}
 K.clock = (c, size) => {
   const now = c.now || new Date(), lang = c.lang;
   const hm = now.toLocaleTimeString(lang ? "en-GB" : "vi-VN", {hour: "2-digit", minute: "2-digit", hour12: false, timeZone: c.timeZone});
@@ -353,15 +369,15 @@ K.clock = (c, size) => {
   const d = +parts.day, m = +parts.month, y = +parts.year, wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday);
   const date = lang ? `${WORDS.weekdays[1][wd]}, ${d}/${m}` : `${WORDS.weekdays[0][wd]}, ${d} tháng ${m}`;
   const l = lunar(d, m, y), lun = word("lunar", lang, l.day, l.month, lunarYearName(l.year));
-  const px = {s: 42, m: 56, l: 64, xl: 112}[size];
-  const face = `<b class="clk" style="font-size:${px}px">${hm}</b><div class="cd">${esc(size === "s" ? `${d}/${m}` : date)}${size === "s" ? "" : `<br><span>${esc(lun)}</span>`}</div>`;
+  const px = {s: 42, m: 56, l: 88, xl: 120}[size];  // TileCard.java clock sizes (sp)
+  const face = `<b class="clk" style="--clk:${px}px">${hm}</b><div class="cd">${esc(size === "s" ? `${d}/${m}` : date)}${size === "s" ? "" : `<br><span>${esc(lun)}</span>`}</div>`;
   // BUG-1207-147: the 4×2 clock has the weather in a right column, like the panel's TileCard.
   const id = c.hass && Object.keys(c.hass.states || {}).sort().find(key => key.startsWith("weather."));
   const wx = id && c.hass.states[id];
   if (size === "xl" && wx) {
     const t = wx.attributes.temperature;
     return `<div class="clock xl wide"><div class="cmain">${face}</div><div class="cside"><div class="row wx">${svg(weatherIcon(wx.state), 48)}` +
-      `<b class="big">${Number.isFinite(t) ? Math.round(t) + "°" : "–"}</b></div><span class="st">${esc(c.hass.formatEntityState?.(wx) || wx.state)}</span></div></div>`;
+      `<b class="big">${Number.isFinite(t) ? Math.round(t) + "°" : "–"}</b></div>${c.indoor ? `<span class="st indoor">${esc(c.indoor)}</span>` : ""}</div></div>`;
   }
   return `<div class="clock ${size}">${face}` + (size === "l" || size === "xl" ? (c.weatherLine || "") : "") + "</div>";
 };

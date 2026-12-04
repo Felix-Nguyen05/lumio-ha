@@ -130,6 +130,29 @@ function saverBoldColor(hour) {
   return "#" + [1, 3, 5].map(k => Math.round(parseInt(a.slice(k, k + 2), 16) * (1 - f) + parseInt(b.slice(k, k + 2), 16) * f)
     .toString(16).padStart(2, "0")).join("");
 }
+// Screensaver text lines from the panel's tiles, worded like the app (strings saver_indoor_climate, common_devices_*).
+function saverIndoor(tiles, t) {
+  const mean = cls => {
+    const values = tiles.filter(s => s.entity_id.startsWith("sensor.") && s.attributes?.device_class === cls)
+      .map(s => parseFloat(s.state)).filter(Number.isFinite);
+    return values.length ? values.reduce((a, b) => a + b) / values.length : NaN;
+  };
+  const temp = mean("temperature"), hum = mean("humidity");
+  if (!Number.isFinite(temp) || !Number.isFinite(hum)) return null;
+  return t(`Indoors ${temp.toFixed(1)}° · ${Math.round(hum)}%`, `Trong nhà ${temp.toFixed(1).replace(".", ",")}° · ${Math.round(hum)}%`);
+}
+const SAVER_ACTIVE = ["light", "cover", "climate", "fan", "switch", "input_boolean", "input_number", "media_player"];
+function saverActivity(tiles, t) {
+  const live = tiles.filter(s => SAVER_ACTIVE.includes(s.entity_id.split(".")[0]) && s.state !== "unavailable");
+  if (!live.length) return t("Unavailable", "Không khả dụng");
+  const on = live.filter(s => {
+    const domain = s.entity_id.split(".")[0];
+    return domain === "cover" ? ["open", "opening", "closing"].includes(s.state) : domain === "climate" ? s.state !== "off" :
+      domain === "media_player" ? !["off", "standby"].includes(s.state) : s.state === "on";
+  }).length;
+  return !on ? t("All devices are off", "Mọi thiết bị đang tắt") :
+    t(on === 1 ? "1 device is active" : `${on} devices are active`, `${on} thiết bị đang hoạt động`);
+}
 const saverPoster = id => Object.hasOwn(SAVER_SCENES, id) && assetBase ? new URL(`saver/${id}.jpg`, assetBase).href : null;
 // Zones each layout draws (C-019 §1.2.4).
 const SAVER_DRAWN = {stack: ["main", "side"], split: ["main", "side"], overlay: ["bar"], center: ["main"]};
@@ -308,7 +331,7 @@ const styles = `
   .spv-clock svg { display:block; fill:none; stroke:#d8dee6; stroke-linecap:round; }
   .spv-clock.analog svg { width:31.5cqw; height:31.5cqw; } .spv-clock.analog circle { stroke:#ffffff40; } .spv-clock.analog .sec { stroke:var(--spv-acc); }
   .spv-clock.solar { position:relative; width:45cqw; height:31.5cqw; } .spv-clock.solar svg { width:100%; height:100%; stroke-width:2; }
-  .spv-clock.solar .sun { fill:var(--spv-acc); stroke:none; } .spv-clock.solar .halo { fill:color-mix(in srgb,var(--spv-acc) 30%,#0000); stroke:none; }
+  .spv-clock.solar .sun { fill:var(--spv-acc); stroke:none; } .spv-clock.solar .track { stroke-opacity:.22; } .spv-clock.solar .past { stroke:var(--spv-acc); stroke-width:3; } .spv-clock.solar .halo { fill:color-mix(in srgb,var(--spv-acc) 30%,#0000); stroke:none; }
   .spv-clock.solar text { fill:#aeb6c2; stroke:none; font-size:30px; }
   .spv-clock.solar strong { position:absolute; left:0; right:0; bottom:36.5%; text-align:center; font-size:12.3cqw; font-weight:100; line-height:.8; }
   .spv-clock.lunar { display:grid; grid-template-columns:auto 1fr; column-gap:2.25cqw; align-items:center; width:41.6cqw; }
@@ -326,7 +349,7 @@ const styles = `
   .spv[data-layout=stack] .spv-weather { display:flex; font-size:calc(18 * var(--u)); }
   .spv[data-layout=stack] .spv-weather svg { width:calc(28 * var(--u)); height:calc(28 * var(--u)); }
   .spv[data-layout=stack] .spv-weather strong { padding:0 calc(14 * var(--u)) 0 calc(8 * var(--u)); }
-  .spv-aqi { font-size:calc(16 * var(--u)); color:#4ade80; }
+  .spv-aqi { font-size:calc(16 * var(--u)); color:#4ade80; } .spv-aqi[data-band="1"] { color:#ffb547; } .spv-aqi[data-band="2"] { color:#ff6b6b; }
   .spv-indoor,.spv-activity { font-size:calc(15 * var(--u)); color:#8a93a0; }
   .spv-notices div { width:calc(260 * var(--u)); padding:calc(8 * var(--u)) calc(12 * var(--u)); border-radius:calc(18 * var(--u)); background:#ffffff0f; text-align:start; }
   .spv-notices strong { display:block; font-size:calc(15 * var(--u)); font-weight:500; } .spv-notices small { font-size:calc(13 * var(--u)); color:#8a93a0; }
@@ -1818,7 +1841,8 @@ class LumioPanelCard extends HTMLElement {
         const label = h => `${pad(Math.floor(h))}:${pad(Math.round(h % 1 * 60))}`;
         const f = Math.min(1, Math.max(0, (now.getHours() + now.getMinutes() / 60 - rise) / Math.max(1, set - rise)));
         const x = 288 - 252 * Math.cos(Math.PI * f), y = 281 - 252 * Math.sin(Math.PI * f);
-        wrap.innerHTML = `<svg viewBox="0 0 576 403" aria-hidden="true"><path d="M20 281H556M36 281A252 252 0 0 1 540 281"/>` +
+        wrap.innerHTML = `<svg viewBox="0 0 576 403" aria-hidden="true"><path class="track" d="M20 281H556M36 281A252 252 0 0 1 540 281"/>` +
+          (f > 0 ? `<path class="past" d="M36 281A252 252 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}"/>` : "") +
           `<circle class="halo" cx="${x}" cy="${y}" r="16"/><circle class="sun" cx="${x}" cy="${y}" r="9"/>` +
           `<text x="36" y="317" text-anchor="middle">${label(rise)}</text><text x="540" y="317" text-anchor="middle">${label(set)}</text></svg>` +
           `<strong>${hh}:${mm}</strong>`;
@@ -1840,7 +1864,11 @@ class LumioPanelCard extends HTMLElement {
     const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.4"/><path d="M9 2v2M2 9h2M4 4l1.4 1.4M14 4l-1.4 1.4"/>' +
       '<path d="M8 20h10a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.4A2.8 2.8 0 0 0 8 20z"/></svg>';
     const temp = weather ? `${weather.attributes.temperature ?? "–"}°` : "29°";
-    const indoorText = t("Indoor 26.0° · 70%", "Trong nhà 26,0° · 70%");
+    // Same sources as the panel (HaHome.indoor, Home.activeCount): the entities that are tiles on the panel's pages.
+    const tiles = [...new Set(Object.values(this.states.layout_style?.attributes?.pages || {}).flat().map(item => item?.id))]
+      .map(id => hass.states?.[id]).filter(Boolean);
+    const indoorText = saverIndoor(tiles, t);
+    const activityText = saverActivity(tiles, t);
     const blockOn = id => cfg.blocks.some(b => b.id === id && b.on && (SAVER_DRAWN[layout] || []).includes(b.zone));
     const inlineIndoor = layout === "stack" && blockOn("weather");
     const make = id => {
@@ -1853,17 +1881,21 @@ class LumioPanelCard extends HTMLElement {
       else if (id === "weather") {
         el.innerHTML = icon;
         element(el, "strong", temp);
-        if (inlineIndoor && blockOn("indoor")) element(el, "span", indoorText).className = "spv-indoor";
+        if (inlineIndoor && blockOn("indoor") && indoorText) element(el, "span", indoorText).className = "spv-indoor";
         else if (layout !== "stack") element(el, "small", weather ? hass.formatEntityState?.(weather) || weather.state : t("Partly cloudy", "Có mây"));
       } else if (id === "aqi") {
         // Like the panel, no reading means no line: use HA's AQI sensor when there is one.
         const air = Object.values(hass.states || {}).find(st => st.entity_id.startsWith("sensor.") &&
           (st.attributes?.device_class === "aqi" || /aqi/i.test(st.entity_id)) && Number.isFinite(parseFloat(st.state)));
         if (!air) return null;
-        el.textContent = "AQI " + Math.round(parseFloat(air.state));
+        // shortcut: the panel keeps its chosen AQI sensor to itself; HA's AQI sensor stands in until the Link reports it.
+        const aqi = Math.round(parseFloat(air.state)), band = [50, 100, 150, 200, 300].filter(top => aqi > top).length;
+        el.textContent = `AQI ${aqi} · ` + t(...[["Good", "Tốt"], ["Moderate", "Trung bình"], ["Unhealthy for some", "Kém"],
+          ["Unhealthy", "Xấu"], ["Very unhealthy", "Rất xấu"], ["Hazardous", "Nguy hại"]][band]);
+        el.dataset.band = Math.min(band, 2);
       }
-      else if (id === "indoor") el.textContent = indoorText;
-      else if (id === "activity") el.textContent = t("3 devices on", "3 thiết bị đang hoạt động");
+      else if (id === "indoor") { if (!indoorText) return null; el.textContent = indoorText; }
+      else if (id === "activity") el.textContent = activityText;
       else if (id === "notices") {
         const card = element(el, "div");
         element(card, "strong", t("Front door opened", "Cửa trước vừa mở"));
@@ -1983,7 +2015,7 @@ class LumioPanelCard extends HTMLElement {
         return tab;
       }));
       const items = current();
-      preview.update({hass: hass(), items, selected: this.tileSelected, base: assetBase,
+      preview.update({hass: hass(), items, selected: this.tileSelected, base: assetBase, boards: tabs, page: this.tilePage, accent: this.states.accent?.attributes,
         title: tabs.find(([id]) => id === this.tilePage)?.[1] || "", onSelect: id => { this.tileSelected = id; draw(true); }});
       list.replaceChildren(...items.map((item, index) => {
         const row = document.createElement("div");
@@ -2092,13 +2124,19 @@ class LumioLayoutPreview extends HTMLElement {
       const root = this.shadowRoot;
       const css = document.createElement("link");
       css.rel = "stylesheet";
-      css.href = new URL("lumio-room.css?v=10", data.base).href;
+      css.href = new URL("lumio-room.css?v=12", data.base).href;
       const local = document.createElement("style");
       local.textContent = `:host{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;background:#0e1014}
         .pv{position:absolute;left:0;top:0;width:819.2px;height:460.8px;transform-origin:0 0;overflow:hidden;
           background:radial-gradient(55% 60% at 8% 105%,#ff843854,#0000 70%),radial-gradient(45% 50% at 95% -10%,#ffb54733,#0000 70%),linear-gradient(#11141a,#0e1014)}
-        .rail{position:absolute;left:0;top:0;bottom:0;width:88px;background:#ffffff0d;border-right:1px solid #ffffff0f}
-        .rail i{display:block;width:64px;height:64px;margin:18px auto 0;border-radius:18px;background:linear-gradient(135deg,#ffb547,#ff8438)}
+        .rail{position:absolute;left:0;top:0;bottom:0;width:88px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0;
+          background:#ffffff0d;border-right:1px solid #ffffff0f;color:#aeb6c2;font:500 10.5px/1.2 system-ui,sans-serif}
+        .rail .logo{color:#ffb547;margin-bottom:12px} .rail .b{width:64px;height:60px;display:grid;place-items:center;align-content:center;gap:4px;
+          border-radius:16px;text-align:center;overflow:hidden} .rail .b span{max-width:62px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .rail .b.on{background:var(--rail-on,#d6dae0);color:var(--rail-ink,#14171d);font-weight:600} .rail .end{margin-top:auto;display:grid;justify-items:center;gap:14px}
+        .rail .mic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#1e222a;color:#d8dee6}
+        .rail .set{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;color:#d8dee6}
+        .pg .more{display:none}
         .title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
         .vp{position:absolute;left:106px;right:22px;top:12px;bottom:18px;overflow:hidden}
         .pg{position:absolute;left:0;top:0;height:100%;display:grid;grid-template-rows:repeat(3,1fr);grid-auto-columns:163.8px;
@@ -2109,7 +2147,7 @@ class LumioLayoutPreview extends HTMLElement {
         .box{display:flex;align-items:flex-end;font:600 13px system-ui;color:#f2f4f7}`;
       this.stage = document.createElement("div");
       this.stage.className = "pv";
-      this.stage.innerHTML = '<div class="rail"><i></i></div><div class="title"></div><div class="vp"><div class="pg"></div></div>';
+      this.stage.innerHTML = '<div class="rail" aria-hidden="true"></div><div class="title"></div><div class="vp"><div class="pg"></div></div>';
       // Tiles are pictures here; selection happens with the list buttons (keyboard) or a click.
       this.stage.querySelector(".pg").inert = true;
       this.stage.querySelector(".vp").addEventListener("click", event => {
@@ -2121,15 +2159,27 @@ class LumioLayoutPreview extends HTMLElement {
       });
       root.append(css, local, this.stage);
       if (!tileModule) {
-        tileModule = import(new URL("lumio-room-tiles.js?v=3", data.base).href).catch(() => null);
+        tileModule = import(new URL("lumio-room-tiles.js?v=6", data.base).href).catch(() => null);
       }
       tileModule.then(module => { this.module = module; if (this.data) this.draw(); });
     }
     this.draw();
   }
   draw() {
-    const {hass, items, selected, title} = this.data;
+    const {hass, items, selected, title, boards = [], page, accent} = this.data;
+    const hex = value => /^#[0-9A-F]{6}$/i.test(value || "") ? value : null;
+    const color = hex(accent?.color);
+    this.stage.style.setProperty("--rail-on", color ? `linear-gradient(135deg,${color},${hex(accent.second) || color})` : "#d6dae0");
+    this.stage.style.setProperty("--rail-ink", color && hex(accent.on_accent) || "#14171d");
     this.stage.querySelector(".title").textContent = title;
+    // The panel's rail (NavRail.java): logo, one item per board, then voice, motion and settings at the bottom.
+    const icon = (name, size) => this.module?.svg(name, size) || "";
+    const esc = text => String(text).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+    this.stage.querySelector(".rail").innerHTML = `<div class="logo">${icon("brand_lumio", 36)}</div>` +
+      boards.map(([id, name]) => `<div class="b${id === page ? " on" : ""}">${icon(id === "home" ? "ui_home" : "ui_grid", 24)}<span>${esc(name)}</span></div>`).join("") +
+      `<div class="end"><div class="mic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">` +
+      `<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>${icon("sensor_motion_detected", 22)}` +
+      `<div class="set">${icon("sys_settings", 22)}</div></div>`;
     const grid = this.stage.querySelector(".pg");
     const language = (hass.locale?.language || "").startsWith("vi") ? 0 : 1;
     const spots = packTiles(items);
@@ -2144,6 +2194,7 @@ class LumioLayoutPreview extends HTMLElement {
       const state = hass.states?.[item.id] ||
         (item.id === "weather" ? hass.states?.[Object.keys(hass.states || {}).sort().find(id => id.startsWith("weather."))] : undefined);
       const out = this.module?.renderTile({id: item.id, state, lang: language, hass, w: item.w, h: item.h,
+        indoor: this.module.indoorLine(items.map(i => hass.states?.[i.id]).filter(Boolean), language),
         editing: true, timeZone: hass.config?.time_zone});
       tile.className = "tile " + (out ? `${out.kind} ${out.size}${out.on ? " on" : ""}` : "box") + (item.id === selected ? " sel" : "");
       if (out) {

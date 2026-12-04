@@ -57,7 +57,10 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: var(--row); grid-auto-flow: row dense; gap: var(--gap); }
 @container (max-width: 699px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile.xl { --w: 2 !important; } }
 @container (max-width: 359px) { .grid { grid-template-columns: 1fr; } .tile, .tile.xl { --w: 1 !important; } }
-.tile { --acc: var(--lumio-amber); position: relative; min-width: 0; overflow: hidden; grid-column: span var(--w, 1); grid-row: span var(--h, 1);
+/* BUG-1207-150: half a phone card is too narrow for the 4×2 climate dial beside its modes; the modes wrap below and the tile grows a row. */
+@container (max-width: 699px) { .tile.climate.xl { --h: 3 !important; } .climate.xl .split { flex-wrap: wrap; align-content: flex-start; } .climate.xl .split > .col:last-child { flex-basis: 100%; } }
+/* 147-R1: --acc-ink is the tile accent pulled towards the theme text, for text and icons on the tile (≥ 4.5:1 / 3:1 in light themes too). */
+.tile { --acc: var(--lumio-amber); --acc-ink: color-mix(in srgb, var(--acc) 45%, var(--text)); position: relative; min-width: 0; overflow: hidden; grid-column: span var(--w, 1); grid-row: span var(--h, 1);
   border-radius: var(--r); background: var(--card); border: 1px solid var(--line); padding: 12px 14px;
   display: flex; flex-direction: column; gap: 8px; transition: background .16s var(--std), box-shadow .16s var(--std); }
 .tile.on { background: color-mix(in srgb, var(--card) 84%, var(--acc)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--card) 50%, var(--acc)); }
@@ -73,11 +76,11 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--text) 10%, var(--card)); color: var(--dim); flex: none; }
 .on .ic, .ic.solid { background: var(--acc); color: #14100a; }
 .ic.grad { background: linear-gradient(135deg, #7a5cfa, var(--lumio-pink)); color: #fff; }
-.ic.soft { background: color-mix(in srgb, transparent 84%, var(--acc)); color: var(--acc); }
+.ic.soft { background: color-mix(in srgb, transparent 84%, var(--acc)); color: var(--acc-ink); }
 .more { position: absolute !important; right: 8px; top: 8px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--faint); z-index: 2 !important; }
 .nm { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st { display: block; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.on .st { color: color-mix(in srgb, var(--acc) 55%, var(--text)); }
+.on .st { color: var(--acc-ink); }
 .th { display: flex; gap: 10px; align-items: center; padding-right: 30px; min-width: 0; }
 .tt { min-width: 0; }
 .ft { margin-top: auto; min-width: 0; }
@@ -150,12 +153,12 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 
 /* climate · fan dial */
 .dialbox { display: flex; flex-direction: column; gap: 6px; align-items: center; flex: none; }
-.dial { position: relative; width: 150px; height: 150px; flex: none; color: var(--acc); }
+.dial { position: relative; width: 150px; height: 150px; flex: none; color: var(--acc-ink); }
 .xl .dial { width: 186px; height: 186px; }
 .dial .ring { width: 100%; height: 100%; }
 .ring .track { stroke: color-mix(in srgb, var(--text) 12%, #0000); }
 .ring .arc { stroke: currentColor; transition: stroke-dasharray .16s var(--std); }
-.dial.cool { color: var(--lumio-blue); } .dial.heat { color: var(--lumio-orange); } .dial.off { color: #555; }
+.dial.cool { color: color-mix(in srgb, var(--lumio-blue) 45%, var(--text)); } .dial.heat { color: color-mix(in srgb, var(--lumio-orange) 45%, var(--text)); } .dial.off { color: var(--faint); }
 .dv { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
 .dv small { font-size: 11px; letter-spacing: .08em; color: var(--dim); text-transform: uppercase; }
 .tv { font-size: 40px; font-weight: 200; line-height: 1; color: var(--text); }
@@ -187,7 +190,7 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 /* lock */
 .holdbox { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
 .holdbox small { font-size: 11px; color: var(--dim); }
-.holdring { position: relative; border-radius: 50%; color: var(--acc); }
+.holdring { position: relative; border-radius: 50%; color: var(--acc-ink); }
 .holdring .ring { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ring.hold .arc { display: none; }
 .holdring .hc { position: absolute; inset: 18px; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: 4px; background: color-mix(in srgb, transparent 84%, var(--acc)); }
@@ -217,7 +220,7 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 /* scene */
 .scene .fill { position: absolute; inset: 0; z-index: 1; padding: 12px 14px; display: flex; gap: 12px; align-items: center; text-align: left; border-radius: inherit; }
 .scene.s .fill { flex-direction: column; align-items: flex-start; }
-.scic { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; background: color-mix(in srgb, transparent 84%, var(--acc)); color: var(--acc); flex: none; }
+.scic { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; background: color-mix(in srgb, transparent 84%, var(--acc)); color: var(--acc-ink); flex: none; }
 .scene .st { white-space: normal; }
 
 /* camera */
@@ -228,12 +231,19 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .camera .row.corner { gap: 6px; right: 8px; top: auto; bottom: 8px; }
 
 /* clock · weather */
-.clock { display: flex; flex-direction: column; height: 100%; }
+.clock { display: flex; flex-direction: column; height: 100%; container: clock / inline-size; }
+
 .clock.wide { flex-direction: row; gap: 24px; } .clock .cmain { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.clock .cside { width: 38%; display: flex; flex-direction: column; gap: 6px; } .clock .cside .big { font-size: 40px; font-weight: 300; }
-.clk { font-weight: 200; line-height: 1; letter-spacing: -.02em; }
+.clock .cside { width: 38%; display: flex; flex-direction: column; gap: 6px; } .clock .cside .indoor { margin-top: auto; margin-bottom: auto; white-space: normal; } .clock .cside .big { font-size: 40px; font-weight: 300; }
+.clk { font-size: min(var(--clk), 44cqi); font-weight: 200; line-height: 1; letter-spacing: -.02em; }
 .cd { margin-top: 8px; font-size: 13px; color: var(--dim); }
 .cd span { color: var(--lumio-amber); }
+/* BUG-1207-150: the clock face shrinks with its tile; under 480 px (phones) the weather column moves below the time. */
+@container clock (max-width: 479px) {
+  .clock.wide { flex-direction: column; gap: 6px; } .clock.wide .clk { font-size: min(var(--clk), 26cqi); }
+  .clock .cside { width: auto; flex-direction: row; align-items: center; gap: 12px; } .clock .cside .indoor { margin: 0; }
+  .clock .cside .big { font-size: 24px; } .clock .cside .row.wx svg { width: 28px; height: 28px; }
+}
 .wxline { margin-top: auto; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
 .wxline b { font-size: 22px; font-weight: 300; }
 .wx { gap: 10px; }

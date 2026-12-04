@@ -4,6 +4,18 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.3] - 2026-12-04
+
+### Sửa lỗi
+
+- Ở thẻ phòng trên điện thoại, ô đồng hồ lớn không còn đè lên cột thời tiết: chữ giờ co theo ô, ô hẹp thì thời tiết chuyển xuống dòng dưới. Ô điều hòa rộng cho các nút chế độ xuống dòng thay vì tràn.
+- Ở theme sáng của Home Assistant, chữ trạng thái và biểu tượng của ô đang bật (điều hòa, khóa, media, cảnh) dễ đọc.
+- Ô xem trước màn hình chờ và Trang chủ sát với panel hơn: dòng trong nhà và hoạt động dùng số thật, dòng chất lượng không khí có tên dải và màu, cung mặt trời tô phần ngày đã qua, cỡ đồng hồ và thanh trái khớp, đèn đang bật ghi "Đang bật" như trên panel.
+
+### Thay đổi
+
+- Blueprint tự cập nhật bỏ qua lượt chạy khi bất kỳ thực thể nào của tích hợp Backup báo đang sao lưu hoặc khôi phục; mô tả nói rõ trường hợp không có tích hợp Backup.
+
 ## [0.5.2] - 2026-12-04
 
 ### Thêm
