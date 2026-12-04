@@ -153,7 +153,7 @@ In the Lumio Panel entry's **Configure** options, choose **stable** for normal u
 
 | ✅ Shipped | 🔨 In progress | ⏭️ Next | 💡 Later |
 |---|---|---|---|
-| **0.5.4** Wide-font clock fix · **0.5.3** Phone-width fix, light theme contrast | Preview details | Panel's own sensors in previews | Doorbell pop-up |
+| **0.5.5** Bold clock size in preview · **0.5.4** Wide-font clock fix · **0.5.3** Phone-width fix, light theme contrast | Preview details | Panel's own sensors in previews | Doorbell pop-up |
 | **0.5.2** Automatic update, Lumio empty and error screens | **Update now** on the dashboard | ROM channel per board | Time-of-day backgrounds |
 | **0.5.0** Clock faces and scenes | Default catalog listing | More blueprint tests | Album management, QR pairing |
 

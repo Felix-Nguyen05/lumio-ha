@@ -153,7 +153,7 @@ Trong mục **Cấu hình** của Lumio Panel, chọn kênh **stable** để s�
 
 | ✅ Đã phát hành | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|---|
-| **0.5.4** Sửa ô đồng hồ với phông rộng · **0.5.3** Sửa hiển thị trên điện thoại, tương phản theme sáng | Chi tiết ô xem trước | Cảm biến của panel trong ô xem trước | Popup chuông cửa |
+| **0.5.5** Cỡ đồng hồ Số lớn ở ô xem trước · **0.5.4** Sửa ô đồng hồ với phông rộng · **0.5.3** Sửa hiển thị trên điện thoại, tương phản theme sáng | Chi tiết ô xem trước | Cảm biến của panel trong ô xem trước | Popup chuông cửa |
 | **0.5.2** Tự cập nhật, màn trạng thái trống và lỗi kiểu Lumio | **Cập nhật ngay** trên dashboard | Kênh ROM theo đời máy | Nền theo giờ trong ngày |
 | **0.5.0** Kiểu đồng hồ và cảnh màn chờ | Vào danh mục mặc định | Thêm kiểm thử blueprint | Quản lý album, ghép bằng QR |
 

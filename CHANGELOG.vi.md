@@ -4,6 +4,12 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.5] - 2026-12-04
+
+### Sửa lỗi
+
+- Ở ô xem trước màn hình chờ, mặt đồng hồ Số lớn giờ có đúng cỡ như trên panel: co theo cột ở bố cục chia đôi và phủ ảnh (196 px và 174 px trên màn 1280 px), giữ đủ 324 px ở bố cục xếp chồng và đặt giữa. Trước đây ô xem trước vẽ to hơn panel.
+
 ## [0.5.4] - 2026-12-04
 
 ### Sửa lỗi

@@ -4,6 +4,12 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-04
+
+### Fixed
+
+- In the screensaver preview the Bold clock face now has the size the panel uses: it shrinks to fit its column in the split and overlay layouts (196 px and 174 px on a 1280 px screen) and keeps the full 324 px in the stacked and centred layouts. Before, the preview showed it larger than the panel does.
+
 ## [0.5.4] - 2026-12-04
 
 ### Fixed
@@ -253,7 +259,8 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - Lumio app and Core update entities, with stable and beta firmware channels, a public mirror, and optional read-only access to the private firmware repository.
 - English and Vietnamese setup guides and a Python simulator for testing pairing, controls and update progress.
 
-[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.4...HEAD
+[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.5...HEAD
+[0.5.5]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.5
 [0.5.4]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.4
 [0.5.3]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.3
 [0.5.2]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.2

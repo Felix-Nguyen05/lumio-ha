@@ -326,7 +326,9 @@ const styles = `
     font-family:"Segoe UI Light","Roboto Light",var(--lumio-font); }
   .spv[data-layout=stack] .spv-clock.digital { font-size:calc(150 * var(--u)); line-height:.86; }
   .spv[data-layout=overlay] .spv-clock.digital { font-size:calc(108 * var(--u)); }
-  .spv-clock.bold { font-size:25.3cqw; font-weight:400; letter-spacing:0; font-family:var(--lumio-font); } .spv[data-layout=stack] .spv-clock.bold { line-height:.9; }
+  .spv-clock.bold { font-size:25.3cqw; font-weight:400; letter-spacing:0; font-family:var(--lumio-font); }
+  /* BUG-1207-145 (app): bold fits its column at 1280×720: photo bar half 571 px → 174 px digits, split half screen → 196 px. */
+  .spv[data-layout=overlay] .spv-clock.bold { font-size:13.6cqw; } .spv[data-layout=split] .spv-clock.bold { font-size:15.3cqw; } .spv[data-layout=stack] .spv-clock.bold { line-height:.9; }
   .spv-clock, .spv-clock strong, .spv-clock span { font-family:"Segoe UI Light","Roboto Light",var(--lumio-font); }
   .spv-clock svg { display:block; fill:none; stroke:#d8dee6; stroke-linecap:round; }
   .spv-clock.analog svg { width:31.5cqw; height:31.5cqw; } .spv-clock.analog circle { stroke:#ffffff40; } .spv-clock.analog .sec { stroke:var(--spv-acc); }

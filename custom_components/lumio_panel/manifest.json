@@ -10,6 +10,6 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/Felix-Nguyen05/lumio-ha/issues",
   "requirements": [],
-  "version": "0.5.4",
+  "version": "0.5.5",
   "zeroconf": ["_lumio-panel._tcp.local."]
 }
