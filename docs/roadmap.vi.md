@@ -6,7 +6,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | | |
 |---|---|
-| **Phiên bản hiện tại** | [0.5.5](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.5), phát hành 04/12/2026 |
+| **Phiên bản hiện tại** | [0.5.6](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.6), phát hành 04/12/2026 |
 | **Yêu cầu** | Home Assistant Core 2026.11.0 trở lên |
 | **Bản mới tới bạn bằng cách nào** | Home Assistant báo ở **Cài đặt → Cập nhật** khi Lumio Panel được cài từ Marketplace |
 | **Trang cập nhật lúc** | 04/12/2026, theo từng bản phát hành |
@@ -17,7 +17,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | Mảng | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|---|
-| **Cập nhật** | Thông báo "đã cập nhật" còn sau khi khởi động lại; blueprint đi kèm Lumio Panel tự lên bản mới (đang kiểm thử)<br>Dòng phiên bản và nút **Cập nhật ngay** trên dashboard Lumio | Kênh cập nhật ROM theo từng đời máy (V1s Ver 1, V1s Ver 2) | |
+| **Cập nhật** | Dòng phiên bản và nút **Cập nhật ngay** trên dashboard Lumio | Kênh cập nhật ROM theo từng đời máy (V1s Ver 1, V1s Ver 2) | |
 | **Dashboard và ô xem trước** | | Ô xem trước dùng cảm biến chất lượng không khí và số liệu trong nhà của chính panel | Nền đổi theo thời điểm trong ngày<br>Quản lý album ảnh từ Home Assistant |
 | **Tính năng trên panel** | | | Popup chuông cửa và cổng trên panel<br>Ghép nối bằng mã QR trên tem máy |
 | **Phân phối** | Vào danh mục mặc định của Marketplace (HACS), đang chờ duyệt | | |
@@ -26,6 +26,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
+| [0.5.6](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.6) | 04/12/2026 | Thông báo "đã cập nhật" còn sau khi khởi động lại; blueprint và câu lệnh Assist đi kèm Lumio Panel tự lên bản mới; bấm chạy tay khi không có bản mới thì không còn khởi động lại Home Assistant |
 | [0.5.5](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.5) | 04/12/2026 | Ô xem trước màn hình chờ vẽ đồng hồ Số lớn đúng cỡ như trên panel |
 | [0.5.4](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.4) | 04/12/2026 | Ô đồng hồ lớn không còn đè lên cột thời tiết khi dùng phông chữ rộng |
 | [0.5.3](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.3) | 04/12/2026 | Thẻ phòng vừa bề rộng điện thoại; ô dễ đọc ở theme sáng; ô xem trước sát với panel hơn |
@@ -46,8 +47,9 @@ timeline
         0.5.0 : Mặt đồng hồ và cảnh : Thông báo cập nhật ROM
         0.5.2 : Blueprint tự cập nhật : Màn hình trống và lỗi
         0.5.3 đến 0.5.5 : Thẻ phòng trên điện thoại : Tương phản theme sáng : Ô xem trước khớp panel
+        0.5.6 : Thông báo sau khởi động lại : Blueprint tự lên bản mới
     section Đang làm
-        Cập nhật : Thông báo sau khởi động lại : Blueprint tự lên bản mới : Cập nhật ngay trên dashboard
+        Cập nhật : Cập nhật ngay trên dashboard
         Phân phối : Vào danh mục mặc định
     section Kế tiếp
         Đã lên kế hoạch : Cảm biến của panel trong ô xem trước : Kênh ROM theo đời máy

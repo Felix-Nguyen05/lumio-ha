@@ -4,6 +4,14 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.6] - 2026-12-04
+
+### Sửa lỗi
+
+- Blueprint tự cập nhật: thông báo "đã cập nhật" không còn mất khi Home Assistant khởi động lại sau khi cài. Sau khi khởi động lại có một thông báo ghi bản đã cài.
+- Blueprint tự cập nhật: bấm chạy tay khi không có bản mới thì không còn khởi động lại Home Assistant, chỉ báo "Không có bản mới".
+- Blueprint và câu lệnh Assist đi kèm Lumio Panel giờ tự lên bản mới trên máy đã cài từ trước. Tệp bạn chưa sửa được thay bằng bản mới và tự động hóa được nạp lại; tệp bạn đã sửa được giữ nguyên, có một dòng cảnh báo trong nhật ký.
+
 ## [0.5.5] - 2026-12-04
 
 ### Sửa lỗi

@@ -6,7 +6,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | | |
 |---|---|
-| **Current version** | [0.5.5](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.5), released 2026-12-04 |
+| **Current version** | [0.5.6](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.6), released 2026-12-04 |
 | **Requires** | Home Assistant Core 2026.11.0 or later |
 | **How updates reach you** | Home Assistant shows a notice under **Settings → Updates** when Lumio Panel is installed from the Marketplace |
 | **Page updated** | 2026-12-04, with every release |
@@ -17,7 +17,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | Area | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|---|
-| **Updates** | The "updated" notice survives the restart; blueprints that ship with Lumio Panel update themselves (in testing)<br>Version line and **Update now** button on the Lumio dashboard | ROM update channel per board (V1s Ver 1, V1s Ver 2) | |
+| **Updates** | Version line and **Update now** button on the Lumio dashboard | ROM update channel per board (V1s Ver 1, V1s Ver 2) | |
 | **Dashboard and previews** | | Previews read the panel's own air-quality sensor and indoor values | Backgrounds that follow the time of day<br>Photo album management from Home Assistant |
 | **Panel features** | | | Doorbell and gate pop-up on the panel<br>Pairing by the QR code on the device label |
 | **Distribution** | Listing in the default Marketplace (HACS) catalog, under review | | |
@@ -26,6 +26,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | Version | Date | What changed |
 |---|---|---|
+| [0.5.6](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.6) | 2026-12-04 | The "updated" notice survives the restart; blueprints and Assist sentences that ship with Lumio Panel update themselves; running the update by hand with nothing new no longer restarts Home Assistant |
 | [0.5.5](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.5) | 2026-12-04 | The screensaver preview draws the Bold clock at the size the panel uses |
 | [0.5.4](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.4) | 2026-12-04 | The large clock tile no longer overlaps its weather column with wide fonts |
 | [0.5.3](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.3) | 2026-12-04 | Room cards fit phone widths; tiles are readable on a light theme; previews are closer to the panel |
@@ -46,8 +47,9 @@ timeline
         0.5.0 : Clock faces and scenes : ROM update messages
         0.5.2 : Automatic update blueprint : Empty and error screens
         0.5.3 to 0.5.5 : Phone-width room cards : Light theme contrast : Previews match the panel
+        0.5.6 : Update notice after restart : Self-updating blueprints
     section Now
-        Updates : Notice after restart : Self-updating blueprints : Update now on the dashboard
+        Updates : Update now on the dashboard
         Distribution : Default catalog listing
     section Next
         Planned : Panel's own sensors in previews : ROM channel per board

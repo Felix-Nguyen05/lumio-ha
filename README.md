@@ -151,13 +151,13 @@ In the Lumio Panel entry's **Configure** options, choose **stable** for normal u
 
 ## Roadmap
 
-Current version: **0.5.5** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
+Current version: **0.5.6** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
 
 | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|
-| "Updated" notice that survives the restart; self-updating blueprints | Previews read the panel's own sensors | Doorbell and gate pop-up |
-| **Update now** button on the Lumio dashboard | ROM update channel per board | Time-of-day backgrounds |
-| Default Marketplace (HACS) catalog listing | | Album management, QR pairing |
+| **Update now** button on the Lumio dashboard | Previews read the panel's own sensors | Doorbell and gate pop-up |
+| Default Marketplace (HACS) catalog listing | ROM update channel per board | Time-of-day backgrounds |
+| | | Album management, QR pairing |
 
 Each fix ships as its own version as soon as it passes its tests. Recent releases, a timeline and how we ship are in the [roadmap](docs/roadmap.md).
 

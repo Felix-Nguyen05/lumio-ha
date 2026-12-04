@@ -2,6 +2,10 @@
 # SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 """Set up Lumio Panel entries. Wire protocol helpers can also be used without HA."""
 
+import contextlib
+import hashlib
+import logging
+import os
 import shutil
 from dataclasses import dataclass
 from importlib import import_module
@@ -54,26 +58,112 @@ class LumioData:
     voice_firmware: FirmwareStore | None = None  # PLAN-044: voice packs for Core
 
 
+_LOGGER = logging.getLogger(__name__)
+
 _BUNDLED_BLUEPRINTS = Path(__file__).parent / "blueprints"
+# SHA-256 of every blueprint and sentence file a lumio-ha tag shipped
+# (v0.3.7-v0.5.4) plus this release's: a copy still matching one is ours,
+# unedited, so it is replaced. Add the new hash whenever one changes
+# (test_bundled_blueprints).
+_RELEASED_SHA256 = frozenset(
+    {
+        "5623a929f8db506a7e88c13577aca5992c67c61f7c030c3437e3ea5b80e1f5d5",
+        "279ec1c4c86b3980caebab5e781037761890af2ad6459c52a2c8ff181a887f51",
+        "75d72d805a2c71c3dcc4714a647a95b3fbc9293edcb0c8dc7d2c828300acb085",
+        "c86db8c629cf9a70a0e287a7c8d6d06ba63ca70b6ede3f503a3912cf03156777",
+        "2a34a99d52b37c5bbf317f6a15c7d2fad59d47f8f6b56e8a50b9f617eb2b40e8",
+        "6e75321dd1e2591883abb05810c4fcd0715f9a08bdff1febbd379ce1820879e2",
+        "609e2de10921500b22fbd61ae340285ebcfad7ba6509956239f2bc8cc690916e",
+        "be66905ba1195b01e32cc37cce8cd0f48f315586e9aadad4750b2df992be4b00",
+        "166142c7cebacf36859c4b4453c16fcb00210d7c99488e6de9f8c36aa895b4dc",
+        "edc56828f92367e65457fbc3f2f0f61d4a5f94feee3c9ab1bc4cb8f1f29afe8b",
+        "673b497194ad9bf4712045b75201abfbf0905ab23e8d2247cbfeee0326d45718",
+        "cfdef6ebeee54c5ca92572291bc7ad36b8425c976ebc6f91f21240f9ad788347",
+        "6922047bb9947f5d25488b7abf428d9aedea58f03a19141e5632baf4f473ed9e",
+    }
+)
 # B19 Vietnamese Assist sentences; HA reads them from /config/custom_sentences/vi.
 _BUNDLED_SENTENCES = Path(__file__).parent / "custom_sentences" / "vi"
 
 
-def _install_blueprints(target: Path, bundled: Path | None = None) -> list[str]:
-    """Copy release-bundled YAML files (blueprints, sentences) the user lacks."""
-    # shortcut: never overwrites, so edited or older copies stay; add a version
-    # check when a bundled file needs a breaking update.
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _install_blueprints(target: Path, bundled: Path | None = None) -> dict[str, str]:
+    """Copy release-bundled YAML files (blueprints, sentences) the user lacks.
+
+    A copy an older release left unedited is replaced; an edited one is kept.
+    Returns name -> "new", "replaced" or "edited" for each file that differs.
+    """
     bundled = bundled or _BUNDLED_BLUEPRINTS
     if not bundled.is_dir():
-        return []
-    installed: list[str] = []
+        return {}
+    result: dict[str, str] = {}
     for source in sorted(bundled.glob("*.yaml")):
         destination = target / source.name
-        if not destination.exists():
+        temporary = target / f".{source.name}.tmp"  # not *.yaml: never loaded
+        try:
+            action = "new"
+            if destination.exists():
+                current = _sha256(destination)
+                if current == _sha256(source):
+                    continue
+                if current not in _RELEASED_SHA256:
+                    result[source.name] = "edited"
+                    continue
+                action = "replaced"
             target.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, destination)
-            installed.append(source.name)
-    return installed
+            # Atomic: a failed copy never leaves a half-written file.
+            shutil.copyfile(source, temporary)
+            os.replace(temporary, destination)
+        except OSError as err:  # read-only, full disk: keep the old file, go on
+            _LOGGER.warning("Could not install %s: %s", destination, err)
+            with contextlib.suppress(OSError):
+                temporary.unlink(missing_ok=True)
+            continue
+        result[source.name] = action
+    return result
+
+
+async def _async_install_yaml(hass: HomeAssistant) -> None:
+    """Install bundled blueprints and sentences; warn once about edited ones."""
+    from homeassistant.helpers.storage import Store  # noqa: PLC0415
+    from homeassistant.loader import async_get_integration  # noqa: PLC0415
+
+    blueprints = Path(hass.config.path("blueprints/automation", DOMAIN))
+    sentences = Path(hass.config.path("custom_sentences", "vi"))
+    done = {
+        target: await hass.async_add_executor_job(_install_blueprints, target, source)
+        for target, source in (
+            (blueprints, _BUNDLED_BLUEPRINTS),
+            # A first copy takes effect after the next HA restart (Assist).
+            (sentences, _BUNDLED_SENTENCES),
+        )
+    }
+    # Automations loaded before us still run the old blueprint until reloaded.
+    # shortcut: one loading its first time right now may miss the reload.
+    if "replaced" in done[blueprints].values() and hass.services.has_service(
+        "automation", "reload"
+    ):
+        await hass.services.async_call("automation", "reload")
+    version = (await async_get_integration(hass, DOMAIN)).version
+    edited = [
+        f"{target / name}@{version}"
+        for target, result in done.items()
+        for name, action in result.items()
+        if action == "edited"
+    ]
+    store: Store[list[str]] = Store(hass, 1, f"{DOMAIN}.edited_yaml")
+    warned = set(await store.async_load() or [])
+    for key in edited:
+        if key not in warned:
+            _LOGGER.warning(
+                "Keeping edited %s; release %s not installed there",
+                *key.rsplit("@", 1),
+            )
+    if set(edited) != warned:
+        await store.async_save(edited)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -81,15 +171,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         import_module, ".voice", __package__
     )
     voice.async_register_websocket(hass)
-    await hass.async_add_executor_job(
-        _install_blueprints, Path(hass.config.path("blueprints/automation", DOMAIN))
-    )
-    # A first copy takes effect after the next HA restart (Assist loads it then).
-    await hass.async_add_executor_job(
-        _install_blueprints,
-        Path(hass.config.path("custom_sentences", "vi")),
-        _BUNDLED_SENTENCES,
-    )
+    await _async_install_yaml(hass)
     http = await hass.async_add_import_executor_job(import_module, ".http", __package__)
     http.register(hass)
     services = await hass.async_add_import_executor_job(

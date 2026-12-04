@@ -4,6 +4,14 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.6] - 2026-12-04
+
+### Fixed
+
+- Automatic update blueprint: the "updated" notice is no longer lost when Home Assistant restarts after the install. After the restart you get one notice naming the installed version.
+- Automatic update blueprint: running the automation by hand when no new release is available no longer restarts Home Assistant. It only says that there is no new version.
+- Blueprints and Assist sentences that ship with Lumio Panel now update themselves on systems that already had them. A file you have not edited is replaced by the new version and automations are reloaded; a file you edited is kept, with one warning in the log.
+
 ## [0.5.5] - 2026-12-04
 
 ### Fixed
@@ -259,7 +267,8 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - Lumio app and Core update entities, with stable and beta firmware channels, a public mirror, and optional read-only access to the private firmware repository.
 - English and Vietnamese setup guides and a Python simulator for testing pairing, controls and update progress.
 
-[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.5...HEAD
+[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.6...HEAD
+[0.5.6]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.6
 [0.5.5]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.5
 [0.5.4]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.4
 [0.5.3]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.3

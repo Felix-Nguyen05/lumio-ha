@@ -151,13 +151,13 @@ Trong mục **Cấu hình** của Lumio Panel, chọn kênh **stable** để s�
 
 ## Lộ trình
 
-Phiên bản hiện tại: **0.5.5** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
+Phiên bản hiện tại: **0.5.6** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
 
 | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|
-| Thông báo "đã cập nhật" còn sau khi khởi động lại; blueprint tự lên bản mới | Ô xem trước dùng cảm biến của chính panel | Popup chuông cửa và cổng |
-| Nút **Cập nhật ngay** trên dashboard Lumio | Kênh cập nhật ROM theo đời máy | Nền theo thời điểm trong ngày |
-| Vào danh mục mặc định của Marketplace (HACS) | | Quản lý album, ghép nối bằng QR |
+| Nút **Cập nhật ngay** trên dashboard Lumio | Ô xem trước dùng cảm biến của chính panel | Popup chuông cửa và cổng |
+| Vào danh mục mặc định của Marketplace (HACS) | Kênh cập nhật ROM theo đời máy | Nền theo thời điểm trong ngày |
+| | | Quản lý album, ghép nối bằng QR |
 
 Mỗi bản sửa được phát hành thành một phiên bản riêng ngay khi qua kiểm thử. Các bản vừa phát hành, dòng thời gian và cách chúng tôi phát hành có ở trang [lộ trình](docs/roadmap.vi.md).
 
