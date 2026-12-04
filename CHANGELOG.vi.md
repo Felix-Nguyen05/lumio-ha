@@ -4,6 +4,12 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.4] - 2026-12-04
+
+### Sửa lỗi
+
+- Với phông chữ rộng (ví dụ Be Vietnam Pro Light), ô đồng hồ lớn vẫn có thể đè lên cột thời tiết ở thẻ phòng rộng 548–600 px. Giờ thời tiết chuyển xuống dưới chữ giờ khi ô hẹp hơn 600 px (trước là 480 px).
+
 ## [0.5.3] - 2026-12-04
 
 ### Sửa lỗi

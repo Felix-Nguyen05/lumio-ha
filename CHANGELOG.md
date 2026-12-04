@@ -4,6 +4,12 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-04
+
+### Fixed
+
+- With a wide font (for example Be Vietnam Pro Light) the large clock tile could still overlap its weather column on room cards 548–600 px wide. The weather now moves below the time whenever the tile is narrower than 600 px (was 480 px).
+
 ## [0.5.3] - 2026-12-04
 
 ### Fixed
@@ -247,7 +253,8 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - Lumio app and Core update entities, with stable and beta firmware channels, a public mirror, and optional read-only access to the private firmware repository.
 - English and Vietnamese setup guides and a Python simulator for testing pairing, controls and update progress.
 
-[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.3...HEAD
+[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.4...HEAD
+[0.5.4]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.4
 [0.5.3]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.3
 [0.5.2]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.2
 [0.5.1]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.1

@@ -32,7 +32,7 @@ const words = {
 const lang = hass => (hass?.locale?.language || hass?.language || "en").startsWith("vi") ? 0 : 1;
 const fill = (text, ...args) => text.replace(/\{(\d)\}/g, (_, i) => args[i] ?? "");
 const domainOf = id => id.split(".")[0];
-const sheet = new URL("./lumio-room.css?v=12", import.meta.url).href;
+const sheet = new URL("./lumio-room.css?v=13", import.meta.url).href;
 const ON_DOMAINS = ["light", "switch", "fan", "media_player", "climate"];
 const HOUR = 3600e3;
 const HEX = /^#[0-9A-F]{6}$/;

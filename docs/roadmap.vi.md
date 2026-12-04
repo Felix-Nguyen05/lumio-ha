@@ -4,13 +4,13 @@
 
 Trang này cho biết tích hợp Lumio Panel cho Home Assistant đang ở đâu và sắp làm gì. Mỗi bản sửa được phát thành một phiên bản riêng ngay khi qua kiểm thử, nên bảng dưới đây đổi thường xuyên. Các mục ở cột **Kế tiếp** và **Sau này** là dự định: thứ tự có thể đổi và chưa có ngày.
 
-Cập nhật lần cuối: 04/12/2026 · phiên bản hiện tại: **0.5.3**
+Cập nhật lần cuối: 04/12/2026 · phiên bản hiện tại: **0.5.4**
 
 ## Bảng lộ trình
 
 | ✅ Đã phát hành | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|---|
-| **0.5.3** Thẻ phòng trên điện thoại hết đè chữ; ô dễ đọc ở theme sáng | Ô xem trước: ngưỡng xếp dọc cho phông rộng, cỡ đồng hồ Số lớn | Ô xem trước dùng đúng cảm biến không khí và số trong nhà của panel | Popup chuông cửa và mở cổng trên panel |
+| **0.5.4** Ô đồng hồ hết đè chữ với phông rộng (xếp dọc dưới 600 px)<br>**0.5.3** Thẻ phòng trên điện thoại hết đè chữ; ô dễ đọc ở theme sáng | Ô xem trước: cỡ đồng hồ Số lớn | Ô xem trước dùng đúng cảm biến không khí và số trong nhà của panel | Popup chuông cửa và mở cổng trên panel |
 | **0.5.2** Blueprint tự cập nhật; màn trạng thái trống và lỗi kiểu Lumio; theme chỉ áp cho dashboard Lumio | Dòng phiên bản và nút **Cập nhật ngay** trên dashboard Lumio | Kênh cập nhật ROM theo đời máy (V1s Ver 1, V1s Ver 2) | Nền thay đổi theo giờ trong ngày |
 | **0.5.1** Sửa lỗi kiểm tra của `set_screensaver` | Vào danh mục mặc định của Marketplace (HACS), đang chờ duyệt | Thêm kiểm thử cho blueprint tự cập nhật | Quản lý album ảnh từ Home Assistant |
 | **0.5.0** Kiểu đồng hồ và cảnh màn chờ; thông báo cập nhật ROM rõ ràng | | | Ghép nối bằng mã QR trên tem máy |
@@ -26,6 +26,7 @@ timeline
         0.5.1 : Sửa lỗi kiểm tra
         0.5.2 : Blueprint tự cập nhật : Màn trạng thái trống và lỗi : Theme chỉ cho dashboard Lumio
         0.5.3 : Sửa hiển thị trên điện thoại : Tương phản theme sáng : Ô xem trước sát panel hơn
+        0.5.4 : Sửa ô đồng hồ với phông rộng
     section Đang làm
         0.5.x : Chi tiết ô xem trước : Cập nhật ngay trên dashboard : Vào danh mục
     section Kế tiếp

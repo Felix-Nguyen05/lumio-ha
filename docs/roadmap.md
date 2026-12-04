@@ -4,13 +4,13 @@
 
 This page shows where the Lumio Panel integration for Home Assistant stands and what comes next. Each fix ships as its own version as soon as it passes its tests, so the board moves often. Items under **Next** and **Later** are plans: their order can change and they carry no dates.
 
-Last updated: 2026-12-04 · current version: **0.5.3**
+Last updated: 2026-12-04 · current version: **0.5.4**
 
 ## Board
 
 | ✅ Shipped | 🔨 In progress | ⏭️ Next | 💡 Later |
 |---|---|---|---|
-| **0.5.3** Phone-width room cards no longer overlap; readable tiles on a light theme | Previews: stacking threshold for wide fonts, Bold clock sizes | Previews read the panel's own air-quality sensor and indoor values | Doorbell and gate pop-up on the panel |
+| **0.5.4** Wide-font clock tile no longer overlaps (stacks under 600 px)<br>**0.5.3** Phone-width room cards no longer overlap; readable tiles on a light theme | Previews: Bold clock sizes | Previews read the panel's own air-quality sensor and indoor values | Doorbell and gate pop-up on the panel |
 | **0.5.2** Automatic update blueprint; Lumio empty and error screens; theme only on the Lumio dashboard | **Update now** row and version line on the Lumio dashboard | ROM update channel per board (V1s Ver 1, V1s Ver 2) | Backgrounds that follow the time of day |
 | **0.5.1** Validator fix for `set_screensaver` | Listing in the default Marketplace (HACS) catalog, under review | More tests for the automatic update blueprint | Photo album management from Home Assistant |
 | **0.5.0** Screensaver clock faces and scenes; clear ROM update messages | | | Pairing by the QR code on the device label |
@@ -26,6 +26,7 @@ timeline
         0.5.1 : Validator fix
         0.5.2 : Automatic update blueprint : Empty and error screens : Theme only on the Lumio dashboard
         0.5.3 : Phone-width fix : Light theme contrast : Previews closer to the panel
+        0.5.4 : Wide-font clock tile fix
     section In progress
         0.5.x : Preview details : Update now on the dashboard : Catalog listing
     section Next
