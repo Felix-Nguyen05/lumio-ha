@@ -8,9 +8,10 @@
   --card: var(--ha-card-background, var(--card-background-color, #1a1e25));
   --ctl: var(--secondary-background-color, #232832);
   --text: var(--primary-text-color, #f2f4f7);
-  --dim: var(--secondary-text-color, #b7bfcc);
-  --faint: #7d8694;
-  --line: rgba(255, 255, 255, .07);
+  /* BUG-1207-147: secondary text leans towards the theme's text so light themes keep 4.5:1; overlays use the text colour too. */
+  --dim: color-mix(in srgb, var(--secondary-text-color, #b7bfcc) 70%, var(--text));
+  --faint: color-mix(in srgb, var(--dim) 90%, var(--card));
+  --line: color-mix(in srgb, var(--text) 7%, #0000);
   --on-amber: #1c1003;
   --grad: linear-gradient(135deg, var(--lumio-amber), var(--lumio-orange));
   --enter: cubic-bezier(0, 0, .2, 1); --std: cubic-bezier(.4, 0, .2, 1);
@@ -29,9 +30,12 @@ svg.i { display: block; flex: none; }
 
 /* room shell */
 .room { position: relative; isolation: isolate; overflow: hidden; padding: 18px; border-radius: 24px; background: var(--bg); border: 1px solid var(--line); }
-.scenic { background: radial-gradient(55% 70% at 0% 110%, #ff843838, #0000 70%), radial-gradient(45% 60% at 100% -10%, #ffb54724, #0000 70%), linear-gradient(155deg, #161b24, var(--bg)); }
+.scenic { background: radial-gradient(55% 70% at 0% 110%, #ff843838, #0000 70%), radial-gradient(45% 60% at 100% -10%, #ffb54724, #0000 70%), linear-gradient(155deg, color-mix(in srgb, var(--bg) 88%, var(--text)), var(--bg)); }
+/* BUG-1207-141: the shade comes from the theme, so the theme's text stays readable on it (light or dark). */
 .backdrop, .dim { position: absolute; inset: 0; z-index: -1; pointer-events: none; width: 100%; height: 100%; object-fit: cover; }
 .dim { background: #000; }
+/* BUG-1207-146: the lights-off shade darkens a room photo only; over the theme colour it greyed out light themes. */
+.backdrop[hidden] + .dim { display: none; }
 .tabs { display: flex; gap: 8px; overflow: auto; scrollbar-width: none; margin-bottom: 14px; }
 .chip { flex: none; min-height: 44px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--dim); white-space: nowrap; }
 .chip[aria-pressed=true] { background: var(--grad); color: var(--on-amber); font-weight: 600; border-color: transparent; }
@@ -40,8 +44,14 @@ header > div { flex: 1; min-width: 0; }
 h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .sub { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--dim); font-size: 13px; }
 .sync { display: inline-flex; gap: 5px; align-items: center; color: var(--lumio-teal); }
-.pill { min-height: 44px; padding: 0 18px; border-radius: 22px; background: rgba(255, 255, 255, .1); display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
-.empty { padding: 36px 24px; text-align: center; color: var(--dim); border: 1.5px dashed var(--line); border-radius: 22px; margin: 0; }
+.pill { min-height: 44px; padding: 0 18px; border-radius: 22px; background: color-mix(in srgb, var(--text) 10%, #0000); display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.empty { display: grid; justify-items: center; gap: 8px; padding: 32px 24px; text-align: center; color: var(--text); border: 1.5px dashed var(--line); border-radius: 22px; margin: 0; }
+.empty[hidden] { display: none; }
+.empty svg { width: 28px; height: 28px; padding: 10px; border-radius: 14px; box-sizing: content-box; background: var(--ctl); fill: none; stroke: var(--lumio-amber); stroke-width: 1.8; stroke-linejoin: round; }
+.empty.failed svg { stroke: var(--lumio-red); }
+.empty p { margin: 0; font-weight: 500; } .empty .hint { color: var(--dim); font-weight: 400; max-width: 46ch; }
+.empty .pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 99px; background: var(--grad); color: var(--on-amber); font-weight: 600; text-decoration: none; }
+.empty .pill[hidden] { display: none; }
 
 /* grid: 4 columns, fixed row height; panel sizes map to spans */
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: var(--row); grid-auto-flow: row dense; gap: var(--gap); }
@@ -60,14 +70,14 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .badge { position: absolute !important; right: 44px; top: 16px; z-index: 2; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #ff6b6b26; color: var(--lumio-red); }
 
 /* common parts */
-.ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #2a303a; color: var(--dim); flex: none; }
+.ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--text) 10%, var(--card)); color: var(--dim); flex: none; }
 .on .ic, .ic.solid { background: var(--acc); color: #14100a; }
 .ic.grad { background: linear-gradient(135deg, #7a5cfa, var(--lumio-pink)); color: #fff; }
 .ic.soft { background: color-mix(in srgb, transparent 84%, var(--acc)); color: var(--acc); }
 .more { position: absolute !important; right: 8px; top: 8px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--faint); z-index: 2 !important; }
 .nm { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st { display: block; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.on .st { color: var(--acc); }
+.on .st { color: color-mix(in srgb, var(--acc) 55%, var(--text)); }
 .th { display: flex; gap: 10px; align-items: center; padding-right: 30px; min-width: 0; }
 .tt { min-width: 0; }
 .ft { margin-top: auto; min-width: 0; }
@@ -86,15 +96,15 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .col { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
 .col.narrow { flex: none; justify-content: center; }
 .stack { display: flex; flex-direction: column; gap: 6px; height: 100%; }
-.mini { flex: 1; min-width: 0; min-height: 40px; padding: 0 8px; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line);
+.mini { flex: 1; min-width: 0; min-height: 40px; padding: 0 8px; border-radius: 12px; background: color-mix(in srgb, var(--text) 6%, #0000); border: 1px solid var(--line);
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; }
 .mini.sel { background: var(--grad); color: var(--on-amber); font-weight: 600; border-color: transparent; }
 .mini em { font-style: normal; font-size: 11px; }
-.round { width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .08); display: inline-grid; place-items: center; flex: none; }
+.round { width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--text) 8%, #0000); display: inline-grid; place-items: center; flex: none; }
 .round.big { width: 52px; height: 52px; }
 .m .round { width: 36px; height: 36px; }
-.toggle { width: 48px; height: 28px; border-radius: 14px; background: rgba(255, 255, 255, .16); position: relative; flex: none; }
-.toggle i { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .16s var(--std); }
+.toggle { width: 48px; height: 28px; border-radius: 14px; background: color-mix(in srgb, var(--text) 16%, #0000); position: relative; flex: none; }
+.toggle i { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--text); transition: transform .16s var(--std); }
 .toggle.sel { background: var(--grad); }
 .toggle.sel i { transform: translateX(20px); background: var(--on-amber); }
 .tile .row.chips { flex-wrap: wrap; }
@@ -106,12 +116,12 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .switch .bars { height: 48px; }
 
 /* bars */
-.hbar { --h: 36px; position: relative; display: block; height: var(--h); border-radius: calc(var(--h) / 2); background: rgba(255, 255, 255, .1); overflow: hidden; flex: none; }
+.hbar { --h: 36px; position: relative; display: block; height: var(--h); border-radius: calc(var(--h) / 2); background: color-mix(in srgb, var(--text) 10%, #0000); overflow: hidden; flex: none; }
 .hbar .hf { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, var(--acc), color-mix(in srgb, var(--acc) 60%, var(--lumio-orange))); min-width: var(--h); }
 .hbar .hl { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 600; color: #1a1206; }
 .hbar input, .vbar input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .hbar:focus-within, .vbar:focus-within { outline: 2px solid var(--lumio-amber); outline-offset: 2px; }
-.vbar { position: relative; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12px; width: 72px; flex: none; border-radius: 22px; background: rgba(255, 255, 255, .07); overflow: hidden; color: #1a1206; }
+.vbar { position: relative; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12px; width: 72px; flex: none; border-radius: 22px; background: color-mix(in srgb, var(--text) 7%, #0000); overflow: hidden; color: #1a1206; }
 .xl .vbar { width: 86px; }
 .vbar .hf { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 22px; }
 .vbar svg { position: relative; }
@@ -120,9 +130,9 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .ktrack i { position: absolute; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #0004; }
 .ends { font-size: 10px; color: var(--faint); justify-content: space-between; }
 .row.sw { flex-wrap: wrap; gap: 8px; }
-.dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .14); }
+.dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--text) 14%, #0000); }
 .xl .dot { width: 34px; height: 34px; }
-.bulb { display: grid; place-items: center; border-radius: 50%; background: #2a303a; color: var(--dim); flex: none; }
+.bulb { display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--text) 10%, var(--card)); color: var(--dim); flex: none; }
 .bulb.lit { background: var(--c); color: #2a1a06; box-shadow: 0 0 var(--b) 2px var(--g); }
 .glow { flex: 1; border-radius: 18px; display: grid; place-items: center; }
 
@@ -143,7 +153,7 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .dial { position: relative; width: 150px; height: 150px; flex: none; color: var(--acc); }
 .xl .dial { width: 186px; height: 186px; }
 .dial .ring { width: 100%; height: 100%; }
-.ring .track { stroke: rgba(255, 255, 255, .12); }
+.ring .track { stroke: color-mix(in srgb, var(--text) 12%, #0000); }
 .ring .arc { stroke: currentColor; transition: stroke-dasharray .16s var(--std); }
 .dial.cool { color: var(--lumio-blue); } .dial.heat { color: var(--lumio-orange); } .dial.off { color: #555; }
 .dv { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
@@ -164,14 +174,15 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .eq i { width: 3px; height: 100%; background: #fff; border-radius: 2px; transform-origin: bottom; transform: scaleY(.35); }
 .art.play .eq i { animation: eq .7s ease-in-out infinite alternate; }
 .eq i:nth-child(2) { animation-delay: -.4s !important; } .eq i:nth-child(3) { animation-delay: -.2s !important; } .eq i:nth-child(4) { animation-delay: -.55s !important; }
-.meta small { font-size: 10px; color: var(--lumio-violet); font-weight: 600; letter-spacing: .04em; }
+.meta small { font-size: 10px; color: color-mix(in srgb, var(--lumio-violet) 60%, var(--text)); font-weight: 600; letter-spacing: .04em; }
 .ell { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta b { font-size: 14px; } .meta .big2 { font-size: 22px; }
 .pp { background: linear-gradient(135deg, var(--lumio-violet), var(--lumio-pink)); color: #fff; }
-.prog { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.prog { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--text) 12%, #0000); overflow: hidden; }
 .prog i { display: block; height: 100%; background: var(--lumio-violet); }
 .media_player .hbar .hf { background: linear-gradient(90deg, var(--lumio-violet), var(--lumio-pink)); }
-.media_player .hbar .hl { color: #fff; }
+/* The volume label sits over the fill and the bare track: a chip in the card colour keeps it readable on both. */
+.media_player .hbar .hl { color: var(--text); padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--card) 88%, #0000); }
 
 /* lock */
 .holdbox { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
@@ -182,17 +193,17 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .holdring .hc { position: absolute; inset: 18px; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: 4px; background: color-mix(in srgb, transparent 84%, var(--acc)); }
 .holdring::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: conic-gradient(from 225deg, var(--acc) var(--hp, 0turn), #0000 0); mask: radial-gradient(farthest-side, #0000 calc(100% - 8px), #000 calc(100% - 7px)); transition: --hp .2s; }
 .holdring.holding::after { animation: hold 1s linear forwards; }
-.holdbar { position: relative; display: block; width: 100%; height: 44px; border-radius: 22px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.holdbar { position: relative; display: block; width: 100%; height: 44px; border-radius: 22px; background: color-mix(in srgb, var(--text) 8%, #0000); overflow: hidden; }
 .holdbar .hf { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: color-mix(in srgb, transparent 60%, var(--acc)); transition: transform .2s var(--std); }
 .holdbar.holding .hf { transform: scaleX(1); transition: transform 1s linear; }
 .holdbar .hl { position: relative; display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 600; }
 .lock:not(.on) { --acc: var(--lumio-amber) !important; }
 
 /* switch · plug */
-.pbtn { display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .1); color: var(--dim); flex: none; }
+.pbtn { display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--text) 10%, #0000); color: var(--dim); flex: none; }
 .pbtn.on { background: linear-gradient(135deg, #8cf0aa, var(--lumio-green)); color: #14100a; box-shadow: 0 0 0 10px #4ade8024, 0 0 0 20px #4ade8012; }
 .bars { display: flex; align-items: flex-end; gap: 6px; height: 64px; }
-.bars i { flex: 1; border-radius: 4px 4px 2px 2px; background: rgba(255, 255, 255, .14); }
+.bars i { flex: 1; border-radius: 4px 4px 2px 2px; background: color-mix(in srgb, var(--text) 14%, #0000); }
 .bars i.now { background: linear-gradient(#8cf0aa, var(--lumio-green)); }
 
 /* sensor */
@@ -218,6 +229,8 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 
 /* clock · weather */
 .clock { display: flex; flex-direction: column; height: 100%; }
+.clock.wide { flex-direction: row; gap: 24px; } .clock .cmain { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.clock .cside { width: 38%; display: flex; flex-direction: column; gap: 6px; } .clock .cside .big { font-size: 40px; font-weight: 300; }
 .clk { font-weight: 200; line-height: 1; letter-spacing: -.02em; }
 .cd { margin-top: 8px; font-size: 13px; color: var(--dim); }
 .cd span { color: var(--lumio-amber); }
@@ -236,7 +249,7 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 dialog { width: min(90vw, 850px); border-radius: 22px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 18px; }
 dialog::backdrop { background: #000b; }
 dialog img { width: 100%; max-height: 65vh; object-fit: contain; }
-dialog button { margin-top: 12px; min-height: 44px; padding: 0 18px; border-radius: 22px; background: rgba(255, 255, 255, .1); }
+dialog button { margin-top: 12px; min-height: 44px; padding: 0 18px; border-radius: 22px; background: color-mix(in srgb, var(--text) 10%, #0000); }
 h3 { margin: 0 0 12px; font-size: 1rem; }
 
 /* editor */

@@ -4,6 +4,26 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.2] - 2026-12-04
+
+### Thêm
+
+- Blueprint **Tự cập nhật**: tới giờ bạn chọn (mặc định 03:00) sẽ cài bản Lumio Panel mới từ Marketplace, gửi thông báo bản cũ và bản mới, và có thể khởi động lại Home Assistant. Bỏ qua lượt chạy khi đang sao lưu hoặc đang có bản cập nhật khác; cài lỗi thì chỉ thông báo. Bật bằng cách tạo automation từ blueprint.
+- README có mục Cập nhật: Home Assistant báo bản mới ở **Cài đặt → Cập nhật** khi Lumio Panel được cài từ Marketplace; cài bằng tệp ZIP thì không có báo.
+- Màn trạng thái kiểu Lumio cho dashboard: chưa ghép panel nào (ba bước và nút **Thêm panel** cho quản trị viên), panel chưa sẵn sàng, panel mất kết nối (kèm lần cuối thấy máy), đang tải, phòng chưa có thiết bị, và mục không hiển thị được (kèm mã ngắn).
+- Công tắc theo từng người dùng **Giao diện Lumio cho dashboard Lumio** trong mục Giao diện. Tắt thì dashboard Lumio theo theme Home Assistant của bạn.
+
+### Thay đổi
+
+- Theme Lumio chỉ áp cho các trang của dashboard Lumio. Dashboard khác và theme mặc định được giữ nguyên.
+- Ô xem trước màn hình chờ và bố cục Trang chủ dựng theo đúng quy tắc bố cục của panel (bốn bố cục màn chờ, năm kiểu đồng hồ, lưới Trang chủ xếp theo cột); dòng chất lượng không khí ẩn khi Home Assistant không có số liệu.
+
+### Sửa lỗi
+
+- Chữ tối trên nền tối ở dashboard Lumio khi máy còn theme sáng cũ tên "Lumio".
+- Thẻ phòng giữ chữ và biểu tượng dễ đọc ở theme sáng của Home Assistant; ô đồng hồ lớn có cột thời tiết.
+- Bước **Add from link** trong hướng dẫn cài ghi địa chỉ GitHub đầy đủ.
+
 ## [0.5.1] - 2026-12-04
 
 ### Sửa lỗi

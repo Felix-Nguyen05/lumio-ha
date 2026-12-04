@@ -4,6 +4,26 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-04
+
+### Added
+
+- An **Automatic update** blueprint: at the hour you choose (03:00 by default) it installs a new Lumio Panel version from the Marketplace, sends a notification with the old and new version, and can restart Home Assistant. It skips the run while a backup or another update is in progress, and only notifies when the install fails. You turn it on by creating an automation from the blueprint.
+- A README section on updates: Home Assistant shows new versions under **Settings → Updates** when Lumio Panel was installed from the Marketplace; a ZIP install has no update notice.
+- Lumio screens for the dashboard's empty and error states: no panel paired yet (three steps and an **Add panel** button for administrators), panel not ready, panel offline (with the time it was last seen), loading, a room with no devices, and a section that cannot be shown (with a short code).
+- A per-user switch **Lumio look for the Lumio dashboard** under Appearance. When it is off, the Lumio dashboard follows your Home Assistant theme.
+
+### Changed
+
+- The Lumio theme is applied only to the views of the Lumio dashboard. Other dashboards and the default theme are left as they are.
+- The screensaver preview and the Home layout preview follow the panel's own layout rules (four screensaver layouts, five clock faces, the Home grid filled column by column), and the air-quality line is hidden when Home Assistant has no air-quality reading.
+
+### Fixed
+
+- Dark text on a dark background on the Lumio dashboard when an older light theme named "Lumio" was installed.
+- Room cards keep readable text and icons on a light Home Assistant theme, and the large clock tile shows its weather column.
+- **Add from link** in the install steps now shows the full GitHub address.
+
 ## [0.5.1] - 2026-12-04
 
 ### Fixed
@@ -215,7 +235,8 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - Lumio app and Core update entities, with stable and beta firmware channels, a public mirror, and optional read-only access to the private firmware repository.
 - English and Vietnamese setup guides and a Python simulator for testing pairing, controls and update progress.
 
-[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.2
 [0.5.1]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.1
 [0.5.0]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.4.0

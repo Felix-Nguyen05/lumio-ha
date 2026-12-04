@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Lumio room card v4: PLAN-033 tiles (1×1, 2×1, 2×2, 4×2) in the panel's own layout (C-001 pages).
 import {DOMAINS, groupByArea, pickCards, dimOpacity, layoutFor, panelLayout} from "./lumio-room-core.js?v=3";
-import {renderTile, tapAction, kindOf, esc, svg} from "./lumio-room-tiles.js?v=2";
+import {renderTile, tapAction, kindOf, esc, svg} from "./lumio-room-tiles.js?v=3";
 import {RoomSnapshot} from "./lumio-room-camera.js?v=3";
 
 const words = {
@@ -10,6 +10,12 @@ const words = {
   empty: ["Khu vực này chưa có thiết bị để hiển thị.", "No devices to show in this area."],
   noArea: ["Chưa có khu vực nào.", "No areas configured."],
   missing: ["Không tìm thấy khu vực đã chọn.", "The selected area could not be found."],
+  emptyHint: ["Gán thiết bị vào khu vực này trong Cài đặt › Khu vực.", "Assign devices to this area in Settings › Areas."],
+  noAreaHint: ["Tạo khu vực trong Cài đặt › Khu vực rồi gán thiết bị vào.", "Create areas in Settings › Areas, then assign devices to them."],
+  askAdmin: ["Nhờ quản trị viên Home Assistant gán thiết bị.", "Ask your Home Assistant administrator to assign devices."],
+  openAreas: ["Mở Khu vực", "Open Areas"],
+  failed_view: ["Không hiển thị được mục này", "This part cannot be shown"],
+  failed_hint: ["Tải lại trang. Nếu vẫn lỗi, gửi mã này kèm phản hồi.", "Reload the page. If it keeps happening, send this code with your feedback."],
   onCount: ["{0} thiết bị đang bật", "{0} on"], allOff: ["Tắt tất cả", "All off"],
   synced: ["Theo bố cục panel · rev {0}", "Panel layout · rev {0}"],
   toggle: ["Bật/tắt", "Toggle"], more: ["Chi tiết", "More info"],
@@ -26,7 +32,7 @@ const words = {
 const lang = hass => (hass?.locale?.language || hass?.language || "en").startsWith("vi") ? 0 : 1;
 const fill = (text, ...args) => text.replace(/\{(\d)\}/g, (_, i) => args[i] ?? "");
 const domainOf = id => id.split(".")[0];
-const sheet = new URL("./lumio-room.css?v=7", import.meta.url).href;
+const sheet = new URL("./lumio-room.css?v=10", import.meta.url).href;
 const ON_DOMAINS = ["light", "switch", "fan", "media_player", "climate"];
 const HOUR = 3600e3;
 const HEX = /^#[0-9A-F]{6}$/;
@@ -149,7 +155,18 @@ class LumioRoomCard extends HTMLElement {
     this.allOff.type = "button";
     this.allOff.addEventListener("click", () => this.turnAllOff());
     this.grid = node("div", this.room, "grid");
-    this.empty = node("p", this.room, "empty");
+    // BUG-1207-146: a Lumio empty/error state with the next step, instead of a bare line.
+    this.empty = node("div", this.room, "empty");
+    this.empty.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5V20H3z"/><path d="M9 20v-6h6v6"/></svg>');
+    this.emptyText = node("p", this.empty);
+    this.emptyHint = node("p", this.empty, "hint");
+    this.emptyLink = node("a", this.empty, "pill");
+    this.emptyLink.addEventListener("click", event => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      history.pushState(null, "", this.emptyLink.getAttribute("href"));
+      window.dispatchEvent(new CustomEvent("location-changed", {detail: {replace: false}}));
+    });
     this.toast = node("div", this.room, "toast");
     this.toast.setAttribute("role", "status");
     this.dialog = node("dialog", this.root);
@@ -266,6 +283,23 @@ class LumioRoomCard extends HTMLElement {
   }
 
   render() {
+    try {
+      this.renderRoom();
+    } catch (error) {
+      // Lumio's own error state: a short code, the stack only in the console.
+      console.error("Lumio room card", error);
+      const code = "LUMIO-" + String(error?.name || "Error").replace(/\W/g, "").slice(0, 16) + "-" +
+        [...String(error?.message)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16).slice(-4).padStart(4, "0");
+      this.drawn = null;
+      this.grid.replaceChildren();
+      this.empty.hidden = false;
+      this.empty.classList.add("failed");
+      this.emptyText.textContent = this.t("failed_view");
+      this.emptyHint.textContent = this.t("failed_hint") + " " + code;
+      this.emptyLink.hidden = true;
+    }
+  }
+  renderRoom() {
     const hass = this.current;
     if (!hass || !this.isConnected) return;
     const {config} = this;
@@ -284,7 +318,7 @@ class LumioRoomCard extends HTMLElement {
     }
     const items = info ? layoutFor(layout?.pages, area, pickCards(members, config.domains), hass.states)
       .filter(item => !item.id.includes(".") || config.domains.includes(domainOf(item.id))) : [];
-    const key = JSON.stringify([area, language, order, items, layout?.revision, config]);
+    const key = JSON.stringify([area, language, order, items, layout?.revision, config, hass.user?.is_admin]);
     const structural = this.drawn !== key || this.index !== index;
     if (structural) {
       this.drawn = key;
@@ -397,7 +431,15 @@ class LumioRoomCard extends HTMLElement {
       this.grid.append(tile.el);
     });
     this.empty.hidden = !!items.length;
-    if (!items.length) this.empty.textContent = this.t(info ? "empty" : config.area ? "missing" : "noArea");
+    this.empty.classList.remove("failed");
+    if (!items.length) {
+      const admin = this.current?.user?.is_admin === true;
+      this.emptyText.textContent = this.t(info ? "empty" : config.area ? "missing" : "noArea");
+      this.emptyHint.textContent = admin ? this.t(info ? "emptyHint" : "noAreaHint") : this.t("askAdmin");
+      this.emptyLink.hidden = !admin;
+      this.emptyLink.textContent = this.t("openAreas");
+      this.emptyLink.setAttribute("href", info ? "/config/areas/area/" + encodeURIComponent(area) : "/config/areas/dashboard");
+    }
     if (focus?.isConnected && this.root.activeElement !== focus) focus.focus({preventScroll: true});
   }
   extraKey(tile) {

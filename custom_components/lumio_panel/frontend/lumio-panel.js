@@ -16,6 +16,72 @@ const panelName = device => device?.name_by_user || device?.name || "Lumio";
 const ownScript = globalThis.document?.currentScript?.src ||
   globalThis.document?.querySelector?.('script[src*="/lumio-panel.js"]')?.src;
 const assetBase = globalThis.location ? new URL(ownScript ? "." : "/lumio_panel_static/", ownScript || location.href).href : "";
+// BUG-1207-141: only our dark palette (lumio-theme.yaml); an older light theme also named "Lumio" left dark text on dark fields.
+const lumioTheme = hass => /^#0e1014$/i.test(hass.themes?.themes?.Lumio?.["primary-background-color"] || "");
+// BUG-1207-142: per-user choice, kept in HA's own frontend user data. The theme only ever goes on Lumio dashboard views.
+const LOOK_KEY = "lumio_panel_look";
+const lumioLook = hass => hass.callWS?.({type: "frontend/get_user_data", key: LOOK_KEY})
+  .then(reply => reply?.value?.theme !== "ha", () => true) ?? Promise.resolve(true);
+// BUG-1207-146: Lumio's own empty, offline and error screens instead of HA's default ones.
+const ADD_PANEL = "/config/integrations/dashboard/add?domain=" + domain;
+const STATE_ICONS = {
+  panel: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  offline: '<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 9-2.6M8.5 15.5a5 5 0 0 1 5-1M12 19h.01M3 3l18 18"/>',
+  error: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/>',
+};
+// A short, stable code for a failure; the stack stays in the browser console.
+const errorCode = error => "LUMIO-" + String(error?.name || "Error").replace(/\W/g, "").slice(0, 16) + "-" +
+  [...String(error?.message)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16).slice(-4).padStart(4, "0");
+// HA routes inside the frontend without a page load.
+function navigate(event, path) {
+  if (event.button || event.metaKey || event.ctrlKey || event.shiftKey) return;
+  event.preventDefault();
+  history.pushState(null, "", path);
+  window.dispatchEvent(new CustomEvent("location-changed", {detail: {replace: false}}));
+}
+// {icon, title, text, steps, actions: [{label, href, primary, onclick}], code}
+function stateBlock(parent, info) {
+  const box = element(parent, "div");
+  box.className = "lstate is-" + (info.icon || "panel");
+  box.setAttribute("role", info.icon === "error" ? "alert" : "status");
+  box.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 24 24" aria-hidden="true">${STATE_ICONS[info.icon || "panel"]}</svg>`);
+  element(box, "h2", info.title);
+  if (info.text) element(box, "p", info.text);
+  if (info.steps?.length) {
+    const list = element(box, "ol");
+    for (const step of info.steps) element(list, "li", step);
+  }
+  if (info.actions?.length) {
+    const row = element(box, "div");
+    row.className = "actions";
+    for (const action of info.actions) {
+      const control = element(row, action.href ? "a" : "button", action.label);
+      if (action.primary) control.className = "primary";
+      if (action.href) {
+        control.href = action.href;
+        control.onclick = event => navigate(event, action.href);
+      } else {
+        control.type = "button";
+        control.onclick = action.onclick;
+      }
+    }
+  }
+  if (info.code) element(box, "small", info.code).className = "code";
+  return box;
+}
+function noPanelInfo(hass) {
+  const vi = isVi(hass), t = (en, v) => vi ? v : en;
+  const admin = hass?.user?.is_admin === true;
+  return {icon: "panel", title: t("No Lumio panel yet", "Chưa có panel Lumio nào"),
+    text: admin ? t("Pair a panel to control it and its rooms from here.", "Ghép một panel để điều khiển panel và các phòng ngay tại đây.") :
+      t("Ask your Home Assistant administrator to pair a Lumio panel.", "Nhờ quản trị viên Home Assistant ghép panel Lumio."),
+    steps: admin ? [t("Turn the panel on and connect it to the same Wi-Fi as Home Assistant.", "Bật panel và kết nối cùng mạng Wi-Fi với Home Assistant."),
+      t("On the panel, open Settings › Home Assistant to show the 6-digit code or QR code.", "Trên panel, mở Cài đặt › Home Assistant để hiện mã 6 số hoặc mã QR."),
+      t("Press Add panel here and enter that code.", "Bấm Thêm panel ở đây rồi nhập mã đó.")] : [],
+    // The setup guide is linked from the integration's page; this script carries no external URLs.
+    actions: admin ? [{label: t("Add panel", "Thêm panel"), href: ADD_PANEL, primary: true},
+      {label: t("Setup guide", "Hướng dẫn cài đặt"), href: integrationPath}] : []};
+}
 const SIZES = [[1, 1], [2, 1], [2, 2], [4, 2]];
 // PLAN-052 C-019: screensaver config. The panel owns it; the card edits a local draft and saves a patch with revision.
 const SAVER_BLOCKS = ["clock", "date", "lunar", "weather", "aqi", "indoor", "activity", "notices", "sensors"];
@@ -34,6 +100,36 @@ const SAVER_CLOCKS = {
   lunar: [["Lunar calendar", "Âm lịch"], '<path d="M21 5a11 11 0 1 0 6 17A9 9 0 0 1 21 5z"/>'],
   bold: [["Bold", "Số lớn"], '<path stroke-width="4" d="M8 9v14M15 9h7v7h-7v7h7"/>'],
 };
+// BUG-1207-143: the panel's Home board (TileGrid.java): 3 rows, column-major in page order, no back-filling;
+// TileRules: widths 2-3 are at most 2 rows tall, widths 1 and 4 at most 3.
+function packTiles(items) {
+  const used = new Set();
+  let col = 0, row = 0;
+  return items.map(item => {
+    const w = Math.min(4, Math.max(1, item.w | 0)), h = Math.min(w === 2 || w === 3 ? 2 : 3, Math.max(1, item.h | 0));
+    for (;;) {
+      if (row + h > 3) { col += 1; row = 0; continue; }
+      const cells = [];
+      for (let c = col; c < col + w; c++) for (let r = row; r < row + h; r++) cells.push(c + "," + r);
+      if (cells.some(cell => used.has(cell))) { row += 1; continue; }
+      cells.forEach(cell => used.add(cell));
+      const at = {col, row, w, h};
+      row += h;
+      return at;
+    }
+  });
+}
+// Clock face colour of the bold style through the day (app res/values/saver.xml, SaverClockMath).
+const SAVER_BOLD_STOPS = [[6, "#c9ddf6"], [12, "#f2efe8"], [17, "#ffd2a1"], [20, "#ffae66"]];
+function saverBoldColor(hour) {
+  const stops = SAVER_BOLD_STOPS;
+  if (hour <= stops[0][0] || hour >= stops.at(-1)[0]) return hour <= stops[0][0] && hour >= 6 ? stops[0][1] : stops.at(-1)[1];
+  const i = stops.findIndex(([h]) => h > hour);
+  const [[h0, a], [h1, b]] = [stops[i - 1], stops[i]];
+  const f = (hour - h0) / (h1 - h0);
+  return "#" + [1, 3, 5].map(k => Math.round(parseInt(a.slice(k, k + 2), 16) * (1 - f) + parseInt(b.slice(k, k + 2), 16) * f)
+    .toString(16).padStart(2, "0")).join("");
+}
 const saverPoster = id => Object.hasOwn(SAVER_SCENES, id) && assetBase ? new URL(`saver/${id}.jpg`, assetBase).href : null;
 // Zones each layout draws (C-019 §1.2.4).
 const SAVER_DRAWN = {stack: ["main", "side"], split: ["main", "side"], overlay: ["bar"], center: ["main"]};
@@ -104,7 +200,9 @@ const styles = `
     --lumio-grad:linear-gradient(135deg,#ffb547,#ff8438); --lumio-on-accent:#1c1003;
     --lumio-card:var(--ha-card-background,var(--card-background-color,#1a1e25));
     --lumio-field:var(--secondary-background-color,#232832);
-    --lumio-text:var(--primary-text-color,#f2f4f7); --lumio-text-dim:var(--secondary-text-color,#8a93a0);
+    --lumio-text:var(--primary-text-color,#f2f4f7);
+    /* BUG-1207-141: HA's light secondary text is 3.8:1 on its field colour; pulling it towards the text colour keeps 4.5:1. */
+    --lumio-text-dim:color-mix(in srgb,var(--secondary-text-color,#8a93a0) 70%,var(--lumio-text));
     --lumio-line:var(--divider-color,#2a303a); --lumio-card-pressed:rgba(127,127,127,.16);
     --lumio-radius:22px; --lumio-font:var(--ha-font-family-body,var(--paper-font-body1_-_font-family,Roboto,sans-serif));
     color:var(--lumio-text); font:16px/1.4 var(--lumio-font); }
@@ -146,9 +244,15 @@ const styles = `
   .danger { border-color:var(--error-color,#ff6b6b); } .error { color:var(--error-color,#ff6b6b); }
   .error.stale { display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:12px; color:#fff;
     background:var(--error-color,#ff6b6b); font-weight:600; } .error.stale button { margin-left:auto; flex:none; }
-  .skeleton { height:20px; position:relative; overflow:hidden; background:var(--lumio-card-pressed); border-radius:8px; }
-  .skeleton::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,var(--lumio-line),transparent);
-    animation:sweep 900ms linear infinite; } @keyframes sweep { from { transform:translateX(-100%); } to { transform:translateX(100%); } }
+  .skeleton { height:20px; background:var(--lumio-card-pressed); border-radius:8px; }
+  .lstate { display:grid; justify-items:start; gap:10px; max-width:640px; }
+  .lstate svg { width:44px; height:44px; padding:10px; border-radius:16px; background:var(--lumio-field); fill:none; stroke:var(--lumio-accent);
+    stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; box-sizing:content-box; }
+  .lstate.is-offline svg, .lstate.is-error svg { stroke:var(--error-color,#ff6b6b); }
+  .lstate p { color:var(--lumio-text-dim); } .lstate ol { margin:0; padding-inline-start:1.3em; display:grid; gap:6px; }
+  .lstate .actions { gap:8px; } .lstate .primary { background:var(--lumio-grad); color:var(--lumio-on-accent); border-color:transparent; }
+  .lstate .code { font:13px/1.4 ui-monospace,Consolas,monospace; color:var(--lumio-text-dim); }
+  main.solo { grid-template-columns:minmax(0,1fr)!important; max-width:720px; }
   @keyframes appear { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
   .pane:not([hidden]) > * { animation:appear 200ms cubic-bezier(0,0,.2,1) both; }
   .chip { padding:4px 10px; border:1px solid var(--lumio-line); border-radius:99px; }
@@ -180,18 +284,54 @@ const styles = `
     radial-gradient(120% 60% at 50% 110%,#ffffff14,#0000 60%),linear-gradient(#0b0e13,#030405); background-position:center; background-repeat:no-repeat; }
   .spv[data-type=color] .spv-bg,.spv[data-type=image] .spv-bg,.spv[data-type=album] .spv-bg { background-color:#000; }
   .spv-dim { position:absolute; inset:0; background:#000; }
-  .spv-zone { position:absolute; display:flex; flex-direction:column; gap:.6cqw; }
-  .spv-zone span { line-height:1.15; text-shadow:0 1px 3px #0009; }
-  .spv[data-layout=stack] .main { left:5cqw; bottom:7cqw; } .spv[data-layout=stack] .side { right:5cqw; bottom:7cqw; align-items:flex-end; }
-  .spv[data-layout=split] .main { left:6cqw; top:50%; transform:translateY(-50%); }
-  .spv[data-layout=split] .side { right:6cqw; top:50%; transform:translateY(-50%); align-items:flex-end; }
-  .spv[data-layout=overlay] .bar { left:0; right:0; bottom:0; padding:2cqw 4cqw; flex-direction:row; flex-wrap:wrap; align-items:baseline;
-    gap:2.4cqw; background:linear-gradient(#0000,#000b); }
-  .spv[data-layout=center] .main { inset:0; justify-content:center; align-items:center; }
-  .spv-clock { font-size:17cqw; font-weight:200; letter-spacing:-.02em; font-family:"Segoe UI Light","Roboto Light",var(--lumio-font); }
-  .spv[data-layout=overlay] .spv-clock { font-size:7cqw; }
-  .spv-date,.spv-lunar,.spv-indoor,.spv-activity,.spv-notices,.spv-sensors { font-size:2.4cqw; color:#c9d0da; }
-  .spv-lunar { color:#ffb547; } .spv-weather { font-size:5cqw; font-weight:300; } .spv-aqi { font-size:2.2cqw; color:#ffd08a; }
+  .spv { --u:calc(100cqw / 819.2); }
+  .spv-shade { position:absolute; left:0; right:0; bottom:0; height:calc(200 * var(--u)); background:linear-gradient(#0000,#0000008c); }
+  .spv-row { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+  .spv-row.bar { align-items:flex-end; padding:0 calc(44 * var(--u)) calc(36 * var(--u)); text-shadow:0 1px 4px #0009; }
+  .spv-row.bar > .spv-col { flex:1; } .spv-row.bar > .side { align-items:flex-end; text-align:end; }
+  .spv-col { display:flex; flex-direction:column; align-items:flex-start; min-width:0; }
+  .spv-col.main, .spv-row.bar > .main { margin-left:calc(6 * var(--u)); }
+  .spv[data-layout=center] .spv-col.main { margin-left:0; align-items:center; text-align:center; }
+  .spv-col.nested { margin:calc(10 * var(--u)) 0 0 calc(6 * var(--u)); }
+  .spv-scene { width:45cqw; aspect-ratio:1; margin-right:6.875cqw; background:center / contain no-repeat; flex:none; }
+  .spv-divider { width:max(1px, var(--u)); height:calc(170 * var(--u)); margin:0 calc(36 * var(--u)) 0 calc(40 * var(--u)); background:#ffffff22; }
+  .spv-b { color:#d8dee6; line-height:1.2; }
+  .spv-col > .spv-b + .spv-lunar { margin-top:calc(6 * var(--u)); } .spv-col > .spv-b + .spv-aqi,.spv-col > .spv-b + .spv-activity { margin-top:calc(8 * var(--u)); }
+  .spv-col > .spv-b + .spv-indoor { margin-top:calc(18 * var(--u)); }
+  .spv-col > .spv-b + .spv-notices,.spv-col > .spv-b + .spv-sensors { margin-top:calc(14 * var(--u)); }
+  .spv-clock.digital, .spv-clock.bold { white-space:pre; font-size:calc(140 * var(--u)); font-weight:100; letter-spacing:-.03em; line-height:1;
+    font-family:"Segoe UI Light","Roboto Light",var(--lumio-font); }
+  .spv[data-layout=stack] .spv-clock.digital { font-size:calc(150 * var(--u)); line-height:.86; }
+  .spv[data-layout=overlay] .spv-clock.digital { font-size:calc(108 * var(--u)); }
+  .spv-clock.bold { font-size:25.3cqw; font-weight:400; letter-spacing:0; font-family:var(--lumio-font); } .spv[data-layout=stack] .spv-clock.bold { line-height:.9; }
+  .spv-clock, .spv-clock strong, .spv-clock span { font-family:"Segoe UI Light","Roboto Light",var(--lumio-font); }
+  .spv-clock svg { display:block; fill:none; stroke:#d8dee6; stroke-linecap:round; }
+  .spv-clock.analog svg { width:31.5cqw; height:31.5cqw; } .spv-clock.analog circle { stroke:#ffffff40; } .spv-clock.analog .sec { stroke:var(--spv-acc); }
+  .spv-clock.solar { position:relative; width:45cqw; height:31.5cqw; } .spv-clock.solar svg { width:100%; height:100%; stroke-width:2; }
+  .spv-clock.solar .sun { fill:var(--spv-acc); stroke:none; } .spv-clock.solar .halo { fill:color-mix(in srgb,var(--spv-acc) 30%,#0000); stroke:none; }
+  .spv-clock.solar text { fill:#aeb6c2; stroke:none; font-size:30px; }
+  .spv-clock.solar strong { position:absolute; left:0; right:0; bottom:36.5%; text-align:center; font-size:12.3cqw; font-weight:100; line-height:.8; }
+  .spv-clock.lunar { display:grid; grid-template-columns:auto 1fr; column-gap:2.25cqw; align-items:center; width:41.6cqw; }
+  .spv-clock.lunar svg { grid-row:1 / 3; width:11.25cqw; height:11.25cqw; } .spv-clock.lunar circle { fill:#23262b; stroke:none; }
+  .spv-clock.lunar path { fill:#ece3d2; stroke:none; }
+  .spv-clock.lunar strong { font-size:6.7cqw; font-weight:400; color:color-mix(in srgb,var(--spv-acc) 90%,#0000); line-height:1; align-self:end; }
+  .spv-clock.lunar small { font-size:2.5cqw; color:#aeb6c2; align-self:start; }
+  .spv-clock.lunar span { grid-column:1 / 3; font-size:13.5cqw; font-weight:100; line-height:1.05; margin-top:1.2cqw; }
+  .spv-date { font-size:calc(20 * var(--u)); color:#aeb6c2; } .spv[data-layout=stack] .spv-date { font-size:calc(18 * var(--u)); }
+  .spv-lunar { font-size:calc(15 * var(--u)); color:color-mix(in srgb,var(--spv-acc) 70%,#0000); }
+  .spv-weather { display:grid; grid-template-columns:auto auto; align-items:center; font-size:calc(48 * var(--u)); font-weight:300; }
+  .spv-weather svg { width:calc(52 * var(--u)); height:calc(52 * var(--u)); fill:none; stroke:#ffb547; stroke-width:1.8; stroke-linecap:round; }
+  .spv-weather strong { font-weight:300; padding-left:calc(12 * var(--u)); }
+  .spv-weather small { grid-column:1 / 3; font-size:calc(16 * var(--u)); color:#aeb6c2; margin-top:calc(8 * var(--u)); }
+  .spv[data-layout=stack] .spv-weather { display:flex; font-size:calc(18 * var(--u)); }
+  .spv[data-layout=stack] .spv-weather svg { width:calc(28 * var(--u)); height:calc(28 * var(--u)); }
+  .spv[data-layout=stack] .spv-weather strong { padding:0 calc(14 * var(--u)) 0 calc(8 * var(--u)); }
+  .spv-aqi { font-size:calc(16 * var(--u)); color:#4ade80; }
+  .spv-indoor,.spv-activity { font-size:calc(15 * var(--u)); color:#8a93a0; }
+  .spv-notices div { width:calc(260 * var(--u)); padding:calc(8 * var(--u)) calc(12 * var(--u)); border-radius:calc(18 * var(--u)); background:#ffffff0f; text-align:start; }
+  .spv-notices strong { display:block; font-size:calc(15 * var(--u)); font-weight:500; } .spv-notices small { font-size:calc(13 * var(--u)); color:#8a93a0; }
+  .spv-sensors div { display:flex; justify-content:space-between; gap:1cqw; width:calc(260 * var(--u)); font-size:calc(15 * var(--u)); }
+  .spv-sensors span { color:#8a93a0; } .spv-sensors strong { font-weight:400; } .spv-sensors div + div { margin-top:calc(6 * var(--u)); }
   .spv.mini { width:100%; border-radius:10px; pointer-events:none; }
   .stabbar { display:flex; width:100%; margin-bottom:12px; } .stabbar button { flex:1 0 auto; white-space:nowrap; padding:0 8px; }
   .stabbar { overflow-x:auto; scrollbar-width:none; }
@@ -286,6 +426,23 @@ class LumioPanelCard extends HTMLElement {
   set hass(hass) {
     this.currentHass = hass;
     if (!this.config) return;
+    try {
+      this.update(hass);
+    } catch (error) {
+      console.error("Lumio panel card", error);
+      this.layout = null;
+      this.shadowRoot.replaceChildren();
+      element(this.shadowRoot, "style", styles);
+      const main = element(this.shadowRoot, "main");
+      main.className = "solo";
+      stateBlock(element(main, "section"), {icon: "error", title: this.text("This part cannot be shown", "Không hiển thị được mục này"),
+        text: this.text("Reload the page. If it keeps happening, send this code with your feedback.",
+          "Tải lại trang. Nếu vẫn lỗi, gửi mã này kèm phản hồi."), code: errorCode(error),
+        actions: [{label: this.text("Reload", "Tải lại"), onclick: () => window.location.reload()}]});
+    }
+  }
+
+  update(hass) {
     const deviceId = this.config.device_id;
     if (this.registry !== hass.entities || this.registryDevice !== deviceId) {
       this.registry = hass.entities;
@@ -340,6 +497,18 @@ class LumioPanelCard extends HTMLElement {
     element(root, "style", styles);
     const main = element(root, "main");
     const t = this.text.bind(this);
+    // Registry loaded but nothing registered for this panel: its entry did not load (BUG-1207-146).
+    if (!this.entries.length && Object.keys(this.currentHass.entities || {}).length) {
+      main.className = "solo";
+      const admin = this.admin;
+      stateBlock(element(main, "section"), {icon: "offline", title: t("This panel is not ready", "Panel này chưa sẵn sàng"),
+        text: admin ? t("Home Assistant has not loaded this panel. Open the integration to see why, or reload it.",
+          "Home Assistant chưa tải panel này. Mở tích hợp để xem lý do hoặc tải lại.") :
+          t("Ask your Home Assistant administrator to check the Lumio integration.", "Nhờ quản trị viên Home Assistant kiểm tra tích hợp Lumio."),
+        actions: [...admin ? [{label: t("Open integration", "Mở tích hợp"), href: integrationPath, primary: true}] : [],
+          {label: t("Retry", "Thử lại"), onclick: () => window.location.reload()}]});
+      return;
+    }
     if (!Object.keys(this.states).length) {
       const left = element(main, "div");
       const right = element(main, "div");
@@ -507,11 +676,18 @@ class LumioPanelCard extends HTMLElement {
     const title = element(head, "h2");
     const chip = element(head, "span");
     chip.className = "chip";
-    const offline = element(group, "div");
-    offline.className = "row error";
-    element(offline, "span", t("Panel offline. Controls are paused.", "Không liên lạc được với panel. Điều khiển tạm khóa."));
-    const retry = element(offline, "button", t("Retry", "Thử lại"));
-    retry.onclick = () => window.location.reload();
+    const offline = stateBlock(group, {icon: "offline", title: t("The panel is offline", "Panel đang mất kết nối"),
+      text: t("Check that the panel has power and is on the same Wi-Fi as Home Assistant. Settings below are read-only until it is back.",
+        "Kiểm tra panel còn nguồn và cùng mạng Wi-Fi với Home Assistant. Phần cài đặt bên dưới chỉ xem được cho tới khi panel kết nối lại."),
+      actions: [{label: t("Retry", "Thử lại"), onclick: () => window.location.reload()}]});
+    const seen = element(offline, "small");
+    offline.insertBefore(seen, offline.querySelector(".actions"));
+    this.bindings.push(() => {
+      // Last seen: when the screen entity went unavailable.
+      const since = !this.online && Date.parse(this.states.screen?.last_changed);
+      seen.textContent = since ? t("Last seen ", "Lần cuối thấy ") + new Date(since).toLocaleString(this.currentHass.locale?.language || "vi",
+        {dateStyle: "medium", timeStyle: "short"}) : "";
+    });
     const metrics = element(group, "dl");
     metrics.className = "metrics";
     const metric = (name, value) => {
@@ -569,8 +745,26 @@ class LumioPanelCard extends HTMLElement {
       ["screensaver_theme", t("Screensaver theme", "Chủ đề màn chờ")],
       ["screensaver_delay", t("Idle time", "Thời gian chờ")],
     ].filter(([key]) => this.states[key]);
+    const box = this.group(parent, t("Appearance", "Giao diện"));
+    // BUG-1207-142: the Lumio look is for Lumio dashboards only; this switch never touches HA's own theme settings.
+    if (this.lookOn === undefined) {
+      this.lookOn = null;
+      lumioLook(this.currentHass).then(on => { this.lookOn = on; this.refresh(); });
+    }
+    this.toggle(box, t("Lumio look on Lumio dashboards", "Giao diện Lumio cho dashboard Lumio"), () => this.lookOn, {
+      valid: () => this.lookOn !== null,
+      action: async () => {
+        const on = !this.lookOn;
+        await this.currentHass.callWS({type: "frontend/set_user_data", key: LOOK_KEY, value: {theme: on ? "lumio" : "ha"}});
+        this.lookOn = on;
+        // Regenerate the strategy dashboard so the views pick the choice up.
+        this.dispatchEvent(new Event("ll-rebuild", {bubbles: true, composed: true}));
+      },
+    });
+    element(box, "p", t("Only applies to the Lumio dashboard for your user; the rest of Home Assistant keeps its own theme. Off: Lumio dashboards follow your Home Assistant theme.",
+      "Chỉ áp dụng cho dashboard Lumio của tài khoản bạn; phần khác của Home Assistant giữ theme riêng. Tắt: dashboard Lumio theo theme của Home Assistant.")).className = "hint";
     if (!settings.length) return;
-    const grid = element(this.group(parent, t("Appearance", "Giao diện")), "div");
+    const grid = element(box, "div");
     grid.className = "fields";
     for (const [key, label] of settings) {
       const field = element(grid, "div");
@@ -1026,7 +1220,8 @@ class LumioPanelCard extends HTMLElement {
     const preview = element(left, "div");
     preview.className = "spv";
     preview.setAttribute("role", "img");
-    element(left, "p", t("Preview · approximate, the 3D scene is shown still", "Xem trước · gần đúng, cảnh 3D hiện ảnh tĩnh")).className = "hint";
+    element(left, "p", t("Preview of the 1280×720 panel by day. The 3D scene is a still picture, sample data stands in for notices and indoor values, and night mode is not shown.",
+      "Xem trước màn 1280×720 lúc ban ngày. Cảnh 3D là ảnh tĩnh, thông báo và số đo trong nhà là dữ liệu mẫu, không hiện chế độ đêm.")).className = "hint";
     const warn = element(left, "p");
     warn.className = "hint swarn";
     warn.setAttribute("role", "status");
@@ -1542,45 +1737,40 @@ class LumioPanelCard extends HTMLElement {
   saverPreview(box, cfg, names, mini) {
     if (!this.saverLunar && assetBase) {
       // Same lunar calendar as the room card; redraw once it loads.
-      this.saverLunar = () => "";
+      this.saverLunar = () => null;
       import(new URL("lumio-room-core.js?v=3", assetBase).href).then(core => {
         this.saverLunar = d => {
           const l = core.lunar(d.getDate(), d.getMonth() + 1, d.getFullYear());
-          return `${l.day}/${l.month} ${this.text("lunar", "âm lịch")} · ${core.lunarYearName(l.year)}`;
+          return {day: l.day, month: l.month, year: core.lunarYearName(l.year)};
         };
         this.saverDraw?.(true);
       }).catch(() => {});
     }
-    const bg = cfg.background;
+    // BUG-1207-143: drawn like Screensaver.java on a 1280×720 panel; 1 dp = 1 sp = var(--u) here (density 1.5625).
+    const bg = cfg.background, layout = cfg.layout, t = this.text.bind(this);
     const hass = this.currentHass;
+    const language = hass.locale?.language || "vi";
     const now = new Date();
-    const time = now.toLocaleTimeString(hass.locale?.language || "vi", {hour: "2-digit", minute: "2-digit", hour12: false});
+    const pad = n => String(n).padStart(2, "0");
+    const [hh, mm] = [pad(now.getHours()), pad(now.getMinutes())];
     const weather = Object.values(hass.states || {}).find(s => s.entity_id.startsWith("weather."));
-    const text = {
-      clock: time,
-      date: now.toLocaleDateString(hass.locale?.language || "vi", {weekday: "long", day: "numeric", month: "long", year: "numeric"}),
-      lunar: this.saverLunar?.(now) || this.text("Lunar calendar", "Âm lịch"),
-      weather: weather ? `${weather.attributes.temperature ?? "–"}°` : "29°",
-      aqi: "AQI 42",
-      indoor: "26° · 60 %",
-      activity: this.text("No activity", "Không có hoạt động"),
-      notices: this.text("2 notices", "2 thông báo"),
-      sensors: cfg.sensors.map(id => hass.states?.[id]?.state ?? "–").join(" · ") || "–",
-    };
+    const lunar = this.saverLunar?.(now);
+    const style = cfg.clock?.style || this.states.screensaver_clock?.state;
     box.replaceChildren();
-    box.dataset.layout = cfg.layout;
+    box.dataset.layout = layout;
     box.dataset.type = bg.type;
+    // The panel tints lunar text with its theme colour (C-020); amber when the panel does not report one.
+    const accent = this.states.accent?.attributes?.color;
+    box.style.setProperty("--spv-acc", /^#[0-9A-F]{6}$/i.test(accent || "") ? accent : "#ffb547");
     const back = element(box, "div");
     back.className = "spv-bg";
-    if (bg.type === "color") {
+    if (layout === "stack") back.style.background = "#0e1014";
+    else if (bg.type === "color") {
       // C-019: the panel caps the colour at 20 % brightness.
       const rgb = [1, 3, 5].map(i => parseInt(bg.color.slice(i, i + 2), 16));
       const max = Math.max(...rgb);
       const capped = max > 51 ? rgb.map(c => Math.floor(c * 51 / max)) : rgb;
       back.style.background = `rgb(${capped.join(",")})`;
-    } else if (bg.type === "scene" && saverPoster(bg.scene)) {
-      // The panel draws the scene block on the left half; the poster is its still frame.
-      back.style.background = `url("${saverPoster(bg.scene)}") 12% 50% / auto 86% no-repeat, #05070a`;
     } else if (bg.type === "image" || bg.type === "album") {
       const id = bg.type === "image" ? bg.image : bg.images[0];
       const url = id && this.saverDraft?.thumbs.get(id);
@@ -1589,15 +1779,116 @@ class LumioPanelCard extends HTMLElement {
       element(box, "div").className = "spv-dim";
       box.lastChild.style.opacity = String(bg.dim / 100);
     }
-    const drawn = SAVER_DRAWN[cfg.layout] || [];
-    for (const zone of drawn) {
-      const area = element(box, "div");
-      area.className = "spv-zone " + zone;
-      for (const block of cfg.blocks.filter(b => b.zone === zone && b.on)) {
-        const item = element(area, "span", text[block.id]);
-        item.className = "spv-" + block.id;
-      }
+    if (layout === "overlay") element(box, "div").className = "spv-shade";
+    const row = element(box, "div");
+    row.className = "spv-row";
+    const column = name => { const c = document.createElement("div"); c.className = "spv-col " + name; return c; };
+    const main = column("main"), side = column("side");
+    if (layout === "stack") {
+      const scene = element(row, "div");
+      scene.className = "spv-scene";
+      const poster = saverPoster(bg.scene);
+      if (poster) scene.style.backgroundImage = `url("${poster}")`;
+      row.append(main);
+      side.classList.add("nested");
+    } else if (layout === "split") {
+      row.append(main);
+      element(row, "i").className = "spv-divider";
+      row.append(side);
+    } else if (layout === "center") row.append(main);
+    else {
+      row.classList.add("bar");
+      row.append(column("main"), column("side"));
     }
+    const face = () => {
+      const wrap = document.createElement("div");
+      wrap.className = "spv-clock " + (style && style !== "digital" ? style : "digital");
+      const stacked = layout === "stack";
+      if (style === "analog") {
+        const a = (now.getHours() % 12 + now.getMinutes() / 60) * 30, b = now.getMinutes() * 6;
+        wrap.innerHTML = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="96"/>${Array.from({length: 12}, (_, i) =>
+          `<line y1="-96" y2="${i % 3 ? -86 : -80}" transform="rotate(${i * 30})" stroke-width="${i % 3 ? 1.2 : 2.4}"/>`).join("")}
+          <line y2="-48" transform="rotate(${a})" stroke-width="7"/><line y2="-75" transform="rotate(${b})" stroke-width="4.6"/>
+          <line class="sec" y1="14" y2="-86" transform="rotate(${now.getSeconds() * 6})" stroke-width="1.4"/></svg>`;
+      } else if (style === "solar") {
+        // Arc from sunrise to sunset (HA's sun.sun when present, else 06:00-18:00 like the panel), times under its ends.
+        const sun = hass.states?.["sun.sun"]?.attributes || {};
+        const hours = (iso, fallback) => { const d = new Date(iso); return isNaN(d) ? fallback : d.getHours() + d.getMinutes() / 60; };
+        const rise = hours(sun.next_rising, 6), set = hours(sun.next_setting, 18);
+        const label = h => `${pad(Math.floor(h))}:${pad(Math.round(h % 1 * 60))}`;
+        const f = Math.min(1, Math.max(0, (now.getHours() + now.getMinutes() / 60 - rise) / Math.max(1, set - rise)));
+        const x = 288 - 252 * Math.cos(Math.PI * f), y = 281 - 252 * Math.sin(Math.PI * f);
+        wrap.innerHTML = `<svg viewBox="0 0 576 403" aria-hidden="true"><path d="M20 281H556M36 281A252 252 0 0 1 540 281"/>` +
+          `<circle class="halo" cx="${x}" cy="${y}" r="16"/><circle class="sun" cx="${x}" cy="${y}" r="9"/>` +
+          `<text x="36" y="317" text-anchor="middle">${label(rise)}</text><text x="540" y="317" text-anchor="middle">${label(set)}</text></svg>` +
+          `<strong>${hh}:${mm}</strong>`;
+      } else if (style === "lunar") {
+        const day = lunar?.day ?? 15, phase = day / 29.53, r = 72, waxing = phase < .5;
+        const rx = Math.abs(Math.cos(2 * Math.PI * phase)) * r, crescent = phase < .25 || phase > .75;
+        const lit = `M0 ${-r}A${r} ${r} 0 0 ${waxing ? 1 : 0} 0 ${r}A${rx} ${r} 0 0 ${waxing === crescent ? 0 : 1} 0 ${-r}Z`;
+        wrap.innerHTML = `<svg viewBox="-72 -72 144 144" aria-hidden="true"><circle r="72"/><path d="${lit}"/></svg>`;
+        element(wrap, "strong", lunar ? `${lunar.day}/${lunar.month}` : "–");
+        element(wrap, "small", lunar ? t("Year of ", "Năm ") + lunar.year : "");
+        element(wrap, "span", `${hh}:${mm}`);
+      } else {
+        const text = stacked ? `${hh}\n${mm}` : `${hh}:${mm}`;
+        wrap.textContent = text;
+        if (style === "bold") wrap.style.color = saverBoldColor(now.getHours() + now.getMinutes() / 60);
+      }
+      return wrap;
+    };
+    const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.4"/><path d="M9 2v2M2 9h2M4 4l1.4 1.4M14 4l-1.4 1.4"/>' +
+      '<path d="M8 20h10a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.4A2.8 2.8 0 0 0 8 20z"/></svg>';
+    const temp = weather ? `${weather.attributes.temperature ?? "–"}°` : "29°";
+    const indoorText = t("Indoor 26.0° · 70%", "Trong nhà 26,0° · 70%");
+    const blockOn = id => cfg.blocks.some(b => b.id === id && b.on && (SAVER_DRAWN[layout] || []).includes(b.zone));
+    const inlineIndoor = layout === "stack" && blockOn("weather");
+    const make = id => {
+      const el = document.createElement("div");
+      el.className = "spv-b spv-" + id;
+      if (id === "clock") el.append(face());
+      else if (id === "date") el.textContent = now.toLocaleDateString(language, {weekday: "long", day: "numeric", month: "long", year: "numeric"});
+      else if (id === "lunar") el.textContent = lunar ? t(`Lunar ${lunar.day}/${lunar.month} · ${lunar.year}`,
+        `Âm lịch ${lunar.day}/${lunar.month} · ${lunar.year}`) : t("Lunar calendar", "Âm lịch");
+      else if (id === "weather") {
+        el.innerHTML = icon;
+        element(el, "strong", temp);
+        if (inlineIndoor && blockOn("indoor")) element(el, "span", indoorText).className = "spv-indoor";
+        else if (layout !== "stack") element(el, "small", weather ? hass.formatEntityState?.(weather) || weather.state : t("Partly cloudy", "Có mây"));
+      } else if (id === "aqi") {
+        // Like the panel, no reading means no line: use HA's AQI sensor when there is one.
+        const air = Object.values(hass.states || {}).find(st => st.entity_id.startsWith("sensor.") &&
+          (st.attributes?.device_class === "aqi" || /aqi/i.test(st.entity_id)) && Number.isFinite(parseFloat(st.state)));
+        if (!air) return null;
+        el.textContent = "AQI " + Math.round(parseFloat(air.state));
+      }
+      else if (id === "indoor") el.textContent = indoorText;
+      else if (id === "activity") el.textContent = t("3 devices on", "3 thiết bị đang hoạt động");
+      else if (id === "notices") {
+        const card = element(el, "div");
+        element(card, "strong", t("Front door opened", "Cửa trước vừa mở"));
+        element(card, "small", "14:02");
+      } else if (id === "sensors") {
+        for (const sensor of cfg.sensors.slice(0, 4)) {
+          const line = element(el, "div");
+          element(line, "span", hass.states?.[sensor]?.attributes?.friendly_name || sensor);
+          element(line, "strong", hass.states?.[sensor]?.state ?? "–");
+        }
+        if (!el.childElementCount) return null;
+      }
+      return el;
+    };
+    for (const block of sortBlocks(cfg.blocks)) {
+      if (!blockOn(block.id) || (block.id === "indoor" && inlineIndoor)) continue;
+      const el = make(block.id);
+      if (!el) continue;
+      const target = layout === "overlay" ? row.children[["clock", "date", "lunar"].includes(block.id) ? 0 : 1] :
+        block.zone === "side" ? side : main;
+      target.append(el);
+    }
+    // Stack: the side column sits under the main blocks (Screensaver.java nests it in main).
+    if (layout === "stack" && side.childElementCount) main.append(side);
+    box.setAttribute("data-clock", style || "digital");
   }
 
   // PLAN-034 H4: tile layout v2 (C-001 `pages`, `rail`). Edits stay local until "Save to panel".
@@ -1801,17 +2092,17 @@ class LumioLayoutPreview extends HTMLElement {
       const root = this.shadowRoot;
       const css = document.createElement("link");
       css.rel = "stylesheet";
-      css.href = new URL("lumio-room.css?v=6", data.base).href;
+      css.href = new URL("lumio-room.css?v=10", data.base).href;
       const local = document.createElement("style");
       local.textContent = `:host{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;background:#0e1014}
         .pv{position:absolute;left:0;top:0;width:819.2px;height:460.8px;transform-origin:0 0;overflow:hidden;
           background:radial-gradient(55% 60% at 8% 105%,#ff843854,#0000 70%),radial-gradient(45% 50% at 95% -10%,#ffb54733,#0000 70%),linear-gradient(#11141a,#0e1014)}
         .rail{position:absolute;left:0;top:0;bottom:0;width:88px;background:#ffffff0d;border-right:1px solid #ffffff0f}
         .rail i{display:block;width:64px;height:64px;margin:18px auto 0;border-radius:18px;background:linear-gradient(135deg,#ffb547,#ff8438)}
-        .title{position:absolute;left:106px;top:16px;font:300 26px/1.2 system-ui,sans-serif;color:#f2f4f7}
-        .vp{position:absolute;left:106px;right:22px;top:84px;bottom:18px;overflow:hidden}
+        .title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+        .vp{position:absolute;left:106px;right:22px;top:12px;bottom:18px;overflow:hidden}
         .pg{position:absolute;left:0;top:0;height:100%;display:grid;grid-template-rows:repeat(3,1fr);grid-auto-columns:163.8px;
-          grid-auto-flow:column dense;gap:12px;transition:transform .32s cubic-bezier(0,0,.2,1)}
+          grid-auto-flow:column;gap:12px;transition:transform .32s cubic-bezier(0,0,.2,1)}
         .pg .tile{cursor:pointer;animation:none} .pg .tile *{pointer-events:none}
         .pg .tile.sel{box-shadow:inset 0 0 0 2px #ffb547}
         .pg .tile.sel::after{content:"";position:absolute;right:4px;top:50%;width:8px;height:40px;margin-top:-20px;border-radius:4px;background:#ffb547;z-index:3}
@@ -1830,7 +2121,7 @@ class LumioLayoutPreview extends HTMLElement {
       });
       root.append(css, local, this.stage);
       if (!tileModule) {
-        tileModule = import(new URL("lumio-room-tiles.js?v=2", data.base).href).catch(() => null);
+        tileModule = import(new URL("lumio-room-tiles.js?v=3", data.base).href).catch(() => null);
       }
       tileModule.then(module => { this.module = module; if (this.data) this.draw(); });
     }
@@ -1841,11 +2132,15 @@ class LumioLayoutPreview extends HTMLElement {
     this.stage.querySelector(".title").textContent = title;
     const grid = this.stage.querySelector(".pg");
     const language = (hass.locale?.language || "").startsWith("vi") ? 0 : 1;
-    grid.replaceChildren(...items.map(item => {
+    const spots = packTiles(items);
+    grid.replaceChildren(...items.map((item, index) => {
       const tile = document.createElement("div");
       tile.dataset.id = item.id;
-      tile.style.setProperty("--w", item.w);
-      tile.style.setProperty("--h", item.h);
+      const at = spots[index];
+      tile.style.setProperty("--w", at.w);
+      tile.style.setProperty("--h", at.h);
+      tile.style.gridColumn = `${at.col + 1} / span ${at.w}`;
+      tile.style.gridRow = `${at.row + 1} / span ${at.h}`;
       const state = hass.states?.[item.id] ||
         (item.id === "weather" ? hass.states?.[Object.keys(hass.states || {}).sort().find(id => id.startsWith("weather."))] : undefined);
       const out = this.module?.renderTile({id: item.id, state, lang: language, hass, w: item.w, h: item.h,
@@ -1874,6 +2169,7 @@ class LumioLayoutPreview extends HTMLElement {
 
 class LumioDashboard extends HTMLElement {
   static async generate(config, hass) {
+    const look = lumioTheme(hass) && await lumioLook(hass);
     const entries = panelEntities(hass).filter(entry => hass.states[entry.entity_id]);
     const ids = new Set(entries.map(entry => entry.device_id));
     for (const device of Object.values(hass.devices || {})) {
@@ -1885,16 +2181,13 @@ class LumioDashboard extends HTMLElement {
       const card = {type: "custom:lumio-panel-card", device_id: id};
       if (diagnostics.length) card.diagnostics = {type: "entities", entities: diagnostics, show_header_toggle: false};
       const view = {type: "panel", title: panelName(hass.devices?.[id]), path: id, cards: [card]};
-      if (hass.themes?.themes?.Lumio) view.theme = "Lumio";
+      if (look) view.theme = "Lumio";
       return view;
     });
     if (!views.length) {
-      const cards = [{type: "markdown", content: isVi(hass) ?
-        "Chưa có panel Lumio. Bật ghép nối trên panel rồi thêm tích hợp." :
-        "No Lumio panel yet. Enable pairing on the panel, then add the integration."}];
-      if (hass.user?.is_admin) cards.push({type: "button", name: isVi(hass) ? "Thêm tích hợp" : "Add integration",
-        icon: "mdi:plus", tap_action: {action: "navigate", navigation_path: "/config/integrations/dashboard/add?domain=lumio_panel"}});
-      views.push({title: "Lumio", cards});
+      const view = {title: "Lumio", type: "panel", cards: [{type: "custom:lumio-state-card", state: "no_panel"}]};
+      if (look) view.theme = "Lumio";
+      views.push(view);
     }
     const cards = Object.entries(hass.areas || {})
       .sort(([a, left], [b, right]) => (left.name || a).localeCompare(right.name || b) || a.localeCompare(b))
@@ -1903,13 +2196,37 @@ class LumioDashboard extends HTMLElement {
     if (!cards.length) cards.push({type: "custom:lumio-room-card"});
     const spaces = {title: isVi(hass) ? "Không gian" : "Spaces", path: "spaces",
       icon: "mdi:floor-plan", type: "panel", cards: [{type: "vertical-stack", cards}]};
-    if (hass.themes?.themes?.Lumio) spaces.theme = "Lumio";
+    if (look) spaces.theme = "Lumio";
     views.push(spaces);
     return {views};
   }
 }
 
+// BUG-1207-146: the strategy's "no panel yet" screen.
+class LumioStateCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({mode: "open"});
+  }
+  setConfig(config) {
+    this.config = config;
+    this.drawn = null;
+  }
+  set hass(hass) {
+    const key = [isVi(hass), hass?.user?.is_admin === true].join();
+    if (key === this.drawn) return;
+    this.drawn = key;
+    this.shadowRoot.replaceChildren();
+    element(this.shadowRoot, "style", styles);
+    const main = element(this.shadowRoot, "main");
+    main.className = "solo";
+    stateBlock(element(main, "section"), noPanelInfo(hass));
+  }
+  getCardSize() { return 4; }
+}
+
 if (!customElements.get("lumio-panel-card")) customElements.define("lumio-panel-card", LumioPanelCard);
+if (!customElements.get("lumio-state-card")) customElements.define("lumio-state-card", LumioStateCard);
 if (!customElements.get("lumio-layout-preview")) customElements.define("lumio-layout-preview", LumioLayoutPreview);
 if (!customElements.get("ll-strategy-dashboard-lumio")) customElements.define("ll-strategy-dashboard-lumio", LumioDashboard);
 window.customStrategies ||= [];

@@ -46,6 +46,7 @@ Copy `blueprints/automation/lumio_panel/` into `config/blueprints/automation/`, 
 | `door_open_banner.yaml` | Banner when a door stays open for N minutes, normal or critical |
 | `alarm_triggered.yaml` | When the alarm goes `triggered`, every chosen panel gets a critical alert (red, always audible), wakes, opens the door camera (optional, `lumio_panel.show_camera`) and speaks. Unsupported steps are skipped |
 | `away_all_off.yaml` | When nobody is home (`zone.home` = 0), turns off lights and switches in chosen areas and tells the panel |
+| `auto_update.yaml` | At the run time (default 03:00), when the integration's update entity (usually `update.lumio_panel`, needs the Marketplace install) offers a new release: installs it, waits up to 15 minutes, notifies old → new and restarts Home Assistant if enabled. A failed or timed-out install only notifies, without a restart. Failures name a short reason (install error / timed out). Skips during a backup or restore (Backup Manager state sensor) or while another update is installing |
 | `screensaver_context.yaml` | Switches the screensaver preset by one entity: on (or someone home) uses one preset, off another. For a time of day pick a **Schedule** helper. E.g. `photo` with guests, `minimal` at bedtime. An `unavailable`/`unknown` entity, an attribute-only change (e.g. GPS) or an offline panel keeps the current preset. Default when on is `classic`; `photo` needs at least one picture |
 
 ### Screensaver actions (admin)

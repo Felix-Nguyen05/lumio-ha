@@ -1,0 +1,136 @@
+blueprint:
+  name: "Lumio · Tự cập nhật tiện ích / Auto-update the integration"
+  description: >-
+    Tới giờ đã chọn mà có bản Lumio Panel mới thì tự cài, báo bản cũ → mới và
+    khởi động lại Home Assistant (nếu bật). Cài lỗi thì chỉ báo, không khởi động
+    lại. Không chạy khi Home Assistant đang tạo, nhận hoặc khôi phục sao lưu
+    (theo cảm biến Backup Manager state của tích hợp Backup) hoặc đang cài bản
+    cập nhật khác. Cần cài Lumio Panel qua Marketplace để có thực thể cập nhật.
+    At the chosen time, when a new Lumio Panel release is available, installs it,
+    reports the old → new version and restarts Home Assistant (if enabled). A
+    failed install is only reported, without a restart. Needs Lumio Panel
+    installed from the Marketplace so that its update entity exists. Skips while
+    Home Assistant creates, receives or restores a backup (Backup integration's
+    Backup Manager state sensor) or installs another update.
+  domain: automation
+  source_url: https://github.com/Felix-Nguyen05/lumio-ha/blob/main/blueprints/automation/lumio_panel/auto_update.yaml
+  input:
+    update_entity:
+      name: "Thực thể cập nhật / Update entity"
+      description: >-
+        Thường là update.lumio_panel (Cài đặt › Cập nhật).
+        Usually update.lumio_panel (Settings › Updates).
+      selector:
+        entity:
+          filter:
+            domain: update
+    run_at:
+      name: "Giờ chạy / Run at"
+      description: >-
+        Nên chọn giờ ít ai dùng, vì Home Assistant sẽ khởi động lại.
+        Pick a quiet hour: Home Assistant restarts afterwards.
+      default: "03:00:00"
+      selector:
+        time: {}
+    restart:
+      name: "Khởi động lại sau khi cài / Restart after installing"
+      description: >-
+        Bản mới chỉ chạy sau khi Home Assistant khởi động lại.
+        The new version only runs after Home Assistant restarts.
+      default: true
+      selector:
+        boolean: {}
+    notify:
+      name: "Gửi thông báo / Send a notification"
+      default: true
+      selector:
+        boolean: {}
+    timeout:
+      name: "Chờ cài tối đa / Wait for the install at most"
+      default:
+        minutes: 15
+      selector:
+        duration: {}
+mode: single
+max_exceeded: silent
+variables:
+  target: !input update_entity
+  do_restart: !input restart
+  do_notify: !input notify
+trigger:
+  - trigger: time
+    at: !input run_at
+condition:
+  - condition: state
+    entity_id: !input update_entity
+    state: "on"
+  # Never start while another update (or a backup before one) is installing.
+  - condition: template
+    value_template: >-
+      {{ states.update | selectattr('attributes.in_progress', 'eq', true)
+         | list | count == 0 }}
+  # Nor during a backup or restore: Backup Manager state sensor (Core backup).
+  - condition: template
+    value_template: >-
+      {{ integration_entities('backup') | select('search', 'manager_state')
+         | select('is_state', ['create_backup', 'receive_backup',
+                                'restore_backup', 'blocked'])
+         | list | count == 0 }}
+action:
+  - variables:
+      old: "{{ state_attr(target, 'installed_version') }}"
+      new: "{{ state_attr(target, 'latest_version') }}"
+  - action: update.install
+    target:
+      entity_id: !input update_entity
+    continue_on_error: true  # a failure is reported below, without a restart
+  # A failed install returns at once (still on, not in progress): no long wait.
+  - wait_template: >-
+      {{ is_state(target, 'off') or not is_state_attr(target, 'in_progress', true) }}
+    timeout: !input timeout
+    continue_on_timeout: true
+  - variables:
+      reason_vi: >-
+        {{ 'quá thời gian chờ' if is_state_attr(target, 'in_progress', true)
+           else 'lỗi khi cài' }}
+      reason_en: >-
+        {{ 'timed out' if is_state_attr(target, 'in_progress', true)
+           else 'install error' }}
+  - if:
+      - condition: template
+        value_template: >-
+          {{ is_state(target, 'off') and state_attr(target, 'installed_version') == new }}
+    then:
+      - if:
+          - condition: template
+            value_template: "{{ do_notify }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: "Lumio Panel"
+              notification_id: lumio_panel_auto_update
+              message: >-
+                Đã cập nhật {{ old }} → {{ new }}.{{ ' Đang khởi động lại Home
+                Assistant.' if do_restart else ' Khởi động lại Home Assistant để
+                dùng bản mới.' }} / Updated {{ old }} → {{ new }}.{{ ' Restarting
+                Home Assistant.' if do_restart else ' Restart Home Assistant to use
+                the new version.' }}
+      - if:
+          - condition: template
+            value_template: "{{ do_restart }}"
+        then:
+          - action: homeassistant.restart
+    else:
+      - if:
+          - condition: template
+            value_template: "{{ do_notify }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: "Lumio Panel"
+              notification_id: lumio_panel_auto_update
+              message: >-
+                Cập nhật thất bại ({{ reason_vi }}): chưa cài được {{ new }}, vẫn
+                giữ {{ old }}, không khởi động lại. Xem nhật ký Home Assistant. /
+                Update failed ({{ reason_en }}): {{ new }} is not installed, still
+                on {{ old }}, no restart. See the Home Assistant log.

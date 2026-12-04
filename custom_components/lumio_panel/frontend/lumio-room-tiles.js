@@ -354,8 +354,16 @@ K.clock = (c, size) => {
   const date = lang ? `${WORDS.weekdays[1][wd]}, ${d}/${m}` : `${WORDS.weekdays[0][wd]}, ${d} tháng ${m}`;
   const l = lunar(d, m, y), lun = word("lunar", lang, l.day, l.month, lunarYearName(l.year));
   const px = {s: 42, m: 56, l: 64, xl: 112}[size];
-  return `<div class="clock ${size}"><b class="clk" style="font-size:${px}px">${hm}</b><div class="cd">${esc(size === "s" ? `${d}/${m}` : date)}${size === "s" ? "" : `<br><span>${esc(lun)}</span>`}</div>` +
-    (size === "l" || size === "xl" ? (c.weatherLine || "") : "") + "</div>";
+  const face = `<b class="clk" style="font-size:${px}px">${hm}</b><div class="cd">${esc(size === "s" ? `${d}/${m}` : date)}${size === "s" ? "" : `<br><span>${esc(lun)}</span>`}</div>`;
+  // BUG-1207-147: the 4×2 clock has the weather in a right column, like the panel's TileCard.
+  const id = c.hass && Object.keys(c.hass.states || {}).sort().find(key => key.startsWith("weather."));
+  const wx = id && c.hass.states[id];
+  if (size === "xl" && wx) {
+    const t = wx.attributes.temperature;
+    return `<div class="clock xl wide"><div class="cmain">${face}</div><div class="cside"><div class="row wx">${svg(weatherIcon(wx.state), 48)}` +
+      `<b class="big">${Number.isFinite(t) ? Math.round(t) + "°" : "–"}</b></div><span class="st">${esc(c.hass.formatEntityState?.(wx) || wx.state)}</span></div></div>`;
+  }
+  return `<div class="clock ${size}">${face}` + (size === "l" || size === "xl" ? (c.weatherLine || "") : "") + "</div>";
 };
 K.weather = (c, size) => {
   const a = c.state.attributes, temp = Number.isFinite(a.temperature) ? Math.round(a.temperature) + "°" : "–";
