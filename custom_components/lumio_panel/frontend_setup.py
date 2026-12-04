@@ -33,7 +33,7 @@ _LOGGER = logging.getLogger(__name__)
 _KEY = f"{DOMAIN}.dashboard"
 _URL = "/lumio_panel_static"
 # Bump ?v= when a module or anything it imports changes; tests read this tuple.
-MODULE_URLS = (f"{_URL}/lumio-panel.js?v=24", f"{_URL}/lumio-room-card.js?v=16")
+MODULE_URLS = (f"{_URL}/lumio-panel.js?v=25", f"{_URL}/lumio-room-card.js?v=17")
 _PATH = "lumio"
 _STRATEGY = {"strategy": {"type": "custom:lumio"}}
 _METADATA = {"title": "Lumio", "icon": "mdi:tablet-dashboard", "url_path": _PATH}

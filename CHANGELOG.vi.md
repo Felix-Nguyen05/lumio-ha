@@ -4,6 +4,12 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.8] - 2026-12-05
+
+### Thay đổi
+
+- Dashboard Lumio và thẻ phòng làm ít việc hơn mỗi khi một thiết bị đổi trạng thái. Trước đây mỗi lần đổi chúng dò lại toàn bộ thực thể của nhà; giờ chúng giữ danh sách ngắn các thực thể Lumio và chỉ lập lại khi Home Assistant thêm, xóa hoặc đổi tên thực thể. Với nhà có 2000 thực thể, một lần cập nhật thẻ phòng còn 0,4-0,8 ms thay vì 1,3-2,1 ms, thẻ panel còn khoảng 0,05 ms thay vì 0,3-0,6 ms. Giao diện không đổi.
+
 ## [0.5.7] - 2026-12-04
 
 ### Thêm mới

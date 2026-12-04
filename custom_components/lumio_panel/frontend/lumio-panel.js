@@ -42,9 +42,14 @@ function navigate(event, path) {
 // PLAN-070 U2: Lumio Panel's own update entity from Marketplace/HACS. Its id and platform differ between installs: find it
 // by its release page (lumio-ha) or title, never by id or picture (HA gives every update entity of a domain the same
 // brand picture, the panel's App/Core/ROM ones included). Those belong to platform lumio_panel. None: installed from a ZIP.
+// D2: the candidates (registry update entities of other platforms) are listed again only when HA replaces the registry.
+let updateIds;
 function lumioUpdate(hass) {
-  return Object.values(hass?.states || {}).find(s => s.entity_id.startsWith("update.") &&
-    hass.entities?.[s.entity_id]?.platform !== domain &&
+  if (updateIds?.entities !== hass?.entities) {
+    updateIds = {entities: hass?.entities, ids: Object.keys(hass?.entities || {})
+      .filter(id => id.startsWith("update.") && hass.entities[id]?.platform !== domain)};
+  }
+  return updateIds.ids.map(id => hass.states?.[id]).find(s => s &&
     (s.attributes?.release_url?.includes("/lumio-ha/") || /^lumio panel$/i.test(s.attributes?.title || "")));
 }
 // {icon, title, text, steps, actions: [{label, href, primary, onclick}], code}
@@ -1847,7 +1852,7 @@ class LumioPanelCard extends HTMLElement {
     if (!this.saverLunar && assetBase) {
       // Same lunar calendar as the room card; redraw once it loads.
       this.saverLunar = () => null;
-      import(new URL("lumio-room-core.js?v=3", assetBase).href).then(core => {
+      import(new URL("lumio-room-core.js?v=4", assetBase).href).then(core => {
         this.saverLunar = d => {
           const l = core.lunar(d.getDate(), d.getMonth() + 1, d.getFullYear());
           return {day: l.day, month: l.month, year: core.lunarYearName(l.year)};
@@ -2245,7 +2250,7 @@ class LumioLayoutPreview extends HTMLElement {
       });
       root.append(css, local, this.stage);
       if (!tileModule) {
-        tileModule = import(new URL("lumio-room-tiles.js?v=6", data.base).href).catch(() => null);
+        tileModule = import(new URL("lumio-room-tiles.js?v=7", data.base).href).catch(() => null);
       }
       tileModule.then(module => { this.module = module; if (this.data) this.draw(); });
     }

@@ -6,7 +6,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | | |
 |---|---|
-| **Current version** | [0.5.7](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.7), released 2026-12-04 |
+| **Current version** | [0.5.8](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.8), released 2026-12-05 |
 | **Requires** | Home Assistant Core 2026.11.0 or later |
 | **How updates reach you** | Home Assistant shows a notice under **Settings → Updates** when Lumio Panel is installed from the Marketplace |
 | **Page updated** | 2026-12-04, with every release |
@@ -27,6 +27,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 | Version | Date | What changed |
 |---|---|---|
 | [0.5.7](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.7) | 2026-12-04 | The Lumio dashboard shows the installed version and an **Update now** button |
+| [0.5.8](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.8) | 2026-12-05 | Dashboard cards do less work on every state change |
 | [0.5.6](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.6) | 2026-12-04 | The "updated" notice survives the restart; blueprints and Assist sentences that ship with Lumio Panel update themselves; running the update by hand with nothing new no longer restarts Home Assistant |
 | [0.5.5](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.5) | 2026-12-04 | The screensaver preview draws the Bold clock at the size the panel uses |
 | [0.5.4](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.4) | 2026-12-04 | The large clock tile no longer overlaps its weather column with wide fonts |
@@ -50,6 +51,7 @@ timeline
         0.5.3 to 0.5.5 : Phone-width room cards : Light theme contrast : Previews match the panel
         0.5.6 : Update notice after restart : Self-updating blueprints
         0.5.7 : Update now on the dashboard
+        0.5.8 : Lighter dashboard cards
     section Now
         Distribution : Default catalog listing
     section Next

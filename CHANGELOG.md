@@ -4,6 +4,12 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.8] - 2026-12-05
+
+### Changed
+
+- The Lumio dashboard and the room card do less work each time a device changes state. They used to look through every entity of the house on each change; now they keep the short list of Lumio entities and rebuild it only when Home Assistant adds, removes or renames an entity. On a house with 2000 entities one update of the room card takes 0.4-0.8 ms instead of 1.3-2.1 ms, and the panel card about 0.05 ms instead of 0.3-0.6 ms. Nothing you see changes.
+
 ## [0.5.7] - 2026-12-04
 
 ### Added
@@ -273,7 +279,8 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - Lumio app and Core update entities, with stable and beta firmware channels, a public mirror, and optional read-only access to the private firmware repository.
 - English and Vietnamese setup guides and a Python simulator for testing pairing, controls and update progress.
 
-[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.7...HEAD
+[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.8...HEAD
+[0.5.8]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.8
 [0.5.7]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.7
 [0.5.6]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.6
 [0.5.5]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.5

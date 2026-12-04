@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Lumio room card v4: PLAN-033 tiles (1×1, 2×1, 2×2, 4×2) in the panel's own layout (C-001 pages).
-import {DOMAINS, groupByArea, pickCards, dimOpacity, layoutFor, panelLayout} from "./lumio-room-core.js?v=3";
-import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=6";
+import {DOMAINS, groupByArea, pickCards, dimOpacity, layoutFor, panelLayout, panelSelects} from "./lumio-room-core.js?v=4";
+import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=7";
 import {RoomSnapshot} from "./lumio-room-camera.js?v=3";
 
 const words = {
@@ -39,8 +39,8 @@ const HEX = /^#[0-9A-F]{6}$/;
 
 // C-020 §4: the panel's accent select carries the colours the panel computed; the card never recomputes them.
 function panelAccent(hass, deviceId) {
-  for (const [id, entry] of Object.entries(hass.entities || {})) {
-    if (!id.startsWith("select.") || entry.platform !== "lumio_panel" || (deviceId && entry.device_id !== deviceId)) continue;
+  for (const [id, entry] of panelSelects(hass)) {
+    if (deviceId && entry.device_id !== deviceId) continue;
     const attrs = hass.states?.[id]?.attributes;
     if (attrs && [attrs.color, attrs.second, attrs.on_accent].every(v => HEX.test(v))) return attrs;
   }

@@ -81,11 +81,20 @@ export function layoutFor(pages, page, members, states = {}) {
   return tiles;
 }
 
+// D2: Lumio's select entities, listed again only when HA replaces the entity registry (states change far more often).
+let selects;
+export function panelSelects(hass) {
+  if (selects?.entities !== hass.entities) {
+    selects = {entities: hass.entities, list: Object.entries(hass.entities || {})
+      .filter(([id, entry]) => id.startsWith("select.") && entry.platform === "lumio_panel")};
+  }
+  return selects.list;
+}
+
 // Panel layout entity: the layout select that carries C-001 `pages`, preferring the chosen panel device.
 export function panelLayout(hass, deviceId) {
   let found = null;
-  for (const [id, entry] of Object.entries(hass.entities || {})) {
-    if (!id.startsWith("select.") || entry.platform !== "lumio_panel") continue;
+  for (const [id, entry] of panelSelects(hass)) {
     const attrs = hass.states?.[id]?.attributes;
     if (!attrs || !Number.isSafeInteger(attrs.revision) || !Array.isArray(attrs.blocks)) continue;
     if (deviceId ? entry.device_id !== deviceId : found) continue;
