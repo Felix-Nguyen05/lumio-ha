@@ -39,6 +39,14 @@ function navigate(event, path) {
   history.pushState(null, "", path);
   window.dispatchEvent(new CustomEvent("location-changed", {detail: {replace: false}}));
 }
+// PLAN-070 U2: Lumio Panel's own update entity from Marketplace/HACS. Its id and platform differ between installs: find it
+// by its release page (lumio-ha) or title, never by id or picture (HA gives every update entity of a domain the same
+// brand picture, the panel's App/Core/ROM ones included). Those belong to platform lumio_panel. None: installed from a ZIP.
+function lumioUpdate(hass) {
+  return Object.values(hass?.states || {}).find(s => s.entity_id.startsWith("update.") &&
+    hass.entities?.[s.entity_id]?.platform !== domain &&
+    (s.attributes?.release_url?.includes("/lumio-ha/") || /^lumio panel$/i.test(s.attributes?.title || "")));
+}
 // {icon, title, text, steps, actions: [{label, href, primary, onclick}], code}
 function stateBlock(parent, info) {
   const box = element(parent, "div");
@@ -247,6 +255,7 @@ const styles = `
   .fields,.metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 16px; }
   .field { display:grid; align-content:start; min-width:0; font-size:14px; }
   .field,.row,.chip,button,a,p,dd { overflow-wrap:anywhere; }
+  .addon { border-top:1px solid var(--lumio-line); margin-top:8px; padding-top:8px; } .addon progress { width:100%; accent-color:var(--lumio-accent); } .addon p { margin:6px 0; }
   .metrics { margin-top:6px; } dt,.hint { font-size:14px; color:var(--lumio-text-dim); }
   dd { font-weight:500; } .chip { font-size:13px; font-weight:600; }
   .lock { border-inline-start:4px solid var(--lumio-accent); padding-inline-start:12px; }
@@ -481,16 +490,18 @@ class LumioPanelCard extends HTMLElement {
       [entry.translation_key === "zone_temperature" ? entry.entity_id : entry.translation_key,
         hass.states[entry.entity_id]]));
     this.device = hass.devices?.[deviceId];
+    const previousAddon = this.addon;
+    this.addon = lumioUpdate(hass);
     this.admin = hass.user?.is_admin === true;
     this.actions = this.states.screen?.attributes.panel_actions || [];
     this.online = this.states.screen ? known(this.states.screen) :
       Object.values(this.states).some(known);
-    const layout = JSON.stringify([deviceId, isVi(hass), this.admin, this.actions, !!this.states.layout_style?.attributes?.pages,
+    const layout = JSON.stringify([deviceId, isVi(hass), this.admin, this.actions, !!this.states.layout_style?.attributes?.pages, !!this.addon,
       entries.map(entry => [entry.translation_key, entry.entity_id])]);
     if (layout !== this.layout) {
       this.layout = layout;
       this.build();
-    } else if (this.device === previousDevice &&
+    } else if (this.device === previousDevice && this.addon === previousAddon &&
       Object.keys(this.states).every(key => previousStates[key] === this.states[key])) {
       return;
     }
@@ -977,8 +988,7 @@ class LumioPanelCard extends HTMLElement {
   administration(parent) {
     const t = this.text.bind(this);
     const state = this.states;
-    if (!state.settings_visible && !(this.admin && (state.pin_set || state.pin_reset_pending ||
-      state.kiosk_locked || this.actions.includes("set_pin")))) return;
+    if (!state.settings_visible && !this.admin) return;
     const group = this.group(parent, t("Administration", "Quản trị"));
     if (state.settings_visible) this.settingsLock(group);
     if (!this.admin) return;
@@ -1015,6 +1025,80 @@ class LumioPanelCard extends HTMLElement {
         action: () => this.panelAction("reset_pin", {})});
     }
     if (!row.childElementCount) row.remove();
+    this.addonVersion(group);
+  }
+
+  // PLAN-070 U2: integration version, "Update now" (update.install) and the auto-update blueprint. Admins only.
+  addonVersion(group) {
+    const t = this.text.bind(this);
+    const box = element(group, "div");
+    box.className = "addon";
+    const line = element(box, "p");
+    line.setAttribute("role", "status");
+    const link = (parent, label, path) => {
+      const a = element(parent, "a", label);
+      a.href = path;
+      a.onclick = event => navigate(event, path);
+      return a;
+    };
+    if (!this.addon) {
+      line.textContent = t("Integration version: installed from a ZIP file, so Home Assistant does not report updates.",
+        "Bản tiện ích: cài bằng tệp ZIP nên Home Assistant không báo cập nhật.");
+      element(box, "p", t("Reinstall Lumio Panel from the Marketplace (HACS) to see new versions in Settings › Updates and to update automatically.",
+        "Cài lại Lumio Panel qua Marketplace (HACS) để thấy bản mới ở Cài đặt › Cập nhật và cập nhật tự động.")).className = "hint";
+      return;
+    }
+    const progress = element(box, "progress");
+    progress.max = 100;
+    const row = element(box, "div");
+    row.className = "actions";
+    const install = element(row, "button", t("Update now", "Cập nhật ngay"));
+    install.type = "button";
+    link(row, t("Auto-update (blueprint)", "Tự cập nhật (blueprint)"), "/config/blueprint/dashboard");
+    const restart = element(box, "p");
+    restart.className = "hint";
+    element(restart, "span", t("Installed. Restart Home Assistant to use the new version. ", "Đã cài. Khởi động lại Home Assistant để dùng bản mới. "));
+    link(restart, t("Restart…", "Khởi động lại…"), "/config/system");
+    let busy = false;
+    const draw = () => {
+      const a = this.addon?.attributes || {}, state = this.addon?.state;
+      const running = a.in_progress === true || typeof a.in_progress === "number";
+      const percent = typeof a.update_percentage === "number" ? a.update_percentage : typeof a.in_progress === "number" ? a.in_progress : null;
+      const now = a.installed_version || "—";
+      // HA turns the entity off for a skipped version; it can still be installed.
+      const skipped = state === "off" && a.skipped_version && a.skipped_version === a.latest_version && a.latest_version !== a.installed_version;
+      const available = state === "on" || skipped;
+      line.textContent = t("Integration version: ", "Bản tiện ích: ") + now + " · " + (
+        !["on", "off"].includes(state) ? "—" :
+        running ? t("installing ", "đang cài ") + (a.latest_version || "") + (percent === null ? "…" : ` · ${Math.round(percent)}%`) :
+        available ? t("version ", "có bản ") + a.latest_version + (skipped ? t(" available (skipped)", " (đã bỏ qua)") : t(" available", "")) :
+        t("up to date", "đã mới nhất"));
+      progress.hidden = !running;
+      if (percent === null) progress.removeAttribute("value"); else progress.value = percent;
+      install.hidden = !available && !running;
+      install.disabled = busy || running || !available;
+      restart.hidden = !this.addonInstalled;
+    };
+    this.bindings.push(draw);
+    install.onclick = () => {
+      const target = this.addon?.attributes?.latest_version;
+      this.confirmAction(t(`Install Lumio Panel ${target}? Home Assistant then needs a restart.`,
+        `Cài Lumio Panel ${target}? Sau đó cần khởi động lại Home Assistant.`), async () => {
+        if (!install.isConnected || busy || install.disabled) return;
+        busy = true;
+        this.error.textContent = "";
+        draw();
+        try {
+          await this.currentHass.callService("update", "install", {}, {entity_id: this.addon.entity_id});
+          this.addonInstalled = true;
+        } catch (err) {
+          this.error.textContent = err?.message || t("Action failed", "Thao tác thất bại");
+        } finally {
+          busy = false;
+          if (install.isConnected) draw();
+        }
+      });
+    };
   }
 
   settingsLock(group) {

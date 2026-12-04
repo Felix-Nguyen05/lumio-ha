@@ -4,6 +4,12 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.7] - 2026-12-04
+
+### Thêm mới
+
+- Dashboard Lumio, mục Quản trị: một dòng cho biết bản Lumio Panel đang cài và có bản mới hơn hay không. Nút **Cập nhật ngay** cài bản mới sau khi bạn xác nhận, rồi nhắc khởi động lại Home Assistant (không tự khởi động lại). Có liên kết mở trang blueprint để bật blueprint tự cập nhật. Chỉ tài khoản quản trị thấy khối này. Nếu Lumio Panel được cài bằng tệp ZIP thì không có thông tin bản mới, khối này sẽ hướng dẫn cài qua Marketplace. Bản bạn đã chọn bỏ qua được ghi là đã bỏ qua và vẫn cài được.
+
 ## [0.5.6] - 2026-12-04
 
 ### Sửa lỗi
