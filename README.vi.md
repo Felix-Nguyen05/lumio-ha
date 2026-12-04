@@ -54,7 +54,7 @@ Lumio Link vẫn là kết nối chính. Một panel có thể dùng cả hai k�
 
 Cách này dùng được sau khi kho mã và một bản phát hành đã được công khai.
 
-1. Mở **Cài đặt → Marketplace → Add from link** rồi nhập `Felix-Nguyen05/lumio-ha`. Xác nhận cảnh báo của Marketplace nếu có và chọn loại kho **Integration** nếu được hỏi.
+1. Mở **Cài đặt → Marketplace → Add from link** rồi nhập địa chỉ đầy đủ `https://github.com/Felix-Nguyen05/lumio-ha`. Xác nhận cảnh báo của Marketplace nếu có và chọn loại kho **Integration** nếu được hỏi.
 2. Nếu Marketplace yêu cầu kết nối GitHub, làm theo hướng dẫn nhập mã thiết bị trên màn hình để cấp quyền thêm kho.
 3. Chọn **Cài đặt** trên trang Lumio Panel, khởi động lại Core nếu **Cài đặt → Sửa chữa (Repairs)** yêu cầu, rồi [ghép nối panel](#ghép-nối-panel).
 

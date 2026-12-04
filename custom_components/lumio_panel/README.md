@@ -15,7 +15,7 @@ troubleshooting): [English](../../docs/reference.md) ·
    simulator to the same local network as Home Assistant.
 2. Open [Lumio Panel in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Felix-Nguyen05&repository=lumio-ha&category=integration)
    as a Home Assistant administrator. To find it manually, open **Settings →
-   Marketplace → Add from link** and enter `Felix-Nguyen05/lumio-ha`.
+   Marketplace → Add from link** and enter `https://github.com/Felix-Nguyen05/lumio-ha`.
    Follow the GitHub device sign-in prompt if shown, select **Install**, and
    restart Home Assistant if requested.
 3. On the panel, open **Pair with Home Assistant**. Scan the QR code, or open
@@ -102,7 +102,7 @@ trạng pin và kết nối, hoặc kiểm tra bản cập nhật ứng dụng v
 2. Đăng nhập Home Assistant bằng tài khoản quản trị rồi mở
    [Lumio Panel trong Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Felix-Nguyen05&repository=lumio-ha&category=integration).
    Bạn cũng có thể mở **Cài đặt → Marketplace → Add from link** và nhập
-   `Felix-Nguyen05/lumio-ha`. Làm theo hướng dẫn kết nối GitHub bằng mã thiết
+   `https://github.com/Felix-Nguyen05/lumio-ha`. Làm theo hướng dẫn kết nối GitHub bằng mã thiết
    bị nếu được hỏi, chọn **Cài đặt** rồi khởi động lại nếu có yêu cầu.
 3. Trên panel, mở **Ghép với Home Assistant**. Quét QR hoặc mở **Cài đặt →
    Thiết bị & dịch vụ** trong Home Assistant. Nếu được hỏi, chọn panel vừa

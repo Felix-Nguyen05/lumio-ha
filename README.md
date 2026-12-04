@@ -54,7 +54,7 @@ Lumio Link remains the primary connection. The same panel can use both connectio
 
 This method is available after the repository and a release are public.
 
-1. Open **Settings → Marketplace → Add from link** and enter `Felix-Nguyen05/lumio-ha`. Accept the Marketplace warning if shown and choose **Integration** if prompted.
+1. Open **Settings → Marketplace → Add from link** and enter the full address `https://github.com/Felix-Nguyen05/lumio-ha`. Accept the Marketplace warning if shown and choose **Integration** if prompted.
 2. If Marketplace asks to connect GitHub, follow its device-code prompt. This authorizes Marketplace to add the repository.
 3. Choose **Install** on the Lumio Panel listing, complete any Core restart requested in **Settings → Repairs**, and [pair the panel](#pair-a-panel).
 
