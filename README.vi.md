@@ -12,8 +12,38 @@ Lumio Panel kết nối panel của bạn với Home Assistant qua mạng nội 
 
 ## Yêu cầu
 
-- Home Assistant Core **2026.11.0 trở lên** và tài khoản quản trị Home Assistant.
-- Một Lumio Panel hoặc [bộ giả lập Lumio Panel](simulator/README.md) trên cùng mạng nội bộ với Home Assistant.
+### Bắt buộc
+
+| Cần có | Thiết lập ở đâu | Thiếu thì |
+|---|---|---|
+| Home Assistant Core **2026.11.0 trở lên**, tài khoản quản trị | — | Không cài được tích hợp. |
+| Một Lumio Panel hoặc [bộ giả lập Lumio Panel](simulator/README.md) trên cùng mạng nội bộ với Home Assistant | [Ghép nối panel](#ghép-nối-panel) | Không có thiết bị để ghép; dashboard Lumio báo chưa có panel. |
+| Khu vực (Areas), thiết bị đã gán vào khu vực | **Cài đặt → Khu vực** | Thẻ phòng báo "Chưa có khu vực nào"; thiết bị chưa gán khu vực không hiện trên thẻ. |
+
+**Không cần cài thêm card hay tiện ích bên thứ ba** (không cần button-card, Mushroom, card-mod, layout-card…). Card, strategy dashboard, theme và blueprint đều nằm sẵn trong Lumio Panel. Các thành phần `http`, `lovelace`, `media_source` là của Home Assistant và được nạp tự động.
+
+### Tùy chọn: muốn tính năng nào thì cài phần đó
+
+Thiếu các phần dưới đây Lumio Panel vẫn chạy; chỉ mất đúng tính năng ghi ở cột phải.
+
+| Tính năng | Cần cài hoặc thiết lập thêm | Thiếu thì mất gì |
+|---|---|---|
+| Báo có bản mới, cập nhật một chạm, blueprint **tự cập nhật** | Cài Lumio Panel qua **Marketplace** (không phải tệp ZIP) | Không có thực thể `update.lumio_panel`: Home Assistant không báo bản mới, blueprint tự cập nhật không dùng được; phải cập nhật tay bằng ZIP. |
+| Trợ lý giọng nói trên panel | Tích hợp **Google Generative AI** (Gemini) và khóa API Google AI Studio; Lumio tự tạo trợ lý và pipeline Assist | Panel báo giọng nói chưa thiết lập. Mọi phần khác vẫn chạy. |
+| Giọng đọc nhanh (0,2–0,8 giây mỗi câu) | Tích hợp **Google Translate text-to-speech** | Tự chuyển sang giọng Gemini, chậm hơn (khoảng 3,5–4,6 giây mỗi câu). |
+| Từ đánh thức ("gọi tên là nghe") | Bộ từ đánh thức, ví dụ add-on **openWakeWord** qua tích hợp **Wyoming** | Từ đánh thức tự tắt; vẫn bấm nút micro để nói. |
+| Giọng đọc chạy trong nhà, không qua đám mây | Add-on **Piper** qua **Wyoming** ([hướng dẫn](docs/voice-local.vi.md)) | Home Assistant hiện một cảnh báo; giọng nói vẫn chạy qua Google. |
+| `lumio_panel.speak` trên panel không tự đọc được | Một bộ đọc (TTS) bất kỳ trong Home Assistant | Hành động báo lỗi `tts_unavailable`. |
+| Thời tiết trên thẻ phòng và ô xem trước màn chờ | Một thực thể `weather.*` (ví dụ tích hợp Met.no có sẵn); Lumio lấy thực thể đầu tiên theo thứ tự chữ cái | Dòng thời tiết trống, nhiệt độ hiện "–"; ô xem trước dùng số mẫu. |
+| Dòng chất lượng không khí (AQI) ở màn chờ | Một cảm biến có `device_class: aqi` | Dòng AQI bị ẩn. |
+| Tóm tắt điện năng gửi tới panel | Một cảm biến điện năng (`device_class: energy`) chọn trong **Cấu hình** của panel, và **Recorder** đang bật | Không gửi tóm tắt điện năng; không báo lỗi. |
+| Biểu đồ 24 giờ và điện 7 ngày trên thẻ phòng | **Recorder** / **History** (bật sẵn trong cấu hình mặc định) | Biểu đồ trống. |
+| Ảnh riêng cho màn chờ | Ảnh đặt trong thư mục media cục bộ của Home Assistant (`/media`) | Không chọn được ảnh riêng; các nguồn media khác không dùng được. |
+| Cập nhật OTA cho ứng dụng và Core của panel | Home Assistant truy cập được GitHub | Không thấy bản mới; giữ thông tin bản đã tải lần trước. |
+| Tự tìm thấy panel khi ghép | mDNS/zeroconf thông giữa panel và Home Assistant | Phải nhập tay địa chỉ IP và cổng (mặc định 8766). |
+| [Kết nối qua MQTT](#kết-nối-qua-mqtt-tùy-chọn) | Broker MQTT (ví dụ add-on **Mosquitto**) và tích hợp **MQTT** | Không mất gì: MQTT chỉ là đường phụ với 14 thực thể cơ bản, không có ghép nối, PIN, Wi-Fi hay OTA. |
+| Dashboard **Lumio** tự tạo | Dashboard của Home Assistant ở chế độ lưu trữ mặc định | Dashboard không được tạo (có cảnh báo trong nhật ký); thử lại từ **Cấu hình** của tích hợp. |
+| Blueprint báo động, cửa mở, vắng nhà, lời chào | Lần lượt: bảng báo động; cảm biến cửa; `zone.home` và người dùng có theo dõi vị trí; trợ lý giọng nói ở trên | Riêng blueprint đó không chạy được; các blueprint khác không ảnh hưởng. |
 
 ## Cài từ Marketplace
 
@@ -118,6 +148,16 @@ Dùng dashboard **Lumio** hoặc hành động Home Assistant để đọc tin n
 - **OTA cho panel Lumio** — Mở thiết bị panel và dùng thực thể cập nhật **Ứng dụng** hoặc **Core**. Home Assistant chuẩn bị firmware rồi gửi yêu cầu cập nhật qua Lumio Link. Panel tải tệp từ Home Assistant và kiểm tra chữ ký manifest, SHA-256 của gói và chứng chỉ ký trước khi cài.
 
 Trong mục **Cấu hình** của Lumio Panel, chọn kênh **stable** để sử dụng hằng ngày. Kênh **beta** dành cho máy thử. Khi để trống ô **Token GitHub**, tích hợp dùng [kho firmware công khai](https://github.com/Felix-Nguyen05/lumio-releases). Nếu có quyền truy cập kho firmware riêng, nhập token GitHub fine-grained chỉ cho kho `Felix-Nguyen05/lumio-panel` với quyền kho duy nhất là **Contents: Read**. Để trống ô này rồi lưu để quay lại kho công khai.
+
+## Lộ trình
+
+| ✅ Đã phát hành | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
+|---|---|---|---|
+| **0.5.3** Sửa hiển thị trên điện thoại, tương phản theme sáng | Chi tiết ô xem trước | Cảm biến của panel trong ô xem trước | Popup chuông cửa |
+| **0.5.2** Tự cập nhật, màn trạng thái trống và lỗi kiểu Lumio | **Cập nhật ngay** trên dashboard | Kênh ROM theo đời máy | Nền theo giờ trong ngày |
+| **0.5.0** Kiểu đồng hồ và cảnh màn chờ | Vào danh mục mặc định | Thêm kiểm thử blueprint | Quản lý album, ghép bằng QR |
+
+Mỗi bản sửa được phát thành một phiên bản riêng ngay khi qua kiểm thử. Bảng đầy đủ, dòng thời gian và các bước của một mục có ở trang [lộ trình](docs/roadmap.vi.md).
 
 ## Dùng thử bộ giả lập trên PC
 

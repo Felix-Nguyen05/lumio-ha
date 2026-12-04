@@ -12,8 +12,38 @@ Screenshots use sample data.
 
 ## Requirements
 
-- Home Assistant Core **2026.11.0 or later** and a Home Assistant administrator account.
-- A Lumio Panel or the [Lumio Panel simulator](simulator/README.md) on the same local network as Home Assistant.
+### Required
+
+| You need | Where to set it up | Without it |
+|---|---|---|
+| Home Assistant Core **2026.11.0 or later** and an administrator account | — | The integration cannot be installed. |
+| A Lumio Panel or the [Lumio Panel simulator](simulator/README.md) on the same local network as Home Assistant | [Pair a panel](#pair-a-panel) | Nothing to pair; the Lumio dashboard reports that no panel is connected. |
+| Areas, with your devices assigned to them | **Settings → Areas** | The room card says "No areas configured"; devices without an area do not appear on it. |
+
+**No third-party cards or add-ons are required** (no button-card, Mushroom, card-mod, layout-card…). The cards, dashboard strategy, theme and blueprints all ship inside Lumio Panel. `http`, `lovelace` and `media_source` are Home Assistant components and load automatically.
+
+### Optional: install only what you want to use
+
+Lumio Panel works without any of these; you only lose the feature named in the right-hand column.
+
+| Feature | Install or set up | Without it you lose |
+|---|---|---|
+| New-release notice, one-tap update, **automatic update** blueprint | Install Lumio Panel from the **Marketplace** (not from a ZIP file) | No `update.lumio_panel` entity: Home Assistant shows no update notice and the automatic update blueprint cannot be used; update by hand from a ZIP. |
+| Voice assistant on the panel | The **Google Generative AI** (Gemini) integration and a Google AI Studio API key; Lumio creates the assistant and Assist pipeline itself | The panel reports that voice is not set up. Everything else works. |
+| Fast spoken replies (0.2–0.8 s per sentence) | The **Google Translate text-to-speech** integration | Falls back to the Gemini voice, which is slower (about 3.5–4.6 s per sentence). |
+| Wake word | A wake word engine, for example the **openWakeWord** add-on through **Wyoming** | Wake word turns itself off; tap the microphone button to talk. |
+| Spoken replies generated at home, not in the cloud | The **Piper** add-on through **Wyoming** ([guide](docs/voice-local.md)) | Home Assistant shows a warning; voice still runs through Google. |
+| `lumio_panel.speak` on a panel that cannot speak by itself | Any text-to-speech engine in Home Assistant | The action fails with `tts_unavailable`. |
+| Weather on the room card and in the screensaver preview | A `weather.*` entity (for example the built-in Met.no integration); Lumio uses the first one in alphabetical order | The weather line is empty and the temperature shows "–"; the preview uses sample values. |
+| Air quality (AQI) line on the screensaver | A sensor with `device_class: aqi` | The AQI line is hidden. |
+| Energy summary sent to the panel | An energy sensor (`device_class: energy`) chosen in the panel's **Configure** dialog, and **Recorder** enabled | No energy summary is sent; no error is raised. |
+| 24-hour graph and 7-day energy on the room card | **Recorder** / **History** (on in the default configuration) | The graph is empty. |
+| Your own screensaver photos | Photos in Home Assistant's local media folder (`/media`) | You cannot pick your own photos; other media sources are not accepted. |
+| OTA updates for the panel app and Core | Home Assistant can reach GitHub | No new versions are seen; the last downloaded release information is kept. |
+| Automatic discovery when pairing | mDNS/zeroconf between the panel and Home Assistant | Enter the panel's IP address and port (default 8766) by hand. |
+| [MQTT connection](#connect-via-mqtt-optional) | An MQTT broker (for example the **Mosquitto** add-on) and the **MQTT** integration | Nothing: MQTT is only a secondary link with 14 basic entities and no pairing, PIN, Wi-Fi or OTA. |
+| Automatically created **Lumio** dashboard | Home Assistant dashboards in the default storage mode | The dashboard is not created (a warning is logged); retry from the integration's **Configure** dialog. |
+| Alarm, door-open, away and greeting blueprints | Respectively: an alarm control panel; a door sensor; `zone.home` and people with location tracking; the voice assistant above | Only that blueprint cannot run; the others are unaffected. |
 
 ## Install from Marketplace
 
@@ -118,6 +148,16 @@ To set a PIN or change Wi-Fi, an administrator opens **Configure** for the panel
 - **Lumio panel OTA** — Open the panel device and use its **App** or **Core** update entity. Home Assistant prepares firmware, then sends an update request over Lumio Link. The panel downloads the files from Home Assistant and checks the manifest signature, package SHA-256 and signing certificate before installing.
 
 In the Lumio Panel entry's **Configure** options, choose **stable** for normal use. The **beta** channel is for test devices. With the **GitHub token** field empty, the integration uses the public [firmware mirror](https://github.com/Felix-Nguyen05/lumio-releases). If you have access to the private firmware repository, enter a fine-grained GitHub token limited to `Felix-Nguyen05/lumio-panel` with only **Contents: Read** under repository permissions. Save with the field empty to switch back to the mirror.
+
+## Roadmap
+
+| ✅ Shipped | 🔨 In progress | ⏭️ Next | 💡 Later |
+|---|---|---|---|
+| **0.5.3** Phone-width fix, light theme contrast | Preview details | Panel's own sensors in previews | Doorbell pop-up |
+| **0.5.2** Automatic update, Lumio empty and error screens | **Update now** on the dashboard | ROM channel per board | Time-of-day backgrounds |
+| **0.5.0** Clock faces and scenes | Default catalog listing | More blueprint tests | Album management, QR pairing |
+
+Each fix ships as its own version as soon as it passes its tests. The full board, a timeline and how an item moves are in the [roadmap](docs/roadmap.md).
 
 ## Try the simulator on a PC
 
