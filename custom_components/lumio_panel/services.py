@@ -524,8 +524,11 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             entity_id = er.async_get(hass).async_get_entity_id(
                 "update", DOMAIN, f"{entry.unique_id}_rom"
             )
-            if entity_id is None or hass.states.get(entity_id) is None:
+            if entity_id is None or (state := hass.states.get(entity_id)) is None:
                 raise fail("unsupported")
+            if state.state == "unavailable":
+                # PLAN-074 B4: online (checked above) but no known board.
+                raise fail("board_unknown")
             await hass.services.async_call(
                 "update",
                 "install",

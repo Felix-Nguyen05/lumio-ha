@@ -4,7 +4,7 @@
 
 import asyncio
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
 from homeassistant.core import HomeAssistant, callback
@@ -18,6 +18,9 @@ from .const import APP_ID, CORE_ID, DOMAIN, INSTALL_TIMEOUT
 from .coordinator import LumioConfigEntry
 from .entity import LumioEntity
 from .manifest_store import package, rom_artifact
+
+if TYPE_CHECKING:
+    from .firmware import FirmwareStore
 
 _ACTIVE = {"checking", "downloading", "verifying", "installing"}
 # Core 0.5.0 RomPolicy: the ROMs it can compare; anything else it refuses.
@@ -66,7 +69,6 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
     def __init__(self, runtime: LumioData, kind: str, identifier: str | None) -> None:
         super().__init__(runtime.coordinator, kind)
         self.runtime = runtime
-        self.store = runtime.rom_firmware if kind == "rom" else runtime.firmware
         self.kind = kind
         self.identifier = identifier
         self._timed_out = False
@@ -79,11 +81,25 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
             saved = await self.async_get_last_extra_data()
             if saved is not None:
                 self._owns_reported_update = saved.as_dict().get("kind") == self.kind
-        self.async_on_remove(
-            async_dispatcher_connect(
-                self.hass, self.store.signal, self.async_write_ha_state
+        stores = self.runtime.rom_firmware.values() if self.kind == "rom" else ()
+        for store in stores or (self.runtime.firmware,):
+            self.async_on_remove(
+                async_dispatcher_connect(
+                    self.hass, store.signal, self.async_write_ha_state
+                )
             )
-        )
+
+    @property
+    def store(self) -> FirmwareStore | None:
+        """The ROM channel follows the board the panel reports; none: no offer."""
+        if self.kind != "rom":
+            return self.runtime.firmware
+        board = self.coordinator.data.get("board")
+        return self.runtime.rom_firmware.get(f"rom-{board}")
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.store is not None
 
     @property
     def extra_restore_state_data(self) -> RestoredExtraData | None:
@@ -123,7 +139,8 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
         return version or None
 
     def _artifact(self) -> dict[str, Any]:
-        manifest = self.store.latest_manifest() or {}
+        store = self.store
+        manifest = (store.latest_manifest() if store else None) or {}
         if self.kind == "rom":
             return rom_artifact(manifest) or {}
         assert self.identifier is not None  # only the ROM entity has none

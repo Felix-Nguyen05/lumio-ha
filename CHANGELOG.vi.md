@@ -4,6 +4,15 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.9] - 2026-12-05
+
+### Thay đổi
+
+- Bản cập nhật hệ thống (ROM) của panel giờ đi theo đời bo trong chính panel đó. Panel báo cho Home Assistant biết nó là V1s Ver 1 hay V1s Ver 2, và Home Assistant chỉ đề xuất bản hệ thống dựng cho đời bo đó. Bản của đời bo kia không bao giờ được đề xuất hay phục vụ.
+- Panel không báo đời bo thì thực thể cập nhật hệ thống hiện không khả dụng, và action `lumio_panel.install_rom` trả lỗi rõ ràng thay vì đoán. Panel dùng app Lumio Panel 0.5.0 trở về trước chưa báo đời bo; cập nhật app lên 0.5.1 để thực thể hoạt động lại.
+
+Hiện chưa có bản hệ thống nào phát qua Home Assistant, nên hôm nay panel của bạn không có gì thay đổi.
+
 ## [0.5.8] - 2026-12-05
 
 ### Thay đổi

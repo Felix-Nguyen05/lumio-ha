@@ -582,6 +582,9 @@
     }
   },
   "exceptions": {
+    "board_unknown": {
+      "message": "Không xác định được đời máy (V1s Ver 1 hay V1s Ver 2) nên chưa thể cập nhật ROM. Hãy cập nhật ứng dụng Lumio trên máy rồi thử lại."
+    },
     "rom_low_battery": {
       "message": "Cần pin từ 30% hoặc nguồn sạc ổn định để cài ROM."
     },

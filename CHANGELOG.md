@@ -4,6 +4,15 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.9] - 2026-12-05
+
+### Changed
+
+- The system (ROM) update of a panel now follows the board inside that panel. The panel tells Home Assistant which board it has, V1s Ver 1 or V1s Ver 2, and Home Assistant offers only the system image built for that board. A system image for the other board is never offered or served.
+- A panel that does not report its board shows its system update entity as unavailable, and the `lumio_panel.install_rom` action answers with a clear error instead of guessing. Panels on Lumio Panel app 0.5.0 or older do not report the board; update the app to 0.5.1 to get the entity back.
+
+No system update is published through Home Assistant yet, so nothing changes on your panels today.
+
 ## [0.5.8] - 2026-12-05
 
 ### Changed
@@ -279,7 +288,8 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - Lumio app and Core update entities, with stable and beta firmware channels, a public mirror, and optional read-only access to the private firmware repository.
 - English and Vietnamese setup guides and a Python simulator for testing pairing, controls and update progress.
 
-[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.8...HEAD
+[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.9...HEAD
+[0.5.9]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.9
 [0.5.8]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.8
 [0.5.7]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.7
 [0.5.6]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.6

@@ -313,7 +313,8 @@ def firmware_entry(manifest, channel, kind, requested):
         or type(manifest.get("schema")) is not int
         or manifest["schema"] != 1
         or manifest.get("channel") != channel
-        or (kind == "rom" and channel != "rom")
+        # PLAN-074 B4: ROM only from rom-<board> (Core's Manifest.parseRom).
+        or (kind == "rom" and channel not in ("rom-j2", "rom-j3"))
     ):
         raise UpdateError("MANIFEST")
     # The release tool emits artifacts. The HA manifest contract also defines packages.
@@ -479,6 +480,7 @@ class SimPanel:
             app_version="0.1.0",
             core_version="0.1.0",
             rom_version="0.4.0",
+            board="j3",  # PLAN-074 B4: V1s Ver 2; its ROM channel is rom-j3
             update_state="idle",
             update_kind=None,
             update_progress=None,
@@ -1326,7 +1328,7 @@ class SimPanel:
                 version = await fetch_firmware(
                     base,
                     token,
-                    "rom" if kind == "rom" else self.channel,
+                    f"rom-{self.state['board']}" if kind == "rom" else self.channel,
                     kind,
                     requested,
                 )

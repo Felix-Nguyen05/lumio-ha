@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .const import FIRMWARE_CHANNELS
+from .const import FIRMWARE_CHANNELS, ROM_CHANNELS
 
 
 def channel_path(root: Path, channel: str) -> Path:
@@ -142,7 +142,8 @@ def voice_packs(manifest: dict[str, Any] | None) -> list[dict[str, Any]]:
 def rom_artifact(manifest: dict[str, Any]) -> dict[str, Any] | None:
     """Match Core's single ROM target by kind, independent of its package ID."""
     items = manifest.get("artifacts")
-    if manifest.get("channel") != "rom" or not isinstance(items, list):
+    channel = manifest.get("channel")
+    if channel not in ROM_CHANNELS or not isinstance(items, list):
         return None
     targets = [
         item for item in items if isinstance(item, dict) and item.get("kind") == "rom"
@@ -150,12 +151,15 @@ def rom_artifact(manifest: dict[str, Any]) -> dict[str, Any] | None:
     if len(targets) != 1:
         return None
     target = targets[0]
-    if all(
-        isinstance(target.get(key), str) and target[key]
-        for key in ("versionName", "model", "chip")
-    ) and isinstance(target.get("notes"), str):
-        # Core also rejects a malformed board; it checks the board against the device.
-        board = target.get("board")
-        if board is None or (isinstance(board, str) and re.fullmatch("j[0-9]", board)):
-            return target
+    # PLAN-074 B4: board is required and names the channel (rom-j3 → j3), as in
+    # Core's Manifest.parseRom; Core then checks it against the device.
+    if (
+        all(
+            isinstance(target.get(key), str) and target[key]
+            for key in ("versionName", "model", "chip")
+        )
+        and isinstance(target.get("notes"), str)
+        and channel == f"rom-{target.get('board')}"
+    ):
+        return target
     return None

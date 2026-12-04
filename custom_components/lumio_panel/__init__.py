@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry, LumioCoordinator
     from .firmware import FirmwareStore
 
-from .const import DOMAIN
+from .const import DOMAIN, ROM_CHANNELS
 
 # Standalone protocol consumers import this package without Home Assistant.
 try:
@@ -53,7 +53,7 @@ class LumioData:
     client: LumioLinkClient
     coordinator: LumioCoordinator
     firmware: FirmwareStore
-    rom_firmware: FirmwareStore
+    rom_firmware: dict[str, FirmwareStore]  # by channel, rom-j2 and rom-j3
     active_update: str | None = None
     voice_firmware: FirmwareStore | None = None  # PLAN-044: voice packs for Core
 
@@ -216,7 +216,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
             client,
             coordinator,
             ota.start(hass, entry),
-            ota.start(hass, entry, "rom"),
+            {channel: ota.start(hass, entry, channel) for channel in ROM_CHANNELS},
             voice_firmware=ota.start(hass, entry, "voice"),
         )
         frontend = await hass.async_add_import_executor_job(

@@ -582,6 +582,9 @@
     }
   },
   "exceptions": {
+    "board_unknown": {
+      "message": "Cannot tell the device model (V1s Ver 1 or V1s Ver 2), so the ROM cannot be updated yet. Update the Lumio app on the device, then try again."
+    },
     "rom_low_battery": {
       "message": "ROM installation requires at least 30% battery or stable charging power."
     },

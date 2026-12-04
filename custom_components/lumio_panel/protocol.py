@@ -176,6 +176,8 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     "app_version": str,
     "core_version": str,
     "rom_version": str,
+    # PLAN-074 B4: "j2" | "j3", absent when the BOM is unreadable or names two.
+    "board": str,
     "update_kind": (str, type(None)),
     "update_state": str,
     "update_progress": (int, type(None)),

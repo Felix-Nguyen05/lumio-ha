@@ -40,6 +40,7 @@ from .const import (
     FIRMWARE_DIR,
     MIRROR_REPO,
     PRIVATE_REPO,
+    ROM_CHANNELS,
     UNPUBLISHED_CHANNELS,
 )
 
@@ -198,8 +199,8 @@ def _artifacts(stage: Path, manifest: Any, channel: str) -> list[dict[str, Any]]
     ):
         raise ValueError("invalid_manifest")
     names = {"manifest.json", "manifest.json.sig"}
-    rom = manifest_store.rom_artifact(manifest) if channel == "rom" else None
-    if channel == "rom" and rom is None:
+    rom = manifest_store.rom_artifact(manifest) if channel in ROM_CHANNELS else None
+    if channel in ROM_CHANNELS and rom is None:
         raise ValueError("invalid_rom_manifest")
     if channel == "voice" and not all(
         manifest_store.voice_pack(item) for item in manifest["artifacts"]

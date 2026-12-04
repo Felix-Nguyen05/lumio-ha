@@ -18,7 +18,7 @@ from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
 
 from . import manifest_store, screensaver
-from .const import CONF_CHANNEL, CONF_GITHUB_TOKEN, DOMAIN, FIRMWARE_DIR
+from .const import CONF_CHANNEL, CONF_GITHUB_TOKEN, DOMAIN, FIRMWARE_DIR, ROM_CHANNELS
 from .firmware import source_name
 
 
@@ -64,7 +64,7 @@ def _source(hass: HomeAssistant, channel: str, remote: str | None) -> str:
     )
     for entry in entries:
         if (
-            channel not in ("rom", "voice")
+            channel not in ("voice", *ROM_CHANNELS)
             and entry.options.get(CONF_CHANNEL, "stable") != channel
         ):
             continue
