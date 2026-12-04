@@ -1,19 +1,40 @@
 # Lumio Panel roadmap
 
-[Tiếng Việt](roadmap.vi.md) · [Changelog](../CHANGELOG.md) · [README](../README.md)
+[Tiếng Việt](roadmap.vi.md) · [Changelog](../CHANGELOG.md) · [Releases](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [README](../README.md)
 
-This page shows where the Lumio Panel integration for Home Assistant stands and what comes next. Each fix ships as its own version as soon as it passes its tests, so the board moves often. Items under **Next** and **Later** are plans: their order can change and they carry no dates.
+Where the Lumio Panel integration for Home Assistant stands, what is being worked on, and what comes after.
 
-Last updated: 2026-12-04 · current version: **0.5.5**
+| | |
+|---|---|
+| **Current version** | [0.5.5](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.5), released 2026-12-04 |
+| **Requires** | Home Assistant Core 2026.11.0 or later |
+| **How updates reach you** | Home Assistant shows a notice under **Settings → Updates** when Lumio Panel is installed from the Marketplace |
+| **Page updated** | 2026-12-04, with every release |
 
-## Board
+## Now, next, later
 
-| ✅ Shipped | 🔨 In progress | ⏭️ Next | 💡 Later |
+**Now** is being built or tested. **Next** is planned and comes after it. **Later** is an idea we intend to do; its order can change. Nothing here carries a date: an item ships when it passes its tests.
+
+| Area | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|---|
-| **0.5.5** Screensaver preview shows the Bold clock at the panel's size<br>**0.5.4** Wide-font clock tile no longer overlaps (stacks under 600 px)<br>**0.5.3** Phone-width room cards no longer overlap; readable tiles on a light theme | Update notice survives the restart; shipped blueprints update themselves | Previews read the panel's own air-quality sensor and indoor values | Doorbell and gate pop-up on the panel |
-| **0.5.2** Automatic update blueprint; Lumio empty and error screens; theme only on the Lumio dashboard | **Update now** row and version line on the Lumio dashboard | ROM update channel per board (V1s Ver 1, V1s Ver 2) | Backgrounds that follow the time of day |
-| **0.5.1** Validator fix for `set_screensaver` | Listing in the default Marketplace (HACS) catalog, under review | More tests for the automatic update blueprint | Photo album management from Home Assistant |
-| **0.5.0** Screensaver clock faces and scenes; clear ROM update messages | | | Pairing by the QR code on the device label |
+| **Updates** | The "updated" notice survives the restart; blueprints that ship with Lumio Panel update themselves (in testing)<br>Version line and **Update now** button on the Lumio dashboard | ROM update channel per board (V1s Ver 1, V1s Ver 2) | |
+| **Dashboard and previews** | | Previews read the panel's own air-quality sensor and indoor values | Backgrounds that follow the time of day<br>Photo album management from Home Assistant |
+| **Panel features** | | | Doorbell and gate pop-up on the panel<br>Pairing by the QR code on the device label |
+| **Distribution** | Listing in the default Marketplace (HACS) catalog, under review | | |
+
+## Recently shipped
+
+| Version | Date | What changed |
+|---|---|---|
+| [0.5.5](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.5) | 2026-12-04 | The screensaver preview draws the Bold clock at the size the panel uses |
+| [0.5.4](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.4) | 2026-12-04 | The large clock tile no longer overlaps its weather column with wide fonts |
+| [0.5.3](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.3) | 2026-12-04 | Room cards fit phone widths; tiles are readable on a light theme; previews are closer to the panel |
+| [0.5.2](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.2) | 2026-12-04 | Automatic update blueprint; Lumio empty and error screens; the theme applies only to the Lumio dashboard |
+| [0.5.1](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.1) | 2026-12-04 | Validator fix for `set_screensaver` |
+| [0.5.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.0) | 2026-12-04 | Screensaver clock faces and scenes; clear ROM update messages |
+| 0.4.0 | 2026-12-03 | Theme colour; customizable screensaver |
+
+Every release, with full detail, is in the [changelog](../CHANGELOG.md).
 
 ## Timeline
 
@@ -21,22 +42,25 @@ Last updated: 2026-12-04 · current version: **0.5.5**
 timeline
     title Lumio Panel for Home Assistant
     section Shipped
-        0.4.0 : Theme colour : Customizable screensaver
+        0.4 : Theme colour : Customizable screensaver
         0.5.0 : Clock faces and scenes : ROM update messages
-        0.5.1 : Validator fix
-        0.5.2 : Automatic update blueprint : Empty and error screens : Theme only on the Lumio dashboard
-        0.5.3 : Phone-width fix : Light theme contrast : Previews closer to the panel
-        0.5.4 : Wide-font clock tile fix
-        0.5.5 : Bold clock size in the preview
-    section In progress
-        0.5.x : Preview details : Update now on the dashboard : Catalog listing
+        0.5.2 : Automatic update blueprint : Empty and error screens
+        0.5.3 to 0.5.5 : Phone-width room cards : Light theme contrast : Previews match the panel
+    section Now
+        Updates : Notice after restart : Self-updating blueprints : Update now on the dashboard
+        Distribution : Default catalog listing
     section Next
         Planned : Panel's own sensors in previews : ROM channel per board
     section Later
         Ideas : Doorbell pop-up : Time-of-day backgrounds : Album management : QR pairing
 ```
 
-## How an item moves
+## How we ship
+
+- **One fix, one version.** A fix is released on its own as soon as it is ready; it does not wait for other work.
+- **Tested before release.** Each version passes the full test suite and an independent review before it is published.
+- **Release notes say what changed.** Every release lists what was fixed, improved and added.
+- **You stay in control.** Home Assistant tells you when a version is available. Installing it automatically is optional, through the automatic update blueprint.
 
 ```mermaid
 flowchart LR

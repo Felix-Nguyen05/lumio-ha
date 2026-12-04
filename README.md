@@ -151,13 +151,15 @@ In the Lumio Panel entry's **Configure** options, choose **stable** for normal u
 
 ## Roadmap
 
-| ✅ Shipped | 🔨 In progress | ⏭️ Next | 💡 Later |
-|---|---|---|---|
-| **0.5.5** Bold clock size in preview · **0.5.4** Wide-font clock fix · **0.5.3** Phone-width fix, light theme contrast | Preview details | Panel's own sensors in previews | Doorbell pop-up |
-| **0.5.2** Automatic update, Lumio empty and error screens | **Update now** on the dashboard | ROM channel per board | Time-of-day backgrounds |
-| **0.5.0** Clock faces and scenes | Default catalog listing | More blueprint tests | Album management, QR pairing |
+Current version: **0.5.5** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
 
-Each fix ships as its own version as soon as it passes its tests. The full board, a timeline and how an item moves are in the [roadmap](docs/roadmap.md).
+| 🔨 Now | ⏭️ Next | 💡 Later |
+|---|---|---|
+| "Updated" notice that survives the restart; self-updating blueprints | Previews read the panel's own sensors | Doorbell and gate pop-up |
+| **Update now** button on the Lumio dashboard | ROM update channel per board | Time-of-day backgrounds |
+| Default Marketplace (HACS) catalog listing | | Album management, QR pairing |
+
+Each fix ships as its own version as soon as it passes its tests. Recent releases, a timeline and how we ship are in the [roadmap](docs/roadmap.md).
 
 ## Try the simulator on a PC
 

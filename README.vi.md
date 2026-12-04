@@ -151,13 +151,15 @@ Trong mục **Cấu hình** của Lumio Panel, chọn kênh **stable** để s�
 
 ## Lộ trình
 
-| ✅ Đã phát hành | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
-|---|---|---|---|
-| **0.5.5** Cỡ đồng hồ Số lớn ở ô xem trước · **0.5.4** Sửa ô đồng hồ với phông rộng · **0.5.3** Sửa hiển thị trên điện thoại, tương phản theme sáng | Chi tiết ô xem trước | Cảm biến của panel trong ô xem trước | Popup chuông cửa |
-| **0.5.2** Tự cập nhật, màn trạng thái trống và lỗi kiểu Lumio | **Cập nhật ngay** trên dashboard | Kênh ROM theo đời máy | Nền theo giờ trong ngày |
-| **0.5.0** Kiểu đồng hồ và cảnh màn chờ | Vào danh mục mặc định | Thêm kiểm thử blueprint | Quản lý album, ghép bằng QR |
+Phiên bản hiện tại: **0.5.5** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
 
-Mỗi bản sửa được phát thành một phiên bản riêng ngay khi qua kiểm thử. Bảng đầy đủ, dòng thời gian và các bước của một mục có ở trang [lộ trình](docs/roadmap.vi.md).
+| 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
+|---|---|---|
+| Thông báo "đã cập nhật" còn sau khi khởi động lại; blueprint tự lên bản mới | Ô xem trước dùng cảm biến của chính panel | Popup chuông cửa và cổng |
+| Nút **Cập nhật ngay** trên dashboard Lumio | Kênh cập nhật ROM theo đời máy | Nền theo thời điểm trong ngày |
+| Vào danh mục mặc định của Marketplace (HACS) | | Quản lý album, ghép nối bằng QR |
+
+Mỗi bản sửa được phát hành thành một phiên bản riêng ngay khi qua kiểm thử. Các bản vừa phát hành, dòng thời gian và cách chúng tôi phát hành có ở trang [lộ trình](docs/roadmap.vi.md).
 
 ## Dùng thử bộ giả lập trên PC
 
