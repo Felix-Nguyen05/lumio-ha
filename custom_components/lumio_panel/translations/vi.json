@@ -160,7 +160,7 @@
           "name": "Tên panel dùng để gọi trợ lý, 1–40 ký tự. Ví dụ: Lumio.",
           "rules": "Cách trợ lý trả lời và hành xử. Mẫu đã đánh dấu chỗ chèn tên trợ lý, hãy giữ dấu đó.",
           "language": "vi hoặc en: ngôn ngữ nghe và nói.",
-          "tts": "Nhanh trả lời dưới 1 giây bằng giọng Google Translate. Tự nhiên dùng giọng Gemini, nghe giống người hơn nhưng chậm thêm khoảng 4 giây."
+          "tts": "Nhanh trả lời dưới 1 giây bằng giọng Piper cục bộ khi đã cài, không có thì giọng Google Translate. Tự nhiên dùng giọng Gemini, nghe giống người hơn nhưng chậm thêm khoảng 4 giây."
         }
       },
       "assistant_reset": {
@@ -179,10 +179,12 @@
           "max_turns": "Số câu mỗi cuộc trò chuyện",
           "session_idle_s": "Nhớ cuộc trò chuyện (giây)",
           "chime": "Âm báo khi mở và đóng mic",
+          "cloud_stt": "Nhận giọng Google Cloud",
           "wake_word_enabled": "Câu đánh thức",
           "wake_word_id": "Mô hình câu đánh thức"
         },
         "data_description": {
+          "cloud_stt": "Dùng nhận giọng của tích hợp Google Cloud (đặt mô hình latest_short) thay cho Gemini. Thường nhanh hơn với lệnh ngắn. Tắt: dùng nhận giọng Gemini.",
           "tts_voice": "Chỉ dùng khi giọng đọc là Tự nhiên. Chọn trong danh sách hoặc gõ tên giọng Gemini, ví dụ Zephyr. Để trống để dùng giọng mặc định.",
           "offline_voice": "Giọng panel dùng để đọc câu trả lời khi mất Internet. Chọn gói đã phát hành trên kênh voice hoặc gõ mã gói. Để trống để panel tự chọn.",
           "follow_up": "Đọc xong câu trả lời, panel mở mic lại để bạn hỏi tiếp mà không cần gọi tên.",
@@ -982,7 +984,7 @@
         },
         "tts_mode": {
           "name": "Giọng đọc",
-          "description": "fast (Google Translate, nhanh) hoặc natural (Gemini, chậm hơn)."
+          "description": "fast (Piper cục bộ, không có thì Google Translate; nhanh) hoặc natural (Gemini, chậm hơn)."
         },
         "offline_voice": {
           "name": "Gói giọng offline",
@@ -1204,7 +1206,7 @@
     },
     "voice_tts": {
       "options": {
-        "fast": "Nhanh · Google Translate",
+        "fast": "Nhanh · Piper hoặc Google Translate",
         "natural": "Tự nhiên · Gemini"
       }
     },

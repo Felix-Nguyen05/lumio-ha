@@ -1049,6 +1049,15 @@ def _frames(value: object) -> bool:
 _VALID_VERSION = _match(_VERSION)
 _VALID_ID = _match(_ID)
 _VALID_CODE = _match(_CODE)
+VOICE_ROUTES = ("local", "llm")
+_VOICE_TTFA = frozenset(
+    f"{route}_{bucket}"
+    for route in VOICE_ROUTES
+    for bucket in ("lt1000", "lt1500", "lt2000", "lt3000", "lt5000", "ge5000")
+)
+_VOICE_STAGES = frozenset(
+    f"{route}_{stage}" for route in VOICE_ROUTES for stage in ("ttfa", "stt", "intent")
+)
 ANALYTICS_FIELDS: dict[str, dict[str, _Check]] = {
     "usage": {
         "page_views": _counts(lambda k: k in PAGE_KEYS),
@@ -1078,6 +1087,13 @@ ANALYTICS_FIELDS: dict[str, dict[str, _Check]] = {
         "lang": _enum("vi", "en"),
     },
     "error": {"anr": _count, "ha_errors": _counts(_VALID_CODE, 32)},
+    # PLAN-075 ★4 (app VoiceTiming.analytics): counts and summed milliseconds per
+    # route only; no words, URLs or entity names. Usage consent, merged per day.
+    "voice": {
+        "turns": _counts(lambda k: k in VOICE_ROUTES, len(VOICE_ROUTES)),
+        "ttfa": _counts(lambda k: k in _VOICE_TTFA, len(_VOICE_TTFA)),
+        "stage_ms": _counts(lambda k: k in _VOICE_STAGES, len(_VOICE_STAGES)),
+    },
     "crash": {
         "crash_id": _VALID_ID,
         "kind": _enum(*CRASH_KINDS),

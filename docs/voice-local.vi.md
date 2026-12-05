@@ -27,7 +27,7 @@ Chỉ dùng nhận giọng cục bộ khi máy chủ đọc xong câu 2 giây tr
 
 ## Các bước
 
-1. **Piper**: cài add-on Piper (hoặc container `wyoming-piper`), chọn giọng `vi_VN-vais1000-medium`, khởi động. Home Assistant tự phát hiện qua tích hợp Wyoming.
+1. **Piper**: cài add-on Piper (hoặc container `wyoming-piper`), chọn giọng `vi_VN-vais1000-medium`, khởi động. Home Assistant tự phát hiện qua tích hợp Wyoming. Dùng wyoming-piper 2.0.0 trở lên (hoặc 1.6.0 chạy với `--streaming`): Piper đọc câu đầu trong lúc phần sau còn đang được viết, nên panel trả lời sớm hơn.
 2. **Nhận giọng**: cài nhận giọng Google AI. Máy CPU mạnh có thể thay bằng add-on Whisper với:
 
    ```yaml
@@ -35,7 +35,8 @@ Chỉ dùng nhận giọng cục bộ khi máy chủ đọc xong câu 2 giây tr
    language: vi
    ```
 
-3. Trong **Cài đặt › Trợ lý giọng nói**, mở pipeline Lumio, chọn bộ nhận giọng và Piper (`vi_VN-vais1000-medium`).
+3. Với giọng **Nhanh** (mặc định), Lumio tự chọn Piper khi Piper có giọng cho ngôn ngữ của trợ lý; không có thì dùng Google Translate, rồi Gemini. Sau khi cài Piper, lưu lại cài đặt giọng nói một lần trong **Cài đặt › Thiết bị & dịch vụ › Lumio Panel › Cấu hình**.
+4. Tùy chọn, nhận giọng nhanh hơn: cài tích hợp **Google Cloud** có nhận giọng, chọn mô hình `latest_short` trong tùy chọn của nó, rồi bật **Nhận giọng Google Cloud** trong cài đặt giọng nói nâng cao của Lumio. Công tắc này chỉ hiện khi đã có tích hợp đó; mặc định tắt.
 
 ## Giấy phép
 

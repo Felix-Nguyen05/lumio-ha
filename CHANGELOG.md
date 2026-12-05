@@ -4,6 +4,17 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.12] - 2026-12-05
+
+### Changed
+
+- A voice command without a place, such as "tắt hết đèn", now applies to the room the panel is in: Lumio tells Home Assistant which panel heard it. A panel that has no room in Home Assistant leaves such commands to the assistant, as before. Give each panel a room in **Settings › Devices & services › Lumio Panel**.
+- The **Fast** voice of the Lumio assistant now uses a local Piper voice when your Home Assistant has one (the Piper add-on or a `wyoming-piper` container) with a voice for the assistant's language. Piper runs on your own server; with wyoming-piper 2.0.0 or newer it starts speaking the first sentence while the rest of the answer is still being written. Without Piper, Fast keeps using Google Translate as before. Save the voice settings once after installing Piper so the Lumio pipeline picks it up.
+
+### Added
+
+- An optional **Google Cloud speech-to-text** switch in the advanced voice settings. It appears only when the Google Cloud integration is set up, and it is off by default. When on, the panel's speech is recognized by Google Cloud (set the `latest_short` model in that integration's options), which is usually faster for short commands; when off, or if that integration is removed later, Gemini speech-to-text is used as before.
+
 ## [0.5.11] - 2026-12-05
 
 ### Changed
@@ -306,7 +317,8 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - Lumio app and Core update entities, with stable and beta firmware channels, a public mirror, and optional read-only access to the private firmware repository.
 - English and Vietnamese setup guides and a Python simulator for testing pairing, controls and update progress.
 
-[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.11...HEAD
+[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.12...HEAD
+[0.5.12]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.12
 [0.5.11]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.11
 [0.5.10]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.10
 [0.5.9]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.9

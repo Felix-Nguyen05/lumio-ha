@@ -519,6 +519,7 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
             fields = dict(user_input)
             tts_voice = fields.pop("tts_voice", "")
             offline_voice = fields.pop("offline_voice", "")
+            cloud_stt = fields.pop("cloud_stt", None)  # shown only with google_cloud
             wake_word = {
                 "enabled": fields.pop("wake_word_enabled", False),
                 "id": fields.pop("wake_word_id", None) or None,
@@ -532,6 +533,7 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
                     session=session,
                     wake_word=wake_word,
                     offline_voice=offline_voice,
+                    cloud_stt=cloud_stt,
                 )
             except HomeAssistantError as err:
                 errors["base"] = _VOICE_ERRORS.get(err.translation_key, "unknown")
@@ -567,6 +569,9 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
                 mode=SelectSelectorMode.DROPDOWN,
             )
         )
+        if voice.cloud_stt_entity(self.hass):
+            # PLAN-075 b7: Google Cloud STT, only once HA has that integration.
+            schema[vol.Required("cloud_stt")] = BooleanSelector()
         schema[vol.Required("wake_word_enabled")] = BooleanSelector()
         schema[vol.Optional("wake_word_id")] = SelectSelector(
             SelectSelectorConfig(
@@ -594,6 +599,7 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
             "wake_word_enabled": status["wake_word"]["enabled"],
             "wake_word_id": status["wake_word"]["id"] or "",
             "offline_voice": status["offline_voice"] or "",
+            "cloud_stt": status.get("cloud_stt", False),
         }
         return self.async_show_form(
             step_id="assistant_advanced",

@@ -30,8 +30,10 @@ from homeassistant.config_entries import (
 from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.start import async_at_started
+from homeassistant.util import language as language_util
 
 from .client import LinkCommandError
 from .const import DOMAIN
@@ -54,6 +56,12 @@ TTS_CHOICES = ("fast", "natural")
 # Measured on HA 2026.11.3 (Leader, 29/11): Gemini TTS 3.5-4.6 s per sentence,
 # Google Translate 0.2-0.8 s. Fast is the default.
 _FAST_TTS = "google_translate"
+# PLAN-075 b3: a local Wyoming TTS (Piper) speaks first when it has the language;
+# wyoming-piper >= 2.0.0 (or 1.6.0 with --streaming) streams sentence by sentence.
+_LOCAL_TTS = "wyoming"
+# PLAN-075 b7: optional streaming STT from HA's google_cloud integration, off by
+# default; its model (latest_short) is set in that integration's options.
+_CLOUD_STT = "google_cloud"
 _FALLBACK = {
     "vi": {
         "name": "Lumio",
@@ -156,11 +164,42 @@ async def _gemini_with_key(
     )
 
 
+def _registered(hass: HomeAssistant, domain: str, platform: str) -> list[str]:
+    return [
+        e.entity_id
+        for e in er.async_get(hass).entities.values()
+        if e.domain == domain and e.platform == platform and not e.disabled
+    ]
+
+
+def _local_tts(hass: HomeAssistant, language: str) -> tuple[str, str] | None:
+    """A Wyoming TTS with a voice for the language, streaming ones first."""
+    best: tuple[bool, str, str] | None = None
+    for entity_id in _registered(hass, "tts", _LOCAL_TTS):
+        try:
+            helper = import_module("homeassistant.components.tts.helper")
+            engine = helper.get_engine_instance(hass, entity_id)
+            tags = language_util.matches(language, engine.supported_languages)
+            streams = bool(engine.async_supports_streaming_input())
+        except Exception:  # noqa: BLE001 -- an engine not loaded yet is skipped
+            continue
+        if tags and (best is None or streams > best[0]):
+            best = (streams, entity_id, tags[0])
+    return (best[1], best[2]) if best else None
+
+
+def cloud_stt_entity(hass: HomeAssistant) -> str | None:
+    """The google_cloud STT entity, when that integration is set up."""
+    return next(iter(_registered(hass, "stt", _CLOUD_STT)), None)
+
+
 def _tts(
     hass: HomeAssistant, gemini: ConfigEntry, choice: str, language: str
 ) -> tuple[str | None, str]:
-    """Engine and language for the voice choice; Gemini when Translate is absent."""
+    """Engine and language for the voice choice: Piper, then Translate, then Gemini."""
     if choice == "fast":
+        if local := _local_tts(hass, language):
+            return local
         fast = next(
             (
                 e.entity_id
@@ -243,6 +282,7 @@ async def async_configure(  # noqa: PLR0913, PLR0915 -- one call carries every p
     session: dict[str, Any] | None = None,
     wake_word: dict[str, Any] | None = None,
     offline_voice: str | None = None,
+    cloud_stt: bool | None = None,
 ) -> dict[str, Any]:
     """Apply panel or options-flow settings and return `async_status`.
 
@@ -269,6 +309,8 @@ async def async_configure(  # noqa: PLR0913, PLR0915 -- one call carries every p
     )
     if tts_voice is not None:
         voice["tts_voice"] = tts_voice or None
+    if cloud_stt is not None:
+        voice["cloud_stt"] = cloud_stt
     voice["session"] = merged
     wake = voice["wake_word"] = _merged_wake(voice, wake_word)
     if offline_voice is not None:
@@ -303,7 +345,9 @@ async def async_configure(  # noqa: PLR0913, PLR0915 -- one call carries every p
         "conversation_language": language,
         "language": language,
         "name": f"Lumio · {voice['name']}",
-        "stt_engine": _entity(hass, "stt", _subentry(gemini, "stt")),
+        # Google Cloud STT only when chosen and still set up; else Gemini's.
+        "stt_engine": (voice.get("cloud_stt") and cloud_stt_entity(hass))
+        or _entity(hass, "stt", _subentry(gemini, "stt")),
         "stt_language": tag,
         "tts_engine": tts_engine,
         "tts_language": tts_language,
@@ -511,6 +555,7 @@ def _status(hass: HomeAssistant, entry: LumioConfigEntry) -> dict[str, Any]:
         "tts": voice.get("tts_mode") or voice.get("tts"),  # PLAN-038 name
         "tts_voice": voice.get("tts_voice"),
         "offline_voice": voice.get("offline_voice"),
+        "cloud_stt": bool(voice.get("cloud_stt")),
         "session": session_settings(voice),
         "wake_word": {
             **wake_word_settings(voice),
@@ -600,6 +645,15 @@ async def websocket_voice_run(
         connection.send_event(msg["id"], event)
 
     silence = session_settings(voice)["end_silence_ms"] / 1000
+    # BUG-1205-179: HA's "tắt hết đèn" uses the room of the device that heard it;
+    # without the panel's device HA has no room and the sentence goes to the LLM.
+    device = (
+        dr.async_get(hass).async_get_device_by_identifier(
+            (DOMAIN, entry.unique_id), entry.entry_id
+        )
+        if entry and entry.unique_id
+        else None
+    )
     connection.send_result(msg["id"])
     task = hass.async_create_task(
         assist.async_pipeline_from_audio_stream(
@@ -617,6 +671,7 @@ async def websocket_voice_run(
             stt_stream=stt_stream(),
             pipeline_id=pipeline.id,
             conversation_id=msg.get("conversation_id"),
+            device_id=device.id if device else None,
             audio_settings=assist.AudioSettings(silence_seconds=silence),
             start_stage=assist.PipelineStage(msg["start_stage"]),
             # Listen until the wake word; the panel restarts after each run.

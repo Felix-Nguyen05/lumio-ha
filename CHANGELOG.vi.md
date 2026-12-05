@@ -4,6 +4,17 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.12] - 2026-12-05
+
+### Thay đổi
+
+- Câu lệnh giọng nói không nói nơi chốn, như "tắt hết đèn", giờ áp dụng cho phòng của panel: Lumio cho Home Assistant biết panel nào đã nghe câu đó. Panel chưa được gán phòng trong Home Assistant thì các câu này vẫn do trợ lý xử lý như trước. Gán phòng cho từng panel trong **Cài đặt › Thiết bị & dịch vụ › Lumio Panel**.
+- Giọng **Nhanh** của trợ lý Lumio giờ dùng giọng Piper cục bộ khi Home Assistant của bạn có Piper (add-on Piper hoặc container `wyoming-piper`) với giọng đúng ngôn ngữ của trợ lý. Piper chạy ngay trên máy chủ của bạn; với wyoming-piper 2.0.0 trở lên, Piper bắt đầu đọc câu đầu trong lúc phần sau của câu trả lời còn đang được viết. Không có Piper thì giọng Nhanh vẫn dùng Google Translate như trước. Sau khi cài Piper, lưu lại cài đặt giọng nói một lần để pipeline Lumio chọn Piper.
+
+### Thêm mới
+
+- Công tắc tùy chọn **Nhận giọng Google Cloud** trong cài đặt giọng nói nâng cao. Công tắc chỉ hiện khi đã cài tích hợp Google Cloud và mặc định tắt. Khi bật, lời nói trên panel được Google Cloud nhận dạng (đặt mô hình `latest_short` trong tùy chọn của tích hợp đó), thường nhanh hơn với lệnh ngắn; khi tắt, hoặc khi tích hợp đó bị gỡ sau này, dùng nhận giọng Gemini như trước.
+
 ## [0.5.11] - 2026-12-05
 
 ### Thay đổi

@@ -151,7 +151,7 @@ Trong mục **Cấu hình** của Lumio Panel, chọn kênh **stable** để s�
 
 ## Lộ trình
 
-Phiên bản hiện tại: **0.5.11** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
+Phiên bản hiện tại: **0.5.12** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
 
 | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|

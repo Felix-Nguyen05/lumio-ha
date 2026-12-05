@@ -160,7 +160,7 @@
           "name": "What the panel calls the assistant, 1–40 characters. Example: Lumio.",
           "rules": "How the assistant answers and behaves. The template already marks where the name goes; keep that mark.",
           "language": "vi or en: the language used for listening and speaking.",
-          "tts": "Fast answers in under a second with the Google Translate voice. Natural uses the Gemini voice, sounds more human but takes about 4 seconds longer."
+          "tts": "Fast answers in under a second with the local Piper voice when it is installed, otherwise the Google Translate voice. Natural uses the Gemini voice, sounds more human but takes about 4 seconds longer."
         }
       },
       "assistant_reset": {
@@ -179,10 +179,12 @@
           "max_turns": "Questions per conversation",
           "session_idle_s": "Remember the conversation (seconds)",
           "chime": "Chime when the mic opens and closes",
+          "cloud_stt": "Google Cloud speech-to-text",
           "wake_word_enabled": "Wake word",
           "wake_word_id": "Wake word model"
         },
         "data_description": {
+          "cloud_stt": "Use the Google Cloud integration's speech-to-text (set its model to latest_short) instead of Gemini. Usually faster for short commands. Off: Gemini speech-to-text.",
           "tts_voice": "Only used with the Natural reading voice. Pick from the list or type a Gemini voice name, for example Zephyr. Leave empty for the default voice.",
           "offline_voice": "Voice the panel uses to read answers when it has no Internet. Pick a pack published on the voice channel or type its id. Leave empty to let the panel choose.",
           "follow_up": "After reading the answer the panel opens the mic again, so you can ask the next thing without the wake word.",
@@ -982,7 +984,7 @@
         },
         "tts_mode": {
           "name": "Reading voice",
-          "description": "fast (Google Translate, quick) or natural (Gemini, slower)."
+          "description": "fast (local Piper, else Google Translate; quick) or natural (Gemini, slower)."
         },
         "offline_voice": {
           "name": "Offline voice pack",
@@ -1204,7 +1206,7 @@
     },
     "voice_tts": {
       "options": {
-        "fast": "Fast · Google Translate",
+        "fast": "Fast · Piper or Google Translate",
         "natural": "Natural · Gemini"
       }
     },

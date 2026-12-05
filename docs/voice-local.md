@@ -27,7 +27,7 @@ Use local STT only if your host reads a 2-second sentence in 5 seconds or less w
 
 ## Steps
 
-1. **Piper**: install the Piper add-on (or a `wyoming-piper` container), choose voice `vi_VN-vais1000-medium`, start it. Home Assistant discovers it through the Wyoming integration.
+1. **Piper**: install the Piper add-on (or a `wyoming-piper` container), choose voice `vi_VN-vais1000-medium`, start it. Home Assistant discovers it through the Wyoming integration. Use wyoming-piper 2.0.0 or newer (or 1.6.0 started with `--streaming`): Piper then speaks the first sentence while the rest is still being written, so the panel answers sooner.
 2. **STT**: set up Google AI speech-to-text. On a strong CPU you can instead set the Whisper add-on to:
 
    ```yaml
@@ -35,7 +35,8 @@ Use local STT only if your host reads a 2-second sentence in 5 seconds or less w
    language: vi
    ```
 
-3. In **Settings › Voice assistants**, open the Lumio pipeline and pick the STT engine and Piper (`vi_VN-vais1000-medium`).
+3. With the **Fast** voice (the default), Lumio picks Piper by itself when it has a voice for the assistant's language, and falls back to Google Translate, then Gemini, when it has none. Save the voice settings once in **Settings › Devices & services › Lumio Panel › Configure** after installing Piper.
+4. Optional, faster speech-to-text: set up the **Google Cloud** integration with speech-to-text, choose the `latest_short` model in its options, then turn on **Google Cloud speech-to-text** in Lumio's advanced voice settings. The switch only appears once that integration is set up; it is off by default.
 
 ## Licenses
 
