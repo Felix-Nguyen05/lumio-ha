@@ -272,7 +272,7 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 
 - Lumio Panel is created by Felix Nguyễn (Nguyễn Tiến Thành). NOTICE, README and every source file carry the author, and release ZIPs now include LICENSE and NOTICE.
 
-## [0.2.0]
+## [0.2.0] - 2026-11-23
 
 ### Added
 
@@ -284,7 +284,7 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 
 - Wi-Fi changes require confirmation on the panel. The panel restores its previous network if it cannot reconnect after switching.
 
-## [0.1.0] - YYYY-MM-DD
+## [0.1.0]
 
 ### Added
 

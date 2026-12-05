@@ -262,4 +262,28 @@ Hiện chưa có bản hệ thống nào phát qua Home Assistant, nên hôm nay
 
 - Lumio Panel do Felix Nguyễn (Nguyễn Tiến Thành) tạo ra. NOTICE, README và mọi tệp mã nguồn ghi tên tác giả; tệp ZIP phát hành nay kèm LICENSE và NOTICE.
 
+## [0.2.0] - 2026-11-23
+
+### Thêm mới
+
+- Dashboard Lumio tự tạo tại `/lumio`, kèm thẻ và theme. Tùy chọn của integration cho phép ẩn hoặc tạo lại dashboard gốc mà vẫn giữ các chỉnh sửa của người dùng.
+- Trên panel tương thích: chỉnh theme, bố cục, màn chờ, độ sáng, âm lượng và hiệu ứng âm thanh. Quản trị viên quản lý được Wi-Fi, việc hiện Cài đặt, chế độ kiosk và PIN.
+- Ghép nối bằng mã QR hiện trên panel được hỗ trợ, hoặc nhập mã sáu số.
+
+### Thay đổi
+
+- Đổi Wi-Fi phải được xác nhận trên panel. Nếu không kết nối lại được sau khi chuyển, panel trở về mạng cũ.
+
+## [0.1.0]
+
+### Thêm mới
+
+- Cài qua Home Assistant Marketplace cho Core 2026.11.0 trở lên, kèm tệp ZIP phát hành để cài thủ công.
+- Tìm panel trong mạng nội bộ và ghép nối WSS bằng mã sáu số qua Lumio Link v1; hỗ trợ WS có chữ ký cho panel đã cài sẵn khóa.
+- Điều khiển đèn nền, đọc màn hình và pin, phát hiện chuyển động, nút đánh thức và khởi động lại, gửi thông báo tới panel.
+- Thực thể cập nhật ứng dụng Lumio và Lumio Core, có kênh firmware ổn định và beta, bản sao công khai, và tùy chọn truy cập chỉ đọc vào kho firmware riêng.
+- Hướng dẫn cài đặt tiếng Anh và tiếng Việt, cùng trình giả lập Python để thử ghép nối, điều khiển và tiến trình cập nhật.
+
 [0.3.0]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.3.0
+[0.2.0]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.2.0
+[0.1.0]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.1.0
