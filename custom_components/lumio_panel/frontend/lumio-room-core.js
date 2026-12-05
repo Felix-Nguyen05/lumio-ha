@@ -84,7 +84,7 @@ export function layoutFor(pages, page, members, states = {}) {
 // D2: Lumio's select entities, listed again only when HA replaces the entity registry (states change far more often).
 let selects;
 export function panelSelects(hass) {
-  if (selects?.entities !== hass.entities) {
+  if (!selects || selects.entities !== hass.entities) {
     selects = {entities: hass.entities, list: Object.entries(hass.entities || {})
       .filter(([id, entry]) => id.startsWith("select.") && entry.platform === "lumio_panel")};
   }

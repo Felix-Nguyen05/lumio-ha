@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Lumio room card v4: PLAN-033 tiles (1×1, 2×1, 2×2, 4×2) in the panel's own layout (C-001 pages).
-import {DOMAINS, groupByArea, pickCards, dimOpacity, layoutFor, panelLayout, panelSelects} from "./lumio-room-core.js?v=4";
-import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=7";
+import {DOMAINS, groupByArea, pickCards, dimOpacity, layoutFor, panelLayout, panelSelects} from "./lumio-room-core.js?v=5";
+import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=8";
 import {RoomSnapshot} from "./lumio-room-camera.js?v=3";
 
 const words = {
@@ -103,7 +103,7 @@ function roomIndex(hass) {
 // Sensor ids per device, rebuilt only when HA replaces the entity registry.
 let byDevice;
 function sibling(hass, id, deviceClass) {
-  if (byDevice?.entities !== hass.entities) {
+  if (!byDevice || byDevice.entities !== hass.entities) {
     byDevice = {entities: hass.entities, map: new Map()};
     for (const [other, entry] of Object.entries(hass.entities || {})) {
       if (!entry.device_id || !other.startsWith("sensor.")) continue;

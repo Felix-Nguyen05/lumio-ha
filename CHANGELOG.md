@@ -4,6 +4,12 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.10] - 2026-12-05
+
+### Fixed
+
+- The Lumio room card and the Lumio dashboard no longer stop with an error when they are first drawn with incomplete data from Home Assistant, which can happen when another card passes its own data along. They now draw normally and fill in as soon as the entity list arrives.
+
 ## [0.5.9] - 2026-12-05
 
 ### Changed
@@ -288,7 +294,8 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - Lumio app and Core update entities, with stable and beta firmware channels, a public mirror, and optional read-only access to the private firmware repository.
 - English and Vietnamese setup guides and a Python simulator for testing pairing, controls and update progress.
 
-[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.9...HEAD
+[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.10...HEAD
+[0.5.10]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.10
 [0.5.9]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.9
 [0.5.8]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.8
 [0.5.7]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.7

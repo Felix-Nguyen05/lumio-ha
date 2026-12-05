@@ -3,7 +3,7 @@
 // Tile markup per kind × size, ported from the PLAN-033 panel design (design/ha-ui/TILES-SPEC.md).
 // Controls carry data-* attributes; the card turns them into service calls.
 import {ICONS} from "./lumio-room-icons.js?v=1";
-import {bucket, lunar, lunarYearName} from "./lumio-room-core.js?v=4";
+import {bucket, lunar, lunarYearName} from "./lumio-room-core.js?v=5";
 
 export const WORDS = {
   on: ["Bật", "On"], onNow: ["Đang bật", "On"], off: ["Tắt", "Off"], unavailable: ["Mất kết nối", "Offline"], unknown: ["Chưa có dữ liệu", "Unknown"],

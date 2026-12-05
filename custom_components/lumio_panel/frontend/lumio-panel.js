@@ -45,7 +45,7 @@ function navigate(event, path) {
 // D2: the candidates (registry update entities of other platforms) are listed again only when HA replaces the registry.
 let updateIds;
 function lumioUpdate(hass) {
-  if (updateIds?.entities !== hass?.entities) {
+  if (!updateIds || updateIds.entities !== hass?.entities) {
     updateIds = {entities: hass?.entities, ids: Object.keys(hass?.entities || {})
       .filter(id => id.startsWith("update.") && hass.entities[id]?.platform !== domain)};
   }
@@ -1852,7 +1852,7 @@ class LumioPanelCard extends HTMLElement {
     if (!this.saverLunar && assetBase) {
       // Same lunar calendar as the room card; redraw once it loads.
       this.saverLunar = () => null;
-      import(new URL("lumio-room-core.js?v=4", assetBase).href).then(core => {
+      import(new URL("lumio-room-core.js?v=5", assetBase).href).then(core => {
         this.saverLunar = d => {
           const l = core.lunar(d.getDate(), d.getMonth() + 1, d.getFullYear());
           return {day: l.day, month: l.month, year: core.lunarYearName(l.year)};
@@ -2250,7 +2250,7 @@ class LumioLayoutPreview extends HTMLElement {
       });
       root.append(css, local, this.stage);
       if (!tileModule) {
-        tileModule = import(new URL("lumio-room-tiles.js?v=7", data.base).href).catch(() => null);
+        tileModule = import(new URL("lumio-room-tiles.js?v=8", data.base).href).catch(() => null);
       }
       tileModule.then(module => { this.module = module; if (this.data) this.draw(); });
     }

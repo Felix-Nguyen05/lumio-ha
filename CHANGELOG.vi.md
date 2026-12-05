@@ -4,6 +4,12 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.10] - 2026-12-05
+
+### Sửa lỗi
+
+- Thẻ phòng Lumio và dashboard Lumio không còn dừng vì lỗi khi lần vẽ đầu nhận dữ liệu chưa đủ từ Home Assistant, trường hợp có thể gặp khi một thẻ khác truyền dữ liệu của nó sang. Giờ thẻ vẽ bình thường và tự điền khi danh sách thực thể về.
+
 ## [0.5.9] - 2026-12-05
 
 ### Thay đổi
