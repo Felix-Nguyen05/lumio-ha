@@ -21,7 +21,16 @@ jobs:
       - name: Check version and extract release notes
         run: |
           python3 scripts/check_version.py "$GITHUB_REF_NAME"
-          python3 scripts/changelog_section.py "$GITHUB_REF_NAME" > release-notes.md
+          # Both languages, Vietnamese first: a release without its CHANGELOG.vi.md section fails here.
+          {
+            printf '## Tiếng Việt\n\n'
+            python3 scripts/changelog_section.py "$GITHUB_REF_NAME" --changelog CHANGELOG.vi.md
+            printf '\n---\n\n## English\n\n'
+            python3 scripts/changelog_section.py "$GITHUB_REF_NAME"
+            printf '\n---\n\n%s\n%s\n' \
+              "Cập nhật trong HACS: Lumio Panel → Cập nhật, rồi khởi động lại Home Assistant. · Update in HACS: Lumio Panel → Update, then restart Home Assistant." \
+              "[Nhật ký thay đổi]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/CHANGELOG.vi.md) · [Changelog]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md)"
+          } > release-notes.md
       - name: Package Lumio Panel for Marketplace
         run: python3 scripts/package_release.py
       - name: Publish stable release with notes and archive
