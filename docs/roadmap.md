@@ -6,7 +6,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | | |
 |---|---|
-| **Current version** | [0.5.10](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.10), released 2026-12-05 |
+| **Current version** | [0.5.11](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.11), released 2026-12-05 |
 | **Requires** | Home Assistant Core 2026.11.0 or later |
 | **How updates reach you** | Home Assistant shows a notice under **Settings → Updates** when Lumio Panel is installed from the Marketplace |
 | **Page updated** | 2026-12-04, with every release |
@@ -30,6 +30,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 | [0.5.8](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.8) | 2026-12-05 | Dashboard cards do less work on every state change |
 | [0.5.9](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.9) | 2026-12-05 | System updates follow the board inside each panel |
 | [0.5.10](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.10) | 2026-12-05 | Cards no longer fail on incomplete data at first draw |
+| [0.5.11](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.11) | 2026-12-05 | Faster Vietnamese voice commands for brightness, fan speed, curtains and room temperature |
 | [0.5.6](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.6) | 2026-12-04 | The "updated" notice survives the restart; blueprints and Assist sentences that ship with Lumio Panel update themselves; running the update by hand with nothing new no longer restarts Home Assistant |
 | [0.5.5](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.5) | 2026-12-04 | The screensaver preview draws the Bold clock at the size the panel uses |
 | [0.5.4](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.4) | 2026-12-04 | The large clock tile no longer overlaps its weather column with wide fonts |
@@ -56,6 +57,7 @@ timeline
         0.5.8 : Lighter dashboard cards
         0.5.9 : System updates per board
         0.5.10 : Cards survive incomplete data
+        0.5.11 : Faster Vietnamese voice commands
     section Now
         Distribution : Default catalog listing
     section Next

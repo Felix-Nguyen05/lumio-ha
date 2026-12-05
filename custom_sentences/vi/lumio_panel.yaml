@@ -2,15 +2,23 @@
 # Chép vào /config/custom_sentences/vi/ rồi tải lại "Conversation" (hoặc khởi động lại HA).
 # Cú pháp hassil: (a|b) chọn một, [x] tuỳ chọn, <rule> quy tắc bên dưới, {slot} danh sách HA.
 # Câu nào cũng có tên loại thiết bị nên "mở ..." không bao giờ chạm vào khoá cửa.
+# PLAN-075 bước 4: lệnh nhà khớp ở đây chạy cục bộ (prefer_local_intents), không
+# qua LLM. HassGetState luôn qua LLM khi agent LLM có quyền điều khiển (HA
+# _async_local_fallback_intent_filter), nên câu hỏi trạng thái chỉ nhanh với agent HA.
 language: vi
 intents:
   HassTurnOn:
     data:
       - sentences:
-          - "<bat> <nho> [cái] (đèn|bóng đèn) <o> {area} <cuoi>"
+          - "<bat> <nho> <het> [cái] (đèn|bóng đèn) <o> {area} <cuoi>"
           - "<bat> <nho> [cái] (đèn|bóng đèn) {name} <cuoi>"
+          - "<bat> <nho> [hết|tất cả|toàn bộ] [các] (đèn|bóng đèn) <canha> <cuoi>"
         slots:
           domain: light
+      - sentences:
+          - "<bat> <nho> [cái] <ocam> {name} <cuoi>"
+        slots:
+          domain: switch
       - sentences:
           - "<bat> <nho> [cái] quạt <o> {area} <cuoi>"
           - "<bat> <nho> [cái] quạt {name} <cuoi>"
@@ -23,8 +31,17 @@ intents:
           domain: climate
       - sentences:
           - "(mở|kéo lên|kéo ra|vén) <nho> [cái] (rèm|màn) <o> {area} <cuoi>"
-          - "(mở|kéo lên|kéo ra|vén) <nho> [cái] (rèm|màn) {name} <cuoi>"
           - "kéo <nho> (rèm|màn) (lên|ra) <o> {area} <cuoi>"
+          - "kéo <nho> (rèm|màn) <o> {area} (lên|ra) <cuoi>"
+        slots:
+          domain: cover
+          # BUG-1205-178: chỉ rèm; cửa cuốn, gara, cổng không bao giờ theo phòng.
+          device_class:
+            - curtain
+            - blind
+            - shade
+      - sentences:
+          - "(mở|kéo lên|kéo ra|vén) <nho> [cái] (rèm|màn) {name} <cuoi>"
         slots:
           domain: cover
       - sentences:
@@ -34,10 +51,15 @@ intents:
   HassTurnOff:
     data:
       - sentences:
-          - "tắt <nho> [cái] (đèn|bóng đèn) <o> {area} <cuoi>"
+          - "tắt <nho> <het> [cái] (đèn|bóng đèn) <o> {area} <cuoi>"
           - "tắt <nho> [cái] (đèn|bóng đèn) {name} <cuoi>"
+          - "tắt <nho> [hết|tất cả|toàn bộ] [các] (đèn|bóng đèn) <canha> <cuoi>"
         slots:
           domain: light
+      - sentences:
+          - "tắt <nho> [cái] <ocam> {name} <cuoi>"
+        slots:
+          domain: switch
       - sentences:
           - "tắt <nho> [cái] quạt <o> {area} <cuoi>"
           - "tắt <nho> [cái] quạt {name} <cuoi>"
@@ -50,8 +72,17 @@ intents:
           domain: climate
       - sentences:
           - "(đóng|hạ|kéo xuống|kéo lại|buông) <nho> [cái] (rèm|màn) <o> {area} <cuoi>"
-          - "(đóng|hạ|kéo xuống|kéo lại|buông) <nho> [cái] (rèm|màn) {name} <cuoi>"
           - "kéo <nho> (rèm|màn) (xuống|lại) <o> {area} <cuoi>"
+          - "kéo <nho> (rèm|màn) <o> {area} (xuống|lại) <cuoi>"
+        slots:
+          domain: cover
+          # BUG-1205-178: chỉ rèm; cửa cuốn, gara, cổng không bao giờ theo phòng.
+          device_class:
+            - curtain
+            - blind
+            - shade
+      - sentences:
+          - "(đóng|hạ|kéo xuống|kéo lại|buông) <nho> [cái] (rèm|màn) {name} <cuoi>"
         slots:
           domain: cover
   HassClimateSetTemperature:
@@ -59,6 +90,48 @@ intents:
       - sentences:
           - "(chỉnh|để|cài|đặt|cho|hạ|tăng) <nho> <maylanh> <o> {area} [xuống|lên] {temperature} độ <cuoi>"
           - "(chỉnh|để|cài|đặt|cho|hạ|tăng) <nho> <maylanh> [xuống|lên] {temperature} độ <cuoi>"
+  HassLightSet:
+    data:
+      - sentences:
+          - "<chinh> <nho> [độ sáng] [cái] (đèn|bóng đèn) <o> {area} <muc> {phan_tram:brightness} <pt> <cuoi>"
+          - "<chinh> <nho> [độ sáng] [cái] (đèn|bóng đèn) {name} <muc> {phan_tram:brightness} <pt> <cuoi>"
+          - "<doi> <nho> [độ sáng] [cái] (đèn|bóng đèn) <o> {area} <toi> {phan_tram:brightness} <pt> <cuoi>"
+          - "<doi> <nho> [độ sáng] [cái] (đèn|bóng đèn) {name} <toi> {phan_tram:brightness} <pt> <cuoi>"
+        response: brightness
+      - sentences:
+          - "(bật|mở|để|chỉnh|cho) <nho> [cái] (đèn|bóng đèn) <o> {area} (sáng nhất|sáng hết cỡ|sáng tối đa|tối đa|hết cỡ) <cuoi>"
+        slots:
+          brightness: 100
+        response: brightness
+  HassFanSetSpeed:
+    data:
+      - sentences:
+          - "<chinh> <nho> [tốc độ] [cái] quạt <o> {area} <muc> {phan_tram:percentage} <pt> <cuoi>"
+          - "<chinh> <nho> [tốc độ] [cái] quạt {name} <muc> {phan_tram:percentage} <pt> <cuoi>"
+          - "<doi> <nho> [tốc độ] [cái] quạt <o> {area} <toi> {phan_tram:percentage} <pt> <cuoi>"
+          - "<doi> <nho> [tốc độ] [cái] quạt {name} <toi> {phan_tram:percentage} <pt> <cuoi>"
+  HassSetPosition:
+    data:
+      - sentences:
+          - "<chinh> <nho> [cái] (rèm|màn) <o> {area} <muc> {phan_tram:position} <pt> <cuoi>"
+          - "(mở|kéo) <nho> [cái] (rèm|màn) <o> {area} <toi> {phan_tram:position} <pt> <cuoi>"
+        slots:
+          domain: cover
+          # BUG-1205-178: chỉ rèm; cửa cuốn, gara, cổng không bao giờ theo phòng.
+          device_class:
+            - curtain
+            - blind
+            - shade
+      - sentences:
+          - "<chinh> <nho> [cái] (rèm|màn) {name} <muc> {phan_tram:position} <pt> <cuoi>"
+          - "(mở|kéo) <nho> [cái] (rèm|màn) {name} <toi> {phan_tram:position} <pt> <cuoi>"
+        slots:
+          domain: cover
+  HassClimateGetTemperature:
+    data:
+      - sentences:
+          - "nhiệt độ <o> {area} [đang|hiện tại|bây giờ] [là] (bao nhiêu|mấy độ|thế nào|ra sao) [độ] [vậy|thế|nhỉ|ha|hả]"
+          - "<o> {area} [đang|hiện tại|bây giờ] (bao nhiêu|mấy) độ [vậy|thế|nhỉ|ha|hả]"
   HassGetState:
     data:
       - sentences:
@@ -81,6 +154,11 @@ lists:
     range:
       from: 16
       to: 32
+  # Phần trăm cho độ sáng, tốc độ quạt, vị trí rèm.
+  phan_tram:
+    range:
+      from: 0
+      to: 100
 expansion_rules:
   # Bắc "bật", Nam "mở".
   bat: "(bật|mở)"
@@ -91,3 +169,16 @@ expansion_rules:
   o: "[ở|trong|phòng|ở phòng|trong phòng]"
   # Bắc "nhé/với", Nam "nha/đi".
   cuoi: "[nhé|nha|đi|với|cái|giùm|dùm|hộ]"
+  # "hết đèn phòng khách", "tất cả các đèn phòng ngủ".
+  het: "[hết|tất cả|toàn bộ] [các]"
+  # Ổ cắm, công tắc (switch), chỉ theo tên; "mở" vẫn kèm tên loại nên không chạm khoá.
+  ocam: "(ổ cắm|công tắc|phích cắm|ổ điện)"
+  # Đặt mức: Bắc "chỉnh/đặt", Nam "để/cho".
+  chinh: "(chỉnh|để|đặt|cho|cài)"
+  muc: "[lên|xuống|còn|về|ở|tới|đến|thành] [mức]"
+  # BUG-1205-180: "tăng 20%" có thể là tăng thêm; chỉ nhận khi có giới từ.
+  doi: "(tăng|giảm|hạ)"
+  toi: "(lên|xuống|còn|về|tới|đến|thành) [mức]"
+  # BUG-1205-179: cả nhà chỉ khi nói rõ.
+  canha: "(trong nhà|cả nhà|trong cả nhà|toàn bộ nhà|khắp nhà)"
+  pt: "[%|phần trăm]"

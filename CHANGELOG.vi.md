@@ -4,6 +4,18 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.11] - 2026-12-05
+
+### Thay đổi
+
+- Thêm nhiều câu lệnh giọng nói tiếng Việt được Home Assistant tự xử lý, không cần trợ lý AI, nên chạy nhanh hơn: đặt độ sáng đèn, tốc độ quạt, vị trí rèm theo phần trăm ("chỉnh đèn phòng khách lên 50%"), bật/tắt hết đèn trong một phòng ("tắt hết đèn phòng khách") hoặc cả nhà khi bạn nói rõ ("tắt hết đèn trong nhà"), ổ cắm hoặc công tắc theo tên ("bật ổ cắm tivi"), hỏi nhiệt độ phòng ("nhiệt độ phòng khách bao nhiêu"). Câu hỏi mở vẫn do trợ lý trả lời. Câu hỏi "đèn có đang bật không" vẫn qua trợ lý khi trợ lý được quyền điều khiển thiết bị; đây là cách Home Assistant hoạt động.
+- Tệp câu tiếng Việt tự cập nhật ở lần khởi động đầu sau khi cập nhật nếu bạn chưa sửa nó. Nếu câu mới chưa được nhận, khởi động lại Home Assistant thêm một lần.
+
+### Sửa lỗi
+
+- Câu tiếng Việt của Lumio cho rèm theo phòng ("mở rèm phòng khách") giờ chỉ điều khiển rèm, không bao giờ chạm cửa cuốn, cửa gara hay cổng trong phòng đó. Ổ cắm và công tắc không bao giờ bật/tắt theo phòng, chỉ theo tên. Câu không nói nơi chốn, như "tắt hết đèn", không còn bị câu Lumio bắt và được xử lý như trước; chỉ khi nói "cả nhà" hoặc "trong nhà" thì mới chạy cục bộ cho cả nhà. "Tăng", "giảm", "hạ" kèm phần trăm chỉ chạy cục bộ khi có từ rõ nghĩa như "lên", "xuống", "tới".
+- Rèm theo phòng chỉ chạy cục bộ khi thực thể rèm có loại thiết bị (device class) curtain, blind hoặc shade; rèm chưa khai loại sẽ chuyển sang trợ lý. Muốn chạy cục bộ, đặt loại thiết bị cho thực thể rèm đó trong Home Assistant.
+
 ## [0.5.10] - 2026-12-05
 
 ### Sửa lỗi

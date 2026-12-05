@@ -4,6 +4,18 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.11] - 2026-12-05
+
+### Changed
+
+- More Vietnamese voice commands are answered by Home Assistant itself, without the AI assistant, so they run faster: setting light brightness, fan speed and curtain position in percent ("chỉnh đèn phòng khách lên 50%"), turning every light in a room on or off ("tắt hết đèn phòng khách"), or in the whole house when you say so ("tắt hết đèn trong nhà"), a socket or switch by its name ("bật ổ cắm tivi"), and asking a room's temperature ("nhiệt độ phòng khách bao nhiêu"). Open questions still go to the assistant. Questions about whether something is on still go to the assistant when it may control your devices; this is how Home Assistant works.
+- The Vietnamese sentence file updates itself on the first start after the update if you have not edited it. If the new commands are not recognized yet, restart Home Assistant once more.
+
+### Fixed
+
+- Lumio's Vietnamese sentences for curtains by room ("mở rèm phòng khách") now move only curtains and blinds, never a roller door, garage door or gate in that room. Sockets and switches are never switched by room, only by name. A command without a place, such as "tắt hết đèn", is no longer caught by Lumio's sentences and is handled as before; only "cả nhà" or "trong nhà" turns every light in the house on or off locally. "Tăng", "giảm" or "hạ" with a percentage is handled locally only with a clear word such as "lên", "xuống" or "tới".
+- Curtains by room run locally only when the curtain entity has the device class curtain, blind or shade; one without a device class now goes to the assistant instead. To keep it local, set the device class of that curtain entity in Home Assistant.
+
 ## [0.5.10] - 2026-12-05
 
 ### Fixed
@@ -294,7 +306,8 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 - Lumio app and Core update entities, with stable and beta firmware channels, a public mirror, and optional read-only access to the private firmware repository.
 - English and Vietnamese setup guides and a Python simulator for testing pairing, controls and update progress.
 
-[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.10...HEAD
+[Unreleased]: https://github.com/Felix-Nguyen05/lumio-ha/compare/v0.5.11...HEAD
+[0.5.11]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.11
 [0.5.10]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.10
 [0.5.9]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.9
 [0.5.8]: https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.8

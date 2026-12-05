@@ -6,7 +6,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | | |
 |---|---|
-| **Phiên bản hiện tại** | [0.5.10](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.10), phát hành 05/12/2026 |
+| **Phiên bản hiện tại** | [0.5.11](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.11), phát hành 05/12/2026 |
 | **Yêu cầu** | Home Assistant Core 2026.11.0 trở lên |
 | **Bản mới tới bạn bằng cách nào** | Home Assistant báo ở **Cài đặt → Cập nhật** khi Lumio Panel được cài từ Marketplace |
 | **Trang cập nhật lúc** | 04/12/2026, theo từng bản phát hành |
@@ -30,6 +30,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 | [0.5.8](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.8) | 05/12/2026 | Thẻ dashboard làm ít việc hơn mỗi lần trạng thái đổi |
 | [0.5.9](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.9) | 05/12/2026 | Cập nhật hệ thống đi theo đời bo của từng panel |
 | [0.5.10](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.10) | 05/12/2026 | Thẻ không còn lỗi khi lần vẽ đầu thiếu dữ liệu |
+| [0.5.11](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.11) | 05/12/2026 | Lệnh giọng nói tiếng Việt nhanh hơn: độ sáng, tốc độ quạt, rèm, nhiệt độ phòng |
 | [0.5.6](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.6) | 04/12/2026 | Thông báo "đã cập nhật" còn sau khi khởi động lại; blueprint và câu lệnh Assist đi kèm Lumio Panel tự lên bản mới; bấm chạy tay khi không có bản mới thì không còn khởi động lại Home Assistant |
 | [0.5.5](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.5) | 04/12/2026 | Ô xem trước màn hình chờ vẽ đồng hồ Số lớn đúng cỡ như trên panel |
 | [0.5.4](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.4) | 04/12/2026 | Ô đồng hồ lớn không còn đè lên cột thời tiết khi dùng phông chữ rộng |
@@ -56,6 +57,7 @@ timeline
         0.5.8 : Thẻ dashboard nhẹ hơn
         0.5.9 : Cập nhật hệ thống theo đời bo
         0.5.10 : Thẻ chịu được dữ liệu thiếu
+        0.5.11 : Lệnh giọng nói tiếng Việt nhanh hơn
     section Đang làm
         Phân phối : Vào danh mục mặc định
     section Kế tiếp
