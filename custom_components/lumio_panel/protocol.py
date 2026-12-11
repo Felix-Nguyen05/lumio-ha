@@ -176,7 +176,8 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     "app_version": str,
     "core_version": str,
     "rom_version": str,
-    # PLAN-074 B4: "j2" | "j3", absent when the BOM is unreadable or names two.
+    # PLAN-074 B4 + PLAN-085: "j2" | "j3" | "e1" | "h1", absent when the BOM is
+    # unreadable or names two.
     "board": str,
     "update_kind": (str, type(None)),
     "update_state": str,
@@ -1083,7 +1084,7 @@ ANALYTICS_FIELDS: dict[str, dict[str, _Check]] = {
         "app_version": _VALID_VERSION,
         "core_version": _VALID_VERSION,
         "rom_version": _VALID_VERSION,
-        "board": _enum("j2", "j3"),
+        "board": _enum("j2", "j3", "e1", "h1"),
         "lang": _enum("vi", "en"),
     },
     "error": {"anr": _count, "ha_errors": _counts(_VALID_CODE, 32)},

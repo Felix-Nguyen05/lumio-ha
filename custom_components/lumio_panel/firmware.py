@@ -41,6 +41,7 @@ from .const import (
     MIRROR_REPO,
     PRIVATE_REPO,
     ROM_CHANNELS,
+    ROM_RELEASE_TAGS,
     UNPUBLISHED_CHANNELS,
 )
 
@@ -309,18 +310,30 @@ class FirmwareStore:
                 raise ValueError("invalid_stable_release")
             if has_manifest(release):
                 return release
+        rule = ROM_RELEASE_TAGS.get(self.channel)
+        best: tuple[tuple[int, ...], dict[str, Any]] | None = None
         page = 1
         while True:
             url = self.base.with_query(per_page=RELEASES_PER_PAGE, page=page)
             releases: list[dict[str, Any]] = await _metadata(session, url, self._token)
             for release in releases:
-                if (
-                    not release["draft"]
-                    and release["prerelease"] == (self.channel == "beta")
-                    and has_manifest(release)
+                if release["draft"] or not has_manifest(release):
+                    continue
+                tag = release.get("tag_name")
+                tag = tag if isinstance(tag, str) else ""
+                if rule is not None:
+                    if match := re.fullmatch(rule, tag):
+                        version = tuple(int(n) for n in match[1].split("."))
+                        if best is None or version > best[0]:
+                            best = (version, release)
+                elif release["prerelease"] == (self.channel == "beta") and not (
+                    self.channel in ROM_CHANNELS
+                    and any(re.fullmatch(p, tag) for p in ROM_RELEASE_TAGS.values())
                 ):
                     return release
             if len(releases) < RELEASES_PER_PAGE:
+                if best is not None:
+                    return best[1]
                 raise ValueError("release_unavailable")
             page += 1
 

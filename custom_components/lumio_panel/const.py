@@ -32,11 +32,20 @@ CORE_ID = "vn.lumio.updater"
 # PLAN-074 B4: one ROM channel per board (rom-<board> from the panel's "board"
 # state). The bare "rom" channel is never published: an old Core asking for it
 # gets the same 404 as "nothing published yet".
-ROM_CHANNELS = ("rom-j2", "rom-j3")
+# PLAN-085 G3-C: rom-e1 (P1 Ver 1) and rom-h1 (P1 Ver 2) for Sunmi P1 (4G).
+ROM_CHANNELS = ("rom-j2", "rom-j3", "rom-e1", "rom-h1")
+# PLAN-085 G3-C: a ROM channel with a tag rule reads only releases whose tag
+# matches (test builds included) and takes the highest version, never a V1s
+# release. The other ROM channels keep plain releases and skip those tags.
+# A new board is one line here; group 1 is the dotted version.
+ROM_RELEASE_TAGS = {
+    "rom-e1": r"v(\d+(?:\.\d+)*)-p1-e1",
+    "rom-h1": r"v(\d+(?:\.\d+)*)-p1-h1",
+}
 FIRMWARE_CHANNELS = ("stable", "beta", *ROM_CHANNELS, "voice")
 # Channels not published on purpose (0.5.0 ships no ROM OTA): a missing release
 # there is no fault, so it is neither logged nor shown in diagnostics (AUDIT B2).
-# Remove a ROM channel once its manifest-rom-jN.json is published.
+# Remove a ROM channel once its manifest-rom-<board>.json is published.
 UNPUBLISHED_CHANNELS = frozenset(ROM_CHANNELS)
 CONF_TOKEN = "token"
 CONF_FINGERPRINT = "fingerprint"

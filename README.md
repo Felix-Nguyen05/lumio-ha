@@ -151,7 +151,7 @@ In the Lumio Panel entry's **Configure** options, choose **stable** for normal u
 
 ## Roadmap
 
-Current version: **0.5.12** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
+Current version: **0.5.13** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
 
 | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|

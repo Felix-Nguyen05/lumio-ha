@@ -4,6 +4,12 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.13] - 2026-12-11
+
+### Added
+
+- Remote ROM updates now know about the **Sunmi P1 (4G)**: new ROM channels `rom-e1` (P1 Ver 1) and `rom-h1` (P1 Ver 2) follow the GitHub release tags `v<version>-p1-e1` and `v<version>-p1-h1`. A P1 panel is only offered P1 ROMs, and a V1s panel (`rom-j2`, `rom-j3`) ignores every P1 release. Until a release carries a signed ROM manifest for a channel, the update screen shows "no update" for it, as before.
+
 ## [0.5.12] - 2026-12-05
 
 ### Changed

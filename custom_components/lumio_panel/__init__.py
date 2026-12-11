@@ -53,7 +53,7 @@ class LumioData:
     client: LumioLinkClient
     coordinator: LumioCoordinator
     firmware: FirmwareStore
-    rom_firmware: dict[str, FirmwareStore]  # by channel, rom-j2 and rom-j3
+    rom_firmware: dict[str, FirmwareStore]  # by channel, ROM_CHANNELS
     active_update: str | None = None
     voice_firmware: FirmwareStore | None = None  # PLAN-044: voice packs for Core
 

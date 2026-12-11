@@ -4,6 +4,12 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.13] - 2026-12-11
+
+### Thêm
+
+- Cập nhật ROM từ xa nay nhận biết **Sunmi P1 (4G)**: thêm kênh ROM `rom-e1` (P1 Ver 1) và `rom-h1` (P1 Ver 2) theo tag phát hành GitHub `v<phiên bản>-p1-e1` và `v<phiên bản>-p1-h1`. Panel P1 chỉ được đề xuất ROM P1; panel V1s (`rom-j2`, `rom-j3`) bỏ qua mọi bản phát hành P1. Khi bản phát hành chưa có tệp kê khai ROM đã ký cho kênh đó, màn cập nhật vẫn báo "không có bản mới" như trước.
+
 ## [0.5.12] - 2026-12-05
 
 ### Thay đổi

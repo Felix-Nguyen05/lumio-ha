@@ -314,7 +314,7 @@ def firmware_entry(manifest, channel, kind, requested):
         or manifest["schema"] != 1
         or manifest.get("channel") != channel
         # PLAN-074 B4: ROM only from rom-<board> (Core's Manifest.parseRom).
-        or (kind == "rom" and channel not in ("rom-j2", "rom-j3"))
+        or (kind == "rom" and channel not in ("rom-j2", "rom-j3", "rom-e1", "rom-h1"))
     ):
         raise UpdateError("MANIFEST")
     # The release tool emits artifacts. The HA manifest contract also defines packages.
