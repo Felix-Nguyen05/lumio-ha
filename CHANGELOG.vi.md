@@ -4,6 +4,12 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.15] - 2026-12-22
+
+### Sửa lỗi
+
+- Phần mô tả của hành động `add_wallpaper_image` đạt lại bộ kiểm tích hợp của Home Assistant. Ngoài ra không đổi gì so với 0.5.14.
+
 ## [0.5.14] - 2026-12-22
 
 ### Sửa lỗi

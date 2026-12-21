@@ -1226,7 +1226,7 @@
         },
         "image_id": {
           "name": "Uploaded photo id",
-          "description": "Id returned by an upload to /api/lumio_panel/wallpaper/<panel>, instead of a media browser photo."
+          "description": "Id returned when a photo was uploaded to the panel's wallpaper address, instead of a media browser photo."
         },
         "use": {
           "name": "Use as",

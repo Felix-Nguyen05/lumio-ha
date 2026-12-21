@@ -1226,7 +1226,7 @@
         },
         "image_id": {
           "name": "Mã ảnh đã tải lên",
-          "description": "Mã trả về khi tải ảnh lên /api/lumio_panel/wallpaper/<panel>, thay cho ảnh trong trình duyệt media."
+          "description": "Mã trả về khi tải ảnh lên địa chỉ hình nền của panel, thay cho ảnh trong trình duyệt media."
         },
         "use": {
           "name": "Dùng làm",

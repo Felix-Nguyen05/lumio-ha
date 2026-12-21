@@ -6,7 +6,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | | |
 |---|---|
-| **Phiên bản hiện tại** | [0.5.14](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.14), phát hành 22/12/2026 |
+| **Phiên bản hiện tại** | [0.5.15](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.15), phát hành 22/12/2026 |
 | **Yêu cầu** | Home Assistant Core 2026.11.0 trở lên |
 | **Bản mới tới bạn bằng cách nào** | Home Assistant báo ở **Cài đặt → Cập nhật** khi Lumio Panel được cài từ Marketplace |
 | **Trang cập nhật lúc** | 22/12/2026, theo từng bản phát hành |
@@ -26,6 +26,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
+| [0.5.15](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.15) | 22/12/2026 | Sửa phần mô tả của hành động hình nền |
 | [0.5.14](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.14) | 22/12/2026 | Dashboard không còn hiện lỗi gốc của Home Assistant; bố cục lưới mịn, hình nền màn chính và hai công tắc thanh bên cho Lumio Panel 0.5.6 |
 | [0.5.13](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.13) | 11/12/2026 | Cập nhật ROM nhận biết Sunmi P1 (4G) |
 | [0.5.12](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.12) | 05/12/2026 | Giọng Nhanh dùng Piper cục bộ; tùy chọn nhận giọng Google Cloud |

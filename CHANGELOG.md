@@ -4,6 +4,12 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.15] - 2026-12-22
+
+### Fixed
+
+- The help text of the action `add_wallpaper_image` passes Home Assistant's own integration check again. Nothing else changed since 0.5.14.
+
 ## [0.5.14] - 2026-12-22
 
 ### Fixed

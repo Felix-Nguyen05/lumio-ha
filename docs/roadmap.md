@@ -6,7 +6,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | | |
 |---|---|
-| **Current version** | [0.5.14](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.14), released 2026-12-22 |
+| **Current version** | [0.5.15](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.15), released 2026-12-22 |
 | **Requires** | Home Assistant Core 2026.11.0 or later |
 | **How updates reach you** | Home Assistant shows a notice under **Settings → Updates** when Lumio Panel is installed from the Marketplace |
 | **Page updated** | 2026-12-22, with every release |
@@ -26,6 +26,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | Version | Date | What changed |
 |---|---|---|
+| [0.5.15](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.15) | 2026-12-22 | Corrected the help text of the wallpaper action |
 | [0.5.14](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.14) | 2026-12-22 | The dashboard no longer shows Home Assistant's raw error; fine grid layout, home screen wallpaper and two side bar switches for Lumio Panel 0.5.6 |
 | [0.5.13](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.13) | 2026-12-11 | ROM updates know the Sunmi P1 (4G) |
 | [0.5.12](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.12) | 2026-12-05 | Fast voice uses local Piper; optional Google Cloud speech-to-text |
