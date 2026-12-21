@@ -4,6 +4,12 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.16] - 2026-12-22
+
+### Thay đổi
+
+- Lumio Core nay chỉ được cập nhật cùng ROM, để Core luôn giữ vai trò cứu máy lúc khởi động. Thực thể cập nhật **Lumio Core** chỉ hiện bản đang cài, không còn nút cài; bản ROM mới mang theo Core mới.
+
 ## [0.5.15] - 2026-12-22
 
 ### Sửa lỗi

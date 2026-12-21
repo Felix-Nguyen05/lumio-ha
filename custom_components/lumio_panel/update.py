@@ -74,6 +74,9 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
         self._timed_out = False
         self._owns_reported_update = False
         self._completion: asyncio.Future[str | None] | None = None
+        if kind == "core":
+            # Owner 2026-12-22: Core comes only with the ROM; shown, never installed.
+            self._attr_supported_features = UpdateEntityFeature.PROGRESS
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -139,6 +142,8 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
         return version or None
 
     def _artifact(self) -> dict[str, Any]:
+        if self.kind == "core":
+            return {}
         store = self.store
         manifest = (store.latest_manifest() if store else None) or {}
         if self.kind == "rom":
@@ -148,6 +153,8 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
 
     @property
     def latest_version(self) -> str | None:
+        if self.kind == "core":
+            return self.installed_version
         version: str | None = self._artifact().get("versionName")
         if self.kind == "rom" and version and not _ROM_TARGET.fullmatch(version):
             return None  # Core answers ROM_VERSION_UNKNOWN; do not offer it

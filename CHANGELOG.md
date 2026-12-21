@@ -4,6 +4,12 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.16] - 2026-12-22
+
+### Changed
+
+- Lumio Core is now updated only together with the ROM, which keeps its rescue role when the panel starts. The **Lumio Core** update entity shows the installed version and no longer offers an install; ROM updates bring the new Core.
+
 ## [0.5.15] - 2026-12-22
 
 ### Fixed
