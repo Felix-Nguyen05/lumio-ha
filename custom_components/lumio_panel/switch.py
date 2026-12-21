@@ -37,6 +37,12 @@ async def async_setup_entry(
     discover_controls(
         entry,
         async_add_entities,
+        LumioRailSwitch,
+        {key: ("config", key) for key in ("rail_mic", "rail_motion")},
+    )
+    discover_controls(
+        entry,
+        async_add_entities,
         LumioAnalyticsSwitch,
         {"share_analytics": (CAP_ANALYTICS, "analytics")},
     )
@@ -128,6 +134,12 @@ class LumioSwitch(LumioControlEntity, SwitchEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.async_configure(False)
+
+
+class LumioRailSwitch(LumioSwitch):
+    """LM-2612-0306: show the microphone button / motion dot on the panel's rail."""
+
+    _attr_entity_category = EntityCategory.CONFIG
 
 
 class LumioAnalyticsSwitch(LumioControlEntity, SwitchEntity):

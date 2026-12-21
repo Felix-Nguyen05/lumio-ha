@@ -6,10 +6,10 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | | |
 |---|---|
-| **Phiên bản hiện tại** | [0.5.12](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.12), phát hành 05/12/2026 |
+| **Phiên bản hiện tại** | [0.5.14](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.14), phát hành 22/12/2026 |
 | **Yêu cầu** | Home Assistant Core 2026.11.0 trở lên |
 | **Bản mới tới bạn bằng cách nào** | Home Assistant báo ở **Cài đặt → Cập nhật** khi Lumio Panel được cài từ Marketplace |
-| **Trang cập nhật lúc** | 04/12/2026, theo từng bản phát hành |
+| **Trang cập nhật lúc** | 22/12/2026, theo từng bản phát hành |
 
 ## Đang làm, kế tiếp, sau này
 
@@ -18,7 +18,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 | Mảng | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|---|
 | **Cập nhật** | | Kênh cập nhật ROM theo từng đời máy (V1s Ver 1, V1s Ver 2) | |
-| **Dashboard và ô xem trước** | | Ô xem trước dùng cảm biến chất lượng không khí và số liệu trong nhà của chính panel | Nền đổi theo thời điểm trong ngày<br>Quản lý album ảnh từ Home Assistant |
+| **Dashboard và ô xem trước** | | Ô xem trước dùng cảm biến chất lượng không khí và số liệu trong nhà của chính panel | Nền đổi theo thời điểm trong ngày |
 | **Tính năng trên panel** | | | Popup chuông cửa và cổng trên panel<br>Ghép nối bằng mã QR trên tem máy |
 | **Phân phối** | Vào danh mục mặc định của Marketplace (HACS), đang chờ duyệt | | |
 
@@ -26,12 +26,14 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
-| [0.5.7](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.7) | 04/12/2026 | Dashboard Lumio hiện bản đang cài và nút **Cập nhật ngay** |
-| [0.5.8](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.8) | 05/12/2026 | Thẻ dashboard làm ít việc hơn mỗi lần trạng thái đổi |
-| [0.5.9](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.9) | 05/12/2026 | Cập nhật hệ thống đi theo đời bo của từng panel |
-| [0.5.10](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.10) | 05/12/2026 | Thẻ không còn lỗi khi lần vẽ đầu thiếu dữ liệu |
-| [0.5.11](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.11) | 05/12/2026 | Lệnh giọng nói tiếng Việt nhanh hơn: độ sáng, tốc độ quạt, rèm, nhiệt độ phòng |
+| [0.5.14](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.14) | 22/12/2026 | Dashboard không còn hiện lỗi gốc của Home Assistant; bố cục lưới mịn, hình nền màn chính và hai công tắc thanh bên cho Lumio Panel 0.5.6 |
+| [0.5.13](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.13) | 11/12/2026 | Cập nhật ROM nhận biết Sunmi P1 (4G) |
 | [0.5.12](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.12) | 05/12/2026 | Giọng Nhanh dùng Piper cục bộ; tùy chọn nhận giọng Google Cloud |
+| [0.5.11](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.11) | 05/12/2026 | Lệnh giọng nói tiếng Việt nhanh hơn: độ sáng, tốc độ quạt, rèm, nhiệt độ phòng |
+| [0.5.10](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.10) | 05/12/2026 | Thẻ không còn lỗi khi lần vẽ đầu thiếu dữ liệu |
+| [0.5.9](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.9) | 05/12/2026 | Cập nhật hệ thống đi theo đời bo của từng panel |
+| [0.5.8](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.8) | 05/12/2026 | Thẻ dashboard làm ít việc hơn mỗi lần trạng thái đổi |
+| [0.5.7](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.7) | 04/12/2026 | Dashboard Lumio hiện bản đang cài và nút **Cập nhật ngay** |
 | [0.5.6](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.6) | 04/12/2026 | Thông báo "đã cập nhật" còn sau khi khởi động lại; blueprint và câu lệnh Assist đi kèm Lumio Panel tự lên bản mới; bấm chạy tay khi không có bản mới thì không còn khởi động lại Home Assistant |
 | [0.5.5](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.5) | 04/12/2026 | Ô xem trước màn hình chờ vẽ đồng hồ Số lớn đúng cỡ như trên panel |
 | [0.5.4](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.4) | 04/12/2026 | Ô đồng hồ lớn không còn đè lên cột thời tiết khi dùng phông chữ rộng |
@@ -60,12 +62,14 @@ timeline
         0.5.10 : Thẻ chịu được dữ liệu thiếu
         0.5.11 : Lệnh giọng nói tiếng Việt nhanh hơn
         0.5.12 : Giọng Piper cục bộ : Tùy chọn nhận giọng Google Cloud
+        0.5.13 : Kênh ROM Sunmi P1 (4G)
+        0.5.14 : Dashboard mở được ở mọi thẻ : Bố cục lưới mịn : Hình nền màn chính
     section Đang làm
         Phân phối : Vào danh mục mặc định
     section Kế tiếp
         Đã lên kế hoạch : Cảm biến của panel trong ô xem trước : Kênh ROM theo đời máy
     section Sau này
-        Ý tưởng : Popup chuông cửa : Nền theo thời điểm : Quản lý album : Ghép nối bằng QR
+        Ý tưởng : Popup chuông cửa : Nền theo thời điểm : Ghép nối bằng QR
 ```
 
 ## Cách chúng tôi phát hành

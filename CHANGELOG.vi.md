@@ -4,6 +4,24 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.14] - 2026-12-22
+
+### Sửa lỗi
+
+- Mở dashboard Lumio không còn hiện câu lỗi gốc của Home Assistant "Error loading the dashboard strategy". Lỗi này xảy ra ở thẻ trình duyệt đã mở sẵn từ trước khi cài hoặc cập nhật Lumio Panel. Nay Lumio nạp phần của mình trước; nếu vẫn có thứ không nạp được thì hiện thông báo của Lumio kèm cách xử lý.
+- Tệp Lumio bị thiếu trong chốc lát không còn bị trình duyệt nhớ là "không có" suốt một tháng.
+- Panel V1s bỏ qua mọi bản ROM dành cho Sunmi P1, kể cả bản thử có tag khác thường.
+
+### Cải tiến
+
+- Mục **Lumio** ở thanh bên mở được dashboard trong mọi thẻ trình duyệt, không cần tải lại trang trước. Dashboard do bạn tự sửa được giữ nguyên.
+
+### Thêm
+
+- **Bố cục lưới mịn** (cần Lumio Panel 0.5.6 trở lên): thẻ bố cục chuyển được một trang sang lưới 12 hoặc 24 cột, kéo thẻ tới vị trí và cỡ bất kỳ, đặt tên, biểu tượng, cỡ chữ, số thập phân, biểu đồ và màu cho từng thẻ. `lumio_panel.set_layout` nhận bố cục phiên bản 3 và trả về các thiết lập mà panel bỏ qua. Panel dùng app cũ vẫn giữ trình sửa bố cục hiện tại.
+- **Hình nền màn chính từ Home Assistant** (cần Lumio Panel 0.5.6 trở lên): chọn nền mặc định, một màu, một ảnh hoặc album, kèm độ mờ và độ tối, bằng thực thể hoặc các hành động `set_wallpaper`, `add_wallpaper_image`, `remove_wallpaper_image`.
+- Hai công tắc (cần Lumio Panel 0.5.6 trở lên) để hiện hoặc ẩn **nút micro** và **trạng thái cảm biến chuyển động** trên thanh bên của panel.
+
 ## [0.5.13] - 2026-12-11
 
 ### Thêm

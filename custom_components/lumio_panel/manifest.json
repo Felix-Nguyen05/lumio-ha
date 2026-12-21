@@ -4,12 +4,12 @@
   "after_dependencies": ["frontend", "recorder", "tts"],
   "codeowners": ["@Felix-Nguyen05"],
   "config_flow": true,
-  "dependencies": ["http", "lovelace", "media_source"],
+  "dependencies": ["http", "lovelace", "media_source", "panel_custom"],
   "documentation": "https://github.com/Felix-Nguyen05/lumio-ha/blob/main/custom_components/lumio_panel/README.md",
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/Felix-Nguyen05/lumio-ha/issues",
   "requirements": [],
-  "version": "0.5.13",
+  "version": "0.5.14",
   "zeroconf": ["_lumio-panel._tcp.local."]
 }

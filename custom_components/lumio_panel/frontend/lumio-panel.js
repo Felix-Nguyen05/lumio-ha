@@ -95,6 +95,16 @@ function noPanelInfo(hass) {
     actions: admin ? [{label: t("Add panel", "Thêm panel"), href: ADD_PANEL, primary: true},
       {label: t("Setup guide", "Hướng dẫn cài đặt"), href: integrationPath}] : []};
 }
+// PLAN-084 S4: the dashboard option is off but someone opened /lumio.
+function dashboardOffInfo(hass) {
+  const vi = isVi(hass), t = (en, v) => vi ? v : en;
+  const admin = hass?.user?.is_admin === true;
+  return {icon: "panel", title: t("The Lumio dashboard is turned off", "Dashboard Lumio đang tắt"),
+    text: admin ? t("Turn it on in Settings › Devices & services › Lumio Panel › Configure › Lumio dashboard.",
+      "Bật ở Cài đặt › Thiết bị & dịch vụ › Lumio Panel › Cấu hình › Dashboard Lumio.") :
+      t("Ask your Home Assistant administrator to turn it on.", "Nhờ quản trị viên Home Assistant bật dashboard này."),
+    steps: [], actions: admin ? [{label: t("Open Lumio Panel", "Mở Lumio Panel"), href: integrationPath, primary: true}] : []};
+}
 const SIZES = [[1, 1], [2, 1], [2, 2], [4, 2]];
 // PLAN-052 C-019: screensaver config. The panel owns it; the card edits a local draft and saves a patch with revision.
 const SAVER_BLOCKS = ["clock", "date", "lunar", "weather", "aqi", "indoor", "activity", "notices", "sensors"];
@@ -131,6 +141,50 @@ function packTiles(items) {
       return at;
     }
   });
+}
+// docs/protocol/layout-v3.md (LM-2612-0301): fine grid boards. Pure helpers, tested by tests/js/layout_v3.test.mjs.
+const GRID_COLS = [12, 24];
+// Ids of tiles past the grid edge or covering another tile: the panel answers invalid_args for both.
+function gridProblems(tiles, grid) {
+  const bad = new Set(), taken = new Map();
+  for (const tile of tiles) {
+    if (tile.x < 0 || tile.y < 0 || tile.x + tile.w > grid.cols || tile.y + tile.h > grid.rows) bad.add(tile.id);
+    for (let x = Math.max(0, tile.x); x < Math.min(grid.cols, tile.x + tile.w); x++) {
+      for (let y = Math.max(0, tile.y); y < Math.min(grid.rows, tile.y + tile.h); y++) {
+        const other = taken.get(x + "," + y);
+        if (other === undefined) taken.set(x + "," + y, tile.id);
+        else { bad.add(other); bad.add(tile.id); }
+      }
+    }
+  }
+  return bad;
+}
+// First free w×h spot, column by column like the panel fills a board; null when none.
+function gridSpot(tiles, grid, w, h) {
+  for (let x = 0; x + w <= grid.cols; x++) for (let y = 0; y + h <= grid.rows; y++) {
+    if (!gridProblems([...tiles, {id: "\u0000", x, y, w, h}], grid).size) return {x, y};
+  }
+  return null;
+}
+// Turning the fine grid on: v2 tiles keep their panel place on a 12×6 grid (w×3, h×2); tiles past it move to a free spot.
+function toGrid(items, grid = {cols: 12, rows: 6}) {
+  const spots = packTiles(items), tiles = [], dropped = [];
+  items.forEach((item, i) => {
+    const at = spots[i], w = at.w * grid.cols / 4, h = at.h * grid.rows / 3;
+    let tile = {id: item.id, x: at.col * grid.cols / 4, y: at.row * grid.rows / 3, w, h};
+    if (gridProblems([...tiles, tile], grid).size) {
+      const spot = gridSpot(tiles, grid, w, h);
+      if (!spot) { dropped.push(item.id); return; }
+      tile = {...tile, ...spot};
+    }
+    tiles.push(tile);
+  });
+  return {tiles, dropped};
+}
+// Turning it off: back to v2 flow tiles in reading order (layout-v3.md §3.1 needs the v2 page with grids: {page: {}}).
+function toFlow(tiles, grid) {
+  return [...tiles].sort((a, b) => a.x - b.x || a.y - b.y).map(tile => ({id: tile.id,
+    w: Math.max(1, Math.min(4, Math.round(tile.w * 4 / grid.cols))), h: Math.max(1, Math.min(3, Math.round(tile.h * 3 / grid.rows)))}));
 }
 // Clock face colour of the bold style through the day (app res/values/saver.xml, SaverClockMath).
 const SAVER_BOLD_STOPS = [[6, "#c9ddf6"], [12, "#f2efe8"], [17, "#ffd2a1"], [20, "#ffae66"]];
@@ -224,6 +278,11 @@ function saverDiff(before, after) {
   return patch;
 }
 
+// A panel reports `pages` once a page was edited; one that knows layout v3 can be edited before that (BUG-1222-HA2).
+function hasTileLayout(state) {
+  return !!state?.attributes?.pages || Number(state?.attributes?.layout_version) >= 3;
+}
+
 function element(parent, tag, text) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -299,6 +358,21 @@ const styles = `
   .pages button { flex:none; border-radius:99px; }
   .pages button[aria-selected=true] { background:var(--lumio-grad); color:var(--lumio-on-accent); border-color:transparent; }
   lumio-layout-preview { display:block; border-radius:16px; overflow:hidden; border:1px solid var(--lumio-line); }
+  .fgrid { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-bottom:12px; }
+  .fgrid label { display:inline-flex; gap:6px; align-items:center; } .fgrid input[type=number] { width:64px; }
+  .fboard { position:relative; aspect-ratio:1142/720; overflow:hidden; border-radius:14px; background-color:#0e1014;
+    background-image:linear-gradient(90deg,#ffffff14 1px,#0000 1px),linear-gradient(#ffffff14 1px,#0000 1px);
+    background-size:var(--cw) var(--ch); touch-action:none; }
+  .fboard .ft { position:absolute; box-sizing:border-box; border:1px solid #ffffff33; border-radius:10px; background:#1e222a;
+    color:#f2f4f7; font:600 12px/1.2 system-ui,sans-serif; padding:6px; overflow:hidden; text-align:start; min-height:0; cursor:grab; }
+  .fboard .ft small { display:block; font-weight:400; opacity:.7; }
+  .fboard .ft.sel { box-shadow:inset 0 0 0 2px var(--lumio-accent); }
+  .fboard .ft.bad { border:2px solid var(--error-color,#e5484d); }
+  .fboard .grip { position:absolute; right:0; bottom:0; width:18px; height:18px; cursor:nwse-resize;
+    background:linear-gradient(135deg,#0000 50%,#ffb547 50%); }
+  .fprops { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px 12px; margin-top:12px; }
+  .fprops label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--lumio-text-dim); }
+  .savebar .warn { flex-basis:100%; color:var(--warning-color,#b7791f); }
   .tlist { display:flex; flex-direction:column; gap:6px; margin-top:12px; }
   .trow { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:8px 10px; align-items:center; padding:6px 10px;
     border-radius:16px; background:var(--lumio-field); border:1px solid transparent; }
@@ -501,7 +575,7 @@ class LumioPanelCard extends HTMLElement {
     this.actions = this.states.screen?.attributes.panel_actions || [];
     this.online = this.states.screen ? known(this.states.screen) :
       Object.values(this.states).some(known);
-    const layout = JSON.stringify([deviceId, isVi(hass), this.admin, this.actions, !!this.states.layout_style?.attributes?.pages, !!this.addon,
+    const layout = JSON.stringify([deviceId, isVi(hass), this.admin, this.actions, hasTileLayout(this.states.layout_style), !!this.addon,
       entries.map(entry => [entry.translation_key, entry.entity_id])]);
     if (layout !== this.layout) {
       this.layout = layout;
@@ -2018,13 +2092,19 @@ class LumioPanelCard extends HTMLElement {
   tileLayout(parent) {
     const t = this.text.bind(this);
     const style = () => this.states.layout_style;
-    if (!style()?.attributes?.pages) return;
+    if (!hasTileLayout(style())) return;
     const hass = () => this.currentHass;
     const group = this.group(parent, t("Tile layout", "Bố cục thẻ"));
     const pages = element(group, "div");
     pages.className = "pages";
     pages.setAttribute("role", "tablist");
     pages.setAttribute("aria-label", t("Page", "Trang"));
+    const fine = element(group, "div");
+    fine.className = "fgrid";
+    const board = element(group, "div");
+    board.className = "fboard";
+    const props = element(group, "div");
+    props.className = "fprops";
     const preview = element(group, "lumio-layout-preview");
     const scroll = element(group, "div");
     scroll.className = "row";
@@ -2051,7 +2131,10 @@ class LumioPanelCard extends HTMLElement {
     const bar = element(group, "div");
     bar.className = "savebar";
     const note = element(bar, "span");
-    const draft = this.tileDraft ||= {pages: {}, undo: []};
+    const warn = element(bar, "span");
+    warn.className = "warn";
+    warn.setAttribute("role", "status");
+    const draft = this.tileDraft ||= {pages: {}, grids: {}, undo: []};
     const nameOf = id => id === "clock" ? t("Clock", "Đồng hồ") : id === "weather" ? t("Weather", "Thời tiết") :
       hass().states[id]?.attributes.friendly_name || id;
     const boards = () => {
@@ -2066,15 +2149,37 @@ class LumioPanelCard extends HTMLElement {
     };
     const current = () => draft.pages[this.tilePage] ?? style().attributes.pages?.[this.tilePage] ?? [];
     const editable = () => this.admin && this.online && known(style());
-    const edit = change => {
+    // Fine grid only for panels that announce layout v3; others keep the v2 editor as it was.
+    const v3 = () => Number(style().attributes.layout_version) >= 3;
+    const gridOf = page => {
+      const grid = page in draft.grids ? draft.grids[page] : style().attributes.grids?.[page];
+      return grid?.cols ? grid : null;
+    };
+    const dirty = () => Object.keys(draft.pages).length > 0 || Object.keys(draft.grids).length > 0;
+    const problems = () => Object.entries(draft.pages).filter(([page]) => gridOf(page))
+      .flatMap(([page, tiles]) => [...gridProblems(tiles, gridOf(page))]);
+    // The panel refuses a grid on a page without tiles (BUG-1222-HA1).
+    const emptyGrid = () => Object.entries(draft.pages).some(([page, tiles]) => gridOf(page) && !tiles.length);
+    const edit = (change, grid) => {
       if (!editable()) return;
       // Optimistic concurrency: save against the revision the draft was made from.
-      if (!Object.keys(draft.pages).length) draft.revision = style().attributes.revision;
-      draft.undo.push(JSON.stringify(draft.pages));
+      if (!dirty()) draft.revision = style().attributes.revision;
+      draft.undo.push(JSON.stringify([draft.pages, draft.grids]));
+      if (grid !== undefined) {
+        // {} drops a saved grid (§3.1); a grid that only lived in this draft just goes away.
+        if (grid || style().attributes.grids?.[this.tilePage]) draft.grids[this.tilePage] = grid || {};
+        else delete draft.grids[this.tilePage];
+      }
       draft.pages[this.tilePage] = change(current().map(item => ({...item})));
+      this.tileIgnored = null;
       draw(true);
       this.refresh();
     };
+    let icons = [];
+    import(new URL("lumio-room-icons.js?v=1", assetBase).href).then(module => {
+      icons = Object.keys(module.ICONS).map(name => "ic_" + name);
+      draw(true);
+    }).catch(() => {});
     const candidates = () => {
       const present = new Set(current().map(item => item.id));
       const entities = Object.entries(hass().entities || {}).filter(([id, entry]) => {
@@ -2089,7 +2194,8 @@ class LumioPanelCard extends HTMLElement {
     let drawn = "";
     const draw = force => {
       const key = JSON.stringify([style().attributes.revision, style().attributes.pages, style().attributes.rail,
-        draft.pages, this.tilePage, this.tileSelected, editable(), isVi(hass())]);
+        style().attributes.grids, style().attributes.layout_version, draft.pages, draft.grids, this.tilePage, this.tileSelected,
+        editable(), isVi(hass()), this.tileIgnored, icons.length]);
       if (!force && key === drawn) return;
       drawn = key;
       const focus = this.shadowRoot.activeElement?.getAttribute("aria-label");
@@ -2106,7 +2212,10 @@ class LumioPanelCard extends HTMLElement {
         return tab;
       }));
       const items = current();
-      preview.update({hass: hass(), items, selected: this.tileSelected, base: assetBase, boards: tabs, page: this.tilePage, accent: this.states.accent?.attributes,
+      const grid = gridOf(this.tilePage);
+      fineGrid(grid, items);
+      preview.hidden = scroll.hidden = !!grid;
+      if (!grid) preview.update({hass: hass(), items, selected: this.tileSelected, base: assetBase, boards: tabs, page: this.tilePage, accent: this.states.accent?.attributes,
         title: tabs.find(([id]) => id === this.tilePage)?.[1] || "", onSelect: id => { this.tileSelected = id; draw(true); }});
       list.replaceChildren(...items.map((item, index) => {
         const row = document.createElement("div");
@@ -2115,12 +2224,13 @@ class LumioPanelCard extends HTMLElement {
         pick.type = "button";
         pick.setAttribute("aria-label", t("Select ", "Chọn ") + nameOf(item.id));
         element(pick, "b", nameOf(item.id));
-        element(pick, "small", item.w + "×" + item.h);
+        element(pick, "small", (grid ? item.x + "," + item.y + " · " : "") + item.w + "×" + item.h);
         pick.onclick = () => { this.tileSelected = item.id; draw(true); };
         const seg = element(row, "div");
         seg.className = "seg";
         seg.setAttribute("role", "radiogroup");
         seg.setAttribute("aria-label", t("Tile size", "Cỡ thẻ") + " · " + nameOf(item.id));
+        seg.hidden = !!grid;
         for (const [w, h] of SIZES) {
           const size = element(seg, "button", w + "×" + h);
           size.type = "button";
@@ -2141,6 +2251,7 @@ class LumioPanelCard extends HTMLElement {
           button.type = "button";
           button.setAttribute("aria-label", label + " · " + nameOf(item.id));
           button.disabled = !editable() || !enabled;
+          button.hidden = !!grid && text !== "✕";
           button.onclick = () => { this.tileSelected = item.id; edit(change); };
         }
         return row;
@@ -2149,37 +2260,215 @@ class LumioPanelCard extends HTMLElement {
         ...candidates().map(([id, label]) => new Option(label, id)));
       addSelect.disabled = !editable();
       addRow.hidden = !this.admin;
-      const dirty = Object.keys(draft.pages).length > 0;
-      const stale = dirty && draft.revision !== style().attributes.revision;
+      const changed = dirty();
+      const stale = changed && draft.revision !== style().attributes.revision;
       note.textContent = stale ? t("The panel layout changed meanwhile. Discard to edit the new one.",
-        "Bố cục trên panel vừa đổi. Bỏ thay đổi để sửa bản mới.") : dirty ? t("Unsaved changes", "Có thay đổi chưa lưu") :
+        "Bố cục trên panel vừa đổi. Bỏ thay đổi để sửa bản mới.") : emptyGrid() ?
+        t("Add at least one tile to the fine grid page to save.", "Thêm ít nhất một thẻ vào trang lưới mịn để lưu.") : problems().length ?
+        t("Tiles overlap or run past the grid (red). Fix them to save.", "Thẻ chồng nhau hoặc tràn lưới (viền đỏ). Sửa lại để lưu.") :
+        changed ? t("Unsaved changes", "Có thay đổi chưa lưu") :
         t("In sync with the panel", "Đã đồng bộ với panel") + " · rev " + style().attributes.revision;
+      warn.textContent = this.tileIgnored ? t("Panel skipped: ", "Panel bỏ qua: ") + this.tileIgnored.join(", ") : "";
+      warn.hidden = !this.tileIgnored;
       undo.disabled = !editable() || !draft.undo.length;
-      discard.hidden = !dirty;
+      discard.hidden = !changed;
       bar.hidden = !this.admin;
       if (focus) [...group.querySelectorAll("[aria-label]")].find(el => el.getAttribute("aria-label") === focus)?.focus({preventScroll: true});
     };
+    // The fine grid of the open page: switch and size, a board to drag tiles on, and the selected tile's display options.
+    const fineGrid = (grid, items) => {
+      fine.hidden = !v3();
+      board.hidden = props.hidden = !grid;
+      if (!v3()) return;
+      fine.replaceChildren();
+      const label = (text, control) => {
+        const wrap = element(fine, "label");
+        element(wrap, "span", text);
+        control.setAttribute("aria-label", text);
+        control.disabled = !editable();
+        wrap.append(control);
+        return control;
+      };
+      const on = label(t("Fine grid", "Lưới mịn"), document.createElement("input"));
+      on.type = "checkbox";
+      on.setAttribute("role", "switch");
+      on.checked = !!grid;
+      on.onchange = () => {
+        if (on.checked) {
+          const {tiles, dropped} = toGrid(items);
+          edit(() => tiles, {cols: 12, rows: 6});
+          if (dropped.length) {
+            warn.hidden = false;
+            warn.textContent = t("Did not fit the grid: ", "Không vừa lưới: ") + dropped.map(nameOf).join(", ");
+          }
+        } else edit(list => toFlow(list, grid), null);
+      };
+      if (!grid) return;
+      const cols = label(t("Columns", "Số cột"), document.createElement("select"));
+      cols.append(...GRID_COLS.map(n => new Option(String(n), String(n), false, n === grid.cols)));
+      // Same picture on the new column count: x and w scale with it.
+      cols.onchange = () => {
+        const f = Number(cols.value) / grid.cols;
+        edit(list => list.map(tile => ({...tile, x: Math.round(tile.x * f), w: Math.max(1, Math.round(tile.w * f))})),
+          {...grid, cols: Number(cols.value)});
+      };
+      for (const [key, text, low, high] of [["rows", t("Rows", "Số hàng"), 1, 24], ["gap", t("Gap", "Khe"), 0, 32],
+        ["margin", t("Margin", "Lề"), 0, 64]]) {
+        const input = label(text, document.createElement("input"));
+        Object.assign(input, {type: "number", min: low, max: high, step: 1, value: grid[key] ?? ""});
+        input.onchange = () => {
+          const value = Math.round(Number(input.value));
+          const next = {...grid};
+          if (input.value === "" && key !== "rows") delete next[key];
+          else if (Number.isFinite(value)) next[key] = Math.min(high, Math.max(low, value));
+          edit(list => list, next);
+        };
+      }
+      const bad = gridProblems(items, grid);
+      board.style.setProperty("--cw", 100 / grid.cols + "%");
+      board.style.setProperty("--ch", 100 / grid.rows + "%");
+      const place = (node, tile) => Object.assign(node.style, {left: tile.x * 100 / grid.cols + "%", top: tile.y * 100 / grid.rows + "%",
+        width: tile.w * 100 / grid.cols + "%", height: tile.h * 100 / grid.rows + "%"});
+      const clamp = (value, low, high) => Math.max(low, Math.min(Math.max(low, high), value));
+      const commit = (id, next) => { this.tileSelected = id; edit(list => list.map(tile => tile.id === id ? next : tile)); };
+      board.replaceChildren(...items.map(item => {
+        const tile = document.createElement("button");
+        tile.type = "button";
+        tile.className = "ft" + (item.id === this.tileSelected ? " sel" : "") + (bad.has(item.id) ? " bad" : "");
+        tile.setAttribute("aria-label", t("Tile ", "Thẻ ") + nameOf(item.id));
+        tile.setAttribute("aria-description", t("Arrows move, Shift+arrows resize", "Mũi tên để dời, Shift+mũi tên để đổi cỡ") +
+          ` · ${item.x},${item.y} ${item.w}×${item.h}`);
+        tile.disabled = !editable();
+        element(tile, "span", item.name || nameOf(item.id));
+        element(tile, "small", `${item.x},${item.y} · ${item.w}×${item.h}`);
+        element(tile, "i").className = "grip";
+        place(tile, item);
+        tile.onpointerdown = event => {
+          if (!editable() || event.button) return;
+          const resize = event.target.classList.contains("grip");
+          const rect = board.getBoundingClientRect();
+          const [x0, y0] = [event.clientX, event.clientY];
+          let next = item;
+          tile.setPointerCapture?.(event.pointerId);
+          tile.onpointermove = move => {
+            const dx = Math.round((move.clientX - x0) * grid.cols / rect.width);
+            const dy = Math.round((move.clientY - y0) * grid.rows / rect.height);
+            next = resize ? {...item, w: clamp(item.w + dx, 1, grid.cols - item.x), h: clamp(item.h + dy, 1, grid.rows - item.y)} :
+              {...item, x: clamp(item.x + dx, 0, grid.cols - item.w), y: clamp(item.y + dy, 0, grid.rows - item.h)};
+            place(tile, next);
+          };
+          tile.onpointerup = tile.onpointercancel = () => {
+            tile.onpointermove = tile.onpointerup = tile.onpointercancel = null;
+            if (next !== item) commit(item.id, next);
+            else { this.tileSelected = item.id; draw(true); }
+          };
+        };
+        tile.onkeydown = event => {
+          const step = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[event.key];
+          if (!step || !editable()) return;
+          event.preventDefault();
+          const [dx, dy] = step;
+          commit(item.id, event.shiftKey ? {...item, w: clamp(item.w + dx, 1, grid.cols - item.x), h: clamp(item.h + dy, 1, grid.rows - item.y)} :
+            {...item, x: clamp(item.x + dx, 0, grid.cols - item.w), y: clamp(item.y + dy, 0, grid.rows - item.h)});
+        };
+        return tile;
+      }));
+      // Display options of the selected tile (§3.2); an empty field sends no key, the panel keeps its default.
+      props.replaceChildren();
+      const chosen = items.find(item => item.id === this.tileSelected);
+      if (!chosen) {
+        element(props, "p", t("Select a tile to set its name, icon, text sizes, decimals, chart, accent and alignment.",
+          "Chọn một thẻ để đặt tên, icon, cỡ chữ, số thập phân, biểu đồ, màu nhấn và căn chỉnh.")).className = "hint";
+        return;
+      }
+      const set = (key, value) => edit(list => list.map(tile => {
+        if (tile.id !== chosen.id) return tile;
+        const next = {...tile};
+        if (value === "" || value === undefined) delete next[key];
+        else next[key] = value;
+        return next;
+      }));
+      const field = (key, text, control, read = control => control.value) => {
+        const wrap = element(props, "label");
+        element(wrap, "span", text);
+        control.setAttribute("aria-label", text + " · " + nameOf(chosen.id));
+        control.disabled = !editable();
+        if (control.tagName === "SELECT") control.value = String(chosen[key] ?? "");
+        else control.value = chosen[key] ?? "";
+        control.onchange = () => {
+          const value = read(control);
+          if (value === null) control.setAttribute("aria-invalid", "true");
+          else set(key, value);
+        };
+        wrap.append(control);
+      };
+      const input = (attrs = {}) => Object.assign(document.createElement("input"), attrs);
+      const select = (options) => {
+        const node = document.createElement("select");
+        node.append(new Option(t("Panel default", "Mặc định panel"), ""), ...options.map(([value, text]) => new Option(text, String(value))));
+        return node;
+      };
+      const number = (low, high) => control => control.value === "" ? "" : Math.min(high, Math.max(low, Math.round(Number(control.value)) || low));
+      field("name", t("Name", "Tên"), input({maxLength: 64, placeholder: nameOf(chosen.id)}), control => control.value.trim());
+      const iconInput = input({placeholder: "ic_ui_home"});
+      const list = element(props, "datalist");
+      list.id = "lumio-icons";
+      list.append(...icons.map(name => new Option(name)));
+      iconInput.setAttribute("list", list.id);
+      field("icon", t("Icon", "Icon"), iconInput, control => control.value === "" || /^ic_[a-z0-9_]{1,61}$/.test(control.value) ? control.value : null);
+      field("name_size", t("Name size (sp)", "Cỡ chữ tên (sp)"), input({type: "number", min: 8, max: 64}), number(8, 64));
+      field("value_size", t("Value size (sp)", "Cỡ chữ giá trị (sp)"), input({type: "number", min: 8, max: 160}), number(8, 160));
+      field("decimals", t("Decimals", "Số thập phân"), select([0, 1, 2, 3, 4].map(n => [n, String(n)])), number(0, 4));
+      field("chart", t("Chart", "Biểu đồ"), select([["auto", t("Automatic", "Tự động")], ["none", t("Hidden", "Ẩn")],
+        ...[10, 20, 30, 40, 50, 60, 70, 80, 90].map(n => [n, n + t("% of the height", "% chiều cao")])]),
+        control => /^\d+$/.test(control.value) ? Number(control.value) : control.value);
+      field("accent", t("Accent (#RRGGBB)", "Màu nhấn (#RRGGBB)"), input({placeholder: "#00C7BE", maxLength: 7}),
+        control => control.value === "" || /^#[0-9a-f]{6}$/i.test(control.value) ? control.value.toUpperCase() : null);
+      field("align", t("Alignment", "Căn chỉnh"), select([["start", t("Start", "Đầu")], ["center", t("Center", "Giữa")],
+        ["end", t("End", "Cuối")]]));
+    };
     addSelect.onchange = () => {
       const id = addSelect.value;
-      if (id) edit(list => [...list, {id, w: id.startsWith("light.") || id === "weather" ? 2 : 1, h: 1}]);
+      const grid = gridOf(this.tilePage);
+      if (!id) return;
+      if (!grid) {
+        edit(list => [...list, {id, w: id.startsWith("light.") || id === "weather" ? 2 : 1, h: 1}]);
+        return;
+      }
+      const w = gridSpot(current(), grid, 3, 1) ? 3 : 1;
+      const spot = gridSpot(current(), grid, w, 1);
+      if (spot) edit(list => [...list, {id, ...spot, w, h: 1}]);
+      else {
+        addSelect.value = "";
+        warn.hidden = false;
+        warn.textContent = t("The grid is full. Free some space first.", "Lưới đã đầy. Hãy dọn chỗ trước.");
+      }
     };
     const undo = element(bar, "button", t("Undo", "Hoàn tác"));
     undo.type = "button";
     undo.onclick = () => {
       if (!draft.undo.length) return;
-      draft.pages = JSON.parse(draft.undo.pop());
+      [draft.pages, draft.grids] = JSON.parse(draft.undo.pop());
       draw(true);
       this.refresh();
     };
     const discard = element(bar, "button", t("Discard", "Bỏ thay đổi"));
     discard.type = "button";
-    discard.onclick = () => { draft.pages = {}; draft.undo = []; draw(true); this.refresh(); };
+    discard.onclick = () => { draft.pages = {}; draft.grids = {}; draft.undo = []; this.tileIgnored = null; draw(true); this.refresh(); };
     this.button(bar, t("Save to panel", "Lưu lên panel"), {admin: true,
-      valid: () => known(style()) && Number.isSafeInteger(style().attributes.revision) && Object.keys(draft.pages).length > 0,
+      valid: () => known(style()) && Number.isSafeInteger(style().attributes.revision) && dirty() && !emptyGrid() && !problems().length,
       action: async () => {
         const pagesNow = {...(style().attributes.pages || {}), ...draft.pages};
-        await this.panelAction("set_layout", {layout: {version: 2, revision: draft.revision ?? style().attributes.revision, pages: pagesNow}});
+        // Any grid, saved or drafted, makes it a v3 patch: v2 cannot carry placed tiles.
+        const fineLayout = v3() && (Object.keys(draft.grids).length > 0 || Object.keys(style().attributes.grids || {}).length > 0);
+        const layout = {version: fineLayout ? 3 : 2, revision: draft.revision ?? style().attributes.revision, pages: pagesNow};
+        if (Object.keys(draft.grids).length) layout.grids = {...draft.grids};
+        const result = await this.currentHass.callService(domain, "set_layout", {device_id: this.config.device_id, layout},
+          undefined, true, fineLayout);
+        const ignored = result?.response?.ignored;
+        this.tileIgnored = Array.isArray(ignored) && ignored.length ? ignored : null;
         draft.pages = {};
+        draft.grids = {};
         draft.undo = [];
         draw(true);
       }}).className = "primary";
@@ -2312,6 +2601,9 @@ class LumioLayoutPreview extends HTMLElement {
 class LumioDashboard extends HTMLElement {
   static async generate(config, hass) {
     const look = lumioTheme(hass) && await lumioLook(hass);
+    // PLAN-084 S4: an old Home Assistant or a failed call leaves the dashboard on.
+    const off = await hass.callWS?.({type: "lumio_panel/dashboard"}).then(r => r?.enabled === false, () => false);
+    if (off) return {views: [{title: "Lumio", type: "panel", cards: [{type: "custom:lumio-state-card", state: "dashboard_off"}]}]};
     const entries = panelEntities(hass).filter(entry => hass.states[entry.entity_id]);
     const ids = new Set(entries.map(entry => entry.device_id));
     for (const device of Object.values(hass.devices || {})) {
@@ -2362,7 +2654,7 @@ class LumioStateCard extends HTMLElement {
     element(this.shadowRoot, "style", styles);
     const main = element(this.shadowRoot, "main");
     main.className = "solo";
-    stateBlock(element(main, "section"), noPanelInfo(hass));
+    stateBlock(element(main, "section"), this.config?.state === "dashboard_off" ? dashboardOffInfo(hass) : noPanelInfo(hass));
   }
   getCardSize() { return 4; }
 }
@@ -2370,6 +2662,8 @@ class LumioStateCard extends HTMLElement {
 if (!customElements.get("lumio-panel-card")) customElements.define("lumio-panel-card", LumioPanelCard);
 if (!customElements.get("lumio-state-card")) customElements.define("lumio-state-card", LumioStateCard);
 if (!customElements.get("lumio-layout-preview")) customElements.define("lumio-layout-preview", LumioLayoutPreview);
+// PLAN-084: lumio-strategy.js usually registers the element first and calls this generator.
+globalThis.lumioDashboard = LumioDashboard;
 if (!customElements.get("ll-strategy-dashboard-lumio")) customElements.define("ll-strategy-dashboard-lumio", LumioDashboard);
 window.customStrategies ||= [];
 if (Array.isArray(window.customStrategies) && !window.customStrategies.some(strategy => strategy.type === "lumio")) {

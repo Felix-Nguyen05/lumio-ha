@@ -88,6 +88,16 @@ def _load_saver_config():
 
 saver_config = _load_saver_config()
 CAP_ACCENT = "accent"
+CAP_WALLPAPER = "wallpaper"  # LM-2612-0304, panel 0.5.6
+WALLPAPER_TYPES = ("default", "color", "image", "album", "saver")
+WALLPAPER_DEFAULT = {
+    "type": "default",
+    "color": "#1A1E25",
+    "image": None,
+    "images": [],
+    "blur": 0,
+    "dim": 0,
+}
 ACCENT_LIMIT = 100  # shade and tone range is -100..100
 # C-020 base colours. The sim skips the OKLCH maths and rails: it reports the
 # base colour for every shade/tone (the panel's Java does the real maths).
@@ -383,6 +393,9 @@ def valid_config(state, args):
         "sfx": lambda v: type(v) is bool,
         "idle_s": lambda v: in_range(v, 15, 3600),
         "volume": lambda v: in_range(v, 0, 100),
+        # FB-D: Panel 0.5.6 reports these; tests add them to the state.
+        "rail_mic": lambda v: type(v) is bool and "rail_mic" in state,
+        "rail_motion": lambda v: type(v) is bool and "rail_motion" in state,
         # A2: present only when a test adds the camera keys to the state.
         "camera": lambda v: type(v) is bool and "camera" in state,
         "camera_mode": lambda v: v in state.get("camera_modes", ()),
@@ -458,6 +471,7 @@ class SimPanel:
         self._qr_secret = self._pair_timer = None
         self.tls = tls
         self.no_control = no_control
+        self.hello_extra = {}  # extension fields, e.g. layout_version (tests)
         self.wifi_answer, self.wifi_reconnect = wifi_answer, wifi_reconnect
         self._wifi_task = self._wifi_timer = self._kiosk_task = None
         self._wifi_previous = self._wifi_event = self._pin_hash = None
@@ -496,6 +510,7 @@ class SimPanel:
                 screensaver_clock="digital",
                 screensaver_clocks=list(saver_config.CLOCK_STYLES),
                 accent=sim_accent("amber"),
+                wallpaper=dict(WALLPAPER_DEFAULT),
                 idle_s=60,
                 layout="grid",
                 layouts=["grid", "rooms"],
@@ -991,6 +1006,7 @@ class SimPanel:
                     nonce=b64url(nonce),
                     paired=bool(self._digest),
                     **({} if self.no_control else {"caps": self._caps()}),
+                    **self.hello_extra,
                 )
             )
             await self._receive(ws, nonce)
@@ -1048,7 +1064,43 @@ class SimPanel:
         if saver and "screensaver_clocks" in self.state:
             saver.append(CAP_SAVER_CLOCK)
         accent = [CAP_ACCENT] if "accent" in self.state else []
-        return [*CONTROL_COMMANDS, *saver, *accent]
+        wallpaper = [CAP_WALLPAPER] if "wallpaper" in self.state else []
+        return [*CONTROL_COMMANDS, *saver, *accent, *wallpaper]
+
+    def _wallpaper_error(self, args):
+        if "wallpaper" not in self.state:
+            return "unknown_command"
+        return None if self._wallpaper_merge(args) else "invalid_args"
+
+    def _wallpaper_merge(self, args):
+        """The merged wallpaper for set_wallpaper, or None (invalid_args)."""
+        patch = args.get("config") if args.keys() == {"config"} else None
+        if not isinstance(patch, dict) or patch.keys() - WALLPAPER_DEFAULT.keys():
+            return None
+        merged = {**self.state["wallpaper"], **patch}
+        images = merged["images"]
+        ok = (
+            merged["type"] in WALLPAPER_TYPES
+            and isinstance(merged["color"], str)
+            and re.fullmatch(r"#[0-9A-Fa-f]{6}", merged["color"]) is not None
+            and isinstance(images, list)
+            and len(images) <= 24  # noqa: PLR2004
+            and len(set(map(str, images))) == len(images)
+            and all(
+                isinstance(i, str) and re.fullmatch(r"h-[0-9a-f]{16}\.jpg", i)
+                for i in [*images, *([merged["image"]] if merged["image"] else [])]
+            )
+            and all(
+                type(merged[k]) is int and 0 <= merged[k] <= m
+                for k, m in (("blur", 20), ("dim", 80))
+            )
+            and not (merged["type"] == "image" and merged["image"] is None)
+            and not (merged["type"] == "album" and not images)
+        )
+        if not ok:
+            return None
+        merged["color"] = merged["color"].upper()
+        return merged
 
     def _accent_error(self, args):
         if "accent" not in self.state:
@@ -1156,10 +1208,11 @@ class SimPanel:
             return (
                 "unknown_command" if self.no_control else self._control_error(cmd, args)
             )
-        if cmd in ("set_saver_config", "set_accent"):
-            return (
-                self._accent_error(args) if cmd == "set_accent" else self._saver_error()
-            )
+        if cmd in ("set_saver_config", "set_accent", "set_wallpaper"):
+            return {
+                "set_accent": self._accent_error,
+                "set_wallpaper": self._wallpaper_error,
+            }.get(cmd, lambda _args: self._saver_error())(args)
         valid = True
         if cmd == "screen":
             level = args.get("brightness", self.state["brightness"])
@@ -1214,6 +1267,12 @@ class SimPanel:
             await self._apply_saver(ws, number, args)
         elif cmd == "set_accent":
             await self._apply_accent(ws, number, args)
+        elif cmd == "set_wallpaper":
+            wallpaper = self._wallpaper_merge(args)
+            await ws.send_json(
+                dict(type="result", id=number, ok=True, data={"wallpaper": wallpaper})
+            )
+            await self.set_state(wallpaper=wallpaper)
         else:
             await self._execute_command(ws, number, cmd, args)
         return number

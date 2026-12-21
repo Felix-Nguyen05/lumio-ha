@@ -4,6 +4,24 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.14] - 2026-12-22
+
+### Fixed
+
+- Opening the Lumio dashboard no longer shows Home Assistant's raw message "Error loading the dashboard strategy". This happened in a browser tab that was already open when Lumio Panel was installed or updated. Lumio now loads its own part first, and if something still cannot load it shows a Lumio message that says what to do.
+- A Lumio file that was missing for a moment is no longer remembered as missing by the browser for a month.
+- V1s panels ignore every ROM release made for the Sunmi P1, including trial releases with an unusual tag.
+
+### Improved
+
+- The **Lumio** entry in the sidebar opens the dashboard in any tab, without reloading the page first. A dashboard you edited yourself is left as it is.
+
+### Added
+
+- **Fine grid layout** (needs Lumio Panel 0.5.6 or later): the layout card can switch a page to a 12- or 24-column grid, where you drag tiles to any place and size, and set each tile's name, icon, text size, decimals, chart and colour. `lumio_panel.set_layout` accepts layout version 3 and returns the settings the panel ignored. Panels with an older app keep the current layout editor.
+- **Home screen wallpaper from Home Assistant** (needs Lumio Panel 0.5.6 or later): choose the default background, a colour, a photo or an album, with blur and dim, using entities or the actions `set_wallpaper`, `add_wallpaper_image` and `remove_wallpaper_image`.
+- Two switches (needs Lumio Panel 0.5.6 or later) show or hide the **microphone button** and the **motion sensor status** on the panel's side bar.
+
 ## [0.5.13] - 2026-12-11
 
 ### Added

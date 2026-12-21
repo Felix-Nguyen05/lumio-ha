@@ -21,7 +21,9 @@ from .protocol import (
     LAYOUT_OPTIONS,
 )
 from .saver_config import BACKGROUNDS, CLOCK_STYLES, PRESETS, clock_style
-from .services import send_saver_patch
+from .services import send_saver_patch, send_wallpaper_patch
+from .wallpaper import CAP_WALLPAPER
+from .wallpaper import TYPES as WALLPAPER_TYPES
 
 _OPTIONS = {
     "theme": "themes",
@@ -73,6 +75,12 @@ async def async_setup_entry(
     discover_controls(
         entry, async_add_entities, LumioAccentSelect, {"accent": (CAP_ACCENT, "accent")}
     )
+    discover_controls(
+        entry,
+        async_add_entities,
+        LumioWallpaperSelect,
+        {"wallpaper": (CAP_WALLPAPER, "wallpaper")},
+    )
 
 
 class LumioSelect(LumioControlEntity, SelectEntity):
@@ -96,7 +104,7 @@ class LumioSelect(LumioControlEntity, SelectEntity):
 
 class LumioLayoutSelect(LumioControlEntity, SelectEntity):
     # Layout snapshots can be large and change often; keep them out of history.
-    _unrecorded_attributes = frozenset({"blocks", "pages", "rail"})
+    _unrecorded_attributes = frozenset({"blocks", "pages", "rail", "grids"})
 
     @staticmethod
     def has_panel_state(data: Mapping[str, Any], state_key: str) -> bool:
@@ -118,7 +126,11 @@ class LumioLayoutSelect(LumioControlEntity, SelectEntity):
         layout = self.coordinator.data.get("layout_config")
         if self.state_key == "style" and layout:
             attrs = {"revision": layout["revision"], "blocks": layout["blocks"]}
-            attrs.update({k: layout[k] for k in ("pages", "rail") if k in layout})
+            attrs.update(
+                {k: layout[k] for k in ("pages", "rail", "grids") if k in layout}
+            )
+            # The card offers the fine grid only to v3 panels (layout-v3.md §2).
+            attrs["layout_version"] = self.coordinator.hello.layout_version
             return attrs
         return None
 
@@ -261,3 +273,33 @@ class LumioAccentSelect(LumioControlEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         await self.async_command("set_accent", {"id": option})
+
+
+class LumioWallpaperSelect(LumioControlEntity, SelectEntity):
+    """LM-2612-0304: home wallpaper type; automations switch it per page or time."""
+
+    _attr_options = list(WALLPAPER_TYPES)
+    _unrecorded_attributes = frozenset({"image", "images"})
+
+    @property
+    def current_option(self) -> str | None:
+        state = self.coordinator.data.get("wallpaper")
+        return state["type"] if state else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        state = self.coordinator.data.get("wallpaper")
+        if not state:
+            return None
+        return {k: state[k] for k in ("color", "image", "images")}
+
+    async def async_select_option(self, option: str) -> None:
+        state = self.coordinator.data["wallpaper"]
+        patch: dict[str, Any] = {"type": option}
+        if option in ("image", "album") and not state["images"]:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="invalid_args"
+            )
+        if option == "image" and state["image"] is None:
+            patch["image"] = state["images"][0]
+        await send_wallpaper_patch(self.coordinator.config_entry, patch)

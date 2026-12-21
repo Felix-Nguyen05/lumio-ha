@@ -74,6 +74,9 @@ Assistant. The selected panel must support the action.
 | `lumio_panel.set_screensaver` | Admin only. Sends `config`, a screensaver patch such as `{"preset": "photo"}` or `{"background": {"dim": 50}}`. Returns the new `revision`. |
 | `lumio_panel.add_screensaver_image` | Admin only. Adds a local Media image (`media_content_id`) to the panel's photo library; optional `use` is `image` or `album`. |
 | `lumio_panel.remove_screensaver_image` | Admin only. Removes `image_id` from the photo library. |
+| `lumio_panel.set_wallpaper` | Admin only. Home screen wallpaper (panel 0.5.6+): `type` (`default`, `color`, `image`, `album`, `saver`), `color` `#RRGGBB`, `image`, `blur` 0-20, `dim` 0-80 %. Photos are always darkened at least 55 %. For per-page or day/night wallpapers, change the type from an automation. |
+| `lumio_panel.add_wallpaper_image` | Admin only. Adds a local Media image (`media_content_id`), or an `image_id` uploaded to `/api/lumio_panel/wallpaper/<panel>`, to the wallpaper photos; optional `use` is `image` or `album`. |
+| `lumio_panel.remove_wallpaper_image` | Admin only. Removes `image_id` from the wallpaper photos; with nothing left to show the wallpaper goes back to `default`. |
 
 To change Wi-Fi or set a PIN, open **Settings → Devices & services → Lumio Panel
 → Configure** and select the corresponding form. Confirm Wi-Fi changes on
@@ -159,6 +162,9 @@ Home Assistant. Thiết bị đã chọn phải hỗ trợ hành động tương
 | `lumio_panel.set_screensaver` | Dành cho quản trị viên. Gửi `config`, phần thiết lập màn chờ cần đổi, ví dụ `{"preset": "photo"}` hoặc `{"background": {"dim": 50}}`. Trả `revision` mới. |
 | `lumio_panel.add_screensaver_image` | Dành cho quản trị viên. Thêm ảnh Media cục bộ (`media_content_id`) vào thư viện ảnh của panel; `use` tùy chọn là `image` hoặc `album`. |
 | `lumio_panel.remove_screensaver_image` | Dành cho quản trị viên. Bỏ `image_id` khỏi thư viện ảnh. |
+| `lumio_panel.set_wallpaper` | Dành cho quản trị viên. Hình nền màn chính (panel 0.5.6 trở lên): `type` (`default`, `color`, `image`, `album`, `saver`), `color` `#RRGGBB`, `image`, `blur` 0–20, `dim` 0–80 %. Ảnh luôn được làm tối ít nhất 55 %. Muốn nền theo trang hay ngày/đêm thì đổi kiểu bằng automation. |
+| `lumio_panel.add_wallpaper_image` | Dành cho quản trị viên. Thêm ảnh Media cục bộ (`media_content_id`), hoặc `image_id` đã tải lên `/api/lumio_panel/wallpaper/<panel>`, vào ảnh hình nền; `use` tùy chọn là `image` hoặc `album`. |
+| `lumio_panel.remove_wallpaper_image` | Dành cho quản trị viên. Bỏ `image_id` khỏi ảnh hình nền; hết ảnh để hiện thì hình nền về `default`. |
 
 Để đổi Wi-Fi hoặc đặt PIN, mở **Cài đặt → Thiết bị & dịch vụ → Lumio Panel
 → Cấu hình** rồi chọn biểu mẫu tương ứng. Xác nhận đổi Wi-Fi trên panel

@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from . import media_cmd, saver_config
+from . import media_cmd, saver_config, wallpaper
 from .const import API_VERSION
 
 _LOGGER = logging.getLogger(__name__)
@@ -71,6 +71,9 @@ SAVER_COMMANDS = frozenset({"set_saver_config"})
 # PLAN-056 cap `accent` (C-020): 16 base colours, shade/tone after the panel's rails.
 CAP_ACCENT = "accent"
 ACCENT_COMMANDS = frozenset({"set_accent"})
+# LM-2612-0304 cap `wallpaper`: home screen wallpaper (wallpaper.py).
+CAP_WALLPAPER = wallpaper.CAP_WALLPAPER
+WALLPAPER_COMMANDS = frozenset({wallpaper.COMMAND})
 ACCENT_IDS = (
     "red",
     "coral",
@@ -98,6 +101,7 @@ _COMMANDS = (
     | ANALYTICS_COMMANDS
     | SAVER_COMMANDS
     | ACCENT_COMMANDS
+    | WALLPAPER_COMMANDS
 )
 _CONFIG_TYPES = {
     "theme": str,
@@ -107,6 +111,8 @@ _CONFIG_TYPES = {
     "idle_s": int,
     "volume": int,
     "sfx": bool,
+    "rail_mic": bool,
+    "rail_motion": bool,
     "camera": bool,
     "camera_mode": str,
     "camera_fps": int,
@@ -126,8 +132,9 @@ LAYOUT_OPTIONS = {
 }
 _BLOCK_IDS = {"weather", "clock", "rooms", "scenes", "favorites", "camera", "energy"}
 _MAX_REVISION = 2**63 - 1
-_LAYOUT_V2 = 2
-_LAYOUT_VERSIONS = (1, _LAYOUT_V2)
+_LAYOUT_V2, LAYOUT_V3 = 2, 3
+_LAYOUT_VERSIONS = (1, _LAYOUT_V2, LAYOUT_V3)
+_GRID_COLS, _MAX_GRID_ROWS, _MAX_GRID_GAP, _MAX_GRID_MARGIN = (12, 24), 24, 32, 64
 _MAX_PAGES, _MAX_PAGE_KEY, _MAX_TILES, _MAX_TILE_ID = 64, 64, 256, 255
 _MAX_TILE_W, _MAX_TILE_H = 4, 3
 _MAX_LABEL = 64
@@ -154,6 +161,7 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     # Checked in merge_state against the themes of the same frame (C-019 §3.1).
     "saver_config": dict,
     "accent": dict,  # checked in merge_state like saver_config (C-020 §3.1)
+    "wallpaper": dict,  # checked in merge_state (wallpaper.valid)
     "screensaver_clock": str,
     "screensaver_clocks": list,
     **_CONFIG_TYPES,
@@ -220,6 +228,8 @@ class Hello:
     nonce: str
     paired: bool
     caps: frozenset[str] = V1_COMMANDS
+    # docs/protocol/layout-v3.md §2: 3 when the panel takes fine-grid layouts.
+    layout_version: int = 1
 
 
 def fingerprint(cert_der: bytes) -> str:
@@ -273,6 +283,9 @@ def parse_hello(msg: Any) -> Hello:
     caps = msg.get("caps", [])
     if not isinstance(caps, list) or not all(isinstance(cap, str) for cap in caps):
         raise ProtocolError("invalid_hello")
+    layout_version = msg.get("layout_version", 1)
+    if type(layout_version) is not int or layout_version < 1:
+        layout_version = 1  # an odd extension field must not break the hello
     return Hello(
         api,
         msg["id"],
@@ -282,6 +295,7 @@ def parse_hello(msg: Any) -> Hello:
         msg["nonce"],
         msg["paired"],
         V1_COMMANDS.union(caps),
+        layout_version,
     )
 
 
@@ -384,8 +398,55 @@ def valid_panel_event(name: str, data: dict[str, Any]) -> bool:
     return True
 
 
-def _valid_pages(pages: object) -> bool:
-    """LayoutConfig v2 tiles per page. HA stores them without interpreting sizes."""
+def _cell(value: object, low: int) -> bool:
+    return type(value) is int and value >= low
+
+
+def _valid_tile(tile: object, v3: bool) -> bool:
+    """v2 flow tile, or (v3) a placed tile; extra v3 keys are the panel's to ignore."""
+    if not (
+        isinstance(tile, dict)
+        and isinstance(tile.get("id"), str)
+        and 1 <= len(tile["id"]) <= _MAX_TILE_ID
+    ):
+        return False
+    if v3 and ("x" in tile or "y" in tile):
+        # Overlap and grid overflow are the panel's call (layout-v3.md §3.2).
+        return all(_cell(tile.get(k), 0) for k in "xy") and all(
+            _cell(tile.get(k), 1) for k in "wh"
+        )
+    return (
+        (tile.keys() >= {"id", "w", "h"} if v3 else tile.keys() == {"id", "w", "h"})
+        and type(tile["w"]) is int
+        and 1 <= tile["w"] <= _MAX_TILE_W
+        and type(tile["h"]) is int
+        and 1 <= tile["h"] <= _MAX_TILE_H
+    )
+
+
+def _valid_grids(grids: object) -> bool:
+    """layout-v3.md §3.1: {} drops a board's grid; unknown grid keys are ignored."""
+    if not isinstance(grids, dict) or len(grids) > _MAX_PAGES:
+        return False
+    for key, grid in grids.items():
+        if not (_page_key(key) and isinstance(grid, dict)):
+            return False
+        if grid and not (
+            type(grid.get("cols")) is int
+            and grid["cols"] in _GRID_COLS
+            and _cell(grid.get("rows"), 1)
+            and grid["rows"] <= _MAX_GRID_ROWS
+            and all(
+                _cell(grid.get(k, 0), 0) and grid.get(k, 0) <= top
+                for k, top in (("gap", _MAX_GRID_GAP), ("margin", _MAX_GRID_MARGIN))
+            )
+        ):
+            return False
+    return True
+
+
+def _valid_pages(pages: object, v3: bool = False) -> bool:
+    """LayoutConfig v2/v3 tiles per page. HA stores them without interpreting sizes."""
     if not isinstance(pages, dict) or len(pages) > _MAX_PAGES:
         return False
     for key, tiles in pages.items():
@@ -395,17 +456,7 @@ def _valid_pages(pages: object) -> bool:
             return False
         ids: set[str] = set()
         for tile in tiles:
-            if not (
-                isinstance(tile, dict)
-                and tile.keys() == {"id", "w", "h"}
-                and isinstance(tile["id"], str)
-                and 1 <= len(tile["id"]) <= _MAX_TILE_ID
-                and tile["id"] not in ids
-                and type(tile["w"]) is int
-                and 1 <= tile["w"] <= _MAX_TILE_W
-                and type(tile["h"]) is int
-                and 1 <= tile["h"] <= _MAX_TILE_H
-            ):
+            if not _valid_tile(tile, v3) or tile["id"] in ids:
                 return False
             ids.add(tile["id"])
     return True
@@ -452,17 +503,20 @@ def _valid_rail(rail: Any) -> bool:
 def _valid_layout(layout: dict[str, Any]) -> bool:
     revision = layout.get("revision")
     version = layout.get("version", 1)
+    v3 = version == LAYOUT_V3 and type(version) is int
     fields = {"blocks", *LAYOUT_OPTIONS} | (
-        {"pages", "rail"} if version == _LAYOUT_V2 else set()
+        {"pages", "rail"} if version in (_LAYOUT_V2, LAYOUT_V3) else set()
     )
     if (
         type(revision) is not int
         or not 0 <= revision <= _MAX_REVISION
         or type(version) is not int
         or version not in _LAYOUT_VERSIONS
-        or layout.keys() - {"version", "revision", *fields}
-        or not layout.keys() & fields
-        or ("pages" in layout and not _valid_pages(layout["pages"]))
+        # v3: unknown keys go to the panel, which answers with `ignored` (§3.4).
+        or (not v3 and layout.keys() - {"version", "revision", *fields})
+        or (not v3 and not layout.keys() & fields)
+        or ("pages" in layout and not _valid_pages(layout["pages"], v3))
+        or ("grids" in layout and not (v3 and _valid_grids(layout["grids"])))
         or ("rail" in layout and not _valid_rail(layout["rail"]))
         or any(
             layout[k] not in options
@@ -502,7 +556,7 @@ def merge_state(old: dict[str, Any], msg: Any) -> dict[str, Any]:
         raise ProtocolError("invalid_state")
     state = {} if full else {k: v for k, v in old.items() if k in _STATE_TYPES}
     for key, value in data.items():
-        if key in _STATE_TYPES and key not in ("saver_config", "accent"):
+        if key in _STATE_TYPES and key not in ("saver_config", "accent", "wallpaper"):
             _validate_state_value(key, value)
             state[key] = value
     if "saver_config" in data:
@@ -518,6 +572,11 @@ def merge_state(old: dict[str, Any], msg: Any) -> dict[str, Any]:
             state["accent"] = data["accent"]
         else:  # drop only this key, an older copy stays (C-020 §3.1)
             _LOGGER.debug("Ignoring invalid accent from the panel")
+    if "wallpaper" in data:
+        if wallpaper.valid(data["wallpaper"]):
+            state["wallpaper"] = data["wallpaper"]
+        else:  # drop only this key, an older copy stays
+            _LOGGER.debug("Ignoring invalid wallpaper from the panel")
     return state
 
 
@@ -653,6 +712,8 @@ def validate_args(
         valid = _valid_saver_args(args)
     elif cmd in ACCENT_COMMANDS:
         valid = _valid_accent_args(args)
+    elif cmd in WALLPAPER_COMMANDS:
+        valid = args.keys() == {"config"} and wallpaper.check_patch(args["config"])
     else:
         valid = cmd in V1_COMMANDS or _valid_control_args(cmd, args, state)
     if not valid:

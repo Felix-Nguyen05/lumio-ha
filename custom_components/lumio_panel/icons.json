@@ -33,6 +33,9 @@
       },
       "accent": {
         "default": "mdi:palette-swatch"
+      },
+      "wallpaper": {
+        "default": "mdi:wallpaper"
       }
     },
     "number": {
@@ -59,6 +62,12 @@
       },
       "accent_tone": {
         "default": "mdi:brightness-6"
+      },
+      "wallpaper_blur": {
+        "default": "mdi:blur"
+      },
+      "wallpaper_dim": {
+        "default": "mdi:brightness-6"
       }
     },
     "switch": {
@@ -74,6 +83,20 @@
         "state": {
           "on": "mdi:music-note",
           "off": "mdi:music-note-off"
+        }
+      },
+      "rail_mic": {
+        "default": "mdi:microphone",
+        "state": {
+          "on": "mdi:microphone",
+          "off": "mdi:microphone-off"
+        }
+      },
+      "rail_motion": {
+        "default": "mdi:motion-sensor",
+        "state": {
+          "on": "mdi:motion-sensor",
+          "off": "mdi:motion-sensor-off"
         }
       },
       "camera": {
@@ -329,6 +352,15 @@
       "service": "mdi:image-plus"
     },
     "remove_screensaver_image": {
+      "service": "mdi:image-remove"
+    },
+    "set_wallpaper": {
+      "service": "mdi:wallpaper"
+    },
+    "add_wallpaper_image": {
+      "service": "mdi:image-plus"
+    },
+    "remove_wallpaper_image": {
       "service": "mdi:image-remove"
     }
   }

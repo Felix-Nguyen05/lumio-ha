@@ -235,6 +235,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
             import_module, ".screensaver", __package__
         )
         screensaver.async_track_cleanup(hass, entry)  # PLAN-052 C-019 §4
+        wallpaper = await hass.async_add_import_executor_job(
+            import_module, ".wallpaper", __package__
+        )
+        wallpaper.async_track_cleanup(hass, entry)  # LM-2612-0304
         if "voice" in entry.data:
             voice = await hass.async_add_import_executor_job(
                 import_module, ".voice", __package__
@@ -268,4 +272,10 @@ async def async_remove_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> No
         )
         await hass.async_add_executor_job(
             screensaver.remove_panel, screensaver.store_root(hass), entry.unique_id
+        )
+        wallpaper = await hass.async_add_import_executor_job(
+            import_module, ".wallpaper", __package__
+        )
+        await hass.async_add_executor_job(
+            screensaver.remove_panel, wallpaper.store_root(hass), entry.unique_id
         )

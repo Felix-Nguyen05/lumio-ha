@@ -12,7 +12,8 @@ from .const import DOMAIN
 from .coordinator import LumioConfigEntry, LumioCoordinator
 from .entity import LumioControlEntity, discover_controls
 from .protocol import ACCENT_RANGE, CAMERA_FPS, CAP_ACCENT, CAP_SAVER
-from .services import send_saver_patch
+from .services import send_saver_patch, send_wallpaper_patch
+from .wallpaper import CAP_WALLPAPER, MAX_BLUR, MAX_DIM
 
 PARALLEL_UPDATES = 0
 
@@ -45,6 +46,15 @@ async def async_setup_entry(
         {
             "accent_shade": (CAP_ACCENT, "accent"),
             "accent_tone": (CAP_ACCENT, "accent"),
+        },
+    )
+    discover_controls(
+        entry,
+        async_add_entities,
+        LumioWallpaperLevel,
+        {
+            "wallpaper_blur": (CAP_WALLPAPER, "wallpaper"),
+            "wallpaper_dim": (CAP_WALLPAPER, "wallpaper"),
         },
     )
 
@@ -139,3 +149,38 @@ class LumioAccentLevel(LumioControlEntity, NumberEntity):
         args = {"id": accent["id"], "shade": accent["shade"], "tone": accent["tone"]}
         args[self._field] = int(value)
         await self.async_command("set_accent", args)
+
+
+class LumioWallpaperLevel(LumioControlEntity, NumberEntity):
+    """LM-2612-0304: wallpaper blur (0-20) or dim (0-80 %)."""
+
+    _attr_mode = NumberMode.SLIDER
+    _attr_native_min_value = 0
+    _attr_native_step = 1
+
+    def __init__(
+        self,
+        coordinator: LumioCoordinator,
+        key: str,
+        capability: str | None,
+        state_key: str,
+    ) -> None:
+        super().__init__(coordinator, key, capability, state_key)
+        self._field = "blur" if key == "wallpaper_blur" else "dim"
+        self._attr_native_max_value = MAX_BLUR if self._field == "blur" else MAX_DIM
+        if self._field == "dim":
+            self._attr_native_unit_of_measurement = PERCENTAGE
+
+    @property
+    def native_value(self) -> float | None:
+        state = self.coordinator.data.get("wallpaper")
+        return state[self._field] if state else None
+
+    async def async_set_native_value(self, value: float) -> None:
+        if value != int(value):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="invalid_args"
+            )
+        await send_wallpaper_patch(
+            self.coordinator.config_entry, {self._field: int(value)}
+        )

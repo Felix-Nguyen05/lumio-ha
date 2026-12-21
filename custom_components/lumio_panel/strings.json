@@ -514,6 +514,16 @@
           "rose": "Rose",
           "silver": "Silver"
         }
+      },
+      "wallpaper": {
+        "name": "Home wallpaper",
+        "state": {
+          "default": "Lumio gradient",
+          "color": "Solid color",
+          "image": "One photo",
+          "album": "Photo album",
+          "saver": "Same as screensaver"
+        }
       }
     },
     "media_player": {
@@ -539,6 +549,12 @@
       },
       "accent_tone": {
         "name": "Lightness"
+      },
+      "wallpaper_blur": {
+        "name": "Wallpaper blur"
+      },
+      "wallpaper_dim": {
+        "name": "Wallpaper dim"
       }
     },
     "switch": {
@@ -547,6 +563,12 @@
       },
       "sfx": {
         "name": "Sound effects"
+      },
+      "rail_mic": {
+        "name": "Show microphone button"
+      },
+      "rail_motion": {
+        "name": "Show motion sensor status"
       },
       "camera": {
         "name": "Camera"
@@ -727,6 +749,9 @@
     },
     "not_found": {
       "message": "The panel or photo was not found."
+    },
+    "layout_v3_unsupported": {
+      "message": "The panel does not support the fine-grid layout yet. Update Lumio Panel to 0.5.6 or later."
     }
   },
   "services": {
@@ -1156,6 +1181,72 @@
           "description": "Id of the stored photo, for example h-0123456789abcdef.jpg."
         }
       }
+    },
+    "set_wallpaper": {
+      "name": "Set home wallpaper",
+      "description": "Change the wallpaper behind the home screen of the panel. Photos are always darkened at least 55% so the cards stay readable.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "The panel to change."
+        },
+        "type": {
+          "name": "Type",
+          "description": "default: Lumio gradient. color: solid color. image: one photo. album: photos in turn every 10 minutes. saver: same photo or color as the screensaver."
+        },
+        "color": {
+          "name": "Color",
+          "description": "Solid color as #RRGGBB (darkened on the panel so text stays readable)."
+        },
+        "image": {
+          "name": "Photo",
+          "description": "Id of a wallpaper photo already added, for the image type."
+        },
+        "blur": {
+          "name": "Blur",
+          "description": "0 (sharp) to 20."
+        },
+        "dim": {
+          "name": "Dim",
+          "description": "Extra darkening, 0 to 80% (the panel draws 55% to 80%)."
+        }
+      }
+    },
+    "add_wallpaper_image": {
+      "name": "Add wallpaper photo",
+      "description": "Add a photo to the home wallpaper of the panel. Home Assistant resizes it to 1280×720 JPEG.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "The panel that shows the photo."
+        },
+        "media_content_id": {
+          "name": "Photo",
+          "description": "Image from the media browser."
+        },
+        "image_id": {
+          "name": "Uploaded photo id",
+          "description": "Id returned by an upload to /api/lumio_panel/wallpaper/<panel>, instead of a media browser photo."
+        },
+        "use": {
+          "name": "Use as",
+          "description": "image: show only this photo. album: add it to the photo album."
+        }
+      }
+    },
+    "remove_wallpaper_image": {
+      "name": "Remove wallpaper photo",
+      "description": "Remove a photo Home Assistant stored for the home wallpaper of the panel.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "The panel with this photo."
+        },
+        "image_id": {
+          "name": "Photo id",
+          "description": "Stored photo id, for example h-0123456789abcdef.jpg."
+        }
+      }
     }
   },
   "device_automation": {
@@ -1230,6 +1321,21 @@
         "solar": "Solar arc",
         "lunar": "Lunar calendar",
         "bold": "Bold"
+      }
+    },
+    "wallpaper_use": {
+      "options": {
+        "image": "Show only this photo",
+        "album": "Add to the album"
+      }
+    },
+    "wallpaper_type": {
+      "options": {
+        "default": "Lumio gradient",
+        "color": "Solid color",
+        "image": "One photo",
+        "album": "Photo album",
+        "saver": "Same as screensaver"
       }
     }
   },

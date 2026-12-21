@@ -7,7 +7,7 @@ import logging
 from pathlib import Path
 from typing import Any, cast
 
-from homeassistant.components import frontend, websocket_api
+from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http.server import StaticPathConfig
 from homeassistant.components.lovelace.const import (
     CONF_ALLOW_SINGLE_WORD,
@@ -16,7 +16,6 @@ from homeassistant.components.lovelace.const import (
 )
 from homeassistant.components.lovelace.dashboard import DashboardsCollection
 from homeassistant.const import (
-    EVENT_COMPONENT_LOADED,
     EVENT_THEMES_UPDATED,
     MAJOR_VERSION,
     MINOR_VERSION,
@@ -33,8 +32,22 @@ _LOGGER = logging.getLogger(__name__)
 _KEY = f"{DOMAIN}.dashboard"
 _URL = "/lumio_panel_static"
 # Bump ?v= when a module or anything it imports changes; tests read this tuple.
-MODULE_URLS = (f"{_URL}/lumio-panel.js?v=26", f"{_URL}/lumio-room-card.js?v=18")
+# PLAN-084: the small strategy module comes first, so HA finds its element within its 5
+# s wait.
+MODULE_URLS = (
+    f"{_URL}/lumio-strategy.js?v=1",
+    f"{_URL}/lumio-panel.js?v=27",
+    f"{_URL}/lumio-room-card.js?v=18",
+)
 _PATH = "lumio"
+# PLAN-084 T2: the sidebar's "Lumio" entry is a custom panel. HA imports its module when
+# it is opened, also in a tab opened before Lumio was set up (extra modules load only
+# with the page); it loads Lumio, then shows /lumio.
+_HOME = "lumio-home"
+_HOME_MODULE = f"{_URL}/lumio-home.js?v=2"
+# Stored layout of the sidebar: 2 = the owned dashboard hides and the custom panel holds
+# the entry.
+_LAYOUT = 2
 _STRATEGY = {"strategy": {"type": "custom:lumio"}}
 _METADATA = {"title": "Lumio", "icon": "mdi:tablet-dashboard", "url_path": _PATH}
 
@@ -47,8 +60,11 @@ async def async_register(
     palette = await hass.async_add_executor_job(
         load_yaml_dict, str(assets / "lumio-theme.yaml")
     )
+    # BUG-1206-198: no month-long Cache-Control. HA puts it on every response of a
+    # caching path, a 404 included (http/static.py CachingStaticResource), so a browser
+    # kept a missing module after it came back; ?v= renames.
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(_URL, str(assets), True)]
+        [StaticPathConfig(_URL, str(assets), cache_headers=False)]
     )
 
     @callback
@@ -59,25 +75,23 @@ async def async_register(
             themes["Lumio"] = palette["Lumio"]
             hass.bus.async_fire(EVENT_THEMES_UPDATED)
 
-    @callback
-    def register_frontend() -> None:
-        for url in MODULE_URLS:
-            frontend.add_extra_js_url(hass, url)
-        hass.bus.async_listen(EVENT_THEMES_UPDATED, add_theme)
-        add_theme()
+    websocket_api.async_register_command(hass, _websocket_dashboard)
 
-    if frontend.DOMAIN in hass.config.components:
-        register_frontend()
-    else:
-
-        @callback
-        def frontend_loaded(event: Event) -> None:
-            if event.data.get("component") == frontend.DOMAIN:
-                unsubscribe()
-                register_frontend()
-
-        unsubscribe = hass.bus.async_listen(EVENT_COMPONENT_LOADED, frontend_loaded)
+    # The panel_custom dependency sets up the frontend before Lumio.
+    for url in MODULE_URLS:
+        frontend.add_extra_js_url(hass, url)
+    hass.bus.async_listen(EVENT_THEMES_UPDATED, add_theme)
+    add_theme()
     return asyncio.Lock(), Store(hass, 1, _KEY)
+
+
+@websocket_api.websocket_command({"type": f"{DOMAIN}/dashboard"})
+@websocket_api.async_response
+async def _websocket_dashboard(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """PLAN-084 S4: tell the strategy whether the Lumio dashboard option is on."""
+    connection.send_result(msg["id"], {"enabled": await async_dashboard_enabled(hass)})
 
 
 def _collection(hass: HomeAssistant) -> DashboardsCollection:
@@ -114,7 +128,9 @@ async def async_ensure_dashboard(
             enabled is None
             and settings.get("initialized")
             and not settings.get("pending_id")
+            and settings.get("layout") == _LAYOUT
         ):
+            await _async_sync_home(hass, settings)
             return
         requested = settings.get("enabled", True) if enabled is None else enabled
         try:
@@ -126,7 +142,40 @@ async def async_ensure_dashboard(
                 "Lumio dashboard setup unavailable; retry from integration options"
             )
             return
-        await store.async_save({**settings, "enabled": requested, "initialized": True})
+        settings = {
+            **settings,
+            "enabled": requested,
+            "initialized": True,
+            "layout": _LAYOUT,
+        }
+        await store.async_save(settings)
+        await _async_sync_home(hass, settings)
+
+
+async def _async_sync_home(hass: HomeAssistant, settings: dict[str, Any]) -> None:
+    """Show the sidebar panel only for a dashboard Lumio still owns and hides."""
+    dashboard = hass.data[LOVELACE_DATA].dashboards.get(_PATH)
+    item = (dashboard.config or {}) if dashboard else {}
+    wanted = bool(
+        settings.get("enabled", True)
+        and settings.get("owned_id")
+        and settings["owned_id"] == item.get("id")
+        and settings.get("owned_sidebar") is False
+        and item.get("show_in_sidebar", True) is False
+    )
+    shown = frontend.async_panel_exists(hass, _HOME)
+    if wanted and not shown:
+        await panel_custom.async_register_panel(
+            hass,
+            frontend_url_path=_HOME,
+            webcomponent_name="lumio-home",
+            sidebar_title=_METADATA["title"],
+            sidebar_icon=_METADATA["icon"],
+            module_url=_HOME_MODULE,
+            config={"modules": list(MODULE_URLS), "dashboard": f"/{_PATH}"},
+        )
+    elif shown and not wanted:
+        frontend.async_remove_panel(hass, _HOME)
 
 
 async def _configure_dashboard(
@@ -179,12 +228,14 @@ async def _configure_dashboard(
     ):
         settings.pop("owned_id")
         return
-    if sidebar == enabled:
+    if not sidebar:
         return
+    # PLAN-084: the owned dashboard leaves the sidebar to the custom panel (on) or to
+    # nothing (off).
     try:
         content = await dashboard.async_load(False)
     except ConfigNotFound:
         return
     if content == _STRATEGY:
-        await collection.async_update_item(item["id"], {"show_in_sidebar": enabled})
-        settings["owned_sidebar"] = enabled
+        await collection.async_update_item(item["id"], {"show_in_sidebar": False})
+        settings["owned_sidebar"] = False

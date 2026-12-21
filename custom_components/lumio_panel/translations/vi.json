@@ -514,6 +514,16 @@
           "rose": "Hồng",
           "silver": "Bạc"
         }
+      },
+      "wallpaper": {
+        "name": "Hình nền màn chính",
+        "state": {
+          "default": "Nền chuyển màu Lumio",
+          "color": "Màu đơn",
+          "image": "Một ảnh",
+          "album": "Album ảnh",
+          "saver": "Dùng chung màn chờ"
+        }
       }
     },
     "media_player": {
@@ -539,6 +549,12 @@
       },
       "accent_tone": {
         "name": "Đậm nhạt"
+      },
+      "wallpaper_blur": {
+        "name": "Độ mờ hình nền"
+      },
+      "wallpaper_dim": {
+        "name": "Độ tối hình nền"
       }
     },
     "switch": {
@@ -547,6 +563,12 @@
       },
       "sfx": {
         "name": "Hiệu ứng âm thanh"
+      },
+      "rail_mic": {
+        "name": "Hiện nút micro"
+      },
+      "rail_motion": {
+        "name": "Hiện trạng thái cảm biến chuyển động"
       },
       "camera": {
         "name": "Camera"
@@ -727,6 +749,9 @@
     },
     "not_found": {
       "message": "Không tìm thấy panel hoặc ảnh."
+    },
+    "layout_v3_unsupported": {
+      "message": "Panel chưa hỗ trợ bố cục lưới mịn, hãy cập nhật Lumio Panel ≥ 0.5.6."
     }
   },
   "services": {
@@ -1156,6 +1181,72 @@
           "description": "Mã ảnh đã lưu, ví dụ h-0123456789abcdef.jpg."
         }
       }
+    },
+    "set_wallpaper": {
+      "name": "Đặt hình nền màn chính",
+      "description": "Đổi hình nền sau màn chính của panel. Ảnh luôn được làm tối ít nhất 55% để thẻ vẫn dễ đọc.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Panel cần đổi."
+        },
+        "type": {
+          "name": "Kiểu",
+          "description": "default: nền chuyển màu Lumio. color: màu đơn. image: một ảnh. album: lần lượt từng ảnh, 10 phút đổi một lần. saver: dùng chung ảnh hoặc màu của màn chờ."
+        },
+        "color": {
+          "name": "Màu",
+          "description": "Màu đơn dạng #RRGGBB (panel làm tối bớt để chữ dễ đọc)."
+        },
+        "image": {
+          "name": "Ảnh",
+          "description": "Mã một ảnh hình nền đã thêm, cho kiểu image."
+        },
+        "blur": {
+          "name": "Độ mờ",
+          "description": "0 (nét) đến 20."
+        },
+        "dim": {
+          "name": "Độ tối",
+          "description": "Làm tối thêm, 0 đến 80% (panel vẽ từ 55% đến 80%)."
+        }
+      }
+    },
+    "add_wallpaper_image": {
+      "name": "Thêm ảnh hình nền",
+      "description": "Thêm ảnh vào hình nền màn chính của panel. Home Assistant thu ảnh về JPEG 1280×720.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Panel sẽ hiện ảnh."
+        },
+        "media_content_id": {
+          "name": "Ảnh",
+          "description": "Ảnh trong trình duyệt media."
+        },
+        "image_id": {
+          "name": "Mã ảnh đã tải lên",
+          "description": "Mã trả về khi tải ảnh lên /api/lumio_panel/wallpaper/<panel>, thay cho ảnh trong trình duyệt media."
+        },
+        "use": {
+          "name": "Dùng làm",
+          "description": "image: chỉ hiện ảnh này. album: thêm vào album ảnh."
+        }
+      }
+    },
+    "remove_wallpaper_image": {
+      "name": "Xóa ảnh hình nền",
+      "description": "Xóa ảnh Home Assistant đã lưu cho hình nền màn chính của panel.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Panel có ảnh này."
+        },
+        "image_id": {
+          "name": "Mã ảnh",
+          "description": "Mã ảnh đã lưu, ví dụ h-0123456789abcdef.jpg."
+        }
+      }
     }
   },
   "device_automation": {
@@ -1230,6 +1321,21 @@
         "solar": "Cung mặt trời",
         "lunar": "Âm lịch",
         "bold": "Số lớn"
+      }
+    },
+    "wallpaper_use": {
+      "options": {
+        "image": "Chỉ ảnh này",
+        "album": "Thêm vào album"
+      }
+    },
+    "wallpaper_type": {
+      "options": {
+        "default": "Nền chuyển màu Lumio",
+        "color": "Màu đơn",
+        "image": "Một ảnh",
+        "album": "Album ảnh",
+        "saver": "Dùng chung màn chờ"
       }
     }
   },

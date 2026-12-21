@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 """Panel actions. Credentials enter only via the administrative options flow."""
 
+import logging
 from importlib import import_module
 from typing import TYPE_CHECKING, Any
 
@@ -20,19 +21,28 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.service import async_register_admin_service
 
-from . import screensaver
+from . import screensaver, wallpaper
 from .analytics import DATA_KEY as ANALYTICS
 from .analytics import FEEDBACK_KINDS
 from .client import LinkCommandError
 from .const import DOMAIN
-from .protocol import CAP_SAVER, CAP_SAVER_CLOCK, TTS_MODES, VOICE_SESSION
+from .protocol import (
+    CAP_SAVER,
+    CAP_SAVER_CLOCK,
+    LAYOUT_V3,
+    TTS_MODES,
+    VOICE_SESSION,
+)
 from .saver_config import CLOCK_STYLES, MAX_IMAGES
 from .templates import STORE_KEY, TemplateCatalog
 
 if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry
 
+_LOGGER = logging.getLogger(__name__)
 _MAX_LOG_BYTES = 64 * 1024
+_MAX_IGNORED = 32  # layout-v3.md §4
+EVENT_LAYOUT_IGNORED = f"{DOMAIN}_layout_ignored"
 ACTIONS: dict[str, tuple[str, dict[vol.Marker, Any]]] = {
     "speak": (
         "speak",
@@ -153,6 +163,15 @@ def require_command(entry: LumioConfigEntry, cmd: str) -> None:
 
 async def send_control(entry: LumioConfigEntry, cmd: str, args: dict[str, Any]) -> Any:
     require_command(entry, cmd)
+    hello = entry.runtime_data.client.hello
+    if (
+        cmd == "set_layout"
+        and args.get("version") == LAYOUT_V3
+        and hello is not None
+        and hello.layout_version < LAYOUT_V3
+    ):
+        # Never downgrade a v3 layout silently (layout-v3.md §2).
+        raise fail("layout_v3_unsupported")
     if (
         cmd == "settings_visible"
         and "settings_escape" not in entry.runtime_data.coordinator.data
@@ -170,6 +189,23 @@ async def send_control(entry: LumioConfigEntry, cmd: str, args: dict[str, Any]) 
         raise fail(
             err.code if err.code in _PUBLIC_ERRORS else "command_failed"
         ) from None
+
+
+def _layout_ignored(call: ServiceCall, result: Any) -> ServiceResponse:
+    """Keys a v3 panel skipped (layout-v3.md §4): logged, fired and returned."""
+    raw = result.get("ignored") if isinstance(result, dict) else None
+    ignored = (
+        list(dict.fromkeys(i for i in raw if isinstance(i, str)))[:_MAX_IGNORED]
+        if isinstance(raw, list)
+        else []
+    )
+    if ignored:
+        _LOGGER.info("Panel ignored layout keys: %s", ", ".join(ignored))
+        call.hass.bus.async_fire(
+            EVENT_LAYOUT_IGNORED,
+            {"device_id": call.data["device_id"], "ignored": ignored},
+        )
+    return {"ignored": ignored}
 
 
 async def _speak_via_tts(
@@ -501,6 +537,108 @@ async def remove_screensaver_image(call: ServiceCall) -> ServiceResponse:
     return {"revision": await send_saver_patch(entry, patch)}
 
 
+# --- LM-2612-0304 home screen wallpaper. Panel is the source of truth; HA patches.
+def wallpaper_state(entry: LumioConfigEntry) -> dict[str, Any]:
+    """The panel's wallpaper state, or the action error."""
+    if (
+        entry.state is not ConfigEntryState.LOADED
+        or not entry.runtime_data.coordinator.available
+    ):
+        raise fail("panel_offline")
+    state = entry.runtime_data.coordinator.data.get("wallpaper")
+    if wallpaper.CAP_WALLPAPER not in panel_caps(entry) or state is None:
+        raise fail("unsupported")  # a panel before 0.5.6
+    return dict(state)
+
+
+async def send_wallpaper_patch(
+    entry: LumioConfigEntry, patch: dict[str, Any]
+) -> dict[str, Any]:
+    """Send one set_wallpaper patch; returns the state the panel kept."""
+    try:
+        result = await entry.runtime_data.client.command(
+            wallpaper.COMMAND, {"config": patch}
+        )
+    except LinkCommandError as err:
+        raise fail(_SAVER_ERRORS.get(err.code, "command_failed")) from None
+    state = result.get("wallpaper") if isinstance(result, dict) else None
+    return state if isinstance(state, dict) else {}
+
+
+async def set_wallpaper(call: ServiceCall) -> ServiceResponse:
+    entry = entry_for_device(call.hass, call.data["device_id"])
+    wallpaper_state(entry)
+    patch = {
+        k: call.data[k]
+        for k in ("type", "color", "image", "blur", "dim")
+        if k in call.data
+    }
+    return {"wallpaper": await send_wallpaper_patch(entry, patch)}
+
+
+def _uploaded(root: Any, panel_id: str, image_id: str) -> bool:
+    try:
+        return screensaver.image_path(root, panel_id, image_id).is_file()
+    except screensaver.ImageError:
+        return False
+
+
+async def add_wallpaper_image(call: ServiceCall) -> ServiceResponse:
+    """A media-source picture, or one already POSTed to the wallpaper upload view."""
+    hass = call.hass
+    entry = entry_for_device(hass, call.data["device_id"])
+    state = wallpaper_state(entry)
+    if not entry.unique_id:
+        raise fail("not_found")
+    root = wallpaper.store_root(hass)
+    if "image_id" in call.data:
+        image = call.data["image_id"]
+        if not await hass.async_add_executor_job(
+            _uploaded, root, entry.unique_id, image
+        ):
+            raise fail("not_found")
+    elif "media_content_id" in call.data:
+        data = await _media_bytes(hass, call.data["media_content_id"])
+        try:
+            image = await hass.async_add_executor_job(
+                _normalize_and_save, root, entry.unique_id, data
+            )
+        except screensaver.ImageError as err:
+            raise fail(err.code) from None
+    else:
+        raise fail("invalid_args")
+    images = list(state["images"])
+    if image not in images:
+        if len(images) >= wallpaper.MAX_IMAGES:
+            raise fail("library_full")
+        images.append(image)
+    patch: dict[str, Any] = {"images": images}
+    use = call.data.get("use")
+    if use is not None:
+        patch["type"] = use
+        if use == "image":
+            patch["image"] = image
+    return {"id": image, "wallpaper": await send_wallpaper_patch(entry, patch)}
+
+
+async def remove_wallpaper_image(call: ServiceCall) -> ServiceResponse:
+    entry = entry_for_device(call.hass, call.data["device_id"])
+    state = wallpaper_state(entry)
+    image_id = call.data["image_id"]
+    if image_id not in state["images"] and image_id != state["image"]:
+        raise fail("not_found")
+    images = [i for i in state["images"] if i != image_id]
+    patch: dict[str, Any] = {"images": images}
+    if state["image"] == image_id:
+        patch["image"] = images[0] if images else None
+    if (state["type"] == "album" and not images) or (
+        state["type"] == "image" and patch.get("image", state["image"]) is None
+    ):
+        patch["type"] = "default"  # nothing left to show: the Settings gradient
+    # The HA file goes at the next cleanup (upload grace), like the screensaver.
+    return {"wallpaper": await send_wallpaper_patch(entry, patch)}
+
+
 FEEDBACK_SCHEMA = vol.Schema(
     {
         vol.Optional("device_id"): str,
@@ -563,7 +701,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             )
         if call.service == "collect_logs":
             return _format_logs(result)
-        return None
+        return _layout_ignored(call, result) if call.service == "set_layout" else None
 
     async_register_admin_service(
         hass,
@@ -586,7 +724,17 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 supports_response=SupportsResponse.ONLY,
             )
         else:
-            async_register_admin_service(hass, DOMAIN, action, handle, schema)
+            # set_layout answers with the keys a v3 panel ignored (layout-v3.md §4).
+            async_register_admin_service(
+                hass,
+                DOMAIN,
+                action,
+                handle,
+                schema,
+                supports_response=SupportsResponse.OPTIONAL
+                if action == "set_layout"
+                else SupportsResponse.NONE,
+            )
 
     hass.services.async_register(
         DOMAIN,
@@ -654,6 +802,45 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         (
             "remove_screensaver_image",
             remove_screensaver_image,
+            {vol.Required("image_id"): str},
+        ),
+        (
+            "set_wallpaper",
+            set_wallpaper,
+            {
+                vol.Optional("type"): vol.In(wallpaper.TYPES),
+                vol.Optional("color"): vol.Match(r"^#[0-9A-Fa-f]{6}$"),
+                vol.Optional("image"): vol.Any(None, str),
+                vol.Optional("blur"): vol.All(
+                    vol.Coerce(int), vol.Range(min=0, max=wallpaper.MAX_BLUR)
+                ),
+                vol.Optional("dim"): vol.All(
+                    vol.Coerce(int), vol.Range(min=0, max=wallpaper.MAX_DIM)
+                ),
+            },
+        ),
+        (
+            "add_wallpaper_image",
+            add_wallpaper_image,
+            {
+                vol.Exclusive("media_content_id", "source"): vol.Any(
+                    vol.All(str, vol.Length(max=1024)),
+                    vol.All(
+                        vol.Schema(
+                            {vol.Required("media_content_id"): str},
+                            extra=vol.ALLOW_EXTRA,
+                        ),
+                        lambda v: v["media_content_id"],
+                        vol.Length(max=1024),
+                    ),
+                ),
+                vol.Exclusive("image_id", "source"): str,
+                vol.Optional("use"): vol.In(("image", "album")),
+            },
+        ),
+        (
+            "remove_wallpaper_image",
+            remove_wallpaper_image,
             {vol.Required("image_id"): str},
         ),
     ):

@@ -6,10 +6,10 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | | |
 |---|---|
-| **Current version** | [0.5.12](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.12), released 2026-12-05 |
+| **Current version** | [0.5.14](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.14), released 2026-12-22 |
 | **Requires** | Home Assistant Core 2026.11.0 or later |
 | **How updates reach you** | Home Assistant shows a notice under **Settings → Updates** when Lumio Panel is installed from the Marketplace |
-| **Page updated** | 2026-12-04, with every release |
+| **Page updated** | 2026-12-22, with every release |
 
 ## Now, next, later
 
@@ -18,7 +18,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 | Area | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|---|
 | **Updates** | | ROM update channel per board (V1s Ver 1, V1s Ver 2) | |
-| **Dashboard and previews** | | Previews read the panel's own air-quality sensor and indoor values | Backgrounds that follow the time of day<br>Photo album management from Home Assistant |
+| **Dashboard and previews** | | Previews read the panel's own air-quality sensor and indoor values | Backgrounds that follow the time of day |
 | **Panel features** | | | Doorbell and gate pop-up on the panel<br>Pairing by the QR code on the device label |
 | **Distribution** | Listing in the default Marketplace (HACS) catalog, under review | | |
 
@@ -26,12 +26,14 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | Version | Date | What changed |
 |---|---|---|
-| [0.5.7](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.7) | 2026-12-04 | The Lumio dashboard shows the installed version and an **Update now** button |
-| [0.5.8](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.8) | 2026-12-05 | Dashboard cards do less work on every state change |
-| [0.5.9](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.9) | 2026-12-05 | System updates follow the board inside each panel |
-| [0.5.10](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.10) | 2026-12-05 | Cards no longer fail on incomplete data at first draw |
-| [0.5.11](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.11) | 2026-12-05 | Faster Vietnamese voice commands for brightness, fan speed, curtains and room temperature |
+| [0.5.14](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.14) | 2026-12-22 | The dashboard no longer shows Home Assistant's raw error; fine grid layout, home screen wallpaper and two side bar switches for Lumio Panel 0.5.6 |
+| [0.5.13](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.13) | 2026-12-11 | ROM updates know the Sunmi P1 (4G) |
 | [0.5.12](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.12) | 2026-12-05 | Fast voice uses local Piper; optional Google Cloud speech-to-text |
+| [0.5.11](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.11) | 2026-12-05 | Faster Vietnamese voice commands for brightness, fan speed, curtains and room temperature |
+| [0.5.10](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.10) | 2026-12-05 | Cards no longer fail on incomplete data at first draw |
+| [0.5.9](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.9) | 2026-12-05 | System updates follow the board inside each panel |
+| [0.5.8](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.8) | 2026-12-05 | Dashboard cards do less work on every state change |
+| [0.5.7](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.7) | 2026-12-04 | The Lumio dashboard shows the installed version and an **Update now** button |
 | [0.5.6](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.6) | 2026-12-04 | The "updated" notice survives the restart; blueprints and Assist sentences that ship with Lumio Panel update themselves; running the update by hand with nothing new no longer restarts Home Assistant |
 | [0.5.5](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.5) | 2026-12-04 | The screensaver preview draws the Bold clock at the size the panel uses |
 | [0.5.4](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.4) | 2026-12-04 | The large clock tile no longer overlaps its weather column with wide fonts |
@@ -60,12 +62,14 @@ timeline
         0.5.10 : Cards survive incomplete data
         0.5.11 : Faster Vietnamese voice commands
         0.5.12 : Local Piper voice : Optional Google Cloud STT
+        0.5.13 : Sunmi P1 (4G) ROM channels
+        0.5.14 : Dashboard loads in any tab : Fine grid layout : Home screen wallpaper
     section Now
         Distribution : Default catalog listing
     section Next
         Planned : Panel's own sensors in previews : ROM channel per board
     section Later
-        Ideas : Doorbell pop-up : Time-of-day backgrounds : Album management : QR pairing
+        Ideas : Doorbell pop-up : Time-of-day backgrounds : QR pairing
 ```
 
 ## How we ship

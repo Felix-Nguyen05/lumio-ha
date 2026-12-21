@@ -17,7 +17,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
 
-from . import manifest_store, screensaver
+from . import manifest_store, screensaver, wallpaper
 from .const import CONF_CHANNEL, CONF_GITHUB_TOKEN, DOMAIN, FIRMWARE_DIR, ROM_CHANNELS
 from .firmware import source_name
 
@@ -274,6 +274,7 @@ class ScreensaverUploadView(HomeAssistantView):
     url = "/api/lumio_panel/screensaver/{panel_id}"
     name = "api:lumio_panel:screensaver"
     requires_auth = True
+    root = staticmethod(screensaver.store_root)
 
     async def post(self, request: web.Request, panel_id: str) -> web.Response:
         hass = request.app[KEY_HASS]
@@ -284,7 +285,7 @@ class ScreensaverUploadView(HomeAssistantView):
         try:
             data = await _read_upload(request)
             image = await hass.async_add_executor_job(
-                _store_upload, screensaver.store_root(hass), panel_id, data
+                _store_upload, self.root(hass), panel_id, data
             )
         except screensaver.ImageError as err:
             return _error(err.code)
@@ -297,6 +298,7 @@ class ScreensaverImageView(HomeAssistantView):
     url = "/api/lumio_panel/screensaver/{panel_id}/{image_id}"
     name = "api:lumio_panel:screensaver:image"
     requires_auth = True
+    root = staticmethod(screensaver.store_root)
 
     async def get(
         self, request: web.Request, panel_id: str, image_id: str
@@ -311,7 +313,7 @@ class ScreensaverImageView(HomeAssistantView):
             return _error("not_found")
         try:
             body = await hass.async_add_executor_job(
-                screensaver.read, screensaver.store_root(hass), panel_id, image_id
+                screensaver.read, self.root(hass), panel_id, image_id
             )
         except screensaver.ImageError as err:
             return _error(err.code)
@@ -334,11 +336,27 @@ class ScreensaverImageView(HomeAssistantView):
             return _error("not_found")
         try:
             await hass.async_add_executor_job(
-                screensaver.delete, screensaver.store_root(hass), panel_id, image_id
+                screensaver.delete, self.root(hass), panel_id, image_id
             )
         except screensaver.ImageError as err:
             return _error(err.code)
         return web.Response(status=204)
+
+
+class WallpaperUploadView(ScreensaverUploadView):
+    """LM-2612-0304: same rules, the panel's wallpaper library."""
+
+    url = "/api/lumio_panel/wallpaper/{panel_id}"
+    name = "api:lumio_panel:wallpaper"
+    root = staticmethod(wallpaper.store_root)
+
+
+class WallpaperImageView(ScreensaverImageView):
+    """LM-2612-0304: the panel downloads its wallpaper photos here."""
+
+    url = "/api/lumio_panel/wallpaper/{panel_id}/{image_id}"
+    name = "api:lumio_panel:wallpaper:image"
+    root = staticmethod(wallpaper.store_root)
 
 
 @callback
@@ -348,3 +366,5 @@ def register(hass: HomeAssistant) -> None:
     hass.http.register_view(BackupView)
     hass.http.register_view(ScreensaverUploadView)
     hass.http.register_view(ScreensaverImageView)
+    hass.http.register_view(WallpaperUploadView)
+    hass.http.register_view(WallpaperImageView)

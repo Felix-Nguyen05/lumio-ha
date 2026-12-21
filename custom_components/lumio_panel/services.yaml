@@ -453,3 +453,84 @@ set_simple_mode:
               - media_player
               - scene
               - script
+set_wallpaper:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    type:
+      required: false
+      selector:
+        select:
+          translation_key: wallpaper_type
+          options:
+            - default
+            - color
+            - image
+            - album
+            - saver
+    color:
+      required: false
+      example: "#1A2B3C"
+      selector:
+        text:
+    image:
+      required: false
+      example: h-0123456789abcdef.jpg
+      selector:
+        text:
+    blur:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 20
+          mode: slider
+    dim:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 80
+          unit_of_measurement: "%"
+          mode: slider
+add_wallpaper_image:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    media_content_id:
+      required: false
+      selector:
+        media:
+          accept:
+            - image/*
+    image_id:
+      required: false
+      example: h-0123456789abcdef.jpg
+      selector:
+        text:
+    use:
+      required: false
+      selector:
+        select:
+          translation_key: wallpaper_use
+          options:
+            - image
+            - album
+remove_wallpaper_image:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    image_id:
+      required: true
+      example: h-0123456789abcdef.jpg
+      selector:
+        text:

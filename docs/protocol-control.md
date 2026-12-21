@@ -17,6 +17,7 @@ báo cả capability lẫn trạng thái cần thiết.
 | `theme`, `screensaver_theme`, `layout` | Chuỗi, chọn từ danh sách tương ứng. |
 | `themes`, `screensaver_themes`, `layouts` | Danh sách chuỗi. |
 | `screensaver`, `sfx` | Boolean, trạng thái màn chờ và hiệu ứng âm thanh. |
+| `rail_mic`, `rail_motion` | Boolean (Panel ≥ 0.5.6), hiện nút micro và trạng thái cảm biến chuyển động trên thanh bên. Panel cũ không gửi khóa này nên HA không tạo công tắc. |
 | `idle_s`, `volume` | Số nguyên, lần lượt 15–3600 giây và 0–100 phần trăm. |
 | `settings_visible`, `settings_escape` | Boolean, mục Cài đặt hiện trên NavRail và khả năng mở bằng cử chỉ. |
 | `pin_set`, `pin_reset_pending` | Boolean, đã đặt PIN và đang chờ đặt lại PIN tại panel. |
@@ -24,7 +25,7 @@ báo cả capability lẫn trạng thái cần thiết.
 | `wifi_ssid` | Chuỗi hoặc `null`. |
 | `thermal_zones` | Danh sách vùng nhiệt. Mỗi phần tử có tên ổn định `name`, tên driver `type` và số nguyên `celsius` (°C). |
 | `overheated` | Boolean do panel tính theo ngưỡng SoC và pin. Khi bắt đầu quá nhiệt, sự kiện Link `overheat` tạo sự kiện HA `lumio_panel_overheat` với `device_id` của Link và `thermal_zones`. |
-| `layout_config` | Bố cục hiện tại gồm `version` (1 hoặc 2), `revision`, `style`, `density`, `default_page` và `blocks`. Bản 2 thêm `pages`: `{"home" hoặc area_id: [{"id", "w" 1–4, "h" 1–2}]}`, thứ tự thẻ là thứ tự mảng. HA lưu nguyên, không diễn giải cỡ. Khoá state nào sai kiểu thì HA bỏ khoá đó (full) hoặc bỏ cả delta, không ngắt Link. |
+| `layout_config` | Bố cục hiện tại gồm `version` (1, 2 hoặc 3), `revision`, `style`, `density`, `default_page` và `blocks`. Bản 2 thêm `pages`: `{"home" hoặc area_id: [{"id", "w" 1–4, "h" 1–2}]}`, thứ tự thẻ là thứ tự mảng. HA lưu nguyên, không diễn giải cỡ. Bản 3 (lưới mịn, `docs/protocol/layout-v3.md`) thêm `grids` `{trang: {cols 12/24, rows 1–24, gap?, margin?}}` và thẻ `{id, x, y, w, h, …thuộc tính hiển thị}` trên trang có grid. Khoá state nào sai kiểu thì HA bỏ khoá đó (full) hoặc bỏ cả delta, không ngắt Link. |
 
 Trạng thái chỉ chứa thông tin về việc đã đặt PIN và mạng đang dùng. Giá trị
 PIN và mật khẩu Wi-Fi chỉ xuất hiện trong tham số lệnh tương ứng.
@@ -35,8 +36,8 @@ Các lệnh dùng khung `command` và `result` của giao thức gốc.
 
 | `cmd` | `args` | Kết quả |
 | --- | --- | --- |
-| `config` | Ít nhất một trong `theme`, `screensaver`, `screensaver_theme`, `idle_s`, `layout`, `volume`, `sfx`. | Kiểm tra toàn bộ theo danh sách và giới hạn trước khi áp dụng. Nếu có khóa sai, trả `invalid_args` và giữ nguyên cấu hình. Sau khi áp dụng, gửi state delta. |
-| `set_layout` | `revision` đang xem và các trường cần sửa trong `layout_config`. Gửi `pages` thì kèm `"version": 2`. | Panel cấp revision mới khi bố cục thay đổi. Nếu nhận `stale_revision`, đọc lại bố cục trước khi sửa tiếp. |
+| `config` | Ít nhất một trong `theme`, `screensaver`, `screensaver_theme`, `idle_s`, `layout`, `volume`, `sfx`, `rail_mic`, `rail_motion`. | Kiểm tra toàn bộ theo danh sách và giới hạn trước khi áp dụng. Nếu có khóa sai, trả `invalid_args` và giữ nguyên cấu hình. Sau khi áp dụng, gửi state delta. |
+| `set_layout` | `revision` đang xem và các trường cần sửa trong `layout_config`. Gửi `pages` thì kèm `"version": 2`; `grids`/thẻ `x,y` thì `"version": 3` (chỉ khi `hello.layout_version >= 3`, nếu không HA báo `layout_v3_unsupported`). | Panel cấp revision mới khi bố cục thay đổi. v3: khoá panel bỏ qua trả trong `data.ignored` (HA trả lại trong response của action và sự kiện `lumio_panel_layout_ignored`); chồng/tràn lưới → `invalid_args`. Nếu nhận `stale_revision`, đọc lại bố cục trước khi sửa tiếp. |
 | `sync_templates` | `templates` là toàn bộ danh sách mẫu ARGB, kể cả danh sách rỗng. | Panel thay cache sau khi kiểm tra toàn bộ danh sách và trả kết quả. |
 | `speak` | `message` tối đa 500 ký tự, `lang` tùy chọn (`vi` mặc định hoặc `en`). | Đọc bằng giọng ngoại tuyến. Trả `unsupported` nếu không có giọng phù hợp. |
 | `set_wifi` | `ssid` tối đa 32 byte UTF-8, `security` nhận `open`, `wpa` hoặc `wep`, `password` 8–63 ký tự cho mạng có khóa, `hidden` tùy chọn. | Trả `ok:true` khi hộp thoại xác nhận đã hiện, rồi báo kết quả bằng sự kiện. Trả `busy` nếu đã có yêu cầu đang chờ. |
@@ -67,6 +68,7 @@ sung xuất hiện theo capability và state của panel.
 | Kiểu bố cục, mật độ, trang mặc định | Ba `select` | `set_layout` với `style`, `density`, `default_page` |
 | Nhiệt độ và cảnh báo | Một `sensor` chẩn đoán cho mỗi vùng, một `binary_sensor` quá nhiệt | `thermal_zones`, `overheated` |
 | Màn chờ, hiệu ứng âm thanh | `switch` | `config` với `screensaver`, `sfx` |
+| Nút micro, trạng thái chuyển động trên thanh bên | `switch` (cấu hình) | `config` với `rail_mic`, `rail_motion` |
 | Thời gian chờ, âm lượng | `number` | `config` với `idle_s`, `volume` |
 | Độ sáng, OTA | `light` đèn nền, `update` ứng dụng và Core | Các lệnh v1 gốc |
 | Mạng Wi-Fi, trạng thái Cài đặt, PIN và kiosk | `sensor` hoặc `binary_sensor` chỉ đọc | `wifi_ssid`, `settings_visible`, `pin_set`, `kiosk` |
