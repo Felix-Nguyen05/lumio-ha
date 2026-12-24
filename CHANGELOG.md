@@ -2,6 +2,19 @@
 
 This file records user-facing changes to Lumio Panel for Home Assistant. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lumio Panel uses [Semantic Versioning](https://semver.org/).
 
+## [0.5.18] - 2026-12-24
+
+### What to do when you upgrade
+
+- **A panel is stuck on "Connecting to Home Assistant" while Home Assistant already lists it:** update, restart Home Assistant and wait a minute. You do not have to pair the panel again or change anything on it.
+- **A panel that gets a corrected address shows all devices again.** If you had chosen which devices it shows, choose them once more on the panel. Panels whose address stays the same keep your choice.
+
+### Fixed
+
+- **Panels could connect and drop again without end in a home with many devices.** Home Assistant joined the lists of devices and entities into one message that was too large for Lumio Panel 0.5.6 and earlier. It now sends panels each list on its own; browsers and other apps are not affected. In a very large home, with roughly 1,300 devices or 6,000 entities, a single list is still too large for those panel versions; that needs a later Lumio Panel.
+- **Home Assistant moved to another port, such as 80, while its local network URL (`http://` with its IP address or a `.local` name) kept the old one:** panels now get the port Home Assistant really uses. A port that still answers is kept, so a reverse proxy or a Docker port mapping keeps working.
+- **An `http://` local network URL that ends in `.local`:** panels cannot look up such names, so they now get the IP address behind it.
+
 ## [0.5.17] - 2026-12-24
 
 ### What to do when you upgrade

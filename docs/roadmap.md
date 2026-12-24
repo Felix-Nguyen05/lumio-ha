@@ -6,7 +6,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | | |
 |---|---|
-| **Current version** | [0.5.17](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.17), released 2026-12-24 |
+| **Current version** | [0.5.18](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.18), released 2026-12-24 |
 | **Requires** | Home Assistant Core 2026.11.0 or later |
 | **How updates reach you** | Home Assistant shows a notice under **Settings → Updates** when Lumio Panel is installed from the Marketplace |
 | **Page updated** | 2026-12-24, with every release |
@@ -26,6 +26,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | Version | Date | What changed |
 |---|---|---|
+| [0.5.18](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.18) | 2026-12-24 | Panels in homes with many devices no longer connect and drop without end; panels get the port and address Home Assistant really uses |
 | [0.5.17](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.17) | 2026-12-24 | Lumio no longer creates a dashboard or changes your own theme and Google Gemini settings; updates no longer hang on "installing" |
 | [0.5.16](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.16) | 2026-12-22 | Lumio Core is updated only with the ROM |
 | [0.5.15](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.15) | 2026-12-22 | Corrected the help text of the wallpaper action |
@@ -68,6 +69,7 @@ timeline
         0.5.13 : Sunmi P1 (4G) ROM channels
         0.5.14 : Dashboard loads in any tab : Fine grid layout : Home screen wallpaper
         0.5.17 : You add the dashboard yourself : Your Gemini entry stays yours
+        0.5.18 : Panels stay connected in large homes : Follows the Home Assistant port
     section Now
         Distribution : Default catalog listing
     section Next

@@ -205,6 +205,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
         raise ConfigEntryAuthFailed(
             translation_domain=DOMAIN, translation_key="panel_revoked"
         )
+    credentials = await hass.async_add_import_executor_job(
+        import_module, ".credentials", __package__
+    )
+    credentials.async_keep_lists_apart(hass)
     runtime = await _runtime(hass)
     client = runtime.entry_client(hass, entry)
     coordinator = runtime.LumioCoordinator(hass, entry, client)
@@ -288,3 +292,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> No
             import_module, ".frontend_setup", __package__
         )
         await frontend.async_sync_theme(hass, remove=True)
+        credentials = await hass.async_add_import_executor_job(
+            import_module, ".credentials", __package__
+        )
+        credentials.async_restore_batching(hass)

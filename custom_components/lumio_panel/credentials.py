@@ -2,17 +2,24 @@
 # SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 """Issue revocable HA API access for one authenticated panel."""
 
+import asyncio
+import logging
+import socket
 from contextlib import suppress
 from datetime import timedelta
-from typing import TYPE_CHECKING
+from ipaddress import ip_address
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.auth.const import GROUP_ID_USER
 from homeassistant.auth.models import User
-from homeassistant.core import HomeAssistant
+from homeassistant.components import websocket_api
+from homeassistant.components.websocket_api.connection import ActiveConnection
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.network import NoURLAvailableError, get_url
+from yarl import URL
 
 from .client import LinkCommandError, LumioLinkClient
 from .const import DOMAIN
@@ -20,11 +27,114 @@ from .const import DOMAIN
 if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry
 
+_LOGGER = logging.getLogger(__name__)
+_BATCHING = f"{DOMAIN}_batching"
 _USER_ID = "panel_user_id"
 _DELIVERED = "panel_api_token_id"
 _DELIVERED_URL = "panel_api_url"
 REVOKED = "panel_revoked"  # set by the revoke button; cleared by a new pairing
 _LIFETIME = timedelta(days=3650)
+
+
+@callback
+def async_keep_lists_apart(hass: HomeAssistant) -> None:
+    """Compatibility for Lumio Panel before 0.5.7, which drops any frame over 1 MiB.
+
+    HA joins the registry lists a panel asks for at connect into one frame once the
+    panel sends `supported_features`; in a large home that frame passes the limit and
+    the panel reconnects forever. Everyone else gets HA's own handler, unchanged.
+    Panel 0.5.7 never asks for joined messages, so this does nothing for it.
+    """
+    if _BATCHING in hass.data:
+        return  # an entry reload or a second panel: wrap once, warn once
+    try:
+        original, schema = hass.data[websocket_api.DOMAIN]["supported_features"]
+    except KeyError, TypeError, ValueError:
+        original = schema = None
+    if not callable(original):
+        # hass.data is not a public API: a changed HA must not stop the integration.
+        _LOGGER.warning(
+            "This Home Assistant version joins messages in a way Lumio does not know; "
+            "update panels older than Lumio Panel 0.5.7"
+        )
+        hass.data[_BATCHING] = None
+        return
+
+    @callback
+    def supported_features(
+        hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+    ) -> None:
+        if any(
+            entry.data.get(_USER_ID) == connection.user.id
+            for entry in hass.config_entries.async_entries(DOMAIN)
+        ):
+            features = dict(msg["features"])
+            features.pop("coalesce_messages", None)
+            msg = {**msg, "features": features}
+        original(hass, connection, msg)
+
+    websocket_api.async_register_command(
+        hass, "supported_features", supported_features, schema
+    )
+    hass.data[_BATCHING] = (supported_features, original, schema)
+
+
+@callback
+def async_restore_batching(hass: HomeAssistant) -> None:
+    """Give HA its own handler back with the last panel."""
+    if (kept := hass.data.pop(_BATCHING, None)) is None:
+        return
+    ours, original, schema = kept
+    if hass.data[websocket_api.DOMAIN]["supported_features"][0] is ours:
+        websocket_api.async_register_command(
+            hass, "supported_features", original, schema
+        )
+
+
+async def _async_listening(host: str, port: int | None) -> bool | None:
+    """False only when the port refuses; None when nothing can be said."""
+    try:
+        async with asyncio.timeout(3):
+            _, writer = await asyncio.open_connection(host, port)
+    except ConnectionRefusedError:
+        return False
+    except OSError:  # includes a timeout
+        return None
+    writer.close()
+    return True
+
+
+async def _async_panel_url(hass: HomeAssistant, delivered: str | None = None) -> str:
+    """HA's address as a panel can reach it.
+
+    Android 6 cannot resolve `.local`, and `internal_url` may still carry the port HA
+    used before. A port that answers is kept: it may be a proxy or a Docker mapping.
+    While a name does not resolve, as right after a restart, `delivered` stays in use.
+    """
+    configured = get_url(hass, prefer_external=False)
+    url, api = URL(configured), hass.config.api
+    if url.scheme != "http" or api is None or api.use_ssl or not url.host:
+        return configured
+    if url.host.lower().endswith(".local"):
+        try:
+            async with asyncio.timeout(5):
+                found = await hass.loop.getaddrinfo(
+                    url.host, None, family=socket.AF_INET, type=socket.SOCK_STREAM
+                )
+        except OSError:  # includes a timeout
+            return delivered or configured
+        # The host also announces its container bridges, which no panel can reach.
+        hosts = [info[4][0] for info in found if not ip_address(info[4][0]).is_loopback]
+        if hosts:
+            url = url.with_host(api.local_ip if api.local_ip in hosts else hosts[0])
+    if (
+        url.host == api.local_ip
+        and url.port != api.port
+        and await _async_listening(url.host, url.port) is False
+        and await _async_listening(url.host, api.port)
+    ):
+        url = url.with_port(api.port)
+    return configured if url == URL(configured) else str(url).rstrip("/")
 
 
 async def _entry_user(hass: HomeAssistant, entry: LumioConfigEntry) -> User | None:
@@ -81,7 +191,7 @@ async def async_provision(
     if client.hello is None or "ha_credentials" not in client.hello.caps:
         return
     try:
-        url = get_url(hass, prefer_external=False)
+        url = await _async_panel_url(hass, entry.data.get(_DELIVERED_URL))
     except NoURLAvailableError:
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN, translation_key="ha_url_unavailable"
@@ -126,7 +236,8 @@ async def async_provision(
             {"url": url, "token": hass.auth.async_create_access_token(refresh)},
         )
     except BaseException as err:
-        hass.auth.async_remove_refresh_token(refresh)
+        if entry.data.get(_DELIVERED) != refresh.id:  # else the panel still uses it
+            hass.auth.async_remove_refresh_token(refresh)
         if isinstance(err, LinkCommandError):
             raise ConfigEntryNotReady(
                 translation_domain=DOMAIN, translation_key="credentials_rejected"

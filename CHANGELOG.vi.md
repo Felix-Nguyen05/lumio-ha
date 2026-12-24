@@ -2,6 +2,19 @@
 
 Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home Assistant. Bản tiếng Anh: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.5.18] - 2026-12-24
+
+### Cần làm khi nâng cấp
+
+- **Panel đứng ở bước kết nối Home Assistant dù Home Assistant đã nhận panel:** cập nhật, khởi động lại Home Assistant rồi chờ khoảng một phút. Không cần ghép lại hay chỉnh gì trên panel.
+- **Panel được sửa địa chỉ sẽ hiện lại tất cả thiết bị.** Nếu bạn từng chọn thiết bị nào được hiện, hãy chọn lại một lần trên panel. Panel không đổi địa chỉ thì giữ nguyên lựa chọn.
+
+### Sửa lỗi
+
+- **Ở nhà có nhiều thiết bị, panel có thể nối được rồi lại ngắt liên tục.** Home Assistant gộp danh sách thiết bị và thực thể thành một gói tin quá lớn so với Lumio Panel 0.5.6 trở về trước. Nay từng danh sách được gửi riêng cho panel; trình duyệt và ứng dụng khác không bị ảnh hưởng. Ở nhà rất lớn, khoảng 1.300 thiết bị hoặc 6.000 thực thể, riêng một danh sách vẫn quá lớn với các bản panel đó và cần bản Lumio Panel mới hơn.
+- **Home Assistant đã đổi sang cổng khác, ví dụ 80, nhưng URL mạng nội bộ (dạng `http://` với địa chỉ IP hoặc tên `.local`) còn ghi cổng cũ:** panel nay nhận đúng cổng Home Assistant đang dùng. Cổng nào vẫn trả lời thì được giữ nguyên, nên reverse proxy và cổng ánh xạ của Docker vẫn chạy.
+- **URL mạng nội bộ dạng `http://` có đuôi `.local`:** panel không tra được tên này, nên nay nhận địa chỉ IP tương ứng.
+
 ## [0.5.17] - 2026-12-24
 
 ### Cần làm khi nâng cấp
