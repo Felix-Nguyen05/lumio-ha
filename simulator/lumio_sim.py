@@ -396,6 +396,8 @@ def valid_config(state, args):
         # FB-D: Panel 0.5.6 reports these; tests add them to the state.
         "rail_mic": lambda v: type(v) is bool and "rail_mic" in state,
         "rail_motion": lambda v: type(v) is bool and "rail_motion" in state,
+        # C-027: only a panel on a ROM with ro.lumio.rotation_flip=1 reports it.
+        "flip_180": lambda v: type(v) is bool and "flip_180" in state,
         # A2: present only when a test adds the camera keys to the state.
         "camera": lambda v: type(v) is bool and "camera" in state,
         "camera_mode": lambda v: v in state.get("camera_modes", ()),

@@ -55,20 +55,29 @@ MAX_ASSET = 200 * 1024 * 1024
 MAX_ROM_ASSET = 2**31 - 1
 MAX_METADATA = 4 * 1024 * 1024
 CHUNK = 128 * 1024
+FREE_MARGIN = 100 * 1024 * 1024  # left for HA after a download
 API = URL("https://api.github.com")
 TIMEOUT = ClientTimeout(total=600, sock_connect=15, sock_read=60)
+# A ROM is about 700 MB: only silence ends its download, not a slow line.
+ASSET_TIMEOUT = ClientTimeout(total=None, sock_connect=15, sock_read=60)
 REDIRECTS = {301, 302, 303, 307, 308}
 RELEASES_PER_PAGE = 100
+
+
+def open_store(
+    hass: HomeAssistant, entry: LumioConfigEntry, channel: str | None = None
+) -> FirmwareStore:
+    return FirmwareStore(
+        hass,
+        channel or entry.options.get(CONF_CHANNEL, "stable"),
+        entry.options.get(CONF_GITHUB_TOKEN),
+    )
 
 
 def start(
     hass: HomeAssistant, entry: LumioConfigEntry, channel: str | None = None
 ) -> FirmwareStore:
-    store = FirmwareStore(
-        hass,
-        channel or entry.options.get(CONF_CHANNEL, "stable"),
-        entry.options.get(CONF_GITHUB_TOKEN),
-    )
+    store = open_store(hass, entry, channel)
 
     @callback
     def scheduled(_now: datetime) -> None:
@@ -79,6 +88,29 @@ def start(
     entry.async_on_unload(async_track_time_interval(hass, scheduled, INTERVAL))
     entry.async_create_task(hass, store.refresh(), "Load Lumio firmware")
     return store
+
+
+def watch_rom(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
+    """Download only the ROM of the board this panel reports, if its channel is open."""
+    runtime = entry.runtime_data
+    seen: FirmwareStore | None = None
+
+    @callback
+    def refresh(now: datetime | None = None) -> None:
+        nonlocal seen
+        board = runtime.coordinator.data.get("board")
+        store = runtime.rom_firmware.get(f"rom-{board}")
+        if store is None or (now is None and store is seen):
+            return
+        seen = store
+        if store.published:
+            entry.async_create_background_task(
+                hass, store.refresh(), "Refresh Lumio ROM"
+            )
+
+    entry.async_on_unload(runtime.coordinator.async_add_listener(refresh))
+    entry.async_on_unload(async_track_time_interval(hass, refresh, INTERVAL))
+    refresh()
 
 
 def watch_voice_packs(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
@@ -152,15 +184,28 @@ def _redirect(url: URL, location: str) -> URL:
 
 @asynccontextmanager
 async def _response(
-    session: ClientSession, url: URL, token: str | None, *, asset: bool = False
+    session: ClientSession,
+    url: URL,
+    token: str | None,
+    *,
+    asset: bool = False,
+    offset: int = 0,
 ) -> AsyncIterator[ClientResponse]:
+    resume = {"Range": f"bytes={offset}-"} if offset else {}
     for _ in range(6):
         async with session.get(
-            url, headers=headers(token, asset), timeout=TIMEOUT, allow_redirects=False
+            url,
+            headers=headers(token, asset) | resume,
+            timeout=ASSET_TIMEOUT if asset else TIMEOUT,
+            allow_redirects=False,
         ) as response:
-            if response.status == HTTPStatus.OK:
+            if response.status == HTTPStatus.OK or (
+                offset and response.status == HTTPStatus.PARTIAL_CONTENT
+            ):
                 yield response
                 return
+            if response.status == HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE:
+                raise ValueError("invalid_asset_contents")
             # 401 only: GitHub answers 403 for rate limits even with a valid token.
             if token and response.status == HTTPStatus.UNAUTHORIZED:
                 raise ValueError("token_rejected")
@@ -260,6 +305,54 @@ def _append(path: Path, chunk: bytes) -> None:
         stream.write(chunk)
 
 
+def _partial(stage: Path, item: dict[str, Any]) -> Path:
+    """Named by its hash and outside the stage, so it outlives a failed refresh."""
+    return stage.parent / f".partial-{item['sha256']}"
+
+
+def _prune_partials(stage: Path, items: list[dict[str, Any]]) -> None:
+    wanted = {_partial(stage, item) for item in items}
+    for path in stage.parent.glob(".partial-*"):
+        if path not in wanted:
+            path.unlink(missing_ok=True)
+
+
+def _size(path: Path) -> int:
+    return path.stat().st_size if path.exists() else 0
+
+
+def _resume_at(partial: Path, size: int) -> int:
+    """Bytes already here; checks that the rest fits on the disk."""
+    offset = _size(partial)
+    if shutil.disk_usage(partial.parent).free < size - offset + FREE_MARGIN:
+        raise ValueError("no_space")
+    return offset
+
+
+def _is_item(path: Path, item: dict[str, Any]) -> bool:
+    if not path.is_file() or path.stat().st_size != item["size"]:
+        return False
+    with path.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256")
+    return bool(digest.hexdigest() == item["sha256"])
+
+
+def _finish(partial: Path, item: dict[str, Any], output: Path) -> None:
+    """Hash the whole file, resumed parts included, before it gets its name."""
+    if not _is_item(partial, item):
+        raise ValueError("invalid_asset_contents")
+    os.replace(partial, output)
+
+
+def _published(stage: Path, previous: Path, items: list[dict[str, Any]]) -> bool:
+    """The same signed set is already here, as after a restart of HA."""
+    return all(
+        (previous / name).is_file()
+        and (previous / name).read_bytes() == (stage / name).read_bytes()
+        for name in ("manifest.json", "manifest.json.sig")
+    ) and all(_is_item(previous / item["file"], item) for item in items)
+
+
 @dataclass
 class _Channel:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
@@ -292,6 +385,10 @@ class FirmwareStore:
             {},
         )
         self.shared = channels.setdefault((channel, self.source), _Channel())
+
+    @property
+    def published(self) -> bool:
+        return self.channel not in UNPUBLISHED_CHANNELS
 
     def latest_manifest(self) -> dict[str, Any] | None:
         return self.shared.manifest
@@ -336,28 +433,64 @@ class FirmwareStore:
                 raise ValueError("release_unavailable")
             page += 1
 
-    async def _download(
-        self,
-        session: ClientSession,
-        asset: dict[str, Any],
-        output: Path,
-        limit: int,
-        expected: str | None = None,
-    ) -> None:
-        job = self.hass.async_add_executor_job
+    def _asset_url(self, asset: dict[str, Any]) -> URL:
         asset_id = asset["id"]
         if type(asset_id) is not int or asset_id <= 0:
             raise ValueError("invalid_asset_id")
-        url = self.base / "assets" / str(asset_id)
-        digest = hashlib.sha256()
-        size = 0
+        return self.base / "assets" / str(asset_id)
+
+    async def _download(
+        self, session: ClientSession, asset: dict[str, Any], output: Path
+    ) -> None:
+        url = self._asset_url(asset)
         async with _response(session, url, self._token, asset=True) as response:
-            async for chunk in _chunks(response, limit):
-                await job(_append, output, chunk)
-                digest.update(chunk)
-                size += len(chunk)
-        if not size or (expected and (size != limit or digest.hexdigest() != expected)):
+            data = b"".join([part async for part in _chunks(response, MAX_METADATA)])
+        if not data:
             raise ValueError("invalid_asset_contents")
+        await self.hass.async_add_executor_job(output.write_bytes, data)
+
+    async def _receive(
+        self,
+        session: ClientSession,
+        asset: dict[str, Any],
+        partial: Path,
+        size: int,
+        offset: int,
+    ) -> None:
+        job = self.hass.async_add_executor_job
+        async with _response(
+            session, self._asset_url(asset), self._token, asset=True, offset=offset
+        ) as response:
+            if offset and response.status != HTTPStatus.PARTIAL_CONTENT:
+                offset = 0  # no Range support: start over
+                await job(partial.unlink)
+            async for chunk in _chunks(response, size - offset):
+                await job(_append, partial, chunk)
+
+    async def _download_item(
+        self,
+        session: ClientSession,
+        asset: dict[str, Any],
+        stage: Path,
+        item: dict[str, Any],
+    ) -> None:
+        """Continue where an interrupted download stopped, also in a later refresh."""
+        job = self.hass.async_add_executor_job
+        partial, size = _partial(stage, item), item["size"]
+        try:
+            while (offset := await job(_resume_at, partial, size)) < size:
+                try:
+                    await self._receive(session, asset, partial, size, offset)
+                    break
+                except ClientError, TimeoutError:
+                    # Try again at once only while the file still grows.
+                    if await job(_size, partial) <= offset:
+                        raise
+            await job(_finish, partial, item, stage / item["file"])
+        except ValueError as err:
+            if err.args[0] in ("invalid_asset_contents", "asset_too_large"):
+                await job(partial.unlink, True)
+            raise
 
     async def _fetch(
         self, session: ClientSession, assets: dict[str, dict[str, Any]]
@@ -367,23 +500,12 @@ class FirmwareStore:
         try:
             name = f"manifest-{self.channel}.json"
             manifest_path = stage / "manifest.json"
-            await self._download(session, assets[name], manifest_path, MAX_METADATA)
+            await self._download(session, assets[name], manifest_path)
             manifest: dict[str, Any] = json.loads(await job(manifest_path.read_bytes))
             items = await job(_artifacts, stage, manifest, self.channel)
             await self._download(
-                session,
-                assets[name + ".sig"],
-                stage / "manifest.json.sig",
-                MAX_METADATA,
+                session, assets[name + ".sig"], stage / "manifest.json.sig"
             )
-            for item in items:
-                await self._download(
-                    session,
-                    assets[item["file"]],
-                    stage / item["file"],
-                    item["size"],
-                    item["sha256"],
-                )
             previous = await job(
                 manifest_store.file_path,
                 self.root,
@@ -391,6 +513,12 @@ class FirmwareStore:
                 "manifest.json",
                 self.source,
             )
+            if await job(_published, stage, previous.parent, items):
+                await job(_discard_unpublished, stage)
+                return manifest
+            await job(_prune_partials, stage, items)
+            for item in items:
+                await self._download_item(session, assets[item["file"]], stage, item)
             # Once the commit starts, finish it under the channel lock even on unload.
             commit = job(_publish, stage, previous.parent)
             try:
@@ -445,15 +573,13 @@ class FirmwareStore:
                     "release_unavailable",
                     "invalid_asset_contents",
                     "asset_too_large",
+                    "no_space",
                     "token_rejected",
                 )
                 code: str | None = next(
                     (c for c in known if err.args == (c,)), "refresh_failed"
                 )
-                if (
-                    self.channel in UNPUBLISHED_CHANNELS
-                    and code == "release_unavailable"
-                ):
+                if not self.published and code == "release_unavailable":
                     _LOGGER.debug("No %s release published yet", self.channel)
                     code = None
                 # Log a new failure once, not every 6 h. No published manifest for

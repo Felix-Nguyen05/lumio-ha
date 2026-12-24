@@ -6,10 +6,10 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | | |
 |---|---|
-| **Phiên bản hiện tại** | [0.5.16](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.16), phát hành 22/12/2026 |
+| **Phiên bản hiện tại** | [0.5.17](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.17), phát hành 24/12/2026 |
 | **Yêu cầu** | Home Assistant Core 2026.11.0 trở lên |
 | **Bản mới tới bạn bằng cách nào** | Home Assistant báo ở **Cài đặt → Cập nhật** khi Lumio Panel được cài từ Marketplace |
-| **Trang cập nhật lúc** | 22/12/2026, theo từng bản phát hành |
+| **Trang cập nhật lúc** | 24/12/2026, theo từng bản phát hành |
 
 ## Đang làm, kế tiếp, sau này
 
@@ -26,6 +26,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
+| [0.5.17](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.17) | 24/12/2026 | Lumio không còn tự tạo dashboard, không đụng theme và mục Google Gemini của bạn; thẻ cập nhật không còn đứng ở "đang cài" |
 | [0.5.16](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.16) | 22/12/2026 | Lumio Core chỉ cập nhật cùng ROM |
 | [0.5.15](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.15) | 22/12/2026 | Sửa phần mô tả của hành động hình nền |
 | [0.5.14](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.14) | 22/12/2026 | Dashboard không còn hiện lỗi gốc của Home Assistant; bố cục lưới mịn, hình nền màn chính và hai công tắc thanh bên cho Lumio Panel 0.5.6 |
@@ -66,6 +67,7 @@ timeline
         0.5.12 : Giọng Piper cục bộ : Tùy chọn nhận giọng Google Cloud
         0.5.13 : Kênh ROM Sunmi P1 (4G)
         0.5.14 : Dashboard mở được ở mọi thẻ : Bố cục lưới mịn : Hình nền màn chính
+        0.5.17 : Bạn tự thêm dashboard : Mục Gemini của bạn được giữ nguyên
     section Đang làm
         Phân phối : Vào danh mục mặc định
     section Kế tiếp

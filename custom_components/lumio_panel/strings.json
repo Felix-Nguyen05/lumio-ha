@@ -80,6 +80,9 @@
       "unknown": "An unexpected error occurred while connecting to the panel.",
       "reconfigure_successful": "The panel address was updated. Lumio reconnects automatically.",
       "panel_replaced": "The panel took over its previous setup. Entity IDs are unchanged."
+    },
+    "create_entry": {
+      "default": "The panel is paired. Lumio does not create a dashboard by itself. To get the Lumio dashboard:\n\n1. Open [Dashboards]({dashboards_url}) and choose **Add dashboard**.\n2. Under **Community dashboards**, choose **Lumio**. Reload the page if Lumio is not listed yet.\n3. Give it a name and save.\n\nOr create a new dashboard from scratch, open its **Raw configuration editor** and paste `strategy:` with `type: custom:lumio` indented on the next line."
     }
   },
   "options": {
@@ -98,9 +101,9 @@
       },
       "init": {
         "title": "Panel options",
+        "description": "Lumio does not create a dashboard by itself. To add one, open [Dashboards]({dashboards_url}), choose **Add dashboard**, then **Lumio** under **Community dashboards**. Reload the page if Lumio is not listed yet.",
         "menu_options": {
           "firmware": "Firmware source",
-          "dashboard": "Lumio dashboard",
           "set_wifi": "Configure Wi-Fi",
           "set_pin": "Set PIN",
           "assistant": "Lumio voice assistant",
@@ -135,16 +138,6 @@
           "hidden": "Turn on if the network does not broadcast its name."
         }
       },
-      "dashboard": {
-        "title": "Lumio dashboard",
-        "data": {
-          "enabled": "Enable dashboard or recreate if missing"
-        },
-        "description": "Turning this off hides the original Lumio dashboard from the sidebar. Edited dashboards are preserved.",
-        "data_description": {
-          "enabled": "Turn on to show the Lumio dashboard, or to recreate it if it was deleted."
-        }
-      },
       "assistant": {
         "title": "Lumio voice assistant",
         "description": "Lumio talks through Home Assistant Assist with Google Gemini. Get a free key at aistudio.google.com › Get API key. The key stays in the Google Gemini integration; Lumio only shows its end: {key_hint}. Agent: {agent}. Recommended voice pipeline: Google AI speech-to-text with Piper text-to-speech voice {local_tts} running on this Home Assistant (Wyoming). On a strong CPU you can also keep speech-to-text local with the Whisper add-on, model {local_stt}.",
@@ -156,7 +149,7 @@
           "tts": "Reading voice"
         },
         "data_description": {
-          "api_key": "Leave empty to keep the saved key. A new key is checked with Google when you submit.",
+          "api_key": "Leave empty to keep the saved key. A new key is checked with Google when you submit. If the key already has a Google Gemini entry of yours, Lumio uses the conversation agent there as it is and changes nothing in it.",
           "name": "What the panel calls the assistant, 1–40 characters. Example: Lumio.",
           "rules": "How the assistant answers and behaves. The template already marks where the name goes; keep that mark.",
           "language": "vi or en: the language used for listening and speaking.",
@@ -237,25 +230,27 @@
       "timeout": "The panel did not respond in time.",
       "wifi_declined": "The change was declined on the panel.",
       "wifi_timeout": "Wi-Fi confirmation timed out.",
-      "dashboard_unavailable": "Cannot manage the dashboard with this Lovelace version.",
       "command_failed": "The panel could not complete the command.",
       "api_key_required": "Enter a Google AI Studio API key first.",
       "invalid_api_key": "Google rejected this API key. Copy it again from aistudio.google.com.",
       "cannot_connect_ai": "Cannot reach Google AI. Check the internet connection of Home Assistant, or the quota of the key, and try again.",
       "assistant_not_ready": "The voice assistant is not ready yet. Wait a moment and submit again.",
+      "gemini_read_only": "This Google Gemini entry is yours, so Lumio does not change it. Edit the assistant's instructions in Settings › Devices & services › Google Gemini, or enter a key that has no Gemini entry yet.",
+      "gemini_no_agent": "This key belongs to your own Google Gemini entry, which has no conversation agent. Add one in Settings › Devices & services › Google Gemini, then save here again.",
       "invalid_settings": "Some values are out of range. Check the limits under each field.",
       "invalid_tiers": "Tiers must be limit:price pairs with rising limits and an empty last limit."
     },
     "abort": {
       "set_wifi_complete": "Network change confirmed on the panel.",
       "set_pin_complete": "Panel PIN updated.",
-      "dashboard_saved": "Dashboard preference saved.",
       "assistant_saved": "The voice assistant was saved. The panel uses it from the next question.",
       "assistant_reset_done": "The assistant name and rules were restored from the template.",
       "api_key_required": "Enter a Google AI Studio API key first.",
       "invalid_api_key": "Google rejected this API key. Copy it again from aistudio.google.com.",
       "cannot_connect_ai": "Cannot reach Google AI. Check the internet connection of Home Assistant, or the quota of the key, and try again.",
       "assistant_not_ready": "The voice assistant is not ready yet. Wait a moment and submit again.",
+      "gemini_read_only": "This Google Gemini entry is yours, so Lumio does not change it. Edit the assistant's instructions in Settings › Devices & services › Google Gemini, or enter a key that has no Gemini entry yet.",
+      "gemini_no_agent": "This key belongs to your own Google Gemini entry, which has no conversation agent. Add one in Settings › Devices & services › Google Gemini, then save here again.",
       "security_saved": "Security settings saved."
     }
   },
@@ -570,6 +565,9 @@
       "rail_motion": {
         "name": "Show motion sensor status"
       },
+      "flip_180": {
+        "name": "Flip screen 180°"
+      },
       "camera": {
         "name": "Camera"
       },
@@ -630,6 +628,9 @@
     "rom_version_unknown": {
       "message": "The panel refused the ROM update because it cannot read or compare the ROM version (for example a stock ROM). Flash Lumio with Lumio Flasher instead."
     },
+    "update_not_started": {
+      "message": "The panel did not start the update: it was busy, or it already has this version. Try again in a minute."
+    },
     "install_timeout": {
       "message": "Timed out waiting for the panel to report the new version."
     },
@@ -672,9 +673,6 @@
     "wifi_timeout": {
       "message": "Wi-Fi confirmation timed out."
     },
-    "dashboard_unavailable": {
-      "message": "Cannot manage the dashboard with this Lovelace version."
-    },
     "critical_unsupported": {
       "message": "This panel does not support critical alerts or tags yet. Update the Lumio app."
     },
@@ -701,6 +699,12 @@
     },
     "voice_not_ready": {
       "message": "The voice assistant is not ready yet. Wait a moment and try again."
+    },
+    "voice_gemini_read_only": {
+      "message": "This Google Gemini entry is yours, so Lumio does not change it. Edit the assistant's instructions in Settings › Devices & services › Google Gemini, or enter a key that has no Gemini entry yet."
+    },
+    "voice_gemini_no_agent": {
+      "message": "This key belongs to your own Google Gemini entry, which has no conversation agent. Add one in Settings › Devices & services › Google Gemini, then save here again."
     },
     "alarm_code_missing": {
       "message": "This alarm needs a code and none is stored. Add it in Lumio › Configure › Security, or enter the alarm code on the panel."

@@ -80,6 +80,9 @@
       "unknown": "Đã xảy ra lỗi khi kết nối với panel.",
       "reconfigure_successful": "Đã cập nhật địa chỉ panel. Lumio sẽ tự kết nối lại.",
       "panel_replaced": "Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên."
+    },
+    "create_entry": {
+      "default": "Đã ghép panel. Lumio không tự tạo dashboard. Để có dashboard Lumio:\n\n1. Mở [trang Dashboard]({dashboards_url}) và chọn **Thêm bảng điều khiển** (Add dashboard).\n2. Ở nhóm **Bảng điều khiển cộng đồng** (Community dashboards), chọn **Lumio**. Chưa thấy Lumio thì tải lại trang.\n3. Đặt tên rồi lưu.\n\nCách khác: chọn **Bảng điều khiển mới từ đầu** (New dashboard from scratch), mở **Trình soạn thảo cấu hình thô** (Raw configuration editor) và dán `strategy:` cùng dòng dưới thụt vào `type: custom:lumio`."
     }
   },
   "options": {
@@ -98,9 +101,9 @@
       },
       "init": {
         "title": "Tùy chọn panel",
+        "description": "Lumio không tự tạo dashboard. Muốn thêm: mở [trang Dashboard]({dashboards_url}), chọn **Thêm bảng điều khiển** (Add dashboard), rồi chọn **Lumio** ở nhóm **Bảng điều khiển cộng đồng** (Community dashboards). Chưa thấy Lumio thì tải lại trang.",
         "menu_options": {
           "firmware": "Nguồn firmware",
-          "dashboard": "Dashboard Lumio",
           "set_wifi": "Cấu hình Wi-Fi",
           "set_pin": "Đặt PIN",
           "assistant": "Trợ lý giọng nói Lumio",
@@ -135,16 +138,6 @@
           "hidden": "Bật nếu mạng không phát tên."
         }
       },
-      "dashboard": {
-        "title": "Dashboard Lumio",
-        "data": {
-          "enabled": "Bật dashboard hoặc tạo lại nếu thiếu"
-        },
-        "description": "Tắt để ẩn dashboard Lumio gốc khỏi thanh bên. Dashboard đã chỉnh sửa được giữ nguyên.",
-        "data_description": {
-          "enabled": "Bật để hiện dashboard Lumio, hoặc tạo lại nếu đã bị xóa."
-        }
-      },
       "assistant": {
         "title": "Trợ lý giọng nói Lumio",
         "description": "Lumio trò chuyện qua Assist của Home Assistant với Google Gemini. Lấy khóa miễn phí ở aistudio.google.com › Get API key. Khóa nằm trong tích hợp Google Gemini; Lumio chỉ hiện đuôi khóa: {key_hint}. Tác tử: {agent}. Pipeline giọng nói nên dùng: nhận giọng Google AI và đọc giọng Piper {local_tts} chạy ngay trên Home Assistant này (Wyoming). Máy chủ có CPU mạnh thì có thể nhận giọng cục bộ bằng add-on Whisper, model {local_stt}.",
@@ -156,7 +149,7 @@
           "tts": "Giọng đọc"
         },
         "data_description": {
-          "api_key": "Để trống để giữ khóa đã lưu. Khóa mới được kiểm với Google khi bấm Gửi.",
+          "api_key": "Để trống để giữ khóa đã lưu. Khóa mới được kiểm với Google khi bấm Gửi. Nếu khóa đã có mục Google Gemini của bạn, Lumio dùng trợ lý hội thoại sẵn ở đó và không sửa gì trong đó.",
           "name": "Tên panel dùng để gọi trợ lý, 1–40 ký tự. Ví dụ: Lumio.",
           "rules": "Cách trợ lý trả lời và hành xử. Mẫu đã đánh dấu chỗ chèn tên trợ lý, hãy giữ dấu đó.",
           "language": "vi hoặc en: ngôn ngữ nghe và nói.",
@@ -237,25 +230,27 @@
       "timeout": "Panel không phản hồi kịp thời.",
       "wifi_declined": "Người dùng đã từ chối đổi Wi-Fi trên panel.",
       "wifi_timeout": "Đã hết thời gian xác nhận Wi-Fi.",
-      "dashboard_unavailable": "Không thể quản lý dashboard với phiên bản Lovelace này.",
       "command_failed": "Panel không thực hiện được lệnh.",
       "api_key_required": "Hãy nhập khóa API Google AI Studio trước.",
       "invalid_api_key": "Google từ chối khóa API này. Chép lại khóa từ aistudio.google.com.",
       "cannot_connect_ai": "Không kết nối được Google AI. Kiểm tra mạng của Home Assistant hoặc hạn mức của khóa rồi thử lại.",
       "assistant_not_ready": "Trợ lý giọng nói chưa sẵn sàng. Chờ giây lát rồi bấm Gửi lại.",
+      "gemini_read_only": "Mục Google Gemini này là của bạn nên Lumio không sửa. Hãy đổi hướng dẫn của trợ lý ở Cài đặt › Thiết bị & dịch vụ › Google Gemini, hoặc nhập khóa chưa có mục Gemini nào.",
+      "gemini_no_agent": "Khóa này thuộc mục Google Gemini của bạn nhưng mục đó chưa có trợ lý hội thoại (conversation agent). Hãy thêm ở Cài đặt › Thiết bị & dịch vụ › Google Gemini rồi lưu lại ở đây.",
       "invalid_settings": "Có giá trị ngoài giới hạn. Xem giới hạn ghi dưới từng ô.",
       "invalid_tiers": "Bậc giá phải là các cặp giới hạn:giá, giới hạn tăng dần và bậc cuối để trống."
     },
     "abort": {
       "set_wifi_complete": "Panel đã xác nhận đổi mạng.",
       "set_pin_complete": "Đã đổi PIN trên panel.",
-      "dashboard_saved": "Đã lưu tùy chọn dashboard.",
       "assistant_saved": "Đã lưu trợ lý giọng nói. Panel dùng cấu hình mới từ câu hỏi kế tiếp.",
       "assistant_reset_done": "Đã khôi phục tên và quy tắc theo mẫu.",
       "api_key_required": "Hãy nhập khóa API Google AI Studio trước.",
       "invalid_api_key": "Google từ chối khóa API này. Chép lại khóa từ aistudio.google.com.",
       "cannot_connect_ai": "Không kết nối được Google AI. Kiểm tra mạng của Home Assistant hoặc hạn mức của khóa rồi thử lại.",
       "assistant_not_ready": "Trợ lý giọng nói chưa sẵn sàng. Chờ giây lát rồi bấm Gửi lại.",
+      "gemini_read_only": "Mục Google Gemini này là của bạn nên Lumio không sửa. Hãy đổi hướng dẫn của trợ lý ở Cài đặt › Thiết bị & dịch vụ › Google Gemini, hoặc nhập khóa chưa có mục Gemini nào.",
+      "gemini_no_agent": "Khóa này thuộc mục Google Gemini của bạn nhưng mục đó chưa có trợ lý hội thoại (conversation agent). Hãy thêm ở Cài đặt › Thiết bị & dịch vụ › Google Gemini rồi lưu lại ở đây.",
       "security_saved": "Đã lưu thiết lập bảo mật."
     }
   },
@@ -570,6 +565,9 @@
       "rail_motion": {
         "name": "Hiện trạng thái cảm biến chuyển động"
       },
+      "flip_180": {
+        "name": "Lật màn hình 180°"
+      },
       "camera": {
         "name": "Camera"
       },
@@ -630,6 +628,9 @@
     "rom_version_unknown": {
       "message": "Panel từ chối cập nhật ROM vì không đọc hoặc không so được phiên bản ROM (ví dụ ROM gốc). Hãy nạp Lumio bằng Lumio Flasher."
     },
+    "update_not_started": {
+      "message": "Panel chưa bắt đầu cập nhật: panel đang bận hoặc đã có phiên bản này. Hãy thử lại sau một phút."
+    },
     "install_timeout": {
       "message": "Hết thời gian chờ panel xác nhận phiên bản mới."
     },
@@ -672,9 +673,6 @@
     "wifi_timeout": {
       "message": "Đã hết thời gian xác nhận Wi-Fi."
     },
-    "dashboard_unavailable": {
-      "message": "Không thể quản lý dashboard với phiên bản Lovelace này."
-    },
     "critical_unsupported": {
       "message": "Panel chưa hỗ trợ thông báo khẩn hoặc nhãn. Hãy cập nhật app Lumio."
     },
@@ -701,6 +699,12 @@
     },
     "voice_not_ready": {
       "message": "Trợ lý giọng nói chưa sẵn sàng. Chờ giây lát rồi thử lại."
+    },
+    "voice_gemini_read_only": {
+      "message": "Mục Google Gemini này là của bạn nên Lumio không sửa. Hãy đổi hướng dẫn của trợ lý ở Cài đặt › Thiết bị & dịch vụ › Google Gemini, hoặc nhập khóa chưa có mục Gemini nào."
+    },
+    "voice_gemini_no_agent": {
+      "message": "Khóa này thuộc mục Google Gemini của bạn nhưng mục đó chưa có trợ lý hội thoại (conversation agent). Hãy thêm ở Cài đặt › Thiết bị & dịch vụ › Google Gemini rồi lưu lại ở đây."
     },
     "alarm_code_missing": {
       "message": "Báo động này cần mã nhưng chưa lưu mã. Thêm mã ở Lumio › Cấu hình › Bảo mật, hoặc nhập mã báo động trên panel."

@@ -50,7 +50,6 @@ Mở **Cài đặt › Thiết bị & dịch vụ › Lumio Panel › Cấu hìn
 | Nguồn cập nhật | Kênh phát hành (ổn định hoặc beta). Token GitHub chỉ đọc cho kho riêng; để trống dùng mirror công khai. |
 | Đặt PIN panel | 4 đến 8 số để mở Cài đặt trên panel. |
 | Cấu hình Wi-Fi | Tên mạng, bảo mật (WPA, mở, WEP), mật khẩu, mạng ẩn. Panel hỏi xác nhận và quay lại mạng cũ nếu mạng mới lỗi. |
-| Dashboard Lumio | Hiện hoặc tạo lại dashboard `/lumio`. |
 | Trợ lý giọng nói Lumio | Khóa API Google, tên trợ lý, quy tắc, ngôn ngữ (vi hoặc en), giọng nhanh hoặc tự nhiên. |
 | Trợ lý nâng cao | Tên giọng tự nhiên, gói giọng offline, hội thoại nối tiếp và thời gian chờ, độ im lặng kết thúc câu, số lượt tối đa, thời gian nhớ hội thoại, tiếng báo, câu đánh thức. |
 | Bảo mật · báo động | Mã báo động lưu sẵn cho `alarm_disarm`, hoặc xóa để panel luôn hỏi mã. |
@@ -128,11 +127,11 @@ Mọi hành động Lumio, như trong **Công cụ nhà phát triển → Hành 
 
 ## Tình huống sử dụng
 
-- Mỗi phòng một panel gắn tường với dashboard `/lumio`, đèn, cảnh và camera.
+- Mỗi phòng một panel gắn tường với dashboard Lumio, đèn, cảnh và camera.
 - Chuông cửa hoặc báo động: hiện camera trên mọi panel và đọc cảnh báo (`show_camera`, blueprint "báo động kích hoạt").
 - Chế độ đêm: giảm đèn nền, bật màn chờ khi đi ngủ, đánh thức màn khi có chuyển động.
 - Trợ lý giọng nói tiếng Việt hoặc tiếng Anh với câu đánh thức "Okay Lumio".
-- Bảo trì nhiều panel: cài cập nhật app, Core và ROM từ Home Assistant, sao lưu và khôi phục cài đặt panel.
+- Bảo trì nhiều panel: cài cập nhật app và ROM từ Home Assistant, sao lưu và khôi phục cài đặt panel.
 
 ## Ví dụ
 
@@ -198,6 +197,7 @@ Thêm ví dụ và các blueprint kèm sẵn trong [automation.md](automation.md
 - Trợ lý giọng nói cần khóa API Google cho giọng cloud. Gói giọng offline chỉ dùng để đọc câu trả lời.
 - Điều khiển phụ thuộc phiên bản app Lumio. App cũ hiện mục sửa chữa và chỉ có thực thể cơ bản.
 - Panel nạp lại có danh tính mới; ghép lại sẽ đề nghị thay entry cũ để giữ entity ID.
+- Nếu bạn bật lại **Thêm vào thanh bên** cho dashboard `/lumio` do bản 0.5.16 trở về trước tạo, thanh bên sẽ có hai mục **Lumio**; cả hai mở cùng một dashboard, hãy tắt lại hoặc ẩn một mục khi chỉnh thanh bên.
 
 ## Khắc phục sự cố
 

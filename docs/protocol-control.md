@@ -18,6 +18,7 @@ báo cả capability lẫn trạng thái cần thiết.
 | `themes`, `screensaver_themes`, `layouts` | Danh sách chuỗi. |
 | `screensaver`, `sfx` | Boolean, trạng thái màn chờ và hiệu ứng âm thanh. |
 | `rail_mic`, `rail_motion` | Boolean (Panel ≥ 0.5.6), hiện nút micro và trạng thái cảm biến chuyển động trên thanh bên. Panel cũ không gửi khóa này nên HA không tạo công tắc. |
+| `flip_180` | Boolean (Panel ≥ 0.5.6, C-027), màn đang lật 180° (hướng ngang ngược). Chỉ có khi ROM hỗ trợ (`ro.lumio.rotation_flip=1`); không có khóa thì HA không tạo công tắc. |
 | `idle_s`, `volume` | Số nguyên, lần lượt 15–3600 giây và 0–100 phần trăm. |
 | `settings_visible`, `settings_escape` | Boolean, mục Cài đặt hiện trên NavRail và khả năng mở bằng cử chỉ. |
 | `pin_set`, `pin_reset_pending` | Boolean, đã đặt PIN và đang chờ đặt lại PIN tại panel. |
@@ -36,7 +37,7 @@ Các lệnh dùng khung `command` và `result` của giao thức gốc.
 
 | `cmd` | `args` | Kết quả |
 | --- | --- | --- |
-| `config` | Ít nhất một trong `theme`, `screensaver`, `screensaver_theme`, `idle_s`, `layout`, `volume`, `sfx`, `rail_mic`, `rail_motion`. | Kiểm tra toàn bộ theo danh sách và giới hạn trước khi áp dụng. Nếu có khóa sai, trả `invalid_args` và giữ nguyên cấu hình. Sau khi áp dụng, gửi state delta. |
+| `config` | Ít nhất một trong `theme`, `screensaver`, `screensaver_theme`, `idle_s`, `layout`, `volume`, `sfx`, `rail_mic`, `rail_motion`, `flip_180`. | Kiểm tra toàn bộ theo danh sách và giới hạn trước khi áp dụng. Nếu có khóa sai, trả `invalid_args` và giữ nguyên cấu hình. Sau khi áp dụng, gửi state delta. |
 | `set_layout` | `revision` đang xem và các trường cần sửa trong `layout_config`. Gửi `pages` thì kèm `"version": 2`; `grids`/thẻ `x,y` thì `"version": 3` (chỉ khi `hello.layout_version >= 3`, nếu không HA báo `layout_v3_unsupported`). | Panel cấp revision mới khi bố cục thay đổi. v3: khoá panel bỏ qua trả trong `data.ignored` (HA trả lại trong response của action và sự kiện `lumio_panel_layout_ignored`); chồng/tràn lưới → `invalid_args`. Nếu nhận `stale_revision`, đọc lại bố cục trước khi sửa tiếp. |
 | `sync_templates` | `templates` là toàn bộ danh sách mẫu ARGB, kể cả danh sách rỗng. | Panel thay cache sau khi kiểm tra toàn bộ danh sách và trả kết quả. |
 | `speak` | `message` tối đa 500 ký tự, `lang` tùy chọn (`vi` mặc định hoặc `en`). | Đọc bằng giọng ngoại tuyến. Trả `unsupported` nếu không có giọng phù hợp. |
@@ -69,18 +70,17 @@ sung xuất hiện theo capability và state của panel.
 | Nhiệt độ và cảnh báo | Một `sensor` chẩn đoán cho mỗi vùng, một `binary_sensor` quá nhiệt | `thermal_zones`, `overheated` |
 | Màn chờ, hiệu ứng âm thanh | `switch` | `config` với `screensaver`, `sfx` |
 | Nút micro, trạng thái chuyển động trên thanh bên | `switch` (cấu hình) | `config` với `rail_mic`, `rail_motion` |
+| Lật màn hình 180° | `switch` (cấu hình), chỉ khi ROM hỗ trợ | `config` với `flip_180` |
 | Thời gian chờ, âm lượng | `number` | `config` với `idle_s`, `volume` |
 | Độ sáng, OTA | `light` đèn nền, `update` ứng dụng và Core | Các lệnh v1 gốc |
 | Mạng Wi-Fi, trạng thái Cài đặt, PIN và kiosk | `sensor` hoặc `binary_sensor` chỉ đọc | `wifi_ssid`, `settings_visible`, `pin_set`, `kiosk` |
 | Đổi Wi-Fi, đặt PIN | Biểu mẫu Options dành cho quản trị viên | `set_wifi`, `set_pin` |
 | Ẩn hoặc hiện Cài đặt, yêu cầu đặt lại PIN, điều khiển kiosk | Hành động dành cho quản trị viên | `settings_visible`, `reset_pin`, `kiosk` |
 
-Lần thiết lập thành công đầu tiên tạo dashboard **Lumio** tại `/lumio`
-nếu đường dẫn còn trống. Dashboard dùng strategy `custom:lumio` và card
-đi kèm với kiểu hiển thị Lumio. Gói tích hợp cũng chứa tệp theme YAML tùy
-chọn dành cho toàn bộ HA. Trong Options, quản trị viên có thể ẩn dashboard
-gốc khỏi thanh bên hoặc tạo lại sau khi xóa. HA giữ dashboard có sẵn và
-các chỉnh sửa của người dùng.
+Người dùng tự thêm dashboard **Lumio** (strategy `custom:lumio`, chọn được
+trong hộp Add dashboard của HA); tích hợp không tạo và không sửa dashboard.
+Theme đi kèm được ghi vào `themes/lumio_panel.yaml`. Dashboard `/lumio` do
+bản 0.5.16 trở về trước tạo được giữ nguyên.
 
 Mục **Bố cục panel** cho phép chọn kiểu, mật độ và trang mặc định. Quản trị
 viên có thể ẩn, hiện hoặc đổi thứ tự từng khối. Trong công cụ dành cho

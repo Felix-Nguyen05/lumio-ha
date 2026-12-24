@@ -38,7 +38,7 @@ async def async_setup_entry(
         entry,
         async_add_entities,
         LumioRailSwitch,
-        {key: ("config", key) for key in ("rail_mic", "rail_motion")},
+        {key: ("config", key) for key in ("rail_mic", "rail_motion", "flip_180")},
     )
     discover_controls(
         entry,
@@ -137,7 +137,11 @@ class LumioSwitch(LumioControlEntity, SwitchEntity):
 
 
 class LumioRailSwitch(LumioSwitch):
-    """LM-2612-0306: show the microphone button / motion dot on the panel's rail."""
+    """Panel display options, created only when the panel reports the key.
+
+    LM-2612-0306: the rail's microphone button / motion dot (C-025).
+    LM-2612-0303: turn the screen 180°, only on a ROM that supports it (C-027).
+    """
 
     _attr_entity_category = EntityCategory.CONFIG
 

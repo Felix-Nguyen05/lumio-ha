@@ -3,7 +3,7 @@
 // PLAN-084 T2: the sidebar's "Lumio" entry. HA imports this module when the entry is opened, also in a tab that was
 // open before Lumio was set up (Lumio's extra modules load only with the page). It loads those modules, then shows
 // the Lumio dashboard; if they do not load it draws Lumio's "still loading" message instead of a blank page.
-import {fallbackView} from "./lumio-strategy.js?v=1";
+import {fallbackView} from "./lumio-strategy.js?v=2";
 
 const esc = text => String(text).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
 

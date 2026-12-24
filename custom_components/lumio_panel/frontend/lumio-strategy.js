@@ -3,7 +3,7 @@
 // PLAN-084: registers the Lumio dashboard strategy first and small. HA waits only 5 s for the element
 // (frontend get-strategy.ts MAX_WAIT_STRATEGY_LOAD) and shows its own English error card for any error from
 // generate(); this file loads the large module itself and always answers with a Lumio view.
-const PANEL = new URL("lumio-panel.js?v=27", import.meta.url).href;
+const PANEL = new URL("lumio-panel.js?v=28", import.meta.url).href;
 const WAIT = 30000;
 
 export function fallbackView(hass) {

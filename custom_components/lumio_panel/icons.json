@@ -99,6 +99,9 @@
           "off": "mdi:motion-sensor-off"
         }
       },
+      "flip_180": {
+        "default": "mdi:screen-rotation"
+      },
       "camera": {
         "default": "mdi:cctv",
         "state": {

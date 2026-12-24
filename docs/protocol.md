@@ -35,7 +35,7 @@ Với `tls=0`, hai phía dùng `ws://<host>:<port>/link`. Mỗi khung sau ghép 
 
 ## Cập nhật từ Home Assistant
 
-Lumio Link là kênh chính cho lệnh và sự kiện. Đăng ký `mobile_app` là tùy chọn. Sau lệnh `update_check`, Core tải manifest từ `/api/lumio_panel/manifest/{channel}` và gói từ `/api/lumio_panel/files/{channel}/{name}` bằng thông tin xác thực HA của panel. Core kiểm chữ ký manifest, SHA-256 và chứng chỉ gói trước khi cài. Kênh thử OTA dùng prerelease `beta` ký bằng khóa thử và chỉ dành cho máy thử.
+Lumio Link là kênh chính cho lệnh và sự kiện. Đăng ký `mobile_app` là tùy chọn. Sau lệnh `update_check`, Core tải manifest từ `/api/lumio_panel/manifest/{channel}` và gói từ `/api/lumio_panel/files/{channel}/{name}` bằng thông tin xác thực HA của panel. Core kiểm chữ ký manifest, SHA-256 và chứng chỉ gói trước khi cài. Theo thiết kế, HA không tự kiểm chữ ký manifest: HA chỉ so SHA-256 của gói với manifest rồi chuyển nguyên manifest cùng tệp `.sig`; Core trên máy là nơi kiểm chữ ký và từ chối manifest không đúng. Kênh thử OTA dùng prerelease `beta` ký bằng khóa thử và chỉ dành cho máy thử.
 
 Entity `update.<panel>_rom` và service quản trị `lumio_panel.install_rom` (trường `device_id`) cài bản mới nhất từ kênh `rom`. HA chọn release chính thức có `manifest-rom.json` trong cùng kho đã cấu hình cho panel. Release cần có chữ ký `manifest-rom.json.sig` và đúng một artifact `kind: rom`, với `chip`, `model` và `versionName` tương ứng với `Build.DISPLAY` đích. Lựa chọn stable/beta của APK vẫn áp dụng riêng cho app và Core.
 
@@ -43,7 +43,7 @@ HA chỉ gửi lệnh khi panel online và báo pin từ 30% hoặc đang sạc.
 
 Panel có thể gửi thêm `update_kind` (`app`, `core` hoặc `rom`) cùng với pha cập nhật và giữ trường này trong bản tin trạng thái đầy đủ khi HA kết nối lại. Với panel chỉ gửi pha và phần trăm, HA khôi phục entity của lượt cài đã biết nếu panel vẫn báo đang cập nhật. Khi chưa xác định được lượt cài thuộc entity nào, cả ba entity đều để trống phần trăm. Nếu integration được nạp lại giữa lúc cài, lời gọi service đang chờ sẽ báo mất kết nối. Có thể theo dõi tiếp qua entity.
 
-Sau 600 giây, lời gọi cài ROM có thể trả lỗi `install_timeout`. Nếu panel vẫn báo đang cập nhật ROM, entity tiếp tục hiển thị tiến độ và HA chặn yêu cầu cài trùng cho đến khi panel kết thúc cập nhật.
+Panel về `idle` mà chưa cài, hoặc sau 60 giây (`const.START_TIMEOUT`) chưa báo pha nào, thì lời gọi cài kết thúc với `update_not_started`, hoặc với mã lỗi panel đang báo. Sau 3600 giây (`const.ROM_INSTALL_TIMEOUT`; app là 600 giây), lời gọi cài ROM có thể trả lỗi `install_timeout`. Nếu panel vẫn báo đang cập nhật ROM, entity tiếp tục hiển thị tiến độ và HA chặn yêu cầu cài trùng cho đến khi panel kết thúc cập nhật.
 
 ## Phân tích và phản hồi (PLAN-048, cap `analytics_v1`)
 

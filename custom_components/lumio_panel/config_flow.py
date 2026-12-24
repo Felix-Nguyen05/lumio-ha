@@ -40,10 +40,16 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from . import energy, screensaver, voice_defaults, wallpaper
 from .client import LinkAuthError, LinkConnectionError, LinkPairError, LumioLinkClient
-from .const import CONF_CHANNEL, CONF_GITHUB_TOKEN, DEFAULT_PORT, DOMAIN
+from .const import (
+    CONF_CHANNEL,
+    CONF_GITHUB_TOKEN,
+    DASHBOARDS_URL,
+    DEFAULT_PORT,
+    DOMAIN,
+)
 from .credentials import async_revoke
 from .firmware import valid_token
-from .frontend_setup import async_dashboard_enabled, async_ensure_dashboard
+from .frontend_setup import async_hint_dashboard
 from .manifest_store import voice_packs
 from .protocol import VOICE_SESSION
 from .services import SECURITY, send_control
@@ -62,6 +68,8 @@ _VOICE_ERRORS: dict[str | None, str] = {
     "voice_invalid_key": "invalid_api_key",
     "voice_cannot_connect": "cannot_connect_ai",
     "voice_not_ready": "assistant_not_ready",
+    "voice_gemini_read_only": "gemini_read_only",
+    "voice_gemini_no_agent": "gemini_no_agent",
     "invalid_args": "invalid_settings",
 }
 _ATTEMPT_WINDOW = 30
@@ -278,6 +286,14 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         return await self._credentials("reauth_confirm", user_input)
 
+    def _create(self, name: str, data: dict[str, Any]) -> ConfigFlowResult:
+        return self.async_create_entry(
+            title=name,
+            data=data,
+            description="default",
+            description_placeholders={"dashboards_url": DASHBOARDS_URL},
+        )
+
     def _replaceable(self) -> list[ConfigEntry]:
         """Offline Lumio entries a re-flashed panel (new Link id) may take over."""
         return [
@@ -299,7 +315,7 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             entry = old.get(user_input["replace"])
             if entry is None:
-                return self.async_create_entry(title=name, data=data)
+                return self._create(name, data)
             assert self.unique_id is not None  # set while pairing
             old_id = entry.unique_id
             _move_identity(self.hass, entry, self.unique_id)
@@ -400,7 +416,8 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self._paired = (hello.name, data)
                 if self._replaceable():
                     return await self.async_step_replace()
-                return self.async_create_entry(title=hello.name, data=data)
+                await async_hint_dashboard(self.hass)
+                return self._create(hello.name, data)
         return self.async_show_form(
             step_id=step,
             data_schema=vol.Schema({vol.Required(field): _SECRET}),
@@ -415,7 +432,6 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
     ) -> ConfigFlowResult:
         menu = [
             "firmware",
-            "dashboard",
             "assistant",
             "assistant_advanced",
             "assistant_reset",
@@ -425,29 +441,10 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
         if self.config_entry.state is ConfigEntryState.LOADED:
             caps = self.config_entry.runtime_data.client.hello.caps
             menu.extend(step for step in ("set_wifi", "set_pin") if step in caps)
-        return self.async_show_menu(step_id="init", menu_options=menu)
-
-    async def async_step_dashboard(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        errors = {}
-        if user_input is not None:
-            try:
-                await async_ensure_dashboard(self.hass, enabled=user_input["enabled"])
-            except HomeAssistantError:
-                errors["base"] = "dashboard_unavailable"
-            else:
-                return self.async_abort(reason="dashboard_saved")
-        return self.async_show_form(
-            step_id="dashboard",
-            errors=errors,
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        "enabled", default=await async_dashboard_enabled(self.hass)
-                    ): bool
-                }
-            ),
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=menu,
+            description_placeholders={"dashboards_url": DASHBOARDS_URL},
         )
 
     async def async_step_assistant(

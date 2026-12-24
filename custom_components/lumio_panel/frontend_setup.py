@@ -1,241 +1,179 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
-"""Register bundled assets and provision the shared Lumio dashboard."""
+"""Register bundled assets and keep the Lumio theme file. Dashboards are the user's."""
 
-import asyncio
+import hashlib
 import logging
+import re
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
-from homeassistant.components import frontend, panel_custom, websocket_api
-from homeassistant.components.http.server import StaticPathConfig
-from homeassistant.components.lovelace.const import (
-    CONF_ALLOW_SINGLE_WORD,
-    LOVELACE_DATA,
-    ConfigNotFound,
+from homeassistant.components import (
+    frontend,
+    panel_custom,
+    persistent_notification,
 )
-from homeassistant.components.lovelace.dashboard import DashboardsCollection
-from homeassistant.const import (
-    EVENT_THEMES_UPDATED,
-    MAJOR_VERSION,
-    MINOR_VERSION,
-)
-from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.singleton import singleton
 from homeassistant.helpers.storage import Store
-from homeassistant.util.yaml import load_yaml_dict
+from homeassistant.util.file import write_utf8_file_atomic
 
-from .const import DOMAIN
+from .const import DASHBOARD_HINT, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
-_KEY = f"{DOMAIN}.dashboard"
 _URL = "/lumio_panel_static"
 # Bump ?v= when a module or anything it imports changes; tests read this tuple.
 # PLAN-084: the small strategy module comes first, so HA finds its element within its 5
 # s wait.
 MODULE_URLS = (
-    f"{_URL}/lumio-strategy.js?v=1",
-    f"{_URL}/lumio-panel.js?v=27",
-    f"{_URL}/lumio-room-card.js?v=18",
+    f"{_URL}/lumio-strategy.js?v=2",
+    f"{_URL}/lumio-panel.js?v=28",
+    f"{_URL}/lumio-room-card.js?v=19",
 )
+_ASSETS = Path(__file__).with_name("frontend")
+
+# Up to 0.5.16 Lumio created a dashboard at /lumio, hid it and showed this custom panel
+# in the sidebar instead. New installs get neither; the store keeps what was created.
+_DASHBOARD_STORE = f"{DOMAIN}.dashboard"
 _PATH = "lumio"
-# PLAN-084 T2: the sidebar's "Lumio" entry is a custom panel. HA imports its module when
-# it is opened, also in a tab opened before Lumio was set up (extra modules load only
-# with the page); it loads Lumio, then shows /lumio.
 _HOME = "lumio-home"
-_HOME_MODULE = f"{_URL}/lumio-home.js?v=2"
-# Stored layout of the sidebar: 2 = the owned dashboard hides and the custom panel holds
-# the entry.
-_LAYOUT = 2
-_STRATEGY = {"strategy": {"type": "custom:lumio"}}
-_METADATA = {"title": "Lumio", "icon": "mdi:tablet-dashboard", "url_path": _PATH}
+_HOME_MODULE = f"{_URL}/lumio-home.js?v=3"
+
+THEME_FILE = "lumio_panel.yaml"
+_THEME_MARK = "# Written by the Lumio Panel integration"
+_USER_THEME = re.compile(r"""^["']?Lumio["']?\s*:""", re.MULTILINE)
 
 
-@singleton(_KEY)
-async def async_register(
-    hass: HomeAssistant,
-) -> tuple[asyncio.Lock, Store[dict[str, Any]]]:
-    assets = Path(__file__).with_name("frontend")
-    palette = await hass.async_add_executor_job(
-        load_yaml_dict, str(assets / "lumio-theme.yaml")
-    )
+async def async_register(hass: HomeAssistant) -> None:
     # BUG-1206-198: no month-long Cache-Control. HA puts it on every response of a
     # caching path, a 404 included (http/static.py CachingStaticResource), so a browser
     # kept a missing module after it came back; ?v= renames.
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(_URL, str(assets), cache_headers=False)]
+        [StaticPathConfig(_URL, str(_ASSETS), cache_headers=False)]
     )
-
-    @callback
-    def add_theme(_event: Event | None = None) -> None:
-        # Core replaces this mapping on frontend.reload_themes.
-        themes = hass.data.get(frontend.DATA_THEMES)
-        if themes is not None and "Lumio" not in themes:
-            themes["Lumio"] = palette["Lumio"]
-            hass.bus.async_fire(EVENT_THEMES_UPDATED)
-
-    websocket_api.async_register_command(hass, _websocket_dashboard)
-
     # The panel_custom dependency sets up the frontend before Lumio.
     for url in MODULE_URLS:
         frontend.add_extra_js_url(hass, url)
-    hass.bus.async_listen(EVENT_THEMES_UPDATED, add_theme)
-    add_theme()
-    return asyncio.Lock(), Store(hass, 1, _KEY)
+    await _async_restore_home(hass)
 
 
-@websocket_api.websocket_command({"type": f"{DOMAIN}/dashboard"})
-@websocket_api.async_response
-async def _websocket_dashboard(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """PLAN-084 S4: tell the strategy whether the Lumio dashboard option is on."""
-    connection.send_result(msg["id"], {"enabled": await async_dashboard_enabled(hass)})
-
-
-def _collection(hass: HomeAssistant) -> DashboardsCollection:
-    # Core 2026.9 exposes the live collection on its bound list handler.
-    # Guard the interface at runtime; a second collection would race HA's store.
-    registered = hass.data.get(websocket_api.DOMAIN, {}).get("lovelace/dashboards/list")
-    handler = registered[0] if registered else None
-    collection = getattr(getattr(handler, "__self__", None), "storage_collection", None)
-    if (MAJOR_VERSION, MINOR_VERSION) < (2026, 9) or not isinstance(
-        collection, DashboardsCollection
-    ):
-        raise HomeAssistantError(
-            translation_domain=DOMAIN, translation_key="dashboard_unavailable"
-        )
-    return collection
-
-
-async def async_dashboard_enabled(hass: HomeAssistant) -> bool:
-    store: Store[dict[str, Any]]
-    _, store = hass.data[_KEY]
-    return cast(bool, (await store.async_load() or {}).get("enabled", True))
-
-
-async def async_ensure_dashboard(
-    hass: HomeAssistant, *, enabled: bool | None = None
-) -> None:
-    """Provision once per HA or restore a missing dashboard on request."""
-    lock: asyncio.Lock
-    store: Store[dict[str, Any]]
-    lock, store = hass.data[_KEY]
-    async with lock:
-        settings = await store.async_load() or {}
-        if (
-            enabled is None
-            and settings.get("initialized")
-            and not settings.get("pending_id")
-            and settings.get("layout") == _LAYOUT
-        ):
-            await _async_sync_home(hass, settings)
-            return
-        requested = settings.get("enabled", True) if enabled is None else enabled
-        try:
-            await _configure_dashboard(hass, store, settings, requested)
-        except HomeAssistantError:
-            if enabled is not None:
-                raise
-            _LOGGER.warning(
-                "Lumio dashboard setup unavailable; retry from integration options"
-            )
-            return
-        settings = {
-            **settings,
-            "enabled": requested,
-            "initialized": True,
-            "layout": _LAYOUT,
-        }
-        await store.async_save(settings)
-        await _async_sync_home(hass, settings)
-
-
-async def _async_sync_home(hass: HomeAssistant, settings: dict[str, Any]) -> None:
-    """Show the sidebar panel only for a dashboard Lumio still owns and hides."""
-    dashboard = hass.data[LOVELACE_DATA].dashboards.get(_PATH)
-    item = (dashboard.config or {}) if dashboard else {}
-    wanted = bool(
-        settings.get("enabled", True)
-        and settings.get("owned_id")
-        and settings["owned_id"] == item.get("id")
+async def _async_restore_home(hass: HomeAssistant) -> None:
+    """Keep the sidebar entry of a dashboard an earlier release created and hid."""
+    store: Store[dict[str, Any]] = Store(hass, 1, _DASHBOARD_STORE)
+    settings = await store.async_load() or {}
+    if (
+        settings.get("owned_id")
         and settings.get("owned_sidebar") is False
-        and item.get("show_in_sidebar", True) is False
-    )
-    shown = frontend.async_panel_exists(hass, _HOME)
-    if wanted and not shown:
+        and settings.get("enabled", True)
+        and frontend.async_panel_exists(hass, _PATH)
+        and not frontend.async_panel_exists(hass, _HOME)
+    ):
         await panel_custom.async_register_panel(
             hass,
             frontend_url_path=_HOME,
             webcomponent_name="lumio-home",
-            sidebar_title=_METADATA["title"],
-            sidebar_icon=_METADATA["icon"],
+            sidebar_title="Lumio",
+            sidebar_icon="mdi:tablet-dashboard",
             module_url=_HOME_MODULE,
             config={"modules": list(MODULE_URLS), "dashboard": f"/{_PATH}"},
         )
-    elif shown and not wanted:
-        frontend.async_remove_panel(hass, _HOME)
 
 
-async def _configure_dashboard(
-    hass: HomeAssistant,
-    store: Store[dict[str, Any]],
-    settings: dict[str, Any],
-    enabled: bool,
-) -> None:
-    collection = _collection(hass)
-    dashboards = hass.data[LOVELACE_DATA].dashboards
-    dashboard = dashboards.get(_PATH)
-    if dashboard is None:
-        if not enabled:
-            return
-        if frontend.async_panel_exists(hass, _PATH):
-            raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="dashboard_unavailable"
-            )
-        item = await collection.async_create_item(
-            {**_METADATA, CONF_ALLOW_SINGLE_WORD: True}
-        )
-        dashboard = dashboards[_PATH]
-        settings["pending_id"] = item["id"]
-        await store.async_save(settings.copy())
-
-    item = dashboard.config or {}
-    if item.get("id") and item["id"] == settings.get("pending_id"):
-        if (
-            all(item.get(k) == v for k, v in _METADATA.items())
-            and not item.get("require_admin")
-            and item.get("show_in_sidebar", True)
-        ):
-            try:
-                content = await dashboard.async_load(False)
-            except ConfigNotFound:
-                await dashboard.async_save(_STRATEGY)
-                content = _STRATEGY
-            if content == _STRATEGY:
-                settings["owned_id"] = item["id"]
-                settings["owned_sidebar"] = True
-        del settings["pending_id"]
-    # Leave both content and sidebar metadata of user-owned/edited dashboards alone.
-    if not settings.get("owned_id") or settings["owned_id"] != item.get("id"):
-        return
-    sidebar = item.get("show_in_sidebar", True)
+async def async_hint_dashboard(hass: HomeAssistant) -> None:
+    """Say once, at the first pairing, how to add the dashboard."""
+    # A second panel, or anything in the store (our mark, or the dashboard an earlier
+    # release created), means this home is not new to Lumio.
+    store: Store[dict[str, Any]] = Store(hass, 1, _DASHBOARD_STORE)
     if (
-        any(item.get(k) != v for k, v in _METADATA.items())
-        or item.get("require_admin")
-        or sidebar != settings.get("owned_sidebar", settings.get("enabled", True))
+        hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+        or await store.async_load()
     ):
-        settings.pop("owned_id")
         return
-    if not sidebar:
-        return
-    # PLAN-084: the owned dashboard leaves the sidebar to the custom panel (on) or to
-    # nothing (off).
+    await store.async_save({"hinted": True})
+    title, message = DASHBOARD_HINT[
+        "vi" if (hass.config.language or "").startswith("vi") else "en"
+    ]
+    persistent_notification.async_create(hass, message, title, "lumio_dashboard_hint")
+
+
+def _theme_text() -> str:
+    source = (_ASSETS / "lumio-theme.yaml").read_text(encoding="utf-8")
+    return (
+        f"{_THEME_MARK}: it is rewritten on updates and deleted with the last "
+        f"panel.\n{source}"
+    )
+
+
+def _config_mark(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes() if path.is_file() else b"").hexdigest()
+
+
+def _sync_theme(folder: Path, wanted: str | None) -> bool:
+    """Write or delete (None) Lumio's own theme file; True when the disk changed."""
+    path = folder / THEME_FILE
+    current = path.read_text(encoding="utf-8") if path.is_file() else None
+    if current is not None and not current.startswith(_THEME_MARK):
+        return False  # the user's file happens to have our name
+    # A "Lumio" theme of the user's own wins: HA merges the folder by theme name.
+    if wanted is not None and any(
+        _USER_THEME.search(other.read_text(encoding="utf-8", errors="replace"))
+        for other in folder.rglob("*.yaml")
+        if other != path
+    ):
+        wanted = None
+    if wanted == current:
+        return False
+    if wanted is None:
+        path.unlink()
+    else:
+        folder.mkdir(exist_ok=True)
+        write_utf8_file_atomic(str(path), wanted)
+    return True
+
+
+async def async_sync_theme(hass: HomeAssistant, *, remove: bool = False) -> None:
+    """Keep themes/lumio_panel.yaml current, then let the frontend reload its themes."""
+    folder = Path(hass.config.path("themes"))
+    store: Store[dict[str, str]] = Store(hass, 1, f"{DOMAIN}.theme")
+    wanted = None
+
+    async def reload() -> None:
+        await hass.services.async_call("frontend", "reload_themes", blocking=True)
+
     try:
-        content = await dashboard.async_load(False)
-    except ConfigNotFound:
-        return
-    if content == _STRATEGY:
-        await collection.async_update_item(item["id"], {"show_in_sidebar": False})
-        settings["owned_sidebar"] = False
+        if remove:
+            await store.async_remove()
+        else:
+            wanted = await hass.async_add_executor_job(_theme_text)
+            refused = {
+                "theme": wanted,
+                "config": await hass.async_add_executor_job(
+                    _config_mark, Path(hass.config.path("configuration.yaml"))
+                ),
+            }
+            if await store.async_load() == refused:
+                return
+        if not await hass.async_add_executor_job(_sync_theme, folder, wanted):
+            return
+        try:
+            await reload()
+        except HomeAssistantError:
+            if wanted is None:
+                raise
+            # `themes: !include_dir_named themes` takes each file for one theme's
+            # variables. Ours then makes the whole frontend configuration invalid, and
+            # HA would start in recovery mode: take the file away again.
+            await hass.async_add_executor_job(_sync_theme, folder, None)
+            await reload()
+            # Fine without it, so this file is the problem: do not write it again until
+            # the theme or configuration.yaml changes.
+            await store.async_save(refused)
+            _LOGGER.warning(
+                "Home Assistant does not accept themes/%s with your `themes:` line, so "
+                "it was removed; the Lumio dashboard uses its built-in colours",
+                THEME_FILE,
+            )
+    except (OSError, ValueError, HomeAssistantError) as err:
+        # Read-only folder or broken user YAML: the cards bring the colours themselves.
+        _LOGGER.warning("Could not update the Lumio theme: %s", err)

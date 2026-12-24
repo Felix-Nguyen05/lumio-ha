@@ -197,6 +197,7 @@ class LumioRoomCard extends HTMLElement {
   t(key, ...args) { return fill(words[key]?.[this.language] ?? key, ...args); }
   setConfig(config) {
     this.config = normalize(config, lang(this.current));
+    globalThis.lumioPaint?.(this, config.look); // set by the Lumio strategy, see lumio-panel.js
     this.drawn = null;
     this.render();
   }

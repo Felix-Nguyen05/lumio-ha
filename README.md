@@ -2,7 +2,7 @@
 
 [Tiếng Việt](README.vi.md) · [Changelog](CHANGELOG.md) · [Reference: devices, functions, parameters, examples, limitations, troubleshooting](docs/reference.md)
 
-Lumio Panel connects your panel to Home Assistant over your local network. Each panel appears as a device with controls for the screen and backlight, notifications, motion and battery readings, and updates for the Lumio app and Lumio Core.
+Lumio Panel connects your panel to Home Assistant over your local network. Each panel appears as a device with controls for the screen and backlight, notifications, motion and battery readings, and updates for the Lumio app.
 
 | Room card on the Lumio dashboard | Screensaver section of the panel card |
 | --- | --- |
@@ -29,7 +29,7 @@ Lumio Panel works without any of these; you only lose the feature named in the r
 | Feature | Install or set up | Without it you lose |
 |---|---|---|
 | New-release notice, one-tap update, **automatic update** blueprint | Install Lumio Panel from the **Marketplace** (not from a ZIP file) | No `update.lumio_panel` entity: Home Assistant shows no update notice and the automatic update blueprint cannot be used; update by hand from a ZIP. |
-| Voice assistant on the panel | The **Google Generative AI** (Gemini) integration and a Google AI Studio API key; Lumio creates the assistant and Assist pipeline itself | The panel reports that voice is not set up. Everything else works. |
+| Voice assistant on the panel | The **Google Generative AI** (Gemini) integration and a Google AI Studio API key; Lumio creates the assistant and Assist pipeline itself. If the key already has a Gemini entry of yours, Lumio only uses the agent there and never changes that entry | The panel reports that voice is not set up. Everything else works. |
 | Fast spoken replies (0.2–0.8 s per sentence) | The **Google Translate text-to-speech** integration | Falls back to the Gemini voice, which is slower (about 3.5–4.6 s per sentence). |
 | Wake word | A wake word engine, for example the **openWakeWord** add-on through **Wyoming** | Wake word turns itself off; tap the microphone button to talk. |
 | Spoken replies generated at home, not in the cloud | The **Piper** add-on through **Wyoming** ([guide](docs/voice-local.md)) | Home Assistant shows a warning; voice still runs through Google. |
@@ -42,7 +42,8 @@ Lumio Panel works without any of these; you only lose the feature named in the r
 | OTA updates for the panel app and Core | Home Assistant can reach GitHub | No new versions are seen; the last downloaded release information is kept. |
 | Automatic discovery when pairing | mDNS/zeroconf between the panel and Home Assistant | Enter the panel's IP address and port (default 8766) by hand. |
 | [MQTT connection](#connect-via-mqtt-optional) | An MQTT broker (for example the **Mosquitto** add-on) and the **MQTT** integration | Nothing: MQTT is only a secondary link with 14 basic entities and no pairing, PIN, Wi-Fi or OTA. |
-| Automatically created **Lumio** dashboard | Home Assistant dashboards in the default storage mode | The dashboard is not created (a warning is logged); retry from the integration's **Configure** dialog. |
+| **Lumio** dashboard | [Add it once](#lumio-dashboard) | No Lumio dashboard; the panel's device page and entities still work. |
+| **Lumio** in Home Assistant's theme list | The `themes:` line in `configuration.yaml` ([shown here](#lumio-dashboard); there by default) | The Lumio dashboard still has the Lumio colours. |
 | Alarm, door-open, away and greeting blueprints | Respectively: an alarm control panel; a door sensor; `zone.home` and people with location tracking; the voice assistant above | Only that blueprint cannot run; the others are unaffected. |
 
 ## Install from Marketplace
@@ -107,7 +108,27 @@ The release ZIP also carries the Lumio automation blueprints. When Home Assistan
 
 ## Lumio dashboard
 
-The first successful pairing creates **Lumio** at `/lumio` if the path is free. Open it from the sidebar to use the bundled `custom:lumio` strategy, card and theme. In the integration's **Configure → Dashboard** options, turn the original dashboard off to hide it from the sidebar. Turn it on to restore it to the sidebar or recreate it after deletion. Lumio preserves dashboards you've edited and existing dashboards at that path.
+Lumio does not create or change dashboards. It brings the `custom:lumio` strategy, the cards and a theme; you add the dashboard once:
+
+1. Open [Dashboards](https://my.home-assistant.io/redirect/lovelace_dashboards/) (**Settings → Dashboards**) and choose **Add dashboard**.
+2. Under **Community dashboards**, choose **Lumio**. If it is not listed yet, reload the page.
+3. Give it a title and save. It shows in the sidebar.
+
+Without that entry in the list: choose **New dashboard from scratch**, open the new dashboard, then **Edit → ⋮ → Raw configuration editor**, and replace everything with:
+
+```yaml
+strategy:
+  type: custom:lumio
+```
+
+**Lumio theme.** Lumio writes one file of its own, `/config/themes/lumio_panel.yaml`, updates it with new releases and deletes it when you remove the last panel. It never edits your other theme files, and writes nothing if you already have a theme named `Lumio`. Home Assistant reads that folder only if `configuration.yaml` contains the lines below; the default configuration has them. Without them the Lumio dashboard uses the same colours built into its cards. Add them and restart if you want **Lumio** in Home Assistant's theme list, or if you edited the Lumio dashboard yourself (Take control). With `!include_dir_named` instead, Home Assistant cannot read this kind of file, so Lumio leaves it out. If you change that line to `!include_dir_named` later, delete `themes/lumio_panel.yaml` first; otherwise Home Assistant refuses to restart.
+
+```yaml
+frontend:
+  themes: !include_dir_merge_named themes
+```
+
+**Upgrading from 0.5.16 or earlier.** The dashboard an earlier release created at `/lumio` and its **Lumio** sidebar entry stay as they are and keep working. The **Lumio dashboard** option is gone: edit or delete that dashboard in **Settings → Dashboards**, and hide the entry by editing your Home Assistant sidebar. After deleting the dashboard, restart Home Assistant and the entry goes too.
 
 ## Entities
 
@@ -118,7 +139,7 @@ The first successful pairing creates **Lumio** at `/lumio` if the path is free. 
 | Binary sensor | Panel motion detection. |
 | Buttons | Wake the screen, restart the app, and reboot the panel. |
 | Notify | Sends a message and optional title to the panel. |
-| Updates | Separate firmware update entities for the Lumio app and Lumio Core. |
+| Updates | Firmware update entities for the Lumio app and the ROM. The Lumio Core entity only shows the installed version: Core is updated together with the ROM. |
 | Selects | Panel theme, layout and screensaver theme. Panels with a customizable screensaver add its preset and background. |
 | Switches and numbers | Screensaver, sound effects, idle delay, volume and the screensaver photo interval. |
 | Camera | Panel camera snapshots, with a camera switch, mode select and frame-rate number. |
@@ -145,13 +166,13 @@ To set a PIN or change Wi-Fi, an administrator opens **Configure** for the panel
 ## Updates
 
 - **Home Assistant integration** — Installed from the Marketplace, Lumio Panel has an update entity (usually `update.lumio_panel`): when a new release is out, Home Assistant shows it in **Settings → Updates** with a badge in the sidebar. Install it there, then restart Home Assistant when prompted. To install new releases automatically, create an automation from the blueprint **Lumio · Auto-update the integration** (`auto_update.yaml`): pick the update entity, the time (default 03:00) and whether to restart Home Assistant and send a notification. It is off until you create it; a failed install is reported with a short reason and never restarts Home Assistant. It skips the run while Home Assistant creates, receives or restores a backup (Backup integration's **Backup Manager state** sensor, found even if renamed; without the Backup integration, which Home Assistant sets up by default, this check cannot block) or installs another update. A manual ZIP install has no update entity, so it is neither announced nor updated automatically: replace the integration files with the new release ZIP contents and restart Home Assistant, or switch to the Marketplace install.
-- **Lumio panel OTA** — Open the panel device and use its **App** or **Core** update entity. Home Assistant prepares firmware, then sends an update request over Lumio Link. The panel downloads the files from Home Assistant and checks the manifest signature, package SHA-256 and signing certificate before installing.
+- **Lumio panel OTA** — Open the panel device and use its **App** update entity. Lumio Core has no update of its own; it comes with the ROM. Home Assistant prepares firmware, then sends an update request over Lumio Link. The panel downloads the files from Home Assistant and checks the manifest signature, package SHA-256 and signing certificate before installing.
 
 In the Lumio Panel entry's **Configure** options, choose **stable** for normal use. The **beta** channel is for test devices. With the **GitHub token** field empty, the integration uses the public [firmware mirror](https://github.com/Felix-Nguyen05/lumio-releases). If you have access to the private firmware repository, enter a fine-grained GitHub token limited to `Felix-Nguyen05/lumio-panel` with only **Contents: Read** under repository permissions. Save with the field empty to switch back to the mirror.
 
 ## Roadmap
 
-Current version: **0.5.16** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
+Current version: **0.5.17** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
 
 | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|
@@ -182,6 +203,7 @@ On the Windows private-network firewall profile, allow the simulator's inbound T
 
 1. Keep the panel online. In **Settings → Devices & services → Lumio Panel**, open the menu for the panel's configuration entry, choose **Delete**, and confirm. If the panel was offline, clear its old pairing on the panel before pairing it again.
 2. To remove the software, delete any remaining Lumio Panel entries and uninstall **Lumio Panel** from **Settings → Marketplace**. For a ZIP install, remove `/config/custom_components/lumio_panel/` instead. Restart Home Assistant Core after manual removal or when Marketplace prompts you.
+3. Delete the Lumio dashboard in **Settings → Dashboards**, including the one an earlier release created. Lumio leaves it to you, and without the integration it only shows an error.
 
 ## Troubleshooting
 

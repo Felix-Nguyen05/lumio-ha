@@ -50,7 +50,6 @@ Open **Settings › Devices & services › Lumio Panel › Configure**.
 | Firmware source | Release channel (stable or beta). Read-only GitHub token for the private repository; empty uses the public mirror. |
 | Set panel PIN | Four to eight digits that unlock Settings on the panel. |
 | Configure Wi-Fi | Network name, security (WPA, open, WEP), password, hidden network. The panel asks for confirmation and restores the old network if the new one fails. |
-| Lumio dashboard | Show or recreate the `/lumio` dashboard. |
 | Lumio voice assistant | Google API key, assistant name, rules, language (vi or en), fast or natural voice. |
 | Advanced voice assistant | Natural voice name, offline voice pack, follow-up conversation and window, end-of-speech silence, maximum turns, session memory, chime, wake word. |
 | Security · alarm | Stored alarm code for `alarm_disarm`, or clear it so the panel always asks. |
@@ -128,11 +127,11 @@ All Lumio actions, as listed in **Developer tools → Actions**. Each takes the 
 
 ## Use cases
 
-- A wall panel per room with the `/lumio` dashboard, lights, scenes and cameras.
+- A wall panel per room with the Lumio dashboard, lights, scenes and cameras.
 - Doorbell or alarm: show a camera on every panel and speak a warning (`show_camera`, blueprint "alarm triggered").
 - Night mode: dim the backlight and switch the screensaver on at bedtime, wake the screen on motion.
 - Voice assistant in Vietnamese or English with the wake word "Okay Lumio".
-- Fleet upkeep: install app, Core and ROM updates from Home Assistant, back up and restore panel settings.
+- Fleet upkeep: install app and ROM updates from Home Assistant, back up and restore panel settings.
 
 ## Examples
 
@@ -198,6 +197,7 @@ More examples and the bundled blueprints are in [automation.en.md](automation.en
 - The voice assistant needs a Google API key for the cloud voices. Offline voice packs only read answers.
 - Controls depend on the Lumio app version. Old apps show a repair and only basic entities.
 - A reflashed panel has a new identity; pairing it again offers to replace the old entry so entity IDs stay.
+- If you turn **Add to sidebar** back on for the dashboard that 0.5.16 or earlier created at `/lumio`, the sidebar shows **Lumio** twice; both open the same dashboard, so turn it off again or hide one of them in your sidebar.
 
 ## Troubleshooting
 

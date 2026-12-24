@@ -26,16 +26,26 @@ troubleshooting): [English](../../docs/reference.md) ·
    enter the panel address and port (default `8766`), then enter the pairing
    code. Open the new device to try the backlight control.
 
-The first successful setup creates the **Lumio** dashboard at `/lumio` using
-the bundled `custom:lumio` strategy if the path is free. Open it in the sidebar
-and select your panel. The integration supplies the card and its Lumio styling.
-The integration also registers the bundled Lumio theme for the dashboard.
+To get the **Lumio** dashboard, open [Dashboards](https://my.home-assistant.io/redirect/lovelace_dashboards/),
+choose **Add dashboard**, then **Lumio** under **Community dashboards** (reload the
+page if it is not listed). Or paste this in the raw configuration editor of a new
+dashboard:
+
+```yaml
+strategy:
+  type: custom:lumio
+```
+
+The theme is written to `/config/themes/lumio_panel.yaml`. Home Assistant reads it
+through `themes: !include_dir_merge_named themes` under `frontend:` in
+`configuration.yaml`, which the default configuration has. Without that line the Lumio
+dashboard uses the same colours built into its cards.
 Compatible panels expose appearance, screensaver, volume and sound effects
 controls on their device page, alongside backlight and firmware updates.
 Under **Administration**, admins can lock panel Settings and choose whether holding
 the logo for five seconds and entering the PIN opens Settings. Other users see the
-lock status. Use the integration's dashboard option to hide the original dashboard
-or recreate it after deletion. Existing custom dashboards are preserved.
+lock status. A dashboard created by release 0.5.16 or earlier keeps working; manage
+it in **Settings → Dashboards**.
 Each compatible panel receives its own non-admin HA API account after pairing.
 Pairing again rotates its token. Deleting the entry revokes access even if the panel is offline.
 
@@ -115,16 +125,26 @@ trạng pin và kết nối, hoặc kiểm tra bản cập nhật ứng dụng v
    Lumio Panel**, nhập địa chỉ và cổng của panel (mặc định `8766`), sau đó
    nhập mã ghép. Mở thiết bị vừa thêm để thử chỉnh đèn nền.
 
-Lần thiết lập thành công đầu tiên tạo dashboard **Lumio** tại `/lumio` bằng
-strategy `custom:lumio` đi kèm nếu đường dẫn còn trống. Mở dashboard ở thanh
-bên rồi chọn panel. Tích hợp cung cấp card và giao diện Lumio. Panel tương
-thích có các điều khiển giao diện, màn chờ, âm lượng và hiệu ứng âm thanh
+Để có dashboard **Lumio**, mở [trang Dashboard](https://my.home-assistant.io/redirect/lovelace_dashboards/),
+chọn **Thêm bảng điều khiển** (Add dashboard), rồi chọn **Lumio** ở nhóm **Bảng điều
+khiển cộng đồng** (Community dashboards); chưa thấy thì tải lại trang. Hoặc chọn
+**Bảng điều khiển mới từ đầu** và dán vào trình soạn thảo cấu hình thô:
+
+```yaml
+strategy:
+  type: custom:lumio
+```
+
+Panel tương thích có các điều khiển giao diện, màn chờ, âm lượng và hiệu ứng âm thanh
 trên trang thiết bị, cùng điều khiển đèn nền và cập nhật phần mềm.
-Tích hợp cũng đăng ký theme Lumio đi kèm cho dashboard.
+Theme được ghi vào `/config/themes/lumio_panel.yaml`; Home Assistant đọc tệp này qua
+dòng `themes: !include_dir_merge_named themes` dưới `frontend:` trong
+`configuration.yaml` (cấu hình mặc định đã có). Thiếu dòng đó, dashboard Lumio dùng
+đúng bộ màu ấy có sẵn trong các thẻ.
 Trong **Quản trị**, quản trị viên có thể khóa Cài đặt trên panel và chọn có cho
 phép mở bằng cách giữ logo 5 giây rồi nhập PIN. Người dùng thường thấy trạng
-thái khóa. Tùy chọn tích hợp cho phép ẩn dashboard gốc hoặc tạo lại khi đã xóa.
-Dashboard đã tùy chỉnh được giữ nguyên.
+thái khóa. Dashboard do bản 0.5.16 trở về trước tạo vẫn chạy; quản lý nó trong
+**Cài đặt → Dashboard**.
 Mỗi panel hỗ trợ được cấp một tài khoản API HA riêng với quyền người dùng thường.
 Ghép lại sẽ thay token. Xóa mục tích hợp sẽ thu hồi quyền kể cả khi panel ngoại tuyến.
 

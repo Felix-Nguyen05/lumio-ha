@@ -113,6 +113,7 @@ _CONFIG_TYPES = {
     "sfx": bool,
     "rail_mic": bool,
     "rail_motion": bool,
+    "flip_180": bool,
     "camera": bool,
     "camera_mode": str,
     "camera_fps": int,

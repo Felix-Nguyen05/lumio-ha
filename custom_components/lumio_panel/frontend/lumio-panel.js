@@ -22,6 +22,31 @@ const lumioTheme = hass => /^#0e1014$/i.test(hass.themes?.themes?.Lumio?.["prima
 const LOOK_KEY = "lumio_panel_look";
 const lumioLook = hass => hass.callWS?.({type: "frontend/get_user_data", key: LOOK_KEY})
   .then(reply => reply?.value?.theme !== "ha", () => true) ?? Promise.resolve(true);
+// Without the `themes:` line in configuration.yaml HA never reads our theme file: Lumio's own cards then carry the
+// same colours themselves. Same values as lumio-theme.yaml (tested).
+const PALETTE = {
+  "primary-color": "#ffb547", "rgb-primary-color": "255, 181, 71", "accent-color": "#ff8438",
+  "rgb-accent-color": "255, 132, 56", "primary-background-color": "#0e1014", "secondary-background-color": "#232832",
+  "card-background-color": "#1a1e25", "ha-card-background": "#1a1e25", "primary-text-color": "#f2f4f7",
+  "secondary-text-color": "#b7bfcc", "disabled-text-color": "#5a626e", "text-primary-color": "#1c1003",
+  "divider-color": "#2a303a", "error-color": "#ff6b6b", "warning-color": "#ffb547", "success-color": "#4ade80",
+  "info-color": "#5aa9ff", "ha-card-border-radius": "22px", "ha-card-border-color": "#2a303a",
+  "ha-card-box-shadow": "none", "ha-dialog-border-radius": "24px", "app-header-background-color": "#101318",
+  "app-header-text-color": "#f2f4f7", "sidebar-background-color": "#101318", "sidebar-selected-icon-color": "#ffb547",
+  "sidebar-selected-text-color": "#ffb547", "state-icon-color": "#b7bfcc", "state-light-active-color": "#ffb547",
+  "state-switch-active-color": "#4ade80", "state-cover-active-color": "#5aa9ff", "state-fan-active-color": "#3dd6c1",
+  "state-climate-cool-color": "#5aa9ff", "state-climate-heat-color": "#ff8438", "state-climate-auto-color": "#3dd6c1",
+  "state-climate-dry-color": "#3dd6c1", "state-climate-fan_only-color": "#3dd6c1",
+  "state-media_player-active-color": "#a78bfa", "state-lock-locked-color": "#4ade80",
+  "state-lock-unlocked-color": "#ffb547", "state-lock-jammed-color": "#ff6b6b",
+  "state-sensor-battery-low-color": "#ff6b6b",
+};
+globalThis.lumioPaint = (host, on) => {
+  for (const [key, value] of Object.entries(PALETTE)) {
+    if (on) host.style.setProperty("--" + key, value);
+    else host.style.removeProperty("--" + key);
+  }
+};
 // BUG-1207-146: Lumio's own empty, offline and error screens instead of HA's default ones.
 const ADD_PANEL = "/config/integrations/dashboard/add?domain=" + domain;
 const STATE_ICONS = {
@@ -94,16 +119,6 @@ function noPanelInfo(hass) {
     // The setup guide is linked from the integration's page; this script carries no external URLs.
     actions: admin ? [{label: t("Add panel", "Thêm panel"), href: ADD_PANEL, primary: true},
       {label: t("Setup guide", "Hướng dẫn cài đặt"), href: integrationPath}] : []};
-}
-// PLAN-084 S4: the dashboard option is off but someone opened /lumio.
-function dashboardOffInfo(hass) {
-  const vi = isVi(hass), t = (en, v) => vi ? v : en;
-  const admin = hass?.user?.is_admin === true;
-  return {icon: "panel", title: t("The Lumio dashboard is turned off", "Dashboard Lumio đang tắt"),
-    text: admin ? t("Turn it on in Settings › Devices & services › Lumio Panel › Configure › Lumio dashboard.",
-      "Bật ở Cài đặt › Thiết bị & dịch vụ › Lumio Panel › Cấu hình › Dashboard Lumio.") :
-      t("Ask your Home Assistant administrator to turn it on.", "Nhờ quản trị viên Home Assistant bật dashboard này."),
-    steps: [], actions: admin ? [{label: t("Open Lumio Panel", "Mở Lumio Panel"), href: integrationPath, primary: true}] : []};
 }
 const SIZES = [[1, 1], [2, 1], [2, 2], [4, 2]];
 // PLAN-052 C-019: screensaver config. The panel owns it; the card edits a local draft and saves a patch with revision.
@@ -514,6 +529,7 @@ class LumioPanelCard extends HTMLElement {
   setConfig(config) {
     if (!config.device_id) throw new Error("Lumio requires device_id");
     this.config = config;
+    globalThis.lumioPaint(this, config.look);
     this.layout = null;
     if (this.currentHass) this.hass = this.currentHass;
   }
@@ -2600,10 +2616,7 @@ class LumioLayoutPreview extends HTMLElement {
 
 class LumioDashboard extends HTMLElement {
   static async generate(config, hass) {
-    const look = lumioTheme(hass) && await lumioLook(hass);
-    // PLAN-084 S4: an old Home Assistant or a failed call leaves the dashboard on.
-    const off = await hass.callWS?.({type: "lumio_panel/dashboard"}).then(r => r?.enabled === false, () => false);
-    if (off) return {views: [{title: "Lumio", type: "panel", cards: [{type: "custom:lumio-state-card", state: "dashboard_off"}]}]};
+    const look = await lumioLook(hass);
     const entries = panelEntities(hass).filter(entry => hass.states[entry.entity_id]);
     const ids = new Set(entries.map(entry => entry.device_id));
     for (const device of Object.values(hass.devices || {})) {
@@ -2614,14 +2627,10 @@ class LumioDashboard extends HTMLElement {
         .map(entry => entry.entity_id);
       const card = {type: "custom:lumio-panel-card", device_id: id};
       if (diagnostics.length) card.diagnostics = {type: "entities", entities: diagnostics, show_header_toggle: false};
-      const view = {type: "panel", title: panelName(hass.devices?.[id]), path: id, cards: [card]};
-      if (look) view.theme = "Lumio";
-      return view;
+      return {type: "panel", title: panelName(hass.devices?.[id]), path: id, cards: [card]};
     });
     if (!views.length) {
-      const view = {title: "Lumio", type: "panel", cards: [{type: "custom:lumio-state-card", state: "no_panel"}]};
-      if (look) view.theme = "Lumio";
-      views.push(view);
+      views.push({title: "Lumio", type: "panel", cards: [{type: "custom:lumio-state-card", state: "no_panel"}]});
     }
     const cards = Object.entries(hass.areas || {})
       .sort(([a, left], [b, right]) => (left.name || a).localeCompare(right.name || b) || a.localeCompare(b))
@@ -2630,8 +2639,14 @@ class LumioDashboard extends HTMLElement {
     if (!cards.length) cards.push({type: "custom:lumio-room-card"});
     const spaces = {title: isVi(hass) ? "Không gian" : "Spaces", path: "spaces",
       icon: "mdi:floor-plan", type: "panel", cards: [{type: "vertical-stack", cards}]};
-    if (look) spaces.theme = "Lumio";
     views.push(spaces);
+    for (const view of look ? views : []) {
+      if (lumioTheme(hass)) view.theme = "Lumio";
+      else if (!hass.themes?.themes?.Lumio) { // a "Lumio" theme of the user's own wins
+        view.background = PALETTE["primary-background-color"];
+        for (const card of view.cards[0].cards || view.cards) card.look = true;
+      }
+    }
     return {views};
   }
 }
@@ -2644,6 +2659,7 @@ class LumioStateCard extends HTMLElement {
   }
   setConfig(config) {
     this.config = config;
+    globalThis.lumioPaint(this, config.look);
     this.drawn = null;
   }
   set hass(hass) {
@@ -2654,7 +2670,7 @@ class LumioStateCard extends HTMLElement {
     element(this.shadowRoot, "style", styles);
     const main = element(this.shadowRoot, "main");
     main.className = "solo";
-    stateBlock(element(main, "section"), this.config?.state === "dashboard_off" ? dashboardOffInfo(hass) : noPanelInfo(hass));
+    stateBlock(element(main, "section"), noPanelInfo(hass));
   }
   getCardSize() { return 4; }
 }
@@ -2667,7 +2683,9 @@ globalThis.lumioDashboard = LumioDashboard;
 if (!customElements.get("ll-strategy-dashboard-lumio")) customElements.define("ll-strategy-dashboard-lumio", LumioDashboard);
 window.customStrategies ||= [];
 if (Array.isArray(window.customStrategies) && !window.customStrategies.some(strategy => strategy.type === "lumio")) {
-  window.customStrategies.push({type: "lumio", name: "Lumio"});
+  // strategyType lists Lumio under "Community dashboards" in HA's Add dashboard dialog.
+  window.customStrategies.push({type: "lumio", strategyType: "dashboard", name: "Lumio",
+    description: "Lumio panels and rooms · Panel và các phòng Lumio"});
 }
 window.customCards ||= [];
 if (!window.customCards.some(card => card.type === "lumio-panel-card")) {

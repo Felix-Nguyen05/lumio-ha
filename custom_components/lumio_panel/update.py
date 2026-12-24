@@ -3,18 +3,29 @@
 """App, Core and ROM OTA entities driven by Lumio Link state."""
 
 import asyncio
+import contextlib
 import re
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+from awesomeversion import AwesomeVersionCompareException
 from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.restore_state import RestoredExtraData
 
 from . import LumioData
-from .const import APP_ID, CORE_ID, DOMAIN, INSTALL_TIMEOUT
+from .const import (
+    APP_ID,
+    CORE_ID,
+    DOMAIN,
+    INSTALL_TIMEOUT,
+    ROM_INSTALL_TIMEOUT,
+    START_TIMEOUT,
+)
 from .coordinator import LumioConfigEntry
 from .entity import LumioEntity
 from .manifest_store import package, rom_artifact
@@ -41,6 +52,7 @@ _RESULTS = {
 _FAILURE_KEYS = {
     "ROM_DOWNGRADE": "rom_downgrade",
     "ROM_VERSION_UNKNOWN": "rom_version_unknown",
+    "not_started": "update_not_started",  # ours: Core did nothing with the command
 }
 
 
@@ -145,11 +157,23 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
         if self.kind == "core":
             return {}
         store = self.store
-        manifest = (store.latest_manifest() if store else None) or {}
+        if store is None or not store.published:
+            return {}  # a closed channel offers nothing, whatever is on the network
+        manifest = store.latest_manifest() or {}
         if self.kind == "rom":
-            return rom_artifact(manifest) or {}
-        assert self.identifier is not None  # only the ROM entity has none
-        return package(manifest, self.identifier) or {}
+            item = rom_artifact(manifest)
+        else:
+            assert self.identifier is not None  # only the ROM entity has none
+            item = package(manifest, self.identifier)
+        if item is None:
+            return {}
+        installed = self.installed_version
+        with contextlib.suppress(AwesomeVersionCompareException, KeyError):
+            # update.install only compares for equality: an older release must not
+            # even be the latest version, or it could be installed from there.
+            if installed and self.version_is_newer(installed, item["versionName"]):
+                return {"versionName": installed}
+        return item
 
     @property
     def latest_version(self) -> str | None:
@@ -197,7 +221,7 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
             self._owns_reported_update = False
         super()._handle_coordinator_update()
 
-    async def async_install(
+    async def async_install(  # noqa: PLR0915 -- one waiter with its two callbacks
         self, version: str | None, backup: bool, **kwargs: Any
     ) -> None:
         state = self.coordinator.data
@@ -220,12 +244,15 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
         target = version or self.latest_version
         done: asyncio.Future[str | None] = asyncio.get_running_loop().create_future()
         initial_revision = self.coordinator.client.update_state_revision
+        started = late = False
 
         @callback
         def observe() -> None:
+            nonlocal started
             if done.done() or not self.coordinator.available:
                 return
             phase = self.coordinator.data.get("update_state", "")
+            started = started or phase in _ACTIVE
             if self.coordinator.client.update_state_revision != initial_revision and (
                 phase == "rolled_back" or phase.startswith("error:")
             ):
@@ -234,14 +261,32 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
                 self.kind != "rom" or phase == "installed"
             ):
                 done.set_result(None)
+            elif self.installed_version != target and (
+                phase == "idle" if started else late
+            ):
+                # Core had nothing to install, or refused (the panel reports a refusal,
+                # or the same error again, as no change at all).
+                error = phase.startswith("error:")
+                done.set_result(
+                    phase.removeprefix("error:") if error else "not_started"
+                )
+
+        @callback
+        def give_up_start(_now: datetime) -> None:
+            nonlocal late
+            late = True
+            observe()
 
         unsubscribe = self.coordinator.async_add_listener(observe)
+        cancel_start = async_call_later(self.hass, START_TIMEOUT, give_up_start)
         self.runtime.active_update = self.kind
         self._completion = done
         self._timed_out = False
         self.async_write_ha_state()
         try:
-            async with asyncio.timeout(INSTALL_TIMEOUT):
+            async with asyncio.timeout(
+                ROM_INSTALL_TIMEOUT if self.kind == "rom" else INSTALL_TIMEOUT
+            ):
                 await self.async_command(
                     "update_check", {"kind": self.kind, "version": target}
                 )
@@ -276,6 +321,7 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
             ) from None
         finally:
             unsubscribe()
+            cancel_start()
             self.runtime.active_update = None
             self._completion = None
             self.async_write_ha_state()

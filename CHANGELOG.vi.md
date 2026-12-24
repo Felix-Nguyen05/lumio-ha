@@ -2,7 +2,37 @@
 
 Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home Assistant. Bản tiếng Anh: [CHANGELOG.md](CHANGELOG.md).
 
-## [Chưa phát hành]
+## [0.5.17] - 2026-12-24
+
+### Cần làm khi nâng cấp
+
+- **Lumio không còn tự tạo dashboard.** Dashboard bạn đang có được giữ nguyên và vẫn chạy. Chỉ nhà chưa có mới cần thêm một lần: **Cài đặt → Dashboard → Thêm bảng điều khiển → Lumio**.
+- **Đa số không phải làm gì.** Dashboard Lumio giữ nguyên màu, trợ lý giọng nói vẫn chạy; vẫn đổi được tên, quy tắc và khóa của trợ lý trong Lumio.
+- **Bạn đã tự chỉnh dashboard Lumio (Take control), hoặc dùng theme Lumio ở nơi khác,** ví dụ trong hồ sơ người dùng hay ở dashboard khác: kiểm tra `configuration.yaml` có hai dòng dưới đây; cấu hình mặc định của Home Assistant đã có sẵn. Nếu của bạn chưa có, hãy thêm vào rồi khởi động lại Home Assistant; nếu không, những chỗ đó hiện màu của Home Assistant.
+
+  ```yaml
+  frontend:
+    themes: !include_dir_merge_named themes
+  ```
+
+### Thay đổi
+
+- **Lumio không còn tự tạo dashboard.** Hãy thêm một lần ở **Cài đặt → Dashboard → Thêm bảng điều khiển → Lumio**; màn cuối khi ghép panel, trang tùy chọn của tích hợp và README đều có hướng dẫn. Dashboard do bản cũ tạo cùng mục **Lumio** ở thanh bên được giữ nguyên và vẫn chạy. Tùy chọn **Dashboard Lumio** đã bỏ: quản lý dashboard đó trong **Cài đặt → Dashboard**. Nếu trước đây bạn đã tắt tùy chọn này, mở `/lumio` nay hiện lại dashboard thay vì thông báo đang tắt; thanh bên vẫn không hiện.
+- **Theme Lumio nay là một tệp**, `/config/themes/lumio_panel.yaml`, do Lumio tự ghi, tự cập nhật và tự xóa cùng panel cuối cùng. Nếu Home Assistant không đọc thư mục đó, dashboard Lumio dùng đúng bộ màu ấy có sẵn trong các thẻ.
+- **Lumio không còn sửa mục Google Gemini của bạn.** Lumio chỉ sửa mục Gemini do chính Lumio tạo. Nếu khóa bạn nhập đã thuộc mục của bạn, Lumio dùng trợ lý hội thoại sẵn ở đó. Trợ lý do Lumio 0.5.16 trở về trước thêm vào vẫn do Lumio quản lý, dù nằm ở mục nào; khi nhập khóa mới, Lumio tạo mục Gemini riêng, còn mục cũ giữ nguyên tới khi bạn xóa.
+
+### Thêm mới
+
+- Công tắc **Lật màn hình 180°** xoay panel sang hướng ngang ngược lại, dùng khi treo panel lộn ngược. Cần Lumio Panel 0.5.6 và ROM có bản vá lật màn, cả hai chưa phát hành; trước đó công tắc không hiện.
+- Sau lần ghép panel đầu tiên, có một thông báo dẫn tới trang Dashboard.
+
+### Sửa lỗi
+
+- Bản cập nhật cũ hơn bản đang chạy không còn được mời hay cài được; kênh ROM chưa mở thì không mời gì, kể cả khi đã có tệp trên mạng.
+- Home Assistant chỉ tải ROM cho đời máy bạn đã ghép, kiểm chỗ trống trước, tải tiếp khi bị ngắt giữa chừng và không còn bỏ cuộc sau 10 phút khi mạng chậm. Bản không đổi thì không tải lại sau khi khởi động lại.
+- Thẻ cập nhật không còn đứng ở "đang cài" 10 phút khi panel đang bận, đã có phiên bản đó, hoặc gặp lại đúng lỗi cũ: Home Assistant báo trong vòng một phút.
+- Khóa Google AI Studio mới bị sai hoặc chưa kết nối được không còn ghi đè khóa đang chạy tốt; lỗi kết nối không còn bị báo là sai khóa.
+- Khi cài ROM, Home Assistant chờ panel tối đa 60 phút thay vì 10 phút, nên lần cập nhật ROM bình thường không còn kết thúc bằng thông báo hết giờ.
 
 ## [0.5.16] - 2026-12-22
 

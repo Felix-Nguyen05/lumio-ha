@@ -4,11 +4,12 @@
 
 The Google AI Studio key lives only in the Google Gemini config entry. Lumio keeps
 the assistant name, rules and the ids it created. Nothing here logs the key.
+A Gemini entry the user made is only ever read; Lumio changes the one it created.
 """
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from importlib import import_module
 from types import MappingProxyType, ModuleType
 from typing import TYPE_CHECKING, Any
@@ -22,6 +23,7 @@ from homeassistant.components.websocket_api.decorators import (
     websocket_command,
 )
 from homeassistant.config_entries import (
+    SOURCE_REAUTH,
     SOURCE_USER,
     ConfigEntry,
     ConfigEntryState,
@@ -33,6 +35,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.storage import Store
 from homeassistant.util import language as language_util
 
 from .client import LinkCommandError
@@ -51,6 +54,7 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 GEMINI = "google_generative_ai_conversation"
 VOICE = "voice"  # Lumio entry data: name, rules, language, ids created by Lumio.
+_USERS_AGENT = "users_agent"  # in VOICE: the agent is the user's, never changed
 LANGUAGES = {"vi": "vi-VN", "en": "en-US"}
 TTS_CHOICES = ("fast", "natural")
 # Measured on HA 2026.11.3 (Leader, 29/11): Gemini TTS 3.5-4.6 s per sentence,
@@ -127,10 +131,20 @@ def _gemini(hass: HomeAssistant, voice: dict[str, Any]) -> ConfigEntry | None:
     return entry if entry and entry.domain == GEMINI else None
 
 
+def _created(hass: HomeAssistant) -> Store[list[str]]:
+    """Ids of the Gemini entries Lumio created; outlives the panels' own entries."""
+    return Store(hass, 1, f"{DOMAIN}.gemini_entries")
+
+
+async def _owned(hass: HomeAssistant, gemini: ConfigEntry) -> bool:
+    """Whether Lumio created this Gemini entry. If not noted, it is the user's."""
+    return gemini.entry_id in (await _created(hass).async_load() or ())
+
+
 async def _gemini_with_key(
     hass: HomeAssistant, voice: dict[str, Any], api_key: str | None
 ) -> ConfigEntry:
-    """Create or rekey the Gemini entry through its own flow so HA checks the key."""
+    """Find, create or rekey a Gemini entry; only one Lumio created is rekeyed."""
     current = _gemini(hass, voice)
     if api_key is None:
         if current is None:
@@ -138,21 +152,37 @@ async def _gemini_with_key(
         return current
     if current is not None and current.data.get("api_key") == api_key:
         return current
-    if current is not None:
+    if current is not None and await _owned(hass, current):
+        old = current.data
         hass.config_entries.async_update_entry(
-            current, data={**current.data, "api_key": api_key}
+            current, data={**old, "api_key": api_key}
         )
         await hass.config_entries.async_reload(current.entry_id)
-        if current.state is not ConfigEntryState.LOADED:
-            raise _fail("voice_invalid_key")
-        return current
+        if current.state is ConfigEntryState.LOADED:
+            return current
+        # HA asks to sign in again only for a refused key, not for Google's own errors.
+        refused = any(current.async_get_active_flows(hass, {SOURCE_REAUTH}))
+        # Every panel shares this entry: put the old key back. The reload also ends that
+        # sign-in request, unless the old key is refused as well.
+        hass.config_entries.async_update_entry(current, data=old)
+        await hass.config_entries.async_reload(current.entry_id)
+        raise _fail("voice_invalid_key" if refused else "voice_cannot_connect")
     flow = hass.config_entries.flow
     result = await flow.async_init(GEMINI, context={"source": SOURCE_USER})
     result = await flow.async_configure(result["flow_id"], {"api_key": api_key})
     if result["type"] is FlowResultType.CREATE_ENTRY:
-        return result["result"]
+        created: ConfigEntry = result["result"]
+        # Saved at once: a later failure must not make this entry look like the user's.
+        store = _created(hass)
+        known = [
+            entry_id
+            for entry_id in await store.async_load() or ()
+            if hass.config_entries.async_get_entry(entry_id)
+        ]
+        await store.async_save([*known, created.entry_id])
+        return created
     if result["type"] is FlowResultType.ABORT:
-        # The same key already has a Gemini entry: reuse it.
+        # The same key already has a Gemini entry: use it, read-only if it is not ours.
         for entry in hass.config_entries.async_entries(GEMINI):
             if entry.data.get("api_key") == api_key:
                 return entry
@@ -267,7 +297,7 @@ def _entity(
     return er.async_get(hass).async_get_entity_id(domain, GEMINI, subentry.subentry_id)
 
 
-async def async_configure(  # noqa: PLR0913, PLR0915 -- one call carries every panel field
+async def async_configure(  # noqa: PLR0912, PLR0913, PLR0915 -- every panel field
     hass: HomeAssistant,
     entry: LumioConfigEntry,
     *,
@@ -289,7 +319,8 @@ async def async_configure(  # noqa: PLR0913, PLR0915 -- one call carries every p
     `tts` is the PLAN-038 name of `tts_mode`. An empty `tts_voice` or
     `offline_voice` clears it.
     """
-    voice = dict(entry.data.get(VOICE, {}))
+    stored = entry.data.get(VOICE, {})
+    voice = dict(stored)
     merged = _merged_session(voice, session)
     language = (
         language
@@ -320,18 +351,19 @@ async def async_configure(  # noqa: PLR0913, PLR0915 -- one call carries every p
 
     gemini = await _gemini_with_key(hass, voice, api_key)
     voice["gemini_entry_id"] = gemini.entry_id
-    prompt = voice["rules"].replace("{name}", voice["name"])
-    # gemini-3.1-flash-lite (default) with minimal thinking answers fastest.
-    data = {
-        "prompt": prompt,
-        "llm_hass_api": ["assist"],
-        "recommended": True,
-        "thinking_level": "minimal",
-    }
-    agent = _upsert_agent(hass, gemini, voice, data)
+    # Up to 0.5.16 Lumio always added an agent of its own and noted nothing. It stays
+    # Lumio's after an upgrade; the entry around it may be the user's: never rekeyed.
+    ours = await _owned(hass, gemini) or (
+        not voice.get(_USERS_AGENT) and voice.get("subentry_id") in gemini.subentries
+    )
+    voice[_USERS_AGENT] = not ours
+    if ours:
+        agent = _upsert_agent(hass, gemini, voice)
+    else:
+        agent = _users_agent(gemini, voice, stored)
     voice["subentry_id"] = agent.subentry_id
     conversation = _entity(hass, "conversation", agent)
-    if conversation is None:
+    if conversation is None and ours:
         # A new agent gets its entity when Gemini reloads.
         await hass.config_entries.async_reload(gemini.entry_id)
         conversation = _entity(hass, "conversation", agent)
@@ -381,13 +413,46 @@ async def async_configure(  # noqa: PLR0913, PLR0915 -- one call carries every p
     return async_status(hass, entry)
 
 
+def _prompt(voice: Mapping[str, Any]) -> str:
+    rules, name = voice.get("rules") or "", voice.get("name") or ""
+    return rules.replace("{name}", name)
+
+
+def _users_agent(
+    gemini: ConfigEntry, voice: dict[str, Any], stored: Mapping[str, Any]
+) -> ConfigSubentry:
+    """An agent already in the user's own Gemini entry, if possible one with Assist."""
+    agent = gemini.subentries.get(voice.get("subentry_id") or "") or max(
+        (s for s in gemini.subentries.values() if s.subentry_type == "conversation"),
+        key=lambda s: "assist" in (s.data.get("llm_hass_api") or ()),
+        default=None,
+    )
+    if agent is None:
+        raise _fail("voice_gemini_no_agent")
+    if stored.get("gemini_entry_id") == gemini.entry_id and (
+        # The panel trims what it sends back; HA's default prompt ends in a newline.
+        _prompt(voice).strip() != _prompt(stored).strip()
+    ):
+        raise _fail("voice_gemini_read_only")
+    if stored.get("subentry_id") != agent.subentry_id:
+        # Show the instructions that really apply (4000: the limit of the action).
+        voice["rules"] = (agent.data.get("prompt") or voice["rules"])[:4000]
+    return agent
+
+
 def _upsert_agent(
     hass: HomeAssistant,
     gemini: ConfigEntry,
     voice: dict[str, Any],
-    data: dict[str, Any],
 ) -> ConfigSubentry:
     """Lumio's own conversation subentry, created or retuned."""
+    # gemini-3.1-flash-lite (default) with minimal thinking answers fastest.
+    data = {
+        "prompt": _prompt(voice),
+        "llm_hass_api": ["assist"],
+        "recommended": True,
+        "thinking_level": "minimal",
+    }
     agent = gemini.subentries.get(voice.get("subentry_id") or "")
     if agent is None:
         # A dedicated agent keeps the user's own Gemini conversation untouched.

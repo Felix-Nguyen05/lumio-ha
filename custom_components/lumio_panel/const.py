@@ -10,12 +10,19 @@ MANUFACTURER = "Lumio · Felix Nguyễn"
 LICENSE = "Apache-2.0"
 COPYRIGHT = "© 2026 Felix Nguyễn (Nguyễn Tiến Thành)"
 DEFAULT_PORT = 8766
+# Redirect "lovelace_dashboards" of My Home Assistant: Settings > Dashboards.
+DASHBOARDS_URL = "https://my.home-assistant.io/redirect/lovelace_dashboards/"
 API_VERSION = 1
 PING_INTERVAL = 15
 PONG_TIMEOUT = 10
 BACKOFF = (1, 2, 5, 10, 15)
 COMMAND_TIMEOUT = 10
 INSTALL_TIMEOUT = 600
+# About 700 MB at 0.6 MB/s Wi-Fi (20 min), hash + signature (5), recovery backs up and
+# writes at about 4 min a try, 3 tries (15), first boot rebuilds its app cache (20).
+ROM_INSTALL_TIMEOUT = 3600
+# Core reports "checking" at once; the panel passes changes on every second.
+START_TIMEOUT = 60
 
 EVENT_UPDATE_INSTALLED = "lumio_panel_update_installed"
 EVENT_UPDATE_ROLLED_BACK = "lumio_panel_update_rolled_back"
@@ -45,7 +52,12 @@ ROM_RELEASE_TAGS = {
 FIRMWARE_CHANNELS = ("stable", "beta", *ROM_CHANNELS, "voice")
 # Channels not published on purpose (0.5.0 ships no ROM OTA): a missing release
 # there is no fault, so it is neither logged nor shown in diagnostics (AUDIT B2).
-# Remove a ROM channel once its manifest-rom-<board>.json is published.
+# Whatever is on the network there is neither downloaded nor offered.
+# Remove a ROM channel once its manifest-rom-<board>.json is published, and not
+# before these three are solved (review W15, 24/12/2026):
+# - no_space never ends: old releases go only after the next one is downloaded;
+# - http.py still serves a stored release of a closed or withdrawn channel;
+# - the stored ROMs (about 1.4 GB a board) are part of every HA backup.
 UNPUBLISHED_CHANNELS = frozenset(ROM_CHANNELS)
 CONF_TOKEN = "token"
 CONF_FINGERPRINT = "fingerprint"
@@ -54,6 +66,23 @@ CONF_GITHUB_TOKEN = "github_token"
 PRIVATE_REPO = "Felix-Nguyen05/lumio-panel"
 MIRROR_REPO = "Felix-Nguyen05/lumio-releases"
 FIRMWARE_DIR = "lumio_panel/firmware"
+
+# Shown once, after the very first pairing: Lumio creates no dashboard itself.
+DASHBOARD_HINT = {
+    "vi": (
+        "Thêm dashboard Lumio",
+        f"Panel đã ghép xong. Để có dashboard Lumio, mở [trang Dashboard]"
+        f"({DASHBOARDS_URL}), chọn **Thêm bảng điều khiển** (Add dashboard), rồi chọn "
+        "**Lumio** ở nhóm **Bảng điều khiển cộng đồng** (Community dashboards). Chưa "
+        "thấy Lumio thì tải lại trang.",
+    ),
+    "en": (
+        "Add the Lumio dashboard",
+        f"Your panel is paired. For the Lumio dashboard, open [Dashboards]"
+        f"({DASHBOARDS_URL}), choose **Add dashboard**, then **Lumio** under "
+        "**Community dashboards**. Reload the page if Lumio is not listed yet.",
+    ),
+}
 
 # PLAN-048 analytics/feedback. The relay holds the only write key (GitHub App);
 # this public URL is all the integration knows. Owner: set it after `wrangler deploy`.
@@ -66,13 +95,15 @@ FEEDBACK_PROMPTS = {
     "vi": (
         "Lumio {version}: bạn thấy bản mới thế nào?",
         "Lumio vừa cập nhật lên {version}. Nếu có gì chưa ổn hoặc muốn góp ý, "
-        "mở [Lumio › Phản hồi](/lumio) và viết vài dòng. Phản hồi chỉ gửi khi bạn "
+        "mở mục Phản hồi trên dashboard Lumio (hoặc dùng hành động "
+        "`lumio_panel.send_feedback`) và viết vài dòng. Phản hồi chỉ gửi khi bạn "
         "bấm Gửi; đừng ghi thông tin cá nhân.",
     ),
     "en": (
         "Lumio {version}: how is the new version?",
         "Lumio was updated to {version}. If something feels off or you have an "
-        "idea, open [Lumio › Feedback](/lumio) and write a few lines. Feedback is "
-        "sent only when you press Send; please leave out personal details.",
+        "idea, open Feedback on the Lumio dashboard (or use the action "
+        "`lumio_panel.send_feedback`) and write a few lines. Feedback is sent only "
+        "when you press Send; please leave out personal details.",
     ),
 }

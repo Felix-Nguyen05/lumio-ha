@@ -2,7 +2,37 @@
 
 This file records user-facing changes to Lumio Panel for Home Assistant. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lumio Panel uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.5.17] - 2026-12-24
+
+### What to do when you upgrade
+
+- **Lumio no longer creates a dashboard.** The one you have stays and keeps working. Only a home without one has to add it, once: **Settings → Dashboards → Add dashboard → Lumio**.
+- **Most homes do not have to do anything.** The Lumio dashboard keeps its colours and the voice assistant keeps working; you can still change its name, rules and key in Lumio.
+- **You edited the Lumio dashboard yourself (Take control), or use the Lumio theme elsewhere,** for example in your profile or on another dashboard: check that `configuration.yaml` contains the two lines below, which Home Assistant's default configuration has. If yours does not, add them and restart Home Assistant; otherwise those places show Home Assistant's own colours.
+
+  ```yaml
+  frontend:
+    themes: !include_dir_merge_named themes
+  ```
+
+### Changed
+
+- **Lumio no longer creates a dashboard.** Add it once in **Settings → Dashboards → Add dashboard → Lumio**; the last pairing screen, the integration's options and the README show how. A dashboard created by an earlier release, and its **Lumio** sidebar entry, stay as they are and keep working. The **Lumio dashboard** option is removed: manage that dashboard in **Settings → Dashboards**. If you had turned the option off, `/lumio` now opens the dashboard again instead of a "turned off" notice; it stays out of the sidebar.
+- **The Lumio theme is now a file**, `/config/themes/lumio_panel.yaml`, which Lumio writes, updates and deletes with the last panel. If Home Assistant does not read that folder, the Lumio dashboard uses the same colours built into its cards.
+- **Lumio no longer changes your own Google Gemini entry.** It changes only a Gemini entry it created itself. If the key you enter already belongs to an entry of yours, Lumio uses the conversation agent there as it is. An assistant that Lumio 0.5.16 or earlier added stays under Lumio's control, wherever it is; a new key then gets a Gemini entry of its own, and the old entry stays as it is until you delete it.
+
+### Added
+
+- A **Flip screen 180°** switch turns the panel to the other landscape, for a panel mounted upside down. It needs Lumio Panel 0.5.6 and a ROM with the flip, which are not released yet; until then the switch does not appear.
+- After the very first pairing, one notification links to the dashboard page.
+
+### Fixed
+
+- An update older than the installed version is no longer offered or installable, and a ROM channel that is not open yet offers nothing even if a file is already online.
+- Home Assistant downloads ROMs only for the panel models you have paired, checks the free disk space first, continues an interrupted download, and no longer gives up on a slow connection after 10 minutes. An unchanged release is not downloaded again after a restart.
+- An update no longer stays on "installing" for 10 minutes when the panel was busy, already had that version, or failed again with the same error: Home Assistant says so within a minute.
+- A wrong or unreachable new Google AI Studio key no longer replaces the one that works, and a connection problem is no longer reported as a wrong key.
+- Installing a ROM waits up to 60 minutes for the panel instead of 10, so a normal ROM update no longer ends with a timeout message.
 
 ## [0.5.16] - 2026-12-22
 

@@ -217,13 +217,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
             client,
             coordinator,
             ota.start(hass, entry),
-            {channel: ota.start(hass, entry, channel) for channel in ROM_CHANNELS},
+            {channel: ota.open_store(hass, entry, channel) for channel in ROM_CHANNELS},
             voice_firmware=ota.start(hass, entry, "voice"),
         )
         frontend = await hass.async_add_import_executor_job(
             import_module, ".frontend_setup", __package__
         )
-        await frontend.async_ensure_dashboard(hass)
+        await frontend.async_sync_theme(hass)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         hass.data[f"{DOMAIN}_analytics"].attach(entry)
         energy = await hass.async_add_import_executor_job(
@@ -231,6 +231,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
         )
         energy.attach(hass, entry)
         ota.watch_voice_packs(hass, entry)
+        ota.watch_rom(hass, entry)
         screensaver = await hass.async_add_import_executor_job(
             import_module, ".screensaver", __package__
         )
@@ -279,3 +280,11 @@ async def async_remove_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> No
         await hass.async_add_executor_job(
             screensaver.remove_panel, wallpaper.store_root(hass), entry.unique_id
         )
+    if not any(
+        other.entry_id != entry.entry_id
+        for other in hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+    ):
+        frontend = await hass.async_add_import_executor_job(
+            import_module, ".frontend_setup", __package__
+        )
+        await frontend.async_sync_theme(hass, remove=True)

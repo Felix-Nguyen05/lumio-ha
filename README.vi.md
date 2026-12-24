@@ -2,7 +2,7 @@
 
 [English](README.md) · [Nhật ký thay đổi](CHANGELOG.vi.md) · [Tham chiếu: thiết bị, chức năng, thông số, ví dụ, giới hạn, khắc phục sự cố](docs/reference.vi.md)
 
-Lumio Panel kết nối panel của bạn với Home Assistant qua mạng nội bộ. Mỗi panel xuất hiện dưới dạng một thiết bị để bạn điều khiển màn hình và đèn nền, gửi thông báo, xem trạng thái chuyển động và pin, hoặc cập nhật ứng dụng Lumio và Lumio Core.
+Lumio Panel kết nối panel của bạn với Home Assistant qua mạng nội bộ. Mỗi panel xuất hiện dưới dạng một thiết bị để bạn điều khiển màn hình và đèn nền, gửi thông báo, xem trạng thái chuyển động và pin, hoặc cập nhật ứng dụng Lumio.
 
 | Thẻ phòng trên dashboard Lumio | Mục Màn chờ trong card panel |
 | --- | --- |
@@ -29,7 +29,7 @@ Thiếu các phần dưới đây Lumio Panel vẫn chạy; chỉ mất đúng t
 | Tính năng | Cần cài hoặc thiết lập thêm | Thiếu thì mất gì |
 |---|---|---|
 | Báo có bản mới, cập nhật một chạm, blueprint **tự cập nhật** | Cài Lumio Panel qua **Marketplace** (không phải tệp ZIP) | Không có thực thể `update.lumio_panel`: Home Assistant không báo bản mới, blueprint tự cập nhật không dùng được; phải cập nhật tay bằng ZIP. |
-| Trợ lý giọng nói trên panel | Tích hợp **Google Generative AI** (Gemini) và khóa API Google AI Studio; Lumio tự tạo trợ lý và pipeline Assist | Panel báo giọng nói chưa thiết lập. Mọi phần khác vẫn chạy. |
+| Trợ lý giọng nói trên panel | Tích hợp **Google Generative AI** (Gemini) và khóa API Google AI Studio; Lumio tự tạo trợ lý và pipeline Assist. Nếu khóa đã có mục Gemini của bạn, Lumio chỉ dùng trợ lý sẵn ở đó và không sửa mục ấy | Panel báo giọng nói chưa thiết lập. Mọi phần khác vẫn chạy. |
 | Giọng đọc nhanh (0,2–0,8 giây mỗi câu) | Tích hợp **Google Translate text-to-speech** | Tự chuyển sang giọng Gemini, chậm hơn (khoảng 3,5–4,6 giây mỗi câu). |
 | Từ đánh thức ("gọi tên là nghe") | Bộ từ đánh thức, ví dụ add-on **openWakeWord** qua tích hợp **Wyoming** | Từ đánh thức tự tắt; vẫn bấm nút micro để nói. |
 | Giọng đọc chạy trong nhà, không qua đám mây | Add-on **Piper** qua **Wyoming** ([hướng dẫn](docs/voice-local.vi.md)) | Home Assistant hiện một cảnh báo; giọng nói vẫn chạy qua Google. |
@@ -42,7 +42,8 @@ Thiếu các phần dưới đây Lumio Panel vẫn chạy; chỉ mất đúng t
 | Cập nhật OTA cho ứng dụng và Core của panel | Home Assistant truy cập được GitHub | Không thấy bản mới; giữ thông tin bản đã tải lần trước. |
 | Tự tìm thấy panel khi ghép | mDNS/zeroconf thông giữa panel và Home Assistant | Phải nhập tay địa chỉ IP và cổng (mặc định 8766). |
 | [Kết nối qua MQTT](#kết-nối-qua-mqtt-tùy-chọn) | Broker MQTT (ví dụ add-on **Mosquitto**) và tích hợp **MQTT** | Không mất gì: MQTT chỉ là đường phụ với 14 thực thể cơ bản, không có ghép nối, PIN, Wi-Fi hay OTA. |
-| Dashboard **Lumio** tự tạo | Dashboard của Home Assistant ở chế độ lưu trữ mặc định | Dashboard không được tạo (có cảnh báo trong nhật ký); thử lại từ **Cấu hình** của tích hợp. |
+| Dashboard **Lumio** | [Thêm một lần](#dashboard-lumio) | Không có dashboard Lumio; trang thiết bị và các thực thể của panel vẫn dùng được. |
+| **Lumio** trong danh sách theme của Home Assistant | Dòng `themes:` trong `configuration.yaml` ([xem ở đây](#dashboard-lumio); mặc định đã có) | Dashboard Lumio vẫn có màu Lumio. |
 | Blueprint báo động, cửa mở, vắng nhà, lời chào | Lần lượt: bảng báo động; cảm biến cửa; `zone.home` và người dùng có theo dõi vị trí; trợ lý giọng nói ở trên | Riêng blueprint đó không chạy được; các blueprint khác không ảnh hưởng. |
 
 ## Cài từ Marketplace
@@ -107,7 +108,27 @@ Tệp ZIP phát hành có kèm các blueprint tự động hóa của Lumio. Khi
 
 ## Dashboard Lumio
 
-Lần ghép thành công đầu tiên sẽ tạo dashboard **Lumio** tại `/lumio` nếu đường dẫn còn trống. Mở dashboard từ thanh bên để dùng strategy `custom:lumio`, card và theme đi kèm tích hợp. Trong **Cấu hình → Dashboard** của tích hợp, tắt tùy chọn để ẩn dashboard gốc khỏi thanh bên. Bật lại để hiện dashboard hoặc tạo lại sau khi đã xóa. Lumio giữ nguyên dashboard bạn đã chỉnh sửa và dashboard đã có ở đường dẫn này.
+Lumio không tự tạo và không sửa dashboard. Tích hợp mang theo strategy `custom:lumio`, các thẻ và một theme; bạn thêm dashboard một lần:
+
+1. Mở [trang Dashboard](https://my.home-assistant.io/redirect/lovelace_dashboards/) (**Cài đặt → Dashboard**) rồi chọn **Thêm bảng điều khiển** (Add dashboard).
+2. Ở nhóm **Bảng điều khiển cộng đồng** (Community dashboards), chọn **Lumio**. Chưa thấy thì tải lại trang.
+3. Đặt tên rồi lưu. Dashboard hiện ở thanh bên.
+
+Nếu danh sách không có mục đó: chọn **Bảng điều khiển mới từ đầu** (New dashboard from scratch), mở dashboard vừa tạo, vào **Chỉnh sửa → ⋮ → Trình soạn thảo cấu hình thô** (Raw configuration editor) và thay toàn bộ bằng:
+
+```yaml
+strategy:
+  type: custom:lumio
+```
+
+**Theme Lumio.** Lumio ghi đúng một tệp của riêng mình là `/config/themes/lumio_panel.yaml`, cập nhật tệp theo bản mới và xóa khi bạn gỡ panel cuối cùng. Lumio không sửa các tệp theme khác của bạn, và không ghi gì nếu bạn đã có theme tên `Lumio`. Home Assistant chỉ đọc thư mục đó khi `configuration.yaml` có các dòng dưới đây; cấu hình mặc định đã có sẵn. Khi thiếu, dashboard Lumio dùng đúng bộ màu ấy có sẵn trong các thẻ. Hãy thêm rồi khởi động lại nếu bạn muốn thấy **Lumio** trong danh sách theme của Home Assistant, hoặc đã tự chỉnh dashboard Lumio (Take control). Nếu bạn dùng `!include_dir_named`, Home Assistant không đọc được loại tệp này nên Lumio không để tệp lại. Nếu sau này bạn mới đổi dòng đó sang `!include_dir_named`, hãy xóa `themes/lumio_panel.yaml` trước; nếu không, Home Assistant từ chối khởi động lại.
+
+```yaml
+frontend:
+  themes: !include_dir_merge_named themes
+```
+
+**Nâng cấp từ 0.5.16 trở về trước.** Dashboard mà bản cũ đã tạo ở `/lumio` cùng mục **Lumio** trên thanh bên được giữ nguyên và vẫn chạy. Tùy chọn **Dashboard Lumio** không còn: sửa hoặc xóa dashboard đó trong **Cài đặt → Dashboard**; muốn ẩn mục ở thanh bên thì chỉnh thanh bên của Home Assistant. Xóa xong, khởi động lại Home Assistant thì mục ở thanh bên cũng mất.
 
 ## Thực thể
 
@@ -118,7 +139,7 @@ Lần ghép thành công đầu tiên sẽ tạo dashboard **Lumio** tại `/lum
 | Cảm biến nhị phân | Phát hiện chuyển động trên panel. |
 | Nút | Đánh thức màn hình, khởi động lại ứng dụng và khởi động lại panel. |
 | Thông báo | Gửi nội dung và tiêu đề tùy chọn tới panel. |
-| Cập nhật | Hai thực thể cập nhật riêng cho ứng dụng Lumio và Lumio Core. |
+| Cập nhật | Thực thể cập nhật cho ứng dụng Lumio và ROM. Thực thể Lumio Core chỉ hiện bản đang cài: Core được cập nhật cùng ROM. |
 | Danh sách chọn | Chủ đề panel, bố cục và chủ đề màn chờ. Panel có màn chờ tùy biến có thêm kiểu và nền màn chờ. |
 | Công tắc và giá trị số | Màn chờ, hiệu ứng âm thanh, thời gian chờ, âm lượng và thời gian đổi ảnh màn chờ. |
 | Camera | Ảnh chụp từ camera panel, kèm công tắc camera, chọn chế độ và số khung hình/giây. |
@@ -145,13 +166,13 @@ Dùng dashboard **Lumio** hoặc hành động Home Assistant để đọc tin n
 ## Cập nhật
 
 - **Tích hợp Home Assistant** — Cài qua Marketplace thì Lumio Panel có thực thể cập nhật (thường là `update.lumio_panel`): có bản phát hành mới thì Home Assistant báo ở **Cài đặt → Cập nhật (Updates)** và hiện huy hiệu ở thanh bên. Cài bản mới ở đó rồi khởi động lại Home Assistant khi được nhắc. Muốn tự cài bản mới, tạo tự động hóa từ blueprint **Lumio · Tự cập nhật tiện ích** (`auto_update.yaml`): chọn thực thể cập nhật, giờ chạy (mặc định 03:00), có khởi động lại Home Assistant và có gửi thông báo hay không. Blueprint không tự bật, chỉ chạy khi bạn tạo tự động hóa; cài lỗi thì báo kèm lý do ngắn, không khởi động lại. Không chạy khi Home Assistant đang tạo, nhận hoặc khôi phục sao lưu (cảm biến **Backup Manager state** của tích hợp Backup, đổi tên vẫn nhận ra; không có tích hợp Backup, vốn được Home Assistant cài sẵn, thì bước kiểm này không chặn được) hoặc đang cài bản cập nhật khác. Cài bằng tệp ZIP thì không có thực thể cập nhật nên không được báo và không tự cập nhật: thay các tệp tích hợp bằng nội dung ZIP phát hành mới rồi khởi động lại Home Assistant, hoặc chuyển sang cài qua Marketplace.
-- **OTA cho panel Lumio** — Mở thiết bị panel và dùng thực thể cập nhật **Ứng dụng** hoặc **Core**. Home Assistant chuẩn bị firmware rồi gửi yêu cầu cập nhật qua Lumio Link. Panel tải tệp từ Home Assistant và kiểm tra chữ ký manifest, SHA-256 của gói và chứng chỉ ký trước khi cài.
+- **OTA cho panel Lumio** — Mở thiết bị panel và dùng thực thể cập nhật **Ứng dụng**. Lumio Core không có bản cập nhật riêng mà đi cùng ROM. Home Assistant chuẩn bị firmware rồi gửi yêu cầu cập nhật qua Lumio Link. Panel tải tệp từ Home Assistant và kiểm tra chữ ký manifest, SHA-256 của gói và chứng chỉ ký trước khi cài.
 
 Trong mục **Cấu hình** của Lumio Panel, chọn kênh **stable** để sử dụng hằng ngày. Kênh **beta** dành cho máy thử. Khi để trống ô **Token GitHub**, tích hợp dùng [kho firmware công khai](https://github.com/Felix-Nguyen05/lumio-releases). Nếu có quyền truy cập kho firmware riêng, nhập token GitHub fine-grained chỉ cho kho `Felix-Nguyen05/lumio-panel` với quyền kho duy nhất là **Contents: Read**. Để trống ô này rồi lưu để quay lại kho công khai.
 
 ## Lộ trình
 
-Phiên bản hiện tại: **0.5.16** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
+Phiên bản hiện tại: **0.5.17** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
 
 | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|
@@ -182,6 +203,7 @@ Trong hồ sơ mạng riêng tư của tường lửa Windows, cho phép kết n
 
 1. Giữ panel trực tuyến. Trong **Cài đặt → Thiết bị & dịch vụ → Lumio Panel**, mở menu của mục cấu hình panel, chọn **Xóa** rồi xác nhận. Nếu panel ngoại tuyến lúc xóa, hãy xóa ghép nối cũ trên panel trước khi ghép lại.
 2. Để gỡ phần mềm, xóa các mục Lumio Panel còn lại rồi gỡ **Lumio Panel** trong **Cài đặt → Marketplace**. Nếu cài bằng ZIP, xóa thư mục `/config/custom_components/lumio_panel/`. Khởi động lại Home Assistant Core sau khi gỡ thủ công hoặc khi Marketplace yêu cầu.
+3. Xóa dashboard Lumio trong **Cài đặt → Dashboard**, kể cả dashboard do bản cũ tạo. Lumio không tự xóa; khi không còn tích hợp, dashboard đó chỉ hiện lỗi.
 
 ## Khắc phục sự cố
 
