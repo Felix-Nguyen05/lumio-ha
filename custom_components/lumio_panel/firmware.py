@@ -503,6 +503,8 @@ class FirmwareStore:
             await self._download(session, assets[name], manifest_path)
             manifest: dict[str, Any] = json.loads(await job(manifest_path.read_bytes))
             items = await job(_artifacts, stage, manifest, self.channel)
+            # The file of a release that no panel may install yet stays on GitHub.
+            items = [item for item in items if not manifest_store.held_back(item)]
             await self._download(
                 session, assets[name + ".sig"], stage / "manifest.json.sig"
             )

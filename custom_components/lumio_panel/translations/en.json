@@ -110,7 +110,9 @@
           "assistant_reset": "Restore the assistant template",
           "assistant_advanced": "Advanced voice assistant",
           "security": "Security",
-          "electricity": "Electricity cost (EVN)"
+          "electricity": "Electricity cost (EVN)",
+          "camera_stills": "Cameras on the panel",
+          "camera_stream": "Camera video"
         }
       },
       "set_pin": {
@@ -200,18 +202,37 @@
           "clear_alarm_code": "Remove the stored code. The panel then always asks for the alarm code."
         }
       },
+      "camera_stills": {
+        "title": "Cameras on the panel",
+        "data": {
+          "cameras": "Load pictures only when tapped"
+        },
+        "data_description": {
+          "cameras": "Pick battery cameras and battery doorbells. Every picture wakes the camera, so a tile that keeps refreshing drains the battery fast. Tiles of the cameras you pick only load a picture when you tap to view. Lumio has already picked cameras that have a battery sensor; you can add or remove any."
+        }
+      },
+      "camera_stream": {
+        "title": "Camera video",
+        "description": "Home Assistant converts the video of a camera while someone watches it on a panel. Panels watching the same camera share one video. This setting applies to all panels in the house.",
+        "data": {
+          "limit": "Cameras converted at the same time"
+        },
+        "data_description": {
+          "limit": "0 to 8, normally 2. Each one takes processor time from Home Assistant. Above this number, or when Home Assistant is busy, panels show refreshing pictures instead. 0 means pictures only, for the whole house. A lower number applies at once, also to videos that are playing."
+        }
+      },
       "electricity": {
         "title": "Electricity cost (EVN)",
-        "description": "Lumio sends the panel your energy use for the last 24 hours and 30 days and this month's cost. Prices are the EVN residential tiers in VND/kWh before VAT (QĐ 1279/QĐ-BCT, from 10/05/2025); check your bill and edit them when EVN changes the tariff.",
+        "description": "Lumio sends the panel your energy use for the last 24 hours and 30 days and this month's cost. Prices are the EVN residential tiers in VND/kWh before VAT (QĐ 2892/QĐ-BCT, from 01/11/2026); check your bill and edit them when EVN changes the tariff.",
         "data": {
           "entity_id": "Energy sensor",
           "tiers": "Tiers",
           "vat": "VAT (%)"
         },
         "data_description": {
-          "entity_id": "Total energy in kWh, for example from the Energy dashboard. Leave empty to stop sending.",
-          "tiers": "Upper limit:price pairs, separated by commas; leave the last limit empty. Example: 50:1984, 100:2050, 200:2380, 300:2998, 400:3350, :3460",
-          "vat": "VAT added to the tiered price, for example 8 or 10."
+          "entity_id": "Total energy in Wh, kWh or MWh, for example from the Energy dashboard. Leave empty to stop sending.",
+          "tiers": "Upper limit:price pairs, separated by commas; leave the last limit empty. Example: 100:1901, 200:2289, 400:2894, 700:3456, :3844",
+          "vat": "VAT added to the tiered price, for example 8 or 10. The rate can change by regulation; check your bill."
         }
       }
     },
@@ -251,7 +272,8 @@
       "assistant_not_ready": "The voice assistant is not ready yet. Wait a moment and submit again.",
       "gemini_read_only": "This Google Gemini entry is yours, so Lumio does not change it. Edit the assistant's instructions in Settings › Devices & services › Google Gemini, or enter a key that has no Gemini entry yet.",
       "gemini_no_agent": "This key belongs to your own Google Gemini entry, which has no conversation agent. Add one in Settings › Devices & services › Google Gemini, then save here again.",
-      "security_saved": "Security settings saved."
+      "security_saved": "Security settings saved.",
+      "camera_stream_saved": "Saved for all panels. It applies now, also to videos that are playing."
     }
   },
   "entity": {
@@ -268,6 +290,13 @@
               "rescue_failed": "Restore failed · needs service",
               "downgrade": "Refused · older than the installed ROM",
               "version_unknown": "Refused · installed ROM version unknown",
+              "blocked": "Not installed again · the panel left this version",
+              "recovery_e1": "Not installed · code E1",
+              "recovery_e2": "Not installed, trouble restoring the previous version · code E2",
+              "recovery_e3": "Previous version not restored · code E3",
+              "recovery_e4": "Unfinished, storage could not be read · code E4",
+              "recovery_e5": "Flash once over a cable · code E5",
+              "waiting_clock": "Waiting for the correct time · tries again the next night",
               "error": "Failed"
             }
           },
@@ -334,9 +363,6 @@
           "off": "Off"
         }
       },
-      "battery": {
-        "name": "Battery"
-      },
       "wifi_signal": {
         "name": "Wi-Fi signal"
       },
@@ -349,9 +375,7 @@
       "power_mode": {
         "name": "Power source",
         "state": {
-          "battery": "Battery",
-          "wall_dummy": "Mains (battery adapter)",
-          "no_battery": "No battery"
+          "no_battery": "Direct power"
         }
       },
       "voltage": {
@@ -604,11 +628,14 @@
     }
   },
   "exceptions": {
+    "admin_only": {
+      "message": "Only a Home Assistant administrator can do this. Use an administrator account or run it from an automation."
+    },
+    "other_panel": {
+      "message": "One Lumio panel cannot do this on another panel. Run it from an automation or an administrator account."
+    },
     "board_unknown": {
       "message": "Cannot tell the device model (V1s Ver 1 or V1s Ver 2), so the ROM cannot be updated yet. Update the Lumio app on the device, then try again."
-    },
-    "rom_low_battery": {
-      "message": "ROM installation requires at least 30% battery or stable charging power."
     },
     "stale_revision": {
       "message": "The panel layout changed. Review its current layout and try again."
@@ -622,8 +649,35 @@
     "install_failed": {
       "message": "The panel reported an update failure ({code})."
     },
+    "update_rolled_back": {
+      "message": "The panel went back to the previous version. It will not reinstall the removed one by itself."
+    },
+    "rom_blocked": {
+      "message": "The panel left this version to go back to the previous one, so it will not install it again. Newer versions can still be installed."
+    },
+    "rom_recovery_e1": {
+      "message": "The last update could not be installed (code E1). The panel still uses the previous version. Try again later; if it still fails, use Lumio Flasher."
+    },
+    "rom_recovery_e2": {
+      "message": "The last update could not be installed, and the panel had trouble restoring the previous version (code E2). If it does not run well, use Lumio Flasher."
+    },
+    "rom_recovery_e3": {
+      "message": "The previous version could not be restored (code E3). The panel still uses the current version. If it does not run well, use Lumio Flasher."
+    },
+    "rom_recovery_e4": {
+      "message": "The last update was left unfinished because the storage could not be read (code E4). If the panel does not run well, use Lumio Flasher."
+    },
+    "rom_recovery_e5": {
+      "message": "This panel cannot update its ROM over the network yet (code E5). Flash it once over a cable with Lumio Flasher, then update as usual."
+    },
+    "clock_not_set": {
+      "message": "The panel does not have the correct time yet, usually after a power cut, so the ROM was not updated. Nothing is broken. Connect it to the internet or Home Assistant to get the time; it will try again the next night."
+    },
     "rom_downgrade": {
       "message": "The panel refused this ROM because it is older than the installed one."
+    },
+    "rom_not_published": {
+      "message": "No ROM update over the network has been released for this panel yet. The panel keeps working as usual."
     },
     "rom_version_unknown": {
       "message": "The panel refused the ROM update because it cannot read or compare the ROM version (for example a stock ROM). Flash Lumio with Lumio Flasher instead."
@@ -1358,6 +1412,45 @@
             "data": {
               "description": "What happened? (optional)",
               "include_logs": "Attach filtered logs"
+            }
+          }
+        }
+      }
+    },
+    "rom_rolled_back_install": {
+      "title": "{name} went back to ROM {from}",
+      "description": "ROM {version} could not be installed, so the panel went back to the previous version.\n\nThe panel now runs ROM {from} and will not install {version} again. Home Assistant still offers newer versions as usual.\n\nThis entry clears itself when the panel runs another ROM."
+    },
+    "rom_rolled_back_menu": {
+      "title": "{name} went back to ROM {from}",
+      "description": "Someone chose “Previous version” in the panel’s recovery menu, so ROM {version} was removed.\n\nThe panel now runs ROM {from} and will not install {version} again. Home Assistant still offers newer versions as usual.\n\nThis entry clears itself when the panel runs another ROM."
+    },
+    "rom_rolled_back_hang": {
+      "title": "{name} went back to ROM {from}",
+      "description": "The panel could not start with ROM {version}, so it went back to the previous version.\n\nThe panel now runs ROM {from} and will not install {version} again. Home Assistant still offers newer versions as usual.\n\nThis entry clears itself when the panel runs another ROM."
+    },
+    "rom_rolled_back_health": {
+      "title": "{name} went back to ROM {from}",
+      "description": "ROM {version} started, but Lumio did not run well on it, so the panel went back to the previous version.\n\nThe panel now runs ROM {from} and will not install {version} again. Home Assistant still offers newer versions as usual.\n\nThis entry clears itself when the panel runs another ROM."
+    },
+    "rom_rolled_back_key": {
+      "title": "{name} went back to ROM {from}",
+      "description": "After the update to ROM {version}, the panel could not read its link to Home Assistant, so it went back to the previous version.\n\nThe panel now runs ROM {from} and will not install {version} again. Home Assistant still offers newer versions as usual.\n\nThis entry clears itself when the panel runs another ROM."
+    },
+    "rom_rolled_back_unknown": {
+      "title": "{name} went back to ROM {from}",
+      "description": "The panel left ROM {version} and went back to the previous version. The reason is not known.\n\nThe panel now runs ROM {from} and will not install {version} again. Home Assistant still offers newer versions as usual.\n\nThis entry clears itself when the panel runs another ROM."
+    },
+    "vat_cut_ended": {
+      "title": "Check the VAT in your electricity cost",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Check the VAT in your electricity cost",
+            "description": "Lumio adds 8% VAT to your electricity cost. The reduced rate was set to end on 31 December 2026, so bills issued from 1 January 2027 may use 10%.\n\nCheck the VAT on an electricity bill issued from 1 January 2027, then choose. If you do not have one yet, leave this entry open. To change it later, open the Lumio Panel integration and choose **Configure › Electricity cost (EVN)**.",
+            "menu_options": {
+              "change": "Change to 10%",
+              "keep": "Keep 8%"
             }
           }
         }

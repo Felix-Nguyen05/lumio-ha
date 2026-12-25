@@ -103,11 +103,13 @@ class LumioSpeaker(LumioEntity, MediaPlayerEntity):
     async def async_play_media(
         self, media_type: str, media_id: str, **kwargs: Any
     ) -> None:
+        caller = self._caller
         if media_source.is_media_source_id(media_id):
             item = await media_source.async_resolve_media(
                 self.hass, media_id, self.entity_id
             )
             media_id = item.url
+            self._caller = caller  # another call may have come in meanwhile
 
         try:
             args = media_cmd.play(media_id, bool(kwargs.get(ATTR_MEDIA_ANNOUNCE)))
@@ -126,7 +128,9 @@ class LumioSpeaker(LumioEntity, MediaPlayerEntity):
         await self.async_command("media_stop", {}, on_accepted=self._stopped)
 
     async def async_set_volume_level(self, volume: float) -> None:
-        await self.async_command("config", {"volume": media_cmd.volume(volume)["pct"]})
+        await self.async_command(
+            "config", {"volume": media_cmd.volume(volume)["pct"]}, control="volume"
+        )
 
     @callback
     def _handle_coordinator_update(self) -> None:

@@ -19,6 +19,7 @@ from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.http import current_request
 from homeassistant.helpers.selector import (
@@ -38,7 +39,15 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-from . import energy, screensaver, voice_defaults, wallpaper
+from . import (
+    camera_stills,
+    camera_stream,
+    camera_transcode,
+    energy,
+    screensaver,
+    voice_defaults,
+    wallpaper,
+)
 from .client import LinkAuthError, LinkConnectionError, LinkPairError, LumioLinkClient
 from .const import (
     CONF_CHANNEL,
@@ -46,6 +55,7 @@ from .const import (
     DASHBOARDS_URL,
     DEFAULT_PORT,
     DOMAIN,
+    ROLLBACK_ISSUE,
 )
 from .credentials import async_revoke
 from .firmware import valid_token
@@ -127,6 +137,7 @@ def _error(err: BaseException) -> str:
 
 class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
+    MINOR_VERSION = 2
 
     @staticmethod
     @callback
@@ -319,6 +330,10 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             assert self.unique_id is not None  # set while pairing
             old_id = entry.unique_id
             _move_identity(self.hass, entry, self.unique_id)
+            # That ROM went back on the old panel; the block list was in its data.
+            ir.async_delete_issue(
+                self.hass, DOMAIN, ROLLBACK_ISSUE.format(entry.entry_id)
+            )
             if old_id:
                 for root in (
                     screensaver.store_root(self.hass),
@@ -427,6 +442,8 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
+    _battery: set[str]
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -440,7 +457,8 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
         ]
         if self.config_entry.state is ConfigEntryState.LOADED:
             caps = self.config_entry.runtime_data.client.hello.caps
-            menu.extend(step for step in ("set_wifi", "set_pin") if step in caps)
+            steps = ("camera_stills", "camera_stream", "set_wifi", "set_pin")
+            menu.extend(step for step in steps if step in caps)
         return self.async_show_menu(
             step_id="init",
             menu_options=menu,
@@ -715,7 +733,7 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
                 return self.async_create_entry(title="", data=options)
         defaults = {
             energy.CONF_TIERS: energy.format_tiers(energy.DEFAULT_TIERS),
-            energy.CONF_VAT: energy.DEFAULT_VAT,
+            energy.CONF_VAT: energy.default_vat(),
             **stored,
         }
         schema = vol.Schema(
@@ -737,6 +755,63 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
                 schema, user_input or defaults
             ),
             errors=errors,
+        )
+
+    async def async_step_camera_stills(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """C-028: cameras whose tiles only load a picture when tapped."""
+        options = self.config_entry.options
+        if user_input is not None:
+            changes = camera_stills.changed(
+                self.hass,
+                self._battery,  # as offered, not as of now
+                options,
+                user_input.get(camera_stills.CONF_CAMERAS, []),
+            )
+            return self.async_create_entry(
+                title="", data={**options, camera_stills.CONF_CAMERA_STILLS: changes}
+            )
+        self._battery = camera_stills.battery_cameras(self.hass)
+        schema = vol.Schema(
+            {
+                vol.Optional(camera_stills.CONF_CAMERAS): EntitySelector(
+                    EntitySelectorConfig(domain="camera", multiple=True)
+                )
+            }
+        )
+        offered = sorted(camera_stills.picked(self._battery, options))
+        return self.async_show_form(
+            step_id="camera_stills",
+            data_schema=self.add_suggested_values_to_schema(
+                schema, {camera_stills.CONF_CAMERAS: offered}
+            ),
+        )
+
+    async def async_step_camera_stream(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """C-029: videos converted at once, one number for the whole house."""
+        field = camera_stream.CONF_LIMIT
+        if user_input is not None:
+            await camera_stream.async_set_limit(self.hass, int(user_input[field]))
+            return self.async_abort(reason="camera_stream_saved")
+        return self.async_show_form(
+            step_id="camera_stream",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        field, default=camera_stream.limit(self.hass)
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=0,
+                            max=camera_transcode.MAX_LIMIT,
+                            step=1,
+                            mode=NumberSelectorMode.BOX,
+                        )
+                    )
+                }
+            ),
         )
 
     async def async_step_firmware(

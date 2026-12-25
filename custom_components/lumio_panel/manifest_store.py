@@ -115,6 +115,11 @@ def package(manifest: dict[str, Any], pkg_id: str) -> dict[str, Any] | None:
     return None
 
 
+def held_back(item: dict[str, Any]) -> bool:
+    """Rollout 0: Core refuses it on every panel. No rollout means 100, as in Core."""
+    return bool(item.get("rollout", 100) == 0)
+
+
 def valid_offline_voice(pack_id: object) -> bool:
     return isinstance(pack_id, str) and bool(
         re.fullmatch("lumio-voice-[a-z0-9-]{1,52}", pack_id)

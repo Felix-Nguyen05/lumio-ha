@@ -6,10 +6,10 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | | |
 |---|---|
-| **Phiên bản hiện tại** | [0.5.18](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.18), phát hành 24/12/2026 |
+| **Phiên bản hiện tại** | [0.5.19](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.19), phát hành 25/12/2026 |
 | **Yêu cầu** | Home Assistant Core 2026.11.0 trở lên |
 | **Bản mới tới bạn bằng cách nào** | Home Assistant báo ở **Cài đặt → Cập nhật** khi Lumio Panel được cài từ Marketplace |
-| **Trang cập nhật lúc** | 24/12/2026, theo từng bản phát hành |
+| **Trang cập nhật lúc** | 25/12/2026, theo từng bản phát hành |
 
 ## Đang làm, kế tiếp, sau này
 
@@ -26,6 +26,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
+| [0.5.19](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.19) | 25/12/2026 | Panel này không còn đổi được bố cục hay cài đặt nhạy cảm của panel khác; tiền điện theo 5 bậc giá sinh hoạt áp dụng từ 01/11/2026; VAT tiền điện đổi theo ngày từ 01/01/2027 |
 | [0.5.18](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.18) | 24/12/2026 | Panel ở nhà nhiều thiết bị không còn nối rồi ngắt liên tục; panel nhận đúng cổng và địa chỉ Home Assistant đang dùng |
 | [0.5.17](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.17) | 24/12/2026 | Lumio không còn tự tạo dashboard, không đụng theme và mục Google Gemini của bạn; thẻ cập nhật không còn đứng ở "đang cài" |
 | [0.5.16](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.16) | 22/12/2026 | Lumio Core chỉ cập nhật cùng ROM |
@@ -70,6 +71,7 @@ timeline
         0.5.14 : Dashboard mở được ở mọi thẻ : Bố cục lưới mịn : Hình nền màn chính
         0.5.17 : Bạn tự thêm dashboard : Mục Gemini của bạn được giữ nguyên
         0.5.18 : Panel giữ kết nối ở nhà lớn : Theo đúng cổng Home Assistant
+        0.5.19 : Panel không chiếm quyền nhau : Giá điện mới : VAT theo ngày
     section Đang làm
         Phân phối : Vào danh mục mặc định
     section Kế tiếp

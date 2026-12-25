@@ -117,6 +117,7 @@ class LumioSaverInterval(LumioControlEntity, NumberEntity):
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="invalid_args"
             )
+        await self.async_check_caller()
         config = self.coordinator.data["saver_config"]
         await send_saver_patch(
             self.coordinator.config_entry,
@@ -181,6 +182,7 @@ class LumioWallpaperLevel(LumioControlEntity, NumberEntity):
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="invalid_args"
             )
+        await self.async_check_caller()
         await send_wallpaper_patch(
             self.coordinator.config_entry, {self._field: int(value)}
         )

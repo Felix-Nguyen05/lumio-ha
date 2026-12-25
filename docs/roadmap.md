@@ -6,10 +6,10 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | | |
 |---|---|
-| **Current version** | [0.5.18](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.18), released 2026-12-24 |
+| **Current version** | [0.5.19](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.19), released 2026-12-25 |
 | **Requires** | Home Assistant Core 2026.11.0 or later |
 | **How updates reach you** | Home Assistant shows a notice under **Settings → Updates** when Lumio Panel is installed from the Marketplace |
-| **Page updated** | 2026-12-24, with every release |
+| **Page updated** | 2026-12-25, with every release |
 
 ## Now, next, later
 
@@ -26,6 +26,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | Version | Date | What changed |
 |---|---|---|
+| [0.5.19](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.19) | 2026-12-25 | A panel can no longer change another panel's layout or sensitive settings; electricity cost uses the 5 residential tiers in force since 1 November 2026; the electricity VAT follows the date from 1 January 2027 |
 | [0.5.18](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.18) | 2026-12-24 | Panels in homes with many devices no longer connect and drop without end; panels get the port and address Home Assistant really uses |
 | [0.5.17](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.17) | 2026-12-24 | Lumio no longer creates a dashboard or changes your own theme and Google Gemini settings; updates no longer hang on "installing" |
 | [0.5.16](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.16) | 2026-12-22 | Lumio Core is updated only with the ROM |
@@ -70,6 +71,7 @@ timeline
         0.5.14 : Dashboard loads in any tab : Fine grid layout : Home screen wallpaper
         0.5.17 : You add the dashboard yourself : Your Gemini entry stays yours
         0.5.18 : Panels stay connected in large homes : Follows the Home Assistant port
+        0.5.19 : Panels cannot take over each other : New electricity tiers : VAT follows the date
     section Now
         Distribution : Default catalog listing
     section Next

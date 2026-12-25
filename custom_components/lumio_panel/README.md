@@ -2,7 +2,7 @@
 
 Lumio Link connects a panel to Home Assistant over your local network. Each
 panel appears as one device. You can adjust its backlight, send a notification,
-monitor battery and connection status, and check for app and Core updates.
+monitor connection status, and check for app and Core updates.
 
 Full reference (supported devices and functions, installation and configuration
 parameters, data updates, use cases, examples, known limitations,
@@ -106,7 +106,7 @@ Lumio Panel from **Settings → Marketplace** and restart if prompted.
 
 Lumio Link kết nối panel với Home Assistant qua mạng nội bộ. Mỗi panel xuất
 hiện dưới dạng một thiết bị để bạn chỉnh đèn nền, gửi thông báo, xem tình
-trạng pin và kết nối, hoặc kiểm tra bản cập nhật ứng dụng và Core.
+trạng kết nối, hoặc kiểm tra bản cập nhật ứng dụng và Core.
 
 ### Cài đặt và ghép nối
 

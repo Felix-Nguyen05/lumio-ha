@@ -32,9 +32,17 @@ from .const import (
     EVENT_UNLOCK_HELD,
     EVENT_UPDATE_INSTALLED,
     EVENT_UPDATE_ROLLED_BACK,
+    ROLLBACK_ISSUE,
 )
 from .credentials import async_provision, async_revoke
-from .protocol import Hello, valid_crash_event, valid_panel_event, valid_thermal_zones
+from .protocol import (
+    ROLLBACK_REASONS,
+    Hello,
+    valid_crash_event,
+    valid_panel_event,
+    valid_rom_rollback,
+    valid_thermal_zones,
+)
 from .templates import STORE_KEY
 
 _LOGGER = logging.getLogger(__name__)
@@ -100,7 +108,7 @@ class LumioCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.last_update_success = False
         self._logged_unavailable = False
         self.data = {}
-        client.on_state = self.async_set_updated_data
+        client.on_state = self._state
         client.on_connection = self._connection_changed
         client.on_event = self._event
         client.on_auth_error = lambda: entry.async_start_reauth(hass)
@@ -152,6 +160,57 @@ class LumioCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "version": self.hello.sw_version,
             },
         )
+
+    @property
+    def rom_rollback(self) -> dict[str, Any] | None:
+        """{code, from} of the ROM the panel took back, until it runs another one."""
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self._rollback_id)
+        return issue.data if issue else None
+
+    @property
+    def _rollback_id(self) -> str:
+        return ROLLBACK_ISSUE.format(self.config_entry.entry_id)
+
+    @callback
+    def _rom_rolled_back(self, data: dict[str, Any]) -> None:
+        if self._runs_another(self.data, data["from"]):
+            return  # told late: the panel has moved on since
+        code = data.get("code")
+        if type(code) is not int or not 0 < code < 10**9:  # as Core reads it
+            code = None
+        reason = data.get("reason")
+        known = self.rom_rollback
+        if known and known["code"] != code:
+            # An ignored repair stays ignored; another ROM is news again.
+            ir.async_delete_issue(self.hass, DOMAIN, self._rollback_id)
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            self._rollback_id,
+            data={"code": code, "from": data["from"]},
+            is_fixable=False,
+            is_persistent=True,  # the panel tells it once
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="rom_rolled_back_"
+            + (reason if reason in ROLLBACK_REASONS else "unknown"),
+            translation_placeholders={
+                "name": self.config_entry.title,
+                "version": data["version"],
+                "from": data["from"],
+            },
+        )
+        self.async_update_listeners()
+
+    @staticmethod
+    def _runs_another(state: dict[str, Any], rom: str) -> bool:
+        return state.get("rom_version") not in (None, "", rom)
+
+    @callback
+    def _state(self, data: dict[str, Any]) -> None:
+        known = self.rom_rollback
+        if known and self._runs_another(data, known["from"]):
+            ir.async_delete_issue(self.hass, DOMAIN, self._rollback_id)
+        self.async_set_updated_data(data)
 
     @property
     def available(self) -> bool:
@@ -227,7 +286,10 @@ class LumioCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 _EVENTS[name], {**data, "device_id": self.client.device_id}
             )
             if name == "update_rolled_back":
-                self._problem("ota_error")
+                if valid_rom_rollback(data):
+                    self._rom_rolled_back(data)
+                if data.get("reason") != "menu":  # somebody chose that on the panel
+                    self._problem("ota_error")
         elif name == "crash_reported" and valid_crash_event(data):
             self._problem(data["kind"], data["crash_id"])
 

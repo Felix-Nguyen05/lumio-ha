@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 """PLAN-050 B17: 24 h / 30 day energy and EVN tiered cost for the panel (C-015).
 
-HA reads the hourly long-term statistics of one energy sensor (kWh, total
-increasing), prices this month with the EVN residential tiers from the options,
+HA reads the hourly long-term statistics of one energy sensor (total
+increasing) in kWh, prices this month with the EVN residential tiers from the options,
 and sends `energy_summary` to panels that advertise the command.
 """
 
@@ -11,14 +11,22 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime, timedelta
+from collections.abc import Mapping
+from datetime import date, datetime, timedelta
+from functools import partial
 from typing import TYPE_CHECKING, Any, cast
 
+from homeassistant.const import UnitOfEnergy
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.event import (
+    async_track_point_in_time,
+    async_track_time_interval,
+)
 from homeassistant.util import dt as dt_util
 
 from .client import LinkCommandError
+from .const import DOMAIN
 
 if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry
@@ -29,17 +37,22 @@ CONF_ELECTRICITY = "electricity"
 CONF_ENTITY = "entity_id"
 CONF_TIERS = "tiers"
 CONF_VAT = "vat"
-# EVN residential tiered price, VND/kWh before VAT (QĐ 1279/QĐ-BCT, from 10/05/2025).
+# EVN residential tiered price, VND/kWh before VAT (QĐ 2892/QĐ-BCT, from 01/11/2026).
 # Editable in options; `None` = the open-ended last tier.
 DEFAULT_TIERS: tuple[tuple[int | None, int], ...] = (
-    (50, 1984),
-    (100, 2050),
-    (200, 2380),
-    (300, 2998),
-    (400, 3350),
-    (None, 3460),
+    (100, 1901),
+    (200, 2289),
+    (400, 2894),
+    (700, 3456),
+    (None, 3844),
 )
-DEFAULT_VAT = 8
+# The default until 0.5.18 (QĐ 1279/QĐ-BCT); the options form saved it as text.
+_OLD_DEFAULT_TIERS = "50:1984, 100:2050, 200:2380, 300:2998, 400:3350, :3460"
+# The VAT cut runs to 31/12/2026 (NQ 204/2025/QH15); no extension by 25/12/2026.
+CUT_VAT, FULL_VAT = 8, 10
+FULL_VAT_FROM = date(2027, 1, 1)
+CONF_VAT_KEPT = "vat_kept"  # options: the owner answered the repair with "keep"
+VAT_ISSUE = "vat_cut_ended"
 INTERVAL = timedelta(hours=1)
 _HOURS, _DAYS = 24, 30
 _TIER = re.compile(r"^\s*(\d*)\s*:\s*(\d+)\s*$")
@@ -49,7 +62,7 @@ type Tiers = list[tuple[int | None, int]]
 
 
 def format_tiers(tiers: Tiers | tuple[tuple[int | None, int], ...]) -> str:
-    """`50:1984, 100:2050, …, :3460` — the options text form."""
+    """`100:1901, 200:2289, …, :3844` — the options text form."""
     return ", ".join(f"{'' if up is None else up}:{price}" for up, price in tiers)
 
 
@@ -75,6 +88,19 @@ def parse_tiers(text: str) -> Tiers:
     return tiers
 
 
+def migrate_options(options: Mapping[str, Any]) -> dict[str, Any]:
+    """Replace the old default tiers; prices the user edited stay as they are."""
+    stored = options.get(CONF_ELECTRICITY) or {}
+    try:
+        saved = parse_tiers(stored.get(CONF_TIERS) or "")
+    except ValueError:  # nothing saved, or unreadable: not ours to change
+        return dict(options)
+    if saved != parse_tiers(_OLD_DEFAULT_TIERS):
+        return dict(options)
+    tiers = format_tiers(DEFAULT_TIERS)
+    return {**options, CONF_ELECTRICITY: {**stored, CONF_TIERS: tiers}}
+
+
 def tier_breakdown(kwh: float, tiers: Tiers) -> list[dict[str, Any]]:
     """kWh billed in each tier, cumulative limits as on an EVN bill."""
     rows: list[dict[str, Any]] = []
@@ -95,6 +121,60 @@ def tier_cost(kwh: float, tiers: Tiers, vat: float) -> int:
     return round(net * (1 + vat / 100))
 
 
+def default_vat() -> int:
+    """VAT % for homes that saved none, by today's date in the HA time zone."""
+    return FULL_VAT if dt_util.now().date() >= FULL_VAT_FROM else CUT_VAT
+
+
+@callback
+def entries_on_cut_vat(
+    hass: HomeAssistant, *, include_disabled: bool = False
+) -> list[LumioConfigEntry]:
+    """Entries that saved 8 % and whose owner has not answered the repair yet."""
+    found = []
+    for entry in hass.config_entries.async_entries(
+        DOMAIN, include_ignore=False, include_disabled=include_disabled
+    ):
+        stored = entry.options.get(CONF_ELECTRICITY) or {}
+        if (
+            stored.get(CONF_ENTITY)
+            and stored.get(CONF_VAT) == CUT_VAT
+            and not entry.options.get(CONF_VAT_KEPT)
+        ):
+            found.append(entry)
+    return found
+
+
+@callback
+def check_vat(hass: HomeAssistant, _now: datetime | None = None) -> None:
+    """One repair for the whole house once the cut has ended; never changes a rate."""
+    if default_vat() == FULL_VAT and entries_on_cut_vat(hass):
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            VAT_ISSUE,
+            is_fixable=True,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=VAT_ISSUE,
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, VAT_ISSUE)
+
+
+@callback
+def watch_vat(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
+    """Check now and, if HA runs through it, at the local midnight the cut ends."""
+    check_vat(hass)
+    if default_vat() == CUT_VAT and CONF_ELECTRICITY in entry.options:
+        entry.async_on_unload(
+            async_track_point_in_time(
+                hass,
+                partial(check_vat, hass),
+                dt_util.start_of_local_day(FULL_VAT_FROM),
+            )
+        )
+
+
 def settings(options: dict[str, Any]) -> tuple[str, Tiers, float] | None:
     """(energy entity, tiers, VAT %) from the entry options, or None when unset."""
     stored = options.get(CONF_ELECTRICITY) or {}
@@ -102,7 +182,7 @@ def settings(options: dict[str, Any]) -> tuple[str, Tiers, float] | None:
     if not entity_id:
         return None
     tiers = parse_tiers(stored.get(CONF_TIERS) or format_tiers(DEFAULT_TIERS))
-    return entity_id, tiers, float(stored.get(CONF_VAT, DEFAULT_VAT))
+    return entity_id, tiers, float(stored.get(CONF_VAT, default_vat()))
 
 
 async def _changes(
@@ -121,7 +201,7 @@ async def _changes(
         end,
         {entity_id},
         period,
-        None,
+        {"energy": UnitOfEnergy.KILO_WATT_HOUR},  # None = the unit of the sensor
         {"change"},
     )
     # StatisticsRow is a TypedDict; read it as a plain mapping.

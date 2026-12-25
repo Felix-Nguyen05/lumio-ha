@@ -2,6 +2,40 @@
 
 This file records user-facing changes to Lumio Panel for Home Assistant. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lumio Panel uses [Semantic Versioning](https://semver.org/).
 
+## [0.5.19] - 2026-12-25
+
+### What to do when you upgrade
+
+- **An automation, script or dashboard uses the panel's own battery sensor, or the states `battery` or `wall_dummy` of its *Power source* sensor:** remove that part. It stops working with this update.
+
+### Changed
+
+- **Panels count as running on direct power.** The panel's battery sensor and battery temperature sensor are removed, and *Power source* always shows *Direct power*, also for panels that run an older Lumio Panel. *Supply voltage* stays.
+- **A ROM update is no longer refused below 30 % battery.** The panel checks its power supply itself before it installs.
+- **Electricity cost (EVN): the default VAT follows the date.** It is 8% through 31 December 2026 and 10% from 1 January 2027, when the reduced rate ends. If 8% is in the options you saved, Lumio does not change it by itself: from that day Home Assistant shows one repair where you switch to 10% or keep 8%. Please check your bill.
+- **An update that the panel cannot take yet is no longer offered:** one that is prepared but not open to any panel, or one that needs a newer Lumio Core than the panel has (Lumio Core comes with the ROM). Before, Home Assistant showed it as available, and the panel refused to install it.
+
+### Security
+
+- **One panel can no longer take over another.** From one panel, including the scripts and scenes you start on it, you can still use another panel's backlight, brightness, theme colour, volume and screensaver, wake its screen and show a normal message on it. Anything else there is refused, such as changing its layout or camera settings, reading aloud and critical alerts. A script that tries stops at that step. Saved colour templates are shared, so any panel can still edit them.
+- **Only administrators can revoke a panel's access, restart its app or the device, or change "Show settings on the panel".** This includes scripts started by other users.
+- **Automations written by an administrator still run in full, whichever panel starts them.** If something you need is refused, use an automation or an administrator account; give an automation that does something sensitive a condition.
+- This does not change who can watch cameras: every account in your Home Assistant can still see the cameras you added to it.
+
+### Fixed
+
+- **Electricity cost (EVN) used the old tariff.** The default is now the 5 residential tiers in force since 1 November 2026 (QĐ 2892/QĐ-BCT). Homes still on the old default move to it by themselves; tiers you edited stay as they are.
+- **An energy sensor in Wh or MWh showed wrong use and cost,** 1,000 times too high for Wh. It is now converted to kWh.
+
+### Prepared for a later Lumio Panel
+
+The items below need a Lumio Panel version later than 0.5.7, which is not released yet. They change nothing on today's panels.
+
+- **Video of cameras that only offer a stream.** Cameras with an RTSP or similar stream, whatever their brand, will play full screen as video. At most 2 cameras at once in the whole house; change this in the option **Camera video**, which appears only when the panel supports it. Cameras that only offer WebRTC still need the Home Assistant app.
+- **Battery cameras:** their tiles will only load a picture when you tap them, which saves the camera's battery. Pick the cameras in the option **Cameras on the panel**.
+- **Other camera tiles** will refresh every 3 seconds instead of every second.
+- **ROM updates over the network (not open yet):** when a panel goes back to its previous ROM, Home Assistant will say which one it left and why; a failed update shows a plain sentence instead of a code.
+
 ## [0.5.18] - 2026-12-24
 
 ### What to do when you upgrade

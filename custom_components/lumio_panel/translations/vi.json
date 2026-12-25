@@ -110,7 +110,9 @@
           "assistant_reset": "Khôi phục mẫu trợ lý",
           "assistant_advanced": "Trợ lý giọng nói nâng cao",
           "security": "Bảo mật",
-          "electricity": "Tiền điện (EVN)"
+          "electricity": "Tiền điện (EVN)",
+          "camera_stills": "Camera trên panel",
+          "camera_stream": "Video camera"
         }
       },
       "set_pin": {
@@ -200,18 +202,37 @@
           "clear_alarm_code": "Xoá mã đã lưu. Sau đó panel luôn hỏi mã báo động."
         }
       },
+      "camera_stills": {
+        "title": "Camera trên panel",
+        "data": {
+          "cameras": "Chỉ tải hình khi chạm"
+        },
+        "data_description": {
+          "cameras": "Chọn camera chạy pin và chuông cửa chạy pin. Mỗi lần lấy ảnh là một lần đánh thức camera, nên để thẻ tự làm mới sẽ nhanh hết pin. Thẻ của camera đã chọn chỉ lấy hình khi bạn chạm vào xem. Lumio đã chọn sẵn camera có cảm biến pin; bạn thêm hoặc bỏ được."
+        }
+      },
+      "camera_stream": {
+        "title": "Video camera",
+        "description": "Home Assistant chuyển đổi video của camera khi có người xem trên panel. Các panel cùng xem một camera dùng chung một luồng. Cài đặt này áp dụng cho mọi panel trong nhà.",
+        "data": {
+          "limit": "Số camera chuyển đổi cùng lúc"
+        },
+        "data_description": {
+          "limit": "Từ 0 đến 8, thường để 2. Mỗi luồng đều tốn bộ xử lý của Home Assistant. Quá số này, hoặc khi Home Assistant đang bận, panel hiện ảnh làm mới thay cho video. Đặt 0 thì cả nhà chỉ xem ảnh. Giảm số này có hiệu lực ngay, kể cả với video đang chạy."
+        }
+      },
       "electricity": {
         "title": "Tiền điện (EVN)",
-        "description": "Lumio gửi cho panel lượng điện đã dùng trong 24 giờ, 30 ngày qua và tiền điện tháng này. Giá là bậc thang sinh hoạt EVN, đồng/kWh chưa VAT (QĐ 1279/QĐ-BCT, từ 10/05/2025); đối chiếu hóa đơn và sửa khi EVN đổi giá.",
+        "description": "Lumio gửi cho panel lượng điện đã dùng trong 24 giờ, 30 ngày qua và tiền điện tháng này. Giá là bậc thang sinh hoạt EVN, đồng/kWh chưa VAT (QĐ 2892/QĐ-BCT, từ 01/11/2026); đối chiếu hóa đơn và sửa khi EVN đổi giá.",
         "data": {
           "entity_id": "Cảm biến điện năng",
           "tiers": "Bậc giá",
           "vat": "VAT (%)"
         },
         "data_description": {
-          "entity_id": "Tổng điện năng tính bằng kWh, ví dụ từ bảng Năng lượng. Để trống để ngừng gửi.",
-          "tiers": "Các cặp giới hạn trên:giá, cách nhau bằng dấu phẩy; bậc cuối để trống giới hạn. Ví dụ: 50:1984, 100:2050, 200:2380, 300:2998, 400:3350, :3460",
-          "vat": "VAT cộng vào giá bậc thang, ví dụ 8 hoặc 10."
+          "entity_id": "Tổng điện năng tính bằng Wh, kWh hoặc MWh, ví dụ từ bảng Năng lượng. Để trống để ngừng gửi.",
+          "tiers": "Các cặp giới hạn trên:giá, cách nhau bằng dấu phẩy; bậc cuối để trống giới hạn. Ví dụ: 100:1901, 200:2289, 400:2894, 700:3456, :3844",
+          "vat": "VAT cộng vào giá bậc thang, ví dụ 8 hoặc 10. Thuế suất có thể đổi theo quy định, hãy đối chiếu hóa đơn."
         }
       }
     },
@@ -251,7 +272,8 @@
       "assistant_not_ready": "Trợ lý giọng nói chưa sẵn sàng. Chờ giây lát rồi bấm Gửi lại.",
       "gemini_read_only": "Mục Google Gemini này là của bạn nên Lumio không sửa. Hãy đổi hướng dẫn của trợ lý ở Cài đặt › Thiết bị & dịch vụ › Google Gemini, hoặc nhập khóa chưa có mục Gemini nào.",
       "gemini_no_agent": "Khóa này thuộc mục Google Gemini của bạn nhưng mục đó chưa có trợ lý hội thoại (conversation agent). Hãy thêm ở Cài đặt › Thiết bị & dịch vụ › Google Gemini rồi lưu lại ở đây.",
-      "security_saved": "Đã lưu thiết lập bảo mật."
+      "security_saved": "Đã lưu thiết lập bảo mật.",
+      "camera_stream_saved": "Đã lưu cho mọi panel. Có hiệu lực ngay, kể cả với video đang chạy."
     }
   },
   "entity": {
@@ -268,6 +290,13 @@
               "rescue_failed": "Khôi phục thất bại · cần bảo hành",
               "downgrade": "Từ chối · cũ hơn ROM đang cài",
               "version_unknown": "Từ chối · không rõ phiên bản ROM đang cài",
+              "blocked": "Không cài lại · panel đã bỏ bản này",
+              "recovery_e1": "Chưa cài được · mã E1",
+              "recovery_e2": "Chưa cài được, lỗi khi khôi phục bản trước · mã E2",
+              "recovery_e3": "Không khôi phục được bản trước · mã E3",
+              "recovery_e4": "Dở dang, không đọc được bộ nhớ · mã E4",
+              "recovery_e5": "Cần nạp bằng cáp một lần · mã E5",
+              "waiting_clock": "Đang chờ giờ đúng · đêm tới thử lại",
               "error": "Thất bại"
             }
           },
@@ -334,9 +363,6 @@
           "off": "Tắt"
         }
       },
-      "battery": {
-        "name": "Pin"
-      },
       "wifi_signal": {
         "name": "Tín hiệu Wi-Fi"
       },
@@ -349,9 +375,7 @@
       "power_mode": {
         "name": "Nguồn điện",
         "state": {
-          "battery": "Pin",
-          "wall_dummy": "Điện lưới (mạch giả pin)",
-          "no_battery": "Không có pin"
+          "no_battery": "Nguồn trực tiếp"
         }
       },
       "voltage": {
@@ -604,11 +628,14 @@
     }
   },
   "exceptions": {
+    "admin_only": {
+      "message": "Chỉ quản trị viên Home Assistant mới làm được việc này. Hãy dùng tài khoản quản trị hoặc chạy bằng tự động hóa."
+    },
+    "other_panel": {
+      "message": "Một panel Lumio không được làm việc này trên panel khác. Hãy chạy bằng tự động hóa hoặc tài khoản quản trị."
+    },
     "board_unknown": {
       "message": "Không xác định được đời máy (V1s Ver 1 hay V1s Ver 2) nên chưa thể cập nhật ROM. Hãy cập nhật ứng dụng Lumio trên máy rồi thử lại."
-    },
-    "rom_low_battery": {
-      "message": "Cần pin từ 30% hoặc nguồn sạc ổn định để cài ROM."
     },
     "stale_revision": {
       "message": "Bố cục trên panel đã thay đổi. Hãy kiểm tra bố cục hiện tại rồi thử lại."
@@ -622,8 +649,35 @@
     "install_failed": {
       "message": "Panel báo cập nhật thất bại ({code})."
     },
+    "update_rolled_back": {
+      "message": "Panel đã quay về bản trước và sẽ không tự cài lại bản vừa gỡ."
+    },
+    "rom_blocked": {
+      "message": "Panel đã bỏ bản này để quay về bản trước nên không cài lại. Bản mới hơn vẫn cài được."
+    },
+    "rom_recovery_e1": {
+      "message": "Lần cập nhật gần nhất chưa cài được (mã E1). Panel vẫn dùng bản trước. Hãy thử lại sau; nếu vẫn lỗi, nạp bằng Lumio Flasher."
+    },
+    "rom_recovery_e2": {
+      "message": "Lần cập nhật gần nhất chưa cài được, và panel đã gặp lỗi khi khôi phục bản trước (mã E2). Nếu panel chạy không ổn, nạp bằng Lumio Flasher."
+    },
+    "rom_recovery_e3": {
+      "message": "Không khôi phục được bản trước (mã E3). Panel vẫn dùng bản hiện tại. Nếu panel chạy không ổn, nạp bằng Lumio Flasher."
+    },
+    "rom_recovery_e4": {
+      "message": "Lần cập nhật gần nhất bị dở dang vì panel không đọc được bộ nhớ (mã E4). Nếu panel chạy không ổn, nạp bằng Lumio Flasher."
+    },
+    "rom_recovery_e5": {
+      "message": "Panel chưa cập nhật ROM qua mạng được (mã E5). Hãy nạp bằng cáp với Lumio Flasher một lần, sau đó cập nhật như thường."
+    },
+    "clock_not_set": {
+      "message": "Panel chưa có giờ đúng, thường là do vừa mất điện, nên chưa cập nhật ROM. Panel không bị hỏng. Hãy nối Internet hoặc Home Assistant để panel lấy giờ; đêm tới panel sẽ tự thử lại."
+    },
     "rom_downgrade": {
       "message": "Panel từ chối ROM này vì cũ hơn ROM đang cài."
+    },
+    "rom_not_published": {
+      "message": "Chưa có bản ROM cập nhật qua mạng cho panel này. Panel vẫn dùng bình thường."
     },
     "rom_version_unknown": {
       "message": "Panel từ chối cập nhật ROM vì không đọc hoặc không so được phiên bản ROM (ví dụ ROM gốc). Hãy nạp Lumio bằng Lumio Flasher."
@@ -1363,13 +1417,52 @@
         }
       }
     },
+    "rom_rolled_back_install": {
+      "title": "{name} đã quay về ROM {from}",
+      "description": "ROM {version} chưa cài được nên panel đã quay về bản trước.\n\nPanel đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi panel chạy ROM khác."
+    },
+    "rom_rolled_back_menu": {
+      "title": "{name} đã quay về ROM {from}",
+      "description": "Có người đã chọn “Khôi phục bản trước” trong menu khôi phục của panel, nên ROM {version} được gỡ.\n\nPanel đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi panel chạy ROM khác."
+    },
+    "rom_rolled_back_hang": {
+      "title": "{name} đã quay về ROM {from}",
+      "description": "Panel không khởi động được với ROM {version} nên đã quay về bản trước.\n\nPanel đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi panel chạy ROM khác."
+    },
+    "rom_rolled_back_health": {
+      "title": "{name} đã quay về ROM {from}",
+      "description": "ROM {version} khởi động được nhưng Lumio chạy không ổn, nên panel đã quay về bản trước.\n\nPanel đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi panel chạy ROM khác."
+    },
+    "rom_rolled_back_key": {
+      "title": "{name} đã quay về ROM {from}",
+      "description": "Sau khi lên ROM {version}, panel không đọc được liên kết với Home Assistant nên đã quay về bản trước.\n\nPanel đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi panel chạy ROM khác."
+    },
+    "rom_rolled_back_unknown": {
+      "title": "{name} đã quay về ROM {from}",
+      "description": "Panel đã bỏ ROM {version} và quay về bản trước. Chưa rõ lý do.\n\nPanel đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi panel chạy ROM khác."
+    },
+    "vat_cut_ended": {
+      "title": "Kiểm tra VAT của tiền điện",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Kiểm tra VAT của tiền điện",
+            "description": "Lumio đang cộng VAT 8 % vào tiền điện. Mức giảm này có hạn đến hết 31/12/2026, nên hóa đơn lập từ 01/01/2027 có thể tính 10 %.\n\nHãy xem mức VAT trên hóa đơn tiền điện lập từ 01/01/2027 rồi chọn. Chưa có hóa đơn đó thì cứ để mục này lại. Muốn đổi sau, mở tích hợp Lumio Panel, chọn **Cấu hình › Tiền điện (EVN)**.",
+            "menu_options": {
+              "change": "Đổi sang 10 %",
+              "keep": "Giữ nguyên 8 %"
+            }
+          }
+        }
+      }
+    },
     "outdated_firmware": {
       "title": "{name}: app panel {version} quá cũ để điều khiển",
       "description": "{name} đang chạy app Lumio {version}, chỉ hỗ trợ các tính năng Lumio Link cơ bản. Chủ đề, bố cục, màn chờ, âm lượng, Wi-Fi và PIN sẽ chưa dùng được cho tới khi bạn cài app Lumio mới nhất từ thực thể cập nhật **App Lumio** của panel. Mục này tự biến mất khi panel đã cập nhật kết nối lại."
     },
     "github_token_rejected": {
       "title": "GitHub từ chối token firmware Lumio",
-      "description": "Lumio không đọc được kho firmware riêng vì GitHub từ chối token (hết hạn hoặc đã thu hồi). Tạo token chỉ đọc mới, rồi mở integration Lumio Panel, chọn **Cấu hình › Nguồn cập nhật** và dán vào. Trong lúc đó cập nhật từ bản mirror công khai vẫn hoạt động."
+      "description": "Lumio không đọc được kho firmware riêng vì GitHub từ chối token (hết hạn hoặc đã thu hồi). Tạo token chỉ đọc mới, rồi mở integration Lumio Panel, chọn **Cấu hình › Nguồn firmware** và dán vào. Trong lúc đó cập nhật từ bản mirror công khai vẫn hoạt động."
     },
     "local_voice_suggested": {
       "title": "Cài nhận và đọc giọng cho Lumio",

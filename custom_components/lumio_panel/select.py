@@ -202,6 +202,7 @@ class LumioSaverSelect(LumioControlEntity, SelectEntity):
         return attrs
 
     async def async_select_option(self, option: str) -> None:
+        await self.async_check_caller()
         config = self._config
         patch: dict[str, Any] = {"revision": config["revision"]}
         if self._key == "screensaver_preset":
@@ -247,6 +248,7 @@ class LumioSaverClockSelect(LumioControlEntity, SelectEntity):
         return clock_style(config) if config else None
 
     async def async_select_option(self, option: str) -> None:
+        await self.async_check_caller()
         config = self.coordinator.data["saver_config"]
         patch = {"revision": config["revision"], "clock": {"style": option}}
         await send_saver_patch(self.coordinator.config_entry, patch)
@@ -294,6 +296,7 @@ class LumioWallpaperSelect(LumioControlEntity, SelectEntity):
         return {k: state[k] for k in ("color", "image", "images")}
 
     async def async_select_option(self, option: str) -> None:
+        await self.async_check_caller()
         state = self.coordinator.data["wallpaper"]
         patch: dict[str, Any] = {"type": option}
         if option in ("image", "album") and not state["images"]:

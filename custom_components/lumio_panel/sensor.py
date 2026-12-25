@@ -12,18 +12,18 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
-    PERCENTAGE,
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     EntityCategory,
     UnitOfElectricPotential,
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import DOMAIN
 from .coordinator import LumioConfigEntry, LumioCoordinator
 from .entity import LumioControlEntity, LumioEntity, discover_controls
-from .protocol import POWER_MODES
 
 SENSORS = (
     SensorEntityDescription(
@@ -45,18 +45,14 @@ SENSORS = (
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
 )
-BATTERY = SensorEntityDescription(
-    key="battery",
-    device_class=SensorDeviceClass.BATTERY,
-    native_unit_of_measurement=PERCENTAGE,
-    state_class=SensorStateClass.MEASUREMENT,
-)
-# C-013 (PLAN-050 B24): created once the panel reports the key.
+# C-013: every panel counts as running on direct power, whatever an older one reports.
+DIRECT_POWER = "no_battery"
+# Created once the panel reports the key.
 POWER = (
     SensorEntityDescription(
         key="power_mode",
         device_class=SensorDeviceClass.ENUM,
-        options=list(POWER_MODES),
+        options=[DIRECT_POWER],
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     SensorEntityDescription(
@@ -66,7 +62,7 @@ POWER = (
         suggested_display_precision=2,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
-        # mV moves with every battery broadcast: one recorder row per change.
+        # mV moves with every power broadcast: one recorder row per change.
         entity_registry_enabled_default=False,
     ),
 )
@@ -85,7 +81,13 @@ async def async_setup_entry(
         entry, async_add_entities, LumioSSID, {"wifi_ssid": ("set_wifi", "wifi_ssid")}
     )
     coordinator = entry.runtime_data.coordinator
-    known_zones: set[str] = set()
+    # Registered by versions that still had battery entities.
+    registry = er.async_get(hass)
+    for key in ("battery", "temperature_battery"):
+        unique_id = f"{coordinator.hello.id}_{key}"
+        if old := registry.async_get_entity_id("sensor", DOMAIN, unique_id):
+            registry.async_remove(old)
+    known_zones = {"battery"}  # sent by panels before 0.5.8, not wanted
 
     @callback
     def discover_zones() -> None:
@@ -100,11 +102,10 @@ async def async_setup_entry(
     discover_zones()
     entry.async_on_unload(coordinator.async_add_listener(discover_zones))
     async_add_entities(LumioSensor(coordinator, desc) for desc in SENSORS)
-    pending = {desc.key: desc for desc in (BATTERY, *POWER)}
+    pending = {desc.key: desc for desc in POWER}
 
     @callback
     def discover_reported() -> None:
-        """Battery appears with its first reading, power keys once reported."""
         found = [
             desc
             for key, desc in pending.items()
@@ -155,14 +156,6 @@ class LumioSensor(LumioEntity, SensorEntity):
         return attributes
 
     @property
-    def available(self) -> bool:
-        # A wall_dummy or no_battery panel reports no real percentage (C-013).
-        if self.entity_description.key == "battery":
-            mode = self.coordinator.data.get("power_mode", "battery")
-            return super().available and mode == "battery"
-        return super().available
-
-    @property
     def native_value(self) -> str | int | float | datetime | None:
         state = self.coordinator.data
         key = self.entity_description.key
@@ -171,6 +164,8 @@ class LumioSensor(LumioEntity, SensorEntity):
         if key == "voltage":
             millivolts = state.get("voltage_mv")
             return None if millivolts is None else millivolts / 1000
+        if key == "power_mode":
+            return DIRECT_POWER if key in state else None
         value = state.get(key)
         if key == "boot_time" and value is not None:
             try:

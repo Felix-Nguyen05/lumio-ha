@@ -2,6 +2,40 @@
 
 Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home Assistant. Bản tiếng Anh: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.5.19] - 2026-12-25
+
+### Cần làm khi nâng cấp
+
+- **Tự động hóa, script hoặc dashboard có dùng cảm biến pin của chính panel, hoặc trạng thái `battery`, `wall_dummy` của cảm biến *Nguồn điện*:** hãy bỏ phần đó. Phần này ngừng chạy từ bản này.
+
+### Thay đổi
+
+- **Panel được coi là chạy bằng nguồn trực tiếp.** Cảm biến pin và cảm biến nhiệt độ pin của panel được gỡ; *Nguồn điện* luôn hiện *Nguồn trực tiếp*, kể cả với panel chạy bản Lumio Panel cũ. *Điện áp nguồn* vẫn còn.
+- **Không còn từ chối cập nhật ROM khi pin dưới 30 %.** Panel tự kiểm nguồn điện trước khi cài.
+- **Tiền điện (EVN): VAT mặc định đi theo ngày.** Đến hết 31/12/2026 là 8 %, từ 01/01/2027 là 10 %, khi mức giảm hết hạn. Nếu tùy chọn đã lưu đang là 8 %, Lumio không tự đổi: từ ngày đó Home Assistant hiện một mục sửa chữa để bạn đổi sang 10 % hoặc giữ nguyên 8 %. Hãy đối chiếu hóa đơn.
+- **Không còn mời bản cập nhật mà panel chưa cài được:** bản đã chuẩn bị nhưng chưa mở cho panel nào, hoặc bản cần Lumio Core mới hơn Core trên panel (Lumio Core đi kèm ROM). Trước đây Home Assistant báo có bản mới, rồi panel từ chối cài.
+
+### Bảo mật
+
+- **Panel này không còn chiếm quyền được panel khác.** Từ một panel, kể cả script và ngữ cảnh bạn bấm trên đó, vẫn chỉnh được đèn nền, độ sáng, màu nhấn, âm lượng, màn chờ của panel khác, đánh thức màn và gửi lời nhắn thường hiện lên màn. Việc khác trên panel đó bị từ chối, ví dụ đổi bố cục, đổi cài đặt camera, đọc to, gửi cảnh báo khẩn. Script có việc bị từ chối sẽ dừng ở bước đó. Các mẫu màu đã lưu là của chung, nên panel nào cũng sửa được.
+- **Chỉ quản trị viên mới thu hồi được quyền của panel, khởi động lại ứng dụng hoặc thiết bị, và đổi công tắc "Hiện Cài đặt trên panel".** Script do người dùng khác chạy cũng theo luật này.
+- **Tự động hóa do quản trị viên viết vẫn chạy đủ, dù được bấm từ panel nào.** Việc bạn cần mà bị từ chối thì hãy dùng tự động hóa hoặc tài khoản quản trị; tự động hóa làm việc nhạy cảm nên có điều kiện.
+- Bản này không đổi việc ai xem được camera: mọi tài khoản trong Home Assistant của bạn vẫn xem được các camera đã đưa vào đó.
+
+### Sửa lỗi
+
+- **Tiền điện (EVN) còn tính theo giá cũ.** Mặc định nay là 5 bậc giá sinh hoạt áp dụng từ 01/11/2026 (QĐ 2892/QĐ-BCT). Nhà còn dùng nguyên mặc định cũ được tự chuyển; bậc giá bạn đã sửa thì giữ nguyên.
+- **Cảm biến điện năng tính bằng Wh hoặc MWh hiện sai lượng điện và số tiền,** với Wh là cao gấp 1.000 lần. Nay được đổi ra kWh.
+
+### Chuẩn bị cho bản Lumio Panel sau
+
+Các mục dưới đây cần bản Lumio Panel mới hơn 0.5.7, chưa phát hành. Với panel hiện nay, chúng chưa thay đổi gì.
+
+- **Xem video của camera chỉ có luồng.** Camera có luồng RTSP hoặc tương tự, không phân biệt hãng, sẽ xem to được bằng video. Tối đa 2 camera cùng lúc cho cả nhà, đổi ở tùy chọn **Video camera**; tùy chọn này chỉ hiện khi panel hỗ trợ. Camera chỉ có WebRTC vẫn phải xem trong ứng dụng Home Assistant.
+- **Camera chạy pin:** thẻ sẽ chỉ tải hình khi bạn chạm, để camera đỡ hao pin. Chọn camera ở tùy chọn **Camera trên panel**.
+- **Thẻ camera khác** sẽ làm mới ảnh 3 giây một lần thay vì 1 giây.
+- **Cập nhật ROM qua mạng (chưa mở):** panel quay về bản trước thì Home Assistant sẽ cho biết đã rời bản nào và vì sao; cập nhật không thành thì hiện câu dễ hiểu thay cho mã.
+
 ## [0.5.18] - 2026-12-24
 
 ### Cần làm khi nâng cấp

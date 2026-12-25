@@ -2,7 +2,7 @@
 
 [English](README.md) · [Nhật ký thay đổi](CHANGELOG.vi.md) · [Tham chiếu: thiết bị, chức năng, thông số, ví dụ, giới hạn, khắc phục sự cố](docs/reference.vi.md)
 
-Lumio Panel kết nối panel của bạn với Home Assistant qua mạng nội bộ. Mỗi panel xuất hiện dưới dạng một thiết bị để bạn điều khiển màn hình và đèn nền, gửi thông báo, xem trạng thái chuyển động và pin, hoặc cập nhật ứng dụng Lumio.
+Lumio Panel kết nối panel của bạn với Home Assistant qua mạng nội bộ. Mỗi panel xuất hiện dưới dạng một thiết bị để bạn điều khiển màn hình và đèn nền, gửi thông báo, xem trạng thái chuyển động, hoặc cập nhật ứng dụng Lumio.
 
 | Thẻ phòng trên dashboard Lumio | Mục Màn chờ trong card panel |
 | --- | --- |
@@ -135,7 +135,7 @@ frontend:
 | Thực thể | Chức năng |
 | --- | --- |
 | Đèn | Bật, tắt và chỉnh độ sáng đèn nền. |
-| Cảm biến | Trạng thái màn hình, lần khởi động gần nhất và mức pin khi panel có báo. Cảm biến chẩn đoán tín hiệu Wi-Fi mặc định bị tắt. |
+| Cảm biến | Trạng thái màn hình và lần khởi động gần nhất. Cảm biến chẩn đoán tín hiệu Wi-Fi mặc định bị tắt. |
 | Cảm biến nhị phân | Phát hiện chuyển động trên panel. |
 | Nút | Đánh thức màn hình, khởi động lại ứng dụng và khởi động lại panel. |
 | Thông báo | Gửi nội dung và tiêu đề tùy chọn tới panel. |
@@ -172,7 +172,7 @@ Trong mục **Cấu hình** của Lumio Panel, chọn kênh **stable** để s�
 
 ## Lộ trình
 
-Phiên bản hiện tại: **0.5.18** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
+Phiên bản hiện tại: **0.5.19** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
 
 | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|

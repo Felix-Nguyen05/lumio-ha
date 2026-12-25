@@ -54,6 +54,8 @@ CONTROL_COMMANDS = {
     "show_camera",
     "energy_summary",  # PLAN-050 B17, contract C-015
     "simple_mode",  # PLAN-050 B11, contract C-012
+    "camera_stills",  # contract C-028
+    "camera_stream",  # contract C-029
 }
 _ENUM_COMMANDS = {
     "rollback": ("kind", ("app", "rom")),
@@ -177,7 +179,6 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     "screen": str,
     "brightness": int,
     "motion": bool,
-    "battery": (int, type(None)),
     "charging": bool,
     "wifi_rssi": int,
     "ip": str,
@@ -193,12 +194,10 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     "update_progress": (int, type(None)),
     "media_state": str,
     "analytics": dict,
-    # C-013 (PLAN-050 B24): wall_dummy/no_battery send battery = null.
-    "power_mode": str,
+    "power_mode": str,  # C-013
     "voltage_mv": int,
 }
-POWER_MODES = ("battery", "wall_dummy", "no_battery")
-_STATE_LIMITS = {"brightness": 255, "battery": 100, "update_progress": 100}
+_STATE_LIMITS = {"brightness": 255, "update_progress": 100}
 _STATE_RANGES = {
     "idle_s": (_MIN_IDLE, _MAX_IDLE),
     "volume": (0, _MAX_VOLUME),
@@ -209,7 +208,8 @@ _STATE_ENUMS: dict[str, tuple[str, ...]] = {
     "screen": ("on", "screensaver", "off"),
     "media_state": ("idle", "playing"),
     "kiosk": ("locked", "temporary_exit", "unavailable"),
-    "power_mode": POWER_MODES,
+    # Panels before 0.5.8 send the first two; newer ones only no_battery (C-013).
+    "power_mode": ("battery", "wall_dummy", "no_battery"),
 }
 
 
@@ -709,6 +709,14 @@ def validate_args(
         valid = valid_energy_summary(args)
     elif cmd == "simple_mode":
         valid = valid_simple_mode(args)
+    elif cmd == "camera_stills":
+        valid = _valid_camera_stills(args)
+    elif cmd == "camera_stream":
+        valid = (
+            args.keys() <= {"version", "video"}
+            and type(args.get("version")) is int
+            and type(args.get("video", True)) is bool
+        )
     elif cmd in SAVER_COMMANDS:
         valid = _valid_saver_args(args)
     elif cmd in ACCENT_COMMANDS:
@@ -721,6 +729,8 @@ def validate_args(
         raise ProtocolError("invalid_args")
 
 
+_CAMERA_ID = re.compile(r"camera\.[a-z0-9_]+")
+MAX_CAMERAS = 200  # C-028: one 64 KiB Link frame
 _EMPTY_COMMANDS = frozenset(
     {
         "reset_pin",
@@ -745,6 +755,19 @@ def _valid_timed_toggle(cmd: str, args: dict[str, Any]) -> bool:
     )
 
 
+def _valid_camera_stills(args: dict[str, Any]) -> bool:
+    cameras = args.get("cameras")
+    return (
+        args.keys() == {"cameras"}
+        and isinstance(cameras, dict)
+        and len(cameras) <= MAX_CAMERAS
+        and all(
+            _CAMERA_ID.fullmatch(camera) and mode in ("tap", "normal")
+            for camera, mode in cameras.items()
+        )
+    )
+
+
 def _valid_simple_control_args(cmd: str, args: dict[str, Any]) -> bool | None:
     if cmd in _EMPTY_COMMANDS:
         return not args
@@ -757,7 +780,7 @@ def _valid_simple_control_args(cmd: str, args: dict[str, Any]) -> bool | None:
         return (
             args.keys() == {"entity_id"}
             and isinstance(camera, str)
-            and re.fullmatch(r"camera\.[a-z0-9_]+", camera) is not None
+            and _CAMERA_ID.fullmatch(camera) is not None
         )
     if cmd in _ENUM_COMMANDS:
         field, allowed = _ENUM_COMMANDS[cmd]
@@ -1234,6 +1257,22 @@ def valid_crash_event(data: dict[str, Any]) -> bool:
         data.keys() == {"crash_id", "kind"}
         and _VALID_ID(data["crash_id"])
         and data["kind"] in CRASH_KINDS
+    )
+
+
+ROLLBACK_REASONS = ("install", "menu", "hang", "health", "key")
+_ROM_NAME = _match(re.compile(r"[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}(-dev)?"))
+
+
+def valid_rom_rollback(data: dict[str, Any]) -> bool:
+    """Event `update_rolled_back` that names the ROM taken back and the one running.
+
+    Older panels send {} or only the kind; fields a newer panel adds are ignored.
+    """
+    return (
+        data.get("kind") == "rom"
+        and _ROM_NAME(data.get("version"))
+        and _ROM_NAME(data.get("from"))
     )
 
 

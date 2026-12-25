@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
-"""PLAN-048: a panel problem repair whose fix is sending the user's report."""
+"""Repairs with a fix: send a problem report (PLAN-048), pick the VAT rate."""
 
 from typing import Any, cast
 
@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig
 
+from . import energy
 from .analytics import DATA_KEY
 
 _MAX_TEXT = 2000
@@ -63,8 +64,46 @@ class FeedbackRepairFlow(RepairsFlow):
         )
 
 
+class VatRepairFlow(RepairsFlow):
+    """The reduced VAT ended: one answer for every entry that saved it, disabled too."""
+
+    async def async_step_init(
+        self, user_input: dict[str, str] | None = None
+    ) -> FlowResult:
+        return self.async_show_menu(step_id="init", menu_options=["change", "keep"])
+
+    async def async_step_change(
+        self, user_input: dict[str, str] | None = None
+    ) -> FlowResult:
+        for entry in energy.entries_on_cut_vat(self.hass, include_disabled=True):
+            stored = {
+                **entry.options[energy.CONF_ELECTRICITY],
+                energy.CONF_VAT: energy.FULL_VAT,
+            }
+            self.hass.config_entries.async_update_entry(
+                entry, options={**entry.options, energy.CONF_ELECTRICITY: stored}
+            )
+            if entry.state is ConfigEntryState.LOADED:  # do not wait for the hour
+                entry.async_create_background_task(
+                    self.hass,
+                    energy.async_push(self.hass, entry),
+                    "Lumio energy summary",
+                )
+        return self.async_create_entry(data={})
+
+    async def async_step_keep(
+        self, user_input: dict[str, str] | None = None
+    ) -> FlowResult:
+        for entry in energy.entries_on_cut_vat(self.hass, include_disabled=True):
+            self.hass.config_entries.async_update_entry(
+                entry, options={**entry.options, energy.CONF_VAT_KEPT: True}
+            )
+        return self.async_create_entry(data={})
+
+
 async def async_create_fix_flow(
     hass: HomeAssistant, issue_id: str, data: _IssueData | None
 ) -> RepairsFlow:
-
+    if issue_id == energy.VAT_ISSUE:
+        return VatRepairFlow()
     return FeedbackRepairFlow(data)

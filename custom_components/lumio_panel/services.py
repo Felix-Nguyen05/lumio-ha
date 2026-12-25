@@ -8,8 +8,10 @@ from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 from homeassistant.auth.permissions.const import POLICY_CONTROL
+from homeassistant.components.update import DATA_COMPONENT
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import (
+    Context,
     HomeAssistant,
     ServiceCall,
     ServiceResponse,
@@ -26,6 +28,7 @@ from .analytics import DATA_KEY as ANALYTICS
 from .analytics import FEEDBACK_KINDS
 from .client import LinkCommandError
 from .const import DOMAIN
+from .credentials import async_check_caller
 from .protocol import (
     CAP_SAVER,
     CAP_SAVER_CLOCK,
@@ -35,6 +38,7 @@ from .protocol import (
 )
 from .saver_config import CLOCK_STYLES, MAX_IMAGES
 from .templates import STORE_KEY, TemplateCatalog
+from .update import LumioUpdateEntity
 
 if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry
@@ -281,6 +285,24 @@ def entry_for_device(hass: HomeAssistant, device_id: str) -> LumioConfigEntry:
         ):
             return entry
     raise fail("device_not_found")
+
+
+async def check_control(
+    hass: HomeAssistant, context: Context, device_id: str, action: str
+) -> LumioConfigEntry:
+    """The panel's entry, for a caller who may use this action on it."""
+    if context.user_id:
+        user = await hass.auth.async_get_user(context.user_id)
+        entities = er.async_entries_for_device(er.async_get(hass), device_id)
+        if user is None or not any(
+            entity.platform == DOMAIN
+            and user.permissions.check_entity(entity.entity_id, POLICY_CONTROL)
+            for entity in entities
+        ):
+            raise Unauthorized(context=context)
+    entry = entry_for_device(hass, device_id)
+    await async_check_caller(hass, context, entry, action)
+    return entry
 
 
 async def _caller_entry(call: ServiceCall) -> LumioConfigEntry:
@@ -650,6 +672,17 @@ FEEDBACK_SCHEMA = vol.Schema(
 )
 
 
+async def _ask_core(call: ServiceCall, entity: LumioUpdateEntity) -> None:
+    """Install a ROM the panel left: update.install sees nothing newer and refuses."""
+    if call.context.user_id:  # what update.install checks for its caller
+        user = await call.hass.auth.async_get_user(call.context.user_id)
+        if user is None or not user.permissions.check_entity(
+            entity.entity_id, POLICY_CONTROL
+        ):
+            raise Unauthorized(context=call.context, entity_id=entity.entity_id)
+    await entity.async_install(None, False)
+
+
 async def async_setup_services(hass: HomeAssistant) -> None:
     catalog = TemplateCatalog(hass)
     await catalog.async_setup()
@@ -667,6 +700,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             if state.state == "unavailable":
                 # PLAN-074 B4: online (checked above) but no known board.
                 raise fail("board_unknown")
+            entity = hass.data[DATA_COMPONENT].get_entity(entity_id)
+            if isinstance(entity, LumioUpdateEntity) and entity.taken_back:
+                await _ask_core(call, entity)
+                return None
             await hass.services.async_call(
                 "update",
                 "install",
@@ -675,17 +712,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 context=call.context,
             )
             return None
-        if call.service == "speak" and call.context.user_id:
-            user = await hass.auth.async_get_user(call.context.user_id)
-            entities = er.async_entries_for_device(
-                er.async_get(hass), call.data["device_id"]
+        if call.service == "speak":
+            await check_control(
+                hass, call.context, call.data["device_id"], call.service
             )
-            if user is None or not any(
-                entity.platform == DOMAIN
-                and user.permissions.check_entity(entity.entity_id, POLICY_CONTROL)
-                for entity in entities
-            ):
-                raise Unauthorized(context=call.context)
         args = dict(call.data)
         del args["device_id"]
         if "language" in args:

@@ -36,6 +36,18 @@ EVENT_PAGE_CHANGED = "lumio_panel_page_changed"
 
 APP_ID = "vn.lumio.panel"
 CORE_ID = "vn.lumio.updater"
+# versionCode of every Core released before 0.6.0. A panel reports only the name of
+# its Core, while a manifest asks for a code (min_updater).
+CORE_CODES = {
+    "0.1.0": 26112001,
+    "0.2.0": 26120301,
+    "0.2.1": 26120501,
+    "0.5.2": 26120502,
+    "0.5.3": 26121101,
+    "0.5.4": 26121201,
+    "0.5.5": 26121202,
+    "0.5.6": 26122201,
+}
 # PLAN-074 B4: one ROM channel per board (rom-<board> from the panel's "board"
 # state). The bare "rom" channel is never published: an old Core asking for it
 # gets the same 404 as "nothing published yet".
@@ -54,11 +66,15 @@ FIRMWARE_CHANNELS = ("stable", "beta", *ROM_CHANNELS, "voice")
 # there is no fault, so it is neither logged nor shown in diagnostics (AUDIT B2).
 # Whatever is on the network there is neither downloaded nor offered.
 # Remove a ROM channel once its manifest-rom-<board>.json is published, and not
-# before these three are solved (review W15, 24/12/2026):
+# before these two are solved (review W15, 24/12/2026):
 # - no_space never ends: old releases go only after the next one is downloaded;
-# - http.py still serves a stored release of a closed or withdrawn channel;
 # - the stored ROMs (about 1.4 GB a board) are part of every HA backup.
+# This list is not the gate of an update: Core also asks GitHub by itself, so the
+# one gate is publishing the manifest there, and http.py serves what was copied in
+# by hand for a trial (PLAN-088 section 9.6).
 UNPUBLISHED_CHANNELS = frozenset(ROM_CHANNELS)
+# Repair of a ROM the panel took back; its data names that ROM (coordinator.py).
+ROLLBACK_ISSUE = "rom_rolled_back_{}"
 CONF_TOKEN = "token"
 CONF_FINGERPRINT = "fingerprint"
 CONF_CHANNEL = "channel"

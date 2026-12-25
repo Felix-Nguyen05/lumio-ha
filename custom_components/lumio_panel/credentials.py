@@ -14,8 +14,8 @@ from homeassistant.auth.const import GROUP_ID_USER
 from homeassistant.auth.models import User
 from homeassistant.components import websocket_api
 from homeassistant.components.websocket_api.connection import ActiveConnection
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.core import Context, HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryNotReady, Unauthorized
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.network import NoURLAvailableError, get_url
@@ -34,6 +34,81 @@ _DELIVERED = "panel_api_token_id"
 _DELIVERED_URL = "panel_api_url"
 REVOKED = "panel_revoked"  # set by the revoke button; cleared by a new pairing
 _LIFETIME = timedelta(days=3650)
+_CLIENT_NAME = f"{DOMAIN}/"  # + entry id: the refresh token of a panel's account
+
+# Who may use each control entity (translation key), action or device action.
+# A name missing here counts as OWN, so another panel's account is refused.
+ANY_PANEL = "any_panel"  # harmless from another panel, e.g. in a good-night script
+SHARED = "shared"  # belongs to every panel
+OWN = "own"  # everyone but another panel's account
+ADMIN = "admin"  # cuts the panel off, restarts it or opens its Settings
+ACCESS = {
+    **dict.fromkeys(
+        (
+            "accent",
+            "accent_shade",
+            "accent_tone",
+            "backlight",
+            "notify",  # shown on the screen, never read aloud
+            "screen_off",
+            "screensaver",
+            "screensaver_clock",
+            "screensaver_delay",
+            "screensaver_photo_interval",
+            "screensaver_preset",
+            "send_notification",
+            "set_screensaver_preset",
+            "volume",
+            "wake",
+        ),
+        ANY_PANEL,
+    ),
+    # One list of colour templates for all panels; the app saves to it by itself.
+    **dict.fromkeys(("delete_template", "reorder_templates", "save_template"), SHARED),
+    **dict.fromkeys(
+        (
+            "allow_edit",
+            "camera",
+            "camera_fps",
+            "camera_mode",
+            "default_page",
+            "flip_180",
+            "layout",
+            "layout_density",
+            "layout_style",
+            "notify_critical",  # sounds an alarm
+            "rail_mic",
+            "rail_motion",
+            "screensaver_background",
+            "screensaver_theme",
+            "sfx",
+            "share_analytics",
+            "share_crash_reports",
+            "show_camera",
+            "show_page",
+            "simple_mode",
+            "speak",
+            "speaker",  # play_media reads aloud too; its volume counts as "volume"
+            "theme",
+            "wallpaper",
+            "wallpaper_blur",
+            "wallpaper_dim",
+        ),
+        OWN,
+    ),
+    **dict.fromkeys(
+        (
+            "app",
+            "core",
+            "reboot",
+            "restart_app",
+            "revoke_access",
+            "rom",
+            "show_settings",
+        ),
+        ADMIN,
+    ),
+}
 
 
 @callback
@@ -137,6 +212,48 @@ async def _async_panel_url(hass: HomeAssistant, delivered: str | None = None) ->
     return configured if url == URL(configured) else str(url).rstrip("/")
 
 
+async def async_check_caller(
+    hass: HomeAssistant,
+    context: Context | None,
+    entry: LumioConfigEntry | None,
+    control: str,
+) -> None:
+    """Refuse a user who may not use this control; automations carry no user.
+
+    Scripts, scenes and voice started on a panel run as that panel's account.
+    `entry` is the target panel, None for what all panels share.
+    """
+    if context is None or context.user_id is None:
+        return
+    user = await hass.auth.async_get_user(context.user_id)
+    if user is not None and user.is_admin:
+        return
+    access = ACCESS.get(control, OWN)
+    if user is None or access == ADMIN:
+        key = "admin_only"
+    else:
+        panels = {
+            e.data.get(_USER_ID) for e in hass.config_entries.async_entries(DOMAIN)
+        }
+        own = entry is not None and entry.data.get(_USER_ID) == user.id
+        # The account of a panel that is no longer paired may do nothing.
+        orphan = user.system_generated and any(
+            (token.client_name or "").startswith(_CLIENT_NAME)
+            for token in user.refresh_tokens.values()
+        )
+        if user.id in panels:
+            if own or access != OWN:
+                return
+        elif not orphan:
+            return
+        key = "other_panel"
+    err = Unauthorized(context=context)
+    # Unauthorized takes no translation; HA sends these on to whoever called.
+    err.translation_domain, err.translation_key = DOMAIN, key
+    err.generate_message = True
+    raise err
+
+
 async def _entry_user(hass: HomeAssistant, entry: LumioConfigEntry) -> User | None:
     if user_id := entry.data.get(_USER_ID):
         user = await hass.auth.async_get_user(user_id)
@@ -216,7 +333,7 @@ async def async_provision(
 
     # HA requires system-type refresh tokens for system users. Only the signed,
     # long-lived access token leaves HA. Record its ID after the panel's ACK.
-    name = f"lumio_panel/{entry.entry_id}"
+    name = f"{_CLIENT_NAME}{entry.entry_id}"
     refresh = next(
         (t for t in user.refresh_tokens.values() if t.client_name == name), None
     )

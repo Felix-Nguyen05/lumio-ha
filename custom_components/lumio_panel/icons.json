@@ -210,9 +210,6 @@
       "zone_temperature": {
         "default": "mdi:thermometer"
       },
-      "battery": {
-        "default": "mdi:battery"
-      },
       "wifi_signal": {
         "default": "mdi:wifi-strength-2"
       },
@@ -220,12 +217,7 @@
         "default": "mdi:clock-start"
       },
       "power_mode": {
-        "default": "mdi:power-plug",
-        "state": {
-          "battery": "mdi:battery",
-          "wall_dummy": "mdi:power-plug-battery",
-          "no_battery": "mdi:power-plug"
-        }
+        "default": "mdi:power-plug"
       },
       "voltage": {
         "default": "mdi:sine-wave"

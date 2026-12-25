@@ -41,6 +41,7 @@ class LumioRevokeButton(LumioEntity, ButtonEntity):
         return True
 
     async def async_press(self) -> None:
+        await self.async_check_caller()
         await async_revoke_panel(
             self.hass, self.coordinator.config_entry, self.coordinator.client
         )

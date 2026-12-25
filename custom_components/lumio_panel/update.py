@@ -20,6 +20,7 @@ from homeassistant.helpers.restore_state import RestoredExtraData
 from . import LumioData
 from .const import (
     APP_ID,
+    CORE_CODES,
     CORE_ID,
     DOMAIN,
     INSTALL_TIMEOUT,
@@ -28,7 +29,7 @@ from .const import (
 )
 from .coordinator import LumioConfigEntry
 from .entity import LumioEntity
-from .manifest_store import package, rom_artifact
+from .manifest_store import held_back, package, rom_artifact
 
 if TYPE_CHECKING:
     from .firmware import FirmwareStore
@@ -37,7 +38,6 @@ _ACTIVE = {"checking", "downloading", "verifying", "installing"}
 # Core 0.5.0 RomPolicy: the ROMs it can compare; anything else it refuses.
 _ROM_INSTALLED = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(-dev)?")
 _ROM_TARGET = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
-MIN_ROM_BATTERY = 30
 # Core's ROM boot-loop codes: rescue reboots into recovery to restore the previous ROM.
 _RESULTS = {
     "installed": "installed",
@@ -47,10 +47,28 @@ _RESULTS = {
     # Core 0.5.0 RomPolicy: refuses an older ROM, or a ROM it cannot compare.
     "error:ROM_DOWNGRADE": "downgrade",
     "error:ROM_VERSION_UNKNOWN": "version_unknown",
+    # Core 0.6.0: a ROM it took back before, and what recovery could not finish.
+    "error:ROM_BLOCKED": "blocked",
+    "error:ROM_RECOVERY_E1": "recovery_e1",
+    "error:ROM_RECOVERY_E2": "recovery_e2",
+    "error:ROM_RECOVERY_E3": "recovery_e3",
+    "error:ROM_RECOVERY_E4": "recovery_e4",
+    "error:ROM_RECOVERY_E5": "recovery_e5",
+    # No fault: Core tries again by itself once the panel knows the time.
+    "error:CLOCK_NOT_SET": "waiting_clock",
 }
 # Install failures with their own message instead of install_failed ({code}).
 _FAILURE_KEYS = {
+    "rolled_back": "update_rolled_back",
+    "ROM_BLOCKED": "rom_blocked",
+    "ROM_RECOVERY_E1": "rom_recovery_e1",
+    "ROM_RECOVERY_E2": "rom_recovery_e2",
+    "ROM_RECOVERY_E3": "rom_recovery_e3",
+    "ROM_RECOVERY_E4": "rom_recovery_e4",
+    "ROM_RECOVERY_E5": "rom_recovery_e5",
+    "CLOCK_NOT_SET": "clock_not_set",
     "ROM_DOWNGRADE": "rom_downgrade",
+    "ROM_NOT_PUBLISHED": "rom_not_published",
     "ROM_VERSION_UNKNOWN": "rom_version_unknown",
     "not_started": "update_not_started",  # ours: Core did nothing with the command
 }
@@ -132,7 +150,7 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
         """Last OTA outcome Core reported for this kind (PLAN-040 O-5)."""
         phase = self.coordinator.data.get("update_state") or ""
         kind = self.coordinator.data.get("update_kind")
-        if kind is None and phase.startswith("error:ROM_"):
+        if kind is None and phase.startswith(("error:ROM_", "error:CLOCK_")):
             kind = "rom"  # Link v1 omits the kind; only ROM reports these codes.
         if kind != self.kind or not (phase in _RESULTS or phase.startswith("error:")):
             return None
@@ -168,6 +186,11 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
         if item is None:
             return {}
         installed = self.installed_version
+        # Rollout 1-99: Core decides, by an ID of the panel that HA does not know.
+        needed = item.get("min_updater", 0)
+        core = CORE_CODES.get(self.coordinator.data.get("core_version"), needed)
+        if held_back(item) or needed > core:  # a Core we do not know decides itself
+            return {"versionName": installed}
         with contextlib.suppress(AwesomeVersionCompareException, KeyError):
             # update.install only compares for equality: an older release must not
             # even be the latest version, or it could be installed from there.
@@ -180,9 +203,21 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
         if self.kind == "core":
             return self.installed_version
         version: str | None = self._artifact().get("versionName")
+        if version == self.installed_version:
+            return version
         if self.kind == "rom" and version and not _ROM_TARGET.fullmatch(version):
             return None  # Core answers ROM_VERSION_UNKNOWN; do not offer it
-        return version
+        return self.installed_version if self.taken_back else version
+
+    @property
+    def taken_back(self) -> bool:
+        """The panel went back from the very ROM on offer: Core answers ROM_BLOCKED."""
+        # shortcut: by versionCode, the event has no SHA-256; a ROM built again under
+        # the same number is offered only once the panel runs another ROM.
+        back = self.coordinator.rom_rollback if self.kind == "rom" else None
+        return back is not None and back["code"] == self._artifact().get(
+            "versionCode", 0
+        )
 
     @property
     def release_summary(self) -> str | None:
@@ -231,17 +266,11 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
             )
         if self.runtime.active_update or state.get("update_state") in _ACTIVE:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="busy")
-        # C-013: wall_dummy/no_battery panels run on mains and send battery = null,
-        # so the battery rule would block them forever. Older panels omit the key.
-        if self.kind == "rom" and state.get("power_mode", "battery") == "battery":
-            battery = state.get("battery")
-            if state.get("charging") is not True and (
-                battery is None or battery < MIN_ROM_BATTERY
-            ):
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN, translation_key="rom_low_battery"
-                )
-        target = version or self.latest_version
+        target = version or (
+            self._artifact()["versionName"]  # asked for all the same: Core decides
+            if self.taken_back
+            else self.latest_version
+        )
         done: asyncio.Future[str | None] = asyncio.get_running_loop().create_future()
         initial_revision = self.coordinator.client.update_state_revision
         started = late = False

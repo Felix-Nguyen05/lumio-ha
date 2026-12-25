@@ -25,7 +25,7 @@ báo cả capability lẫn trạng thái cần thiết.
 | `kiosk` | `locked`, `temporary_exit` hoặc `unavailable`. |
 | `wifi_ssid` | Chuỗi hoặc `null`. |
 | `thermal_zones` | Danh sách vùng nhiệt. Mỗi phần tử có tên ổn định `name`, tên driver `type` và số nguyên `celsius` (°C). |
-| `overheated` | Boolean do panel tính theo ngưỡng SoC và pin. Khi bắt đầu quá nhiệt, sự kiện Link `overheat` tạo sự kiện HA `lumio_panel_overheat` với `device_id` của Link và `thermal_zones`. |
+| `overheated` | Boolean do panel tính theo ngưỡng SoC (Panel < 0.6.0: cả ngưỡng pin). Khi bắt đầu quá nhiệt, sự kiện Link `overheat` tạo sự kiện HA `lumio_panel_overheat` với `device_id` của Link và `thermal_zones`. |
 | `layout_config` | Bố cục hiện tại gồm `version` (1, 2 hoặc 3), `revision`, `style`, `density`, `default_page` và `blocks`. Bản 2 thêm `pages`: `{"home" hoặc area_id: [{"id", "w" 1–4, "h" 1–2}]}`, thứ tự thẻ là thứ tự mảng. HA lưu nguyên, không diễn giải cỡ. Bản 3 (lưới mịn, `docs/protocol/layout-v3.md`) thêm `grids` `{trang: {cols 12/24, rows 1–24, gap?, margin?}}` và thẻ `{id, x, y, w, h, …thuộc tính hiển thị}` trên trang có grid. Khoá state nào sai kiểu thì HA bỏ khoá đó (full) hoặc bỏ cả delta, không ngắt Link. |
 
 Trạng thái chỉ chứa thông tin về việc đã đặt PIN và mạng đang dùng. Giá trị
@@ -46,6 +46,8 @@ Các lệnh dùng khung `command` và `result` của giao thức gốc.
 | `set_pin` | `pin` là chuỗi 4–8 chữ số ASCII. | Panel băm bằng `PinHasher` và thay PIN hiện tại. |
 | `reset_pin` | `{}`. | Đặt `pin_reset_pending=true`. Lần mở Cài đặt tiếp theo, người dùng phải đặt PIN mới trên panel trước khi dùng các mục khác. PIN hiện tại được giữ đến khi có PIN mới. |
 | `kiosk` | `enabled` boolean, `minutes` tùy chọn (1–60, mặc định 10). | `true` khóa kiosk. `false` thoát tạm rồi tự khóa lại. Trả `unsupported` khi không có bộ điều khiển kiosk. |
+| `camera_stills` | `cameras`: `{"camera.<id>": "tap" hoặc "normal"}`, tối đa 200. | Thay toàn bộ lựa chọn trước; `tap` thì thẻ chỉ tải hình khi chạm (C-028). Panel ≥ 0.6.0. |
+| `camera_stream` | `version`: số nguyên, hiện là `1`; `video`: không bắt buộc, `false` là cả nhà chỉ xem ảnh. | Báo HA này có địa chỉ video `/api/lumio_panel/camera_stream/<entity_id>` (C-029). |
 | `ha_credentials` | `url`, `token`. | Cấp quyền gọi API HA cho panel đã xác thực, qua WSS hoặc WS có mã hóa trường nhạy cảm. |
 
 Mã lỗi bổ sung gồm `unknown_command`, `invalid_args`, `unsupported`,

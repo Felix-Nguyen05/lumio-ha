@@ -15,7 +15,7 @@ Other Android tablets, phones or kiosk browsers are not supported.
 | Platform | Entities | Notes |
 | --- | --- | --- |
 | Light | Backlight | On, off, brightness. |
-| Sensor | Screen, battery, Wi-Fi signal (disabled by default), Wi-Fi network, boot time, zone temperature, power source, supply voltage | Battery only on a real battery; power source and voltage when the panel reports them. |
+| Sensor | Screen, Wi-Fi signal (disabled by default), Wi-Fi network, boot time, zone temperature, power source, supply voltage | Power source and voltage when the panel reports them. |
 | Binary sensor | Motion, overheated, Settings visible, Settings escape, PIN set, PIN reset pending, kiosk locked | Diagnostics are in the diagnostic category. |
 | Button | Wake, restart app, reboot | |
 | Notify | Panel notification | Title and message. |
@@ -53,7 +53,9 @@ Open **Settings › Devices & services › Lumio Panel › Configure**.
 | Lumio voice assistant | Google API key, assistant name, rules, language (vi or en), fast or natural voice. |
 | Advanced voice assistant | Natural voice name, offline voice pack, follow-up conversation and window, end-of-speech silence, maximum turns, session memory, chime, wake word. |
 | Security · alarm | Stored alarm code for `alarm_disarm`, or clear it so the panel always asks. |
-| Electricity cost (EVN) | Energy sensor (kWh), EVN residential tiers as `limit:price` pairs (VND/kWh before VAT), VAT %. Panels that support it get 24 h / 30 day use and this month's cost. |
+| Electricity cost (EVN) | Energy sensor (Wh, kWh or MWh), EVN residential tiers as `limit:price` pairs (VND/kWh before VAT), VAT %. Panels that support it get 24 h / 30 day use and this month's cost. |
+| Cameras on the panel | Cameras whose tiles only load a picture when tapped. Cameras with a battery sensor are picked already. Shown for panels that support it (later than 0.5.7, not released yet). |
+| Camera video | How many cameras Home Assistant converts to video for the panels at the same time, 0 to 8, for the whole house. Default 2; 0 means pictures only. Applies at once. Shown for panels that support it (later than 0.5.7, not released yet). |
 
 For the voice pipeline (Google AI speech-to-text, local Piper `vi_VN-vais1000-medium`) see [voice-local.md](voice-local.md).
 

@@ -2,7 +2,7 @@
 
 [Tiếng Việt](README.vi.md) · [Changelog](CHANGELOG.md) · [Reference: devices, functions, parameters, examples, limitations, troubleshooting](docs/reference.md)
 
-Lumio Panel connects your panel to Home Assistant over your local network. Each panel appears as a device with controls for the screen and backlight, notifications, motion and battery readings, and updates for the Lumio app.
+Lumio Panel connects your panel to Home Assistant over your local network. Each panel appears as a device with controls for the screen and backlight, notifications, motion readings, and updates for the Lumio app.
 
 | Room card on the Lumio dashboard | Screensaver section of the panel card |
 | --- | --- |
@@ -135,7 +135,7 @@ frontend:
 | Entity | What it does |
 | --- | --- |
 | Light | Turns the backlight on or off and adjusts brightness. |
-| Sensors | Screen state, last boot, and battery level when reported by the panel. The Wi-Fi signal diagnostic is disabled by default. |
+| Sensors | Screen state and last boot. The Wi-Fi signal diagnostic is disabled by default. |
 | Binary sensor | Panel motion detection. |
 | Buttons | Wake the screen, restart the app, and reboot the panel. |
 | Notify | Sends a message and optional title to the panel. |
@@ -172,7 +172,7 @@ In the Lumio Panel entry's **Configure** options, choose **stable** for normal u
 
 ## Roadmap
 
-Current version: **0.5.18** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
+Current version: **0.5.19** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
 
 | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|

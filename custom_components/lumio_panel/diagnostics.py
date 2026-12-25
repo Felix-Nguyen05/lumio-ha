@@ -52,7 +52,6 @@ _STATE_FIELDS = {
     "screen",
     "brightness",
     "motion",
-    "battery",
     "charging",
     "wifi_rssi",
     "ip",

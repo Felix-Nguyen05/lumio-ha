@@ -15,6 +15,7 @@ from homeassistant.helpers.storage import Store
 
 from .client import LinkCommandError, LumioLinkClient
 from .const import DOMAIN
+from .credentials import async_check_caller
 from .protocol import Hello, valid_template
 
 STORE_KEY = f"{DOMAIN}.argb_templates"
@@ -66,6 +67,7 @@ class TemplateCatalog:
             user = await self.hass.auth.async_get_user(call.context.user_id)
             if user is None or not user.permissions.access_all_entities(POLICY_CONTROL):
                 raise Unauthorized(context=call.context)
+        await async_check_caller(self.hass, call.context, None, call.service)
         async with self._lock:
             data = call.data
             if call.service == "reorder_templates":

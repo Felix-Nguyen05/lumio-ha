@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.const import EntityCategory
-from homeassistant.core import callback
+from homeassistant.core import Context, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -15,16 +15,19 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .client import LinkCommandError
 from .const import AUTHOR_URL, DOMAIN, MANUFACTURER
 from .coordinator import LumioConfigEntry, LumioCoordinator
+from .credentials import async_check_caller
 
 
 class LumioEntity(CoordinatorEntity[LumioCoordinator]):
     _attr_has_entity_name = True
+    _caller: Context | None = None
 
     def __init__(self, coordinator: LumioCoordinator, key: str) -> None:
         super().__init__(coordinator)
         hello = coordinator.hello
         self._attr_unique_id = f"{hello.id}_{key}"
         self._attr_translation_key = key
+        self._control = key
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, hello.id)},
             name=hello.name,
@@ -34,10 +37,34 @@ class LumioEntity(CoordinatorEntity[LumioCoordinator]):
             configuration_url=AUTHOR_URL,
         )
 
+    @callback
+    def async_set_context(self, context: Context) -> None:
+        """Home Assistant sets this right before each action on the entity."""
+        super().async_set_context(context)
+        self._caller = context
+
+    async def async_check_caller(self, control: str | None = None) -> None:
+        """Every action goes through here, by async_command or on its own."""
+        await async_check_caller(
+            self.hass,
+            self._caller,
+            self.coordinator.config_entry,
+            control or self._control,
+        )
+
     async def async_command(
-        self, command: str, args: dict[str, Any], **kwargs: Any
+        self,
+        command: str,
+        args: dict[str, Any],
+        *,
+        control: str | None = None,
+        **kwargs: Any,
     ) -> None:
-        """Dispatch a Link command and report failures through HA translations."""
+        """Dispatch a Link command and report failures through HA translations.
+
+        `control` names the ACCESS row when it is not the entity's own.
+        """
+        await self.async_check_caller(control)
         try:
             await self.coordinator.client.command(command, args, **kwargs)
         except LinkCommandError as err:

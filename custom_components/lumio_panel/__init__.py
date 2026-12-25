@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry, LumioCoordinator
     from .firmware import FirmwareStore
 
-from .const import DOMAIN, ROM_CHANNELS
+from .const import DOMAIN, ROLLBACK_ISSUE, ROM_CHANNELS
 
 # Standalone protocol consumers import this package without Home Assistant.
 try:
@@ -187,6 +187,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         import_module, ".analytics", __package__
     )
     await analytics.async_setup(hass)
+    camera_stream = await hass.async_add_import_executor_job(
+        import_module, ".camera_stream", __package__
+    )
+    await camera_stream.async_setup(hass)
     return True
 
 
@@ -195,6 +199,20 @@ async def _runtime(hass: HomeAssistant) -> ModuleType:
     return await hass.async_add_import_executor_job(
         import_module, ".coordinator", __package__
     )
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> bool:
+    """1.2: electricity options still on the old default tiers get the new ones."""
+    if entry.version > 1:
+        return False
+    if entry.minor_version == 1:
+        energy = await hass.async_add_import_executor_job(
+            import_module, ".energy", __package__
+        )
+        hass.config_entries.async_update_entry(
+            entry, options=energy.migrate_options(entry.options), minor_version=2
+        )
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> bool:
@@ -209,6 +227,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
         import_module, ".credentials", __package__
     )
     credentials.async_keep_lists_apart(hass)
+    energy = await hass.async_add_import_executor_job(
+        import_module, ".energy", __package__
+    )
+    energy.watch_vat(hass, entry)  # also while the panel is off
     runtime = await _runtime(hass)
     client = runtime.entry_client(hass, entry)
     coordinator = runtime.LumioCoordinator(hass, entry, client)
@@ -230,10 +252,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
         await frontend.async_sync_theme(hass)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         hass.data[f"{DOMAIN}_analytics"].attach(entry)
-        energy = await hass.async_add_import_executor_job(
-            import_module, ".energy", __package__
-        )
         energy.attach(hass, entry)
+        camera_stills = await hass.async_add_import_executor_job(
+            import_module, ".camera_stills", __package__
+        )
+        camera_stills.attach(hass, entry)
+        camera_stream = await hass.async_add_import_executor_job(
+            import_module, ".camera_stream", __package__
+        )
+        camera_stream.attach(hass, entry)
         ota.watch_voice_packs(hass, entry)
         ota.watch_rom(hass, entry)
         screensaver = await hass.async_add_import_executor_job(
@@ -268,9 +295,16 @@ async def async_unload_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> bo
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
+    from homeassistant.helpers import issue_registry as ir  # noqa: PLC0415
+
+    ir.async_delete_issue(hass, DOMAIN, ROLLBACK_ISSUE.format(entry.entry_id))
     # HA unloads an entry before removal. Use a fresh, pinned session to revoke it.
     runtime = await _runtime(hass)
     await runtime.unpair(hass, entry)
+    energy = await hass.async_add_import_executor_job(
+        import_module, ".energy", __package__
+    )
+    energy.check_vat(hass)  # this home may have been the only one asked
     if entry.unique_id:
         screensaver = await hass.async_add_import_executor_job(
             import_module, ".screensaver", __package__

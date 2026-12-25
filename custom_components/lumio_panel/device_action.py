@@ -16,6 +16,7 @@ from .automation_services import (
     async_send_notification,
 )
 from .const import DOMAIN
+from .credentials import async_check_caller
 from .device_trigger import loaded_caps
 from .protocol import CAP_SAVER
 from .saver_config import PRESETS
@@ -84,6 +85,7 @@ async def async_call_action_from_config(
 ) -> None:
     entry = entry_for_device(hass, config[CONF_DEVICE_ID])
     kind = config[CONF_TYPE]
+    await async_check_caller(hass, context, entry, kind)
     if kind in ("notify", "notify_critical"):
         data: dict[str, Any] = {
             key: config[key] for key in ("message", "title") if key in config

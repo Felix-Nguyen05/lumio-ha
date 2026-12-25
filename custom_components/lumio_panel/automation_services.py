@@ -7,21 +7,23 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
-from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.core import (
-    Context,
     HomeAssistant,
     ServiceCall,
     ServiceResponse,
     SupportsResponse,
 )
-from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.service import async_register_admin_service
 
 from .const import DOMAIN
-from .services import entry_for_device, fail, panel_caps, send_control
+from .services import (
+    check_control,
+    entry_for_device,
+    fail,
+    panel_caps,
+    send_control,
+)
 
 if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry
@@ -37,20 +39,6 @@ NOTIFY_FIELDS: dict[vol.Marker, Any] = {
     ),
     vol.Optional("tag"): vol.All(cv.string, vol.Match(r"^[a-z0-9_.-]{1,64}$")),
 }
-
-
-async def check_control(hass: HomeAssistant, context: Context, device_id: str) -> None:
-    """Non-admin callers must control one of the panel's entities (as `speak`)."""
-    if not context.user_id:
-        return
-    user = await hass.auth.async_get_user(context.user_id)
-    entities = er.async_entries_for_device(er.async_get(hass), device_id)
-    if user is None or not any(
-        entity.platform == DOMAIN
-        and user.permissions.check_entity(entity.entity_id, POLICY_CONTROL)
-        for entity in entities
-    ):
-        raise Unauthorized(context=context)
 
 
 def notify_args(entry: LumioConfigEntry, data: Mapping[str, Any]) -> dict[str, Any]:
@@ -82,8 +70,13 @@ def _backup_exists(hass: HomeAssistant, entry: LumioConfigEntry) -> bool:
 
 async def async_setup(hass: HomeAssistant) -> None:
     async def notify(call: ServiceCall) -> None:
-        await check_control(hass, call.context, call.data["device_id"])
-        entry = entry_for_device(hass, call.data["device_id"])
+        critical = call.data["priority"] == "critical"
+        entry = await check_control(
+            hass,
+            call.context,
+            call.data["device_id"],
+            "notify_critical" if critical else call.service,
+        )
         await async_send_notification(entry, call.data)
 
     async def backup(call: ServiceCall) -> ServiceResponse:
@@ -99,8 +92,9 @@ async def async_setup(hass: HomeAssistant) -> None:
         return result if isinstance(result, dict) else {}
 
     async def show_camera(call: ServiceCall) -> None:
-        await check_control(hass, call.context, call.data["device_id"])
-        entry = entry_for_device(hass, call.data["device_id"])
+        entry = await check_control(
+            hass, call.context, call.data["device_id"], call.service
+        )
         await send_control(entry, "show_camera", {"entity_id": call.data["entity_id"]})
 
     device: dict[vol.Marker, Any] = {vol.Required("device_id"): str}
