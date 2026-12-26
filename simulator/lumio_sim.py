@@ -1067,7 +1067,8 @@ class SimPanel:
             saver.append(CAP_SAVER_CLOCK)
         accent = [CAP_ACCENT] if "accent" in self.state else []
         wallpaper = [CAP_WALLPAPER] if "wallpaper" in self.state else []
-        return [*CONTROL_COMMANDS, *saver, *accent, *wallpaper]
+        channel = ["set_channel"] if "update_channel" in self.state else []  # C-022
+        return [*CONTROL_COMMANDS, *saver, *accent, *wallpaper, *channel]
 
     def _wallpaper_error(self, args):
         if "wallpaper" not in self.state:
@@ -1233,6 +1234,8 @@ class SimPanel:
             )
             if self._update and not self._update.done():
                 return "busy"
+        elif cmd == "set_channel" and "update_channel" in self.state:
+            valid = args in ({"channel": "stable"}, {"channel": "beta"})
         elif cmd not in ("wake", "reboot", "restart_app", "unpair"):
             return "unknown_command"
         return None if valid else "invalid_args"
@@ -1330,6 +1333,8 @@ class SimPanel:
             )
         elif cmd == "wake":
             await self.set_state(screen="on")
+        elif cmd == "set_channel":
+            await self.set_state(update_channel=args["channel"])
         elif cmd == "notify":
             display(f"{args.get('title', MODEL)} | {args['message']}")
         elif cmd == "unpair":
@@ -1400,8 +1405,8 @@ class SimPanel:
                 await self.set_state(update_progress=progress)
             await self.set_state(update_state="verifying")
             await asyncio.sleep(3 * delay)
-            if self.fail_update == "BAD_SHA256":
-                raise UpdateError("BAD_SHA256")
+            if self.fail_update not in (None, "rolled_back"):
+                raise UpdateError(self.fail_update)
             await self.set_state(update_state="installing")
             await asyncio.sleep(5 * delay)
             event = {"kind": kind, "version": version}

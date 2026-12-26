@@ -237,10 +237,7 @@ async def async_check_caller(
         }
         own = entry is not None and entry.data.get(_USER_ID) == user.id
         # The account of a panel that is no longer paired may do nothing.
-        orphan = user.system_generated and any(
-            (token.client_name or "").startswith(_CLIENT_NAME)
-            for token in user.refresh_tokens.values()
-        )
+        orphan = is_panel_account(user)
         if user.id in panels:
             if own or access != OWN:
                 return
@@ -252,6 +249,14 @@ async def async_check_caller(
     err.translation_domain, err.translation_key = DOMAIN, key
     err.generate_message = True
     raise err
+
+
+def is_panel_account(user: User) -> bool:
+    """An account made for a panel, also when that panel is no longer paired."""
+    return user.system_generated and any(
+        (token.client_name or "").startswith(_CLIENT_NAME)
+        for token in user.refresh_tokens.values()
+    )
 
 
 async def _entry_user(hass: HomeAssistant, entry: LumioConfigEntry) -> User | None:

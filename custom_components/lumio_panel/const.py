@@ -23,6 +23,8 @@ INSTALL_TIMEOUT = 600
 ROM_INSTALL_TIMEOUT = 3600
 # Core reports "checking" at once; the panel passes changes on every second.
 START_TIMEOUT = 60
+# Core is at work: it takes another channel only once it is done (C-022a).
+UPDATE_ACTIVE = frozenset({"checking", "downloading", "verifying", "installing"})
 
 EVENT_UPDATE_INSTALLED = "lumio_panel_update_installed"
 EVENT_UPDATE_ROLLED_BACK = "lumio_panel_update_rolled_back"
@@ -36,7 +38,8 @@ EVENT_PAGE_CHANGED = "lumio_panel_page_changed"
 
 APP_ID = "vn.lumio.panel"
 CORE_ID = "vn.lumio.updater"
-# versionCode of every Core released before 0.6.0. A panel reports only the name of
+# versionCode of the released Cores; add each new one once it is signed,
+# as a wrong code can hide updates. A panel reports only the name of
 # its Core, while a manifest asks for a code (min_updater).
 CORE_CODES = {
     "0.1.0": 26112001,
@@ -47,6 +50,7 @@ CORE_CODES = {
     "0.5.4": 26121201,
     "0.5.5": 26121202,
     "0.5.6": 26122201,
+    "0.6.0": 26122601,
 }
 # PLAN-074 B4: one ROM channel per board (rom-<board> from the panel's "board"
 # state). The bare "rom" channel is never published: an old Core asking for it
@@ -75,6 +79,26 @@ FIRMWARE_CHANNELS = ("stable", "beta", *ROM_CHANNELS, "voice")
 UNPUBLISHED_CHANNELS = frozenset(ROM_CHANNELS)
 # Repair of a ROM the panel took back; its data names that ROM (coordinator.py).
 ROLLBACK_ISSUE = "rom_rolled_back_{}"
+# Repair of a panel that keeps another app channel than its entry (C-022a).
+CHANNEL_ISSUE = "update_channel_mismatch_{}"
+# Entry data: the ROM versions this panel was told about, once each (C-022c).
+ROMS_TOLD = "roms_told"
+# Entry data (H-357), by state key: the settings the panel showed last that a new
+# flash would lose, and those of a replaced panel until the new one has them.
+PICTURES_SEEN = "pictures_seen"
+PICTURES_WAITING = "pictures_waiting"
+ROM_NOTICE = {
+    "vi": (
+        "Có bản ROM mới",
+        "ROM {version} đã sẵn sàng. Khi tiện, mở Cài đặt › Cập nhật trên panel để "
+        "cài. Panel vẫn dùng bình thường.",
+    ),
+    "en": (
+        "New ROM available",
+        "ROM {version} is ready. When it suits you, open Settings › Updates on the "
+        "panel to install it. The panel keeps working as usual.",
+    ),
+}
 CONF_TOKEN = "token"
 CONF_FINGERPRINT = "fingerprint"
 CONF_CHANNEL = "channel"
@@ -82,6 +106,7 @@ CONF_GITHUB_TOKEN = "github_token"
 PRIVATE_REPO = "Felix-Nguyen05/lumio-panel"
 MIRROR_REPO = "Felix-Nguyen05/lumio-releases"
 FIRMWARE_DIR = "lumio_panel/firmware"
+PACKS_DIR = "lumio_panel/packs"
 
 # Shown once, after the very first pairing: Lumio creates no dashboard itself.
 DASHBOARD_HINT = {
@@ -98,6 +123,17 @@ DASHBOARD_HINT = {
         f"({DASHBOARDS_URL}), choose **Add dashboard**, then **Lumio** under "
         "**Community dashboards**. Reload the page if Lumio is not listed yet.",
     ),
+}
+
+# H-359: said once the panel has restored a settings backup (D-043 D).
+RESTORED_TITLE = {"vi": "Đã khôi phục cấu hình panel", "en": "Panel settings restored"}
+RESTORED = {
+    "vi": "{name} đã khôi phục bản sao lưu.",
+    "en": "{name} restored the backup.",
+}
+RESTORED_FROM = {
+    "vi": "{name} đã khôi phục bản sao lưu lúc {time:%H:%M} ngày {time:%d/%m/%Y}.",
+    "en": "{name} restored the backup from {time.day} {time:%b %Y, %H:%M}.",
 }
 
 # PLAN-048 analytics/feedback. The relay holds the only write key (GitHub App);

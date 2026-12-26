@@ -99,7 +99,26 @@ def read_manifest(path: Path) -> dict[str, Any] | None:
     if not isinstance(manifest, dict):
         return None
     schema = manifest.get("schema")
-    return manifest if type(schema) is int and schema == 1 else None
+    if type(schema) is not int or schema != 1:
+        return None
+    items = manifest.get("artifacts")
+    if isinstance(items, list) and not all(valid_boards(item) for item in items):
+        return None
+    return manifest
+
+
+def valid_boards(item: Any) -> bool:
+    """C-041: Core refuses the whole manifest (BAD_MANIFEST) for one bad list."""
+    if not isinstance(item, dict) or "boards" not in item:
+        return True
+    boards = item["boards"]
+    return (
+        item.get("kind") == "app"
+        and isinstance(boards, list)
+        and bool(boards)
+        and all(f"rom-{board}" in ROM_CHANNELS for board in boards)
+        and len(set(boards)) == len(boards)
+    )
 
 
 def package(manifest: dict[str, Any], pkg_id: str) -> dict[str, Any] | None:

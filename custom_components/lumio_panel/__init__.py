@@ -81,6 +81,7 @@ _RELEASED_SHA256 = frozenset(
         "673b497194ad9bf4712045b75201abfbf0905ab23e8d2247cbfeee0326d45718",
         "cfdef6ebeee54c5ca92572291bc7ad36b8425c976ebc6f91f21240f9ad788347",
         "6922047bb9947f5d25488b7abf428d9aedea58f03a19141e5632baf4f473ed9e",
+        "444d86132a40662b46675051628b10df4f02f936e51172dc2360371d12038530",
     }
 )
 # B19 Vietnamese Assist sentences; HA reads them from /config/custom_sentences/vi.
@@ -172,6 +173,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         import_module, ".voice", __package__
     )
     voice.async_register_websocket(hass)
+    await voice.async_note_agents(hass)
+    voice_guard = await hass.async_add_import_executor_job(
+        import_module, ".voice_guard", __package__
+    )
+    voice_guard.async_setup(hass)
     await _async_install_yaml(hass)
     http = await hass.async_add_import_executor_job(import_module, ".http", __package__)
     http.register(hass)
@@ -191,6 +197,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         import_module, ".camera_stream", __package__
     )
     await camera_stream.async_setup(hass)
+    energy_roles = await hass.async_add_import_executor_job(
+        import_module, ".energy_roles", __package__
+    )
+    await energy_roles.async_setup(hass)
+    packs = await hass.async_add_import_executor_job(
+        import_module, ".packs", __package__
+    )
+    packs.async_setup(hass)
     return True
 
 
@@ -253,6 +267,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         hass.data[f"{DOMAIN}_analytics"].attach(entry)
         energy.attach(hass, entry)
+        energy_roles = await hass.async_add_import_executor_job(
+            import_module, ".energy_roles", __package__
+        )
+        energy_roles.attach(hass, entry)
         camera_stills = await hass.async_add_import_executor_job(
             import_module, ".camera_stills", __package__
         )
@@ -261,20 +279,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
             import_module, ".camera_stream", __package__
         )
         camera_stream.attach(hass, entry)
+        packs = await hass.async_add_import_executor_job(
+            import_module, ".packs", __package__
+        )
+        packs.attach(hass, entry)
         ota.watch_voice_packs(hass, entry)
         ota.watch_rom(hass, entry)
+        ota.watch_channel(hass, entry)
         screensaver = await hass.async_add_import_executor_job(
             import_module, ".screensaver", __package__
         )
-        screensaver.async_track_cleanup(hass, entry)  # PLAN-052 C-019 §4
-        wallpaper = await hass.async_add_import_executor_job(
-            import_module, ".wallpaper", __package__
+        screensaver.async_track_pictures(hass, entry)  # C-019 §4, LM-2612-0304
+        voice = await hass.async_add_import_executor_job(
+            import_module, ".voice", __package__
         )
-        wallpaper.async_track_cleanup(hass, entry)  # LM-2612-0304
+        voice.async_track_engines(hass, entry)
         if "voice" in entry.data:
-            voice = await hass.async_add_import_executor_job(
-                import_module, ".voice", __package__
-            )
             voice.async_schedule_warmup(hass, entry)
             voice_defaults = await hass.async_add_import_executor_job(
                 import_module, ".voice_defaults", __package__
@@ -326,6 +346,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> No
             import_module, ".frontend_setup", __package__
         )
         await frontend.async_sync_theme(hass, remove=True)
+        ir.async_delete_issue(hass, DOMAIN, "grid_export_not_declared")
         credentials = await hass.async_add_import_executor_job(
             import_module, ".credentials", __package__
         )

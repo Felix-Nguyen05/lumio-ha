@@ -33,6 +33,8 @@ from .const import (
     EVENT_UPDATE_INSTALLED,
     EVENT_UPDATE_ROLLED_BACK,
     ROLLBACK_ISSUE,
+    ROM_NOTICE,
+    ROMS_TOLD,
 )
 from .credentials import async_provision, async_revoke
 from .protocol import (
@@ -102,6 +104,7 @@ class LumioCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> None:
         super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=entry)
         self.client = client
+        self._roms_tried: set[str] = set()  # on this connection
         self._wifi_reply: asyncio.Future[str] | None = None
         self._wifi_request_id: int | None = None
         self.wifi_status: str | None = None
@@ -211,6 +214,42 @@ class LumioCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if known and self._runs_another(data, known["from"]):
             ir.async_delete_issue(self.hass, DOMAIN, self._rollback_id)
         self.async_set_updated_data(data)
+        found = data.get("update_found")
+        if found and found["kind"] == "rom":
+            self.async_tell_rom(found["version"])
+
+    @callback
+    def async_tell_rom(self, version: str) -> None:
+        """C-022c: one notice on the panel for each new ROM, whoever found it."""
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self._rollback_id)
+        left = (issue.translation_placeholders or {}).get("version") if issue else None
+        if (
+            not self.available
+            or version in (self.data.get("rom_version"), left)
+            or version in self._roms_tried
+            or version in self.config_entry.data.get(ROMS_TOLD, ())
+        ):
+            return
+        self._roms_tried.add(version)
+        self.config_entry.async_create_background_task(
+            self.hass, self._tell_rom(version), "Lumio ROM notice"
+        )
+
+    async def _tell_rom(self, version: str) -> None:
+        lang = "vi" if (self.hass.config.language or "").startswith("vi") else "en"
+        title, message = ROM_NOTICE[lang]
+        try:
+            await self.client.command(
+                "notify", {"title": title, "message": message.format(version=version)}
+            )
+        except LinkCommandError as err:
+            _LOGGER.debug("ROM notice not shown: %s", err.code)
+            return  # the next connection tries again
+        entry = self.config_entry
+        told = [*entry.data.get(ROMS_TOLD, ()), version]
+        self.hass.config_entries.async_update_entry(
+            entry, data={**entry.data, ROMS_TOLD: told}
+        )
 
     @property
     def available(self) -> bool:
@@ -241,6 +280,7 @@ class LumioCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._wifi_reply.set_result("disconnected")
             if self.wifi_status == "pending":
                 self.wifi_status = None
+            self._roms_tried.clear()
             self.last_update_success = False
             self.async_update_listeners()
 

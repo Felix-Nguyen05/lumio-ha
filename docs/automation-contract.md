@@ -50,7 +50,7 @@ Không thêm khoá mới. Dùng `motion` (bool) và `screen` (`on|off|screensave
 
 ## 5. HA: dịch vụ và device automation (HA-Automation)
 
-- Dịch vụ `lumio_panel.send_notification` (`device_id`, `message`, `title?`, `priority?`, `tag?`), `lumio_panel.backup_config` (`device_id`, trả `saved_at`), `lumio_panel.restore_config` (`device_id`). Cả ba là admin service trừ `send_notification` (cần quyền control entity của panel như `speak`).
+- Dịch vụ `lumio_panel.send_notification` (`device_id`, `message`, `title?`, `priority?`, `tag?`), `lumio_panel.backup_config` (`device_id`, trả `saved_at`), `lumio_panel.restore_config` (`device_id`, `previous?` bool: khôi phục bản ngay trước bản mới nhất, hai bản đổi chỗ). Cả ba là admin service trừ `send_notification` (cần quyền control entity của panel như `speak`).
 - Device trigger `type`: `card_tapped`, `scene_activated`, `presence_detected`, `presence_cleared`, `screensaver_started`, `screensaver_stopped` (theo state, mọi panel), `unlock_held`, `page_changed`, `pin_failed`, `overheat`, `update_installed`, `update_rolled_back`. Lọc tuỳ chọn `entity_id` (card/scene/unlock), `page` (page_changed).
 - Device action `type`: `notify`, `notify_critical`, `wake`, `screen_off`, `show_page`, `speak`.
 - Device condition `type`: `is_presence`, `is_screensaver`, `is_kiosk_locked`, `is_overheated` (theo `motion`, `screen`, `kiosk_locked`, `overheated` sẵn có).

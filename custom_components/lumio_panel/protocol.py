@@ -53,6 +53,7 @@ CONTROL_COMMANDS = {
     "voice_end",
     "show_camera",
     "energy_summary",  # PLAN-050 B17, contract C-015
+    "energy_roles",  # contract C-033
     "simple_mode",  # PLAN-050 B11, contract C-012
     "camera_stills",  # contract C-028
     "camera_stream",  # contract C-029
@@ -76,6 +77,15 @@ ACCENT_COMMANDS = frozenset({"set_accent"})
 # LM-2612-0304 cap `wallpaper`: home screen wallpaper (wallpaper.py).
 CAP_WALLPAPER = wallpaper.CAP_WALLPAPER
 WALLPAPER_COMMANDS = frozenset({wallpaper.COMMAND})
+UPDATE_CHANNELS = ("stable", "beta")  # C-022a, the app only
+# C-036 cap `packs`: themes and icon sets the panel downloads by itself.
+CAP_PACKS = "packs"
+PACK_COMMANDS = frozenset(
+    {"pack_install", "pack_look_back", "pack_cancel", "pack_remove"}
+)
+PACK_DEFAULTS = ("theme-default", "icons-default")
+_PACK_ID = re.compile(r"(theme|icons|house|scene|tiles)-[a-z0-9-]{1,40}")
+_MAX_PACKS = 32
 ACCENT_IDS = (
     "red",
     "coral",
@@ -104,6 +114,7 @@ _COMMANDS = (
     | SAVER_COMMANDS
     | ACCENT_COMMANDS
     | WALLPAPER_COMMANDS
+    | PACK_COMMANDS
 )
 _CONFIG_TYPES = {
     "theme": str,
@@ -165,6 +176,9 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     "saver_config": dict,
     "accent": dict,  # checked in merge_state like saver_config (C-020 §3.1)
     "wallpaper": dict,  # checked in merge_state (wallpaper.valid)
+    "packs": dict,  # C-036, checked in merge_state
+    "pack_job": dict,
+    "icon_set": str,
     "screensaver_clock": str,
     "screensaver_clocks": list,
     **_CONFIG_TYPES,
@@ -195,6 +209,11 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     "media_state": str,
     "analytics": dict,
     "power_mode": str,  # C-013
+    # Checked in merge_state (C-022).
+    "update_channel": str,
+    "update_last": dict,
+    "update_checked_at": int,
+    "update_found": (dict, type(None)),
     "voltage_mv": int,
 }
 _STATE_LIMITS = {"brightness": 255, "update_progress": 100}
@@ -231,6 +250,10 @@ class Hello:
     caps: frozenset[str] = V1_COMMANDS
     # docs/protocol/layout-v3.md §2: 3 when the panel takes fine-grid layouts.
     layout_version: int = 1
+    # C-034: energy tile id -> sizes it is drawn at, [] for all; None: no such tiles.
+    energy_tiles: dict[str, list[str]] | None = None
+    # C-037: binary_sensor classes drawn besides door, garage_door, opening, motion.
+    binary_sensor_classes: list[str] | None = None
 
 
 def fingerprint(cert_der: bytes) -> str:
@@ -262,6 +285,41 @@ def pair_proof(
         raise ProtocolError("invalid_fingerprint")
     message = _nonce_bytes(nonce_b64) + fingerprint_hex.encode("ascii")
     return hmac.digest(code.encode("ascii"), message, "sha256").hex()
+
+
+_ENERGY_TILE = re.compile(r"energy_[a-z0-9_]+(@[a-z0-9_]+(\.[a-z0-9-]+)?)?")
+_ENERGY_TILE_SIZES = ("1x1", "2x1", "2x2", "4x2")
+_MAX_ENERGY_TILES = 64
+
+
+def _energy_tiles(value: object) -> dict[str, list[str]] | None:
+    """C-034: the first 64 well-formed rows; an odd one must not break the hello."""
+    if not isinstance(value, dict):
+        return None
+    rows = [
+        (tile, sizes)
+        for tile, sizes in value.items()
+        if len(tile) <= _MAX_TILE_ID
+        and _ENERGY_TILE.fullmatch(tile)
+        and isinstance(sizes, list)
+        and all(size in _ENERGY_TILE_SIZES for size in sizes)
+    ]
+    return dict(rows[:_MAX_ENERGY_TILES])
+
+
+_MAX_SENSOR_CLASSES = 32
+
+
+def _binary_sensor_classes(value: object) -> list[str] | None:
+    """C-037: the first 32 well-formed names; an odd one must not break the hello."""
+    if not isinstance(value, list):
+        return None
+    names = [
+        name
+        for name in value
+        if isinstance(name, str) and re.fullmatch(r"[a-z_]{1,32}", name)
+    ]
+    return list(dict.fromkeys(names))[:_MAX_SENSOR_CLASSES]
 
 
 def parse_hello(msg: Any) -> Hello:
@@ -297,6 +355,8 @@ def parse_hello(msg: Any) -> Hello:
         msg["paired"],
         V1_COMMANDS.union(caps),
         layout_version,
+        _energy_tiles(msg.get("energy_tiles")),
+        _binary_sensor_classes(msg.get("binary_sensor_classes")),
     )
 
 
@@ -493,7 +553,7 @@ def _valid_rail(rail: Any) -> bool:
         ):
             return False
         ids.add(board["id"])
-    # An empty rail still names its default main board, "home" (DEV 1 signed9).
+    # An empty rail still names its default main board, "home".
     return (
         "main" not in rail
         or rail["main"] in ids
@@ -557,7 +617,12 @@ def merge_state(old: dict[str, Any], msg: Any) -> dict[str, Any]:
         raise ProtocolError("invalid_state")
     state = {} if full else {k: v for k, v in old.items() if k in _STATE_TYPES}
     for key, value in data.items():
-        if key in _STATE_TYPES and key not in ("saver_config", "accent", "wallpaper"):
+        if key in _LOOSE_KEYS:
+            if _LOOSE_KEYS[key](value):
+                state[key] = value
+            else:  # drop only this key, an older copy stays (C-020 §3.1, C-022)
+                _LOGGER.debug("Ignoring invalid %s from the panel", key)
+        elif key in _STATE_TYPES and key != "saver_config":
             _validate_state_value(key, value)
             state[key] = value
     if "saver_config" in data:
@@ -568,17 +633,138 @@ def merge_state(old: dict[str, Any], msg: Any) -> dict[str, Any]:
         except saver_config.SaverError:
             # Panel-side bug: drop only this key (an older copy stays), C-019 §3.1.
             _LOGGER.debug("Ignoring invalid saver_config from the panel")
-    if "accent" in data:
-        if valid_accent(data["accent"]):
-            state["accent"] = data["accent"]
-        else:  # drop only this key, an older copy stays (C-020 §3.1)
-            _LOGGER.debug("Ignoring invalid accent from the panel")
-    if "wallpaper" in data:
-        if wallpaper.valid(data["wallpaper"]):
-            state["wallpaper"] = data["wallpaper"]
-        else:  # drop only this key, an older copy stays
-            _LOGGER.debug("Ignoring invalid wallpaper from the panel")
     return state
+
+
+def _valid_outcome(value: Any) -> bool:
+    """C-022b: how the last update of one kind ended; None: none yet."""
+    if value is None:
+        return True
+    if not isinstance(value, dict):
+        return False
+    code = value.get("code", "")
+    return (
+        value.get("result") in ("installed", "rolled_back", "error")
+        and (
+            isinstance(code, str) and code != ""
+            if value["result"] == "error"
+            else code is None
+        )
+        and isinstance(value.get("from"), str)
+        and isinstance(value.get("to"), str)
+        and _cell(value.get("t"), 0)
+    )
+
+
+def _valid_update_last(value: Any) -> bool:
+    return isinstance(value, dict) and all(
+        kind in value and _valid_outcome(value[kind]) for kind in ("app", "rom")
+    )
+
+
+def _valid_update_found(value: Any) -> bool:
+    """C-022c: the release Core found and has not installed; None: nothing waits."""
+    if value is None:
+        return True
+    if not isinstance(value, dict):
+        return False
+    version = value.get("version")
+    if value.get("kind") == "rom":
+        return _ROM_NAME(version)  # shown in a notice
+    return value.get("kind") == "app" and isinstance(version, str) and version != ""
+
+
+_NONE = type(None)
+
+
+def _fields(value: object, **types: type[Any] | tuple[type[Any], ...]) -> bool:
+    """A dict whose fields have exactly these types: true is no number here."""
+    return isinstance(value, dict) and all(
+        type(value.get(key)) in (kind if isinstance(kind, tuple) else (kind,))
+        for key, kind in types.items()
+    )
+
+
+def valid_packs(value: Any) -> bool:
+    """C-036 state `packs`. An unknown reason or a new field is no fault."""
+    return (
+        _fields(
+            value,
+            installed=list,
+            used_kb=int,
+            limit_kb=int,
+            custom_wallpaper=bool,
+            prev=(dict, _NONE),
+            dropped=list,
+        )
+        and len(value["installed"]) <= _MAX_PACKS
+        and all(
+            _fields(pack, id=str, v=int, kb=int, type=str, name=dict)
+            and _fields(pack["name"], vi=str, en=str)
+            for pack in value["installed"]
+        )
+        and all(
+            _fields(pack, id=str, type=str, reason=str) for pack in value["dropped"]
+        )
+        and (
+            value.get("prev") is None
+            or _fields(value["prev"], pack=str, n=int, live=bool)
+        )
+    )
+
+
+def valid_pack_job(value: Any) -> bool:
+    """C-036 state `pack_job`. An unknown mode, phase or code is kept."""
+    if not _fields(value, job=(dict, _NONE), error=(dict, _NONE)):
+        return False
+    job, error = value.get("job"), value.get("error")
+    return (
+        job is None
+        or _fields(
+            job,
+            n=int,
+            id=(str, _NONE),
+            v=(int, _NONE),
+            mode=str,
+            phase=str,
+            pct=(int, _NONE),
+        )
+    ) and (
+        error is None
+        or _fields(
+            error,
+            n=int,
+            code=str,
+            id=(str, _NONE),
+            mode=str,
+            need_kb=(int, _NONE),  # with storage_full
+            limit=(int, _NONE),  # with too_many
+            version=(int, _NONE),  # with up_to_date: the installed one
+        )
+    )
+
+
+def _valid_pack_args(cmd: str, args: dict[str, Any]) -> bool:
+    if cmd in ("pack_look_back", "pack_cancel"):
+        return args.keys() == {"n"} and type(args["n"]) is int
+    pack = args.get("id")
+    if not isinstance(pack, str) or not _PACK_ID.fullmatch(pack):
+        return False
+    if cmd == "pack_remove":
+        return args.keys() == {"id"} and pack not in PACK_DEFAULTS
+    if (
+        args.keys() - {"id", "version", "mode", "keep_wallpaper"}
+        or type(args.get("keep_wallpaper", True)) is not bool
+    ):
+        return False
+    if pack in PACK_DEFAULTS:  # built in: no version, nothing to try or to store
+        return "version" not in args and args.get("mode") == "use"
+    version = args.get("version")
+    return (
+        type(version) is int
+        and version > 0
+        and args.get("mode") in ("use", "try", "store")
+    )
 
 
 def _accent_level(value: object) -> bool:
@@ -599,6 +785,18 @@ def valid_accent(value: object) -> bool:
         )
         and value["on_accent"] in _ON_ACCENT
     )
+
+
+_LOOSE_KEYS: dict[str, Callable[[Any], bool]] = {
+    "accent": valid_accent,
+    "wallpaper": wallpaper.valid,
+    "update_channel": lambda value: value in UPDATE_CHANNELS,
+    "update_last": _valid_update_last,
+    "update_checked_at": lambda value: _cell(value, 0),
+    "update_found": _valid_update_found,
+    "packs": valid_packs,
+    "pack_job": valid_pack_job,
+}
 
 
 def _valid_accent_args(args: dict[str, Any]) -> bool:
@@ -697,7 +895,7 @@ def valid_template(row: Any) -> bool:
     )
 
 
-def validate_args(
+def validate_args(  # noqa: PLR0912 -- one branch per command family
     cmd: str, args: dict[str, Any], state: dict[str, Any] | None = None
 ) -> None:
     """Check control fields before dispatch. Validation never echoes peer input."""
@@ -707,6 +905,8 @@ def validate_args(
         valid = valid_analytics_args(cmd, args)
     elif cmd == "energy_summary":
         valid = valid_energy_summary(args)
+    elif cmd == "energy_roles":
+        valid = valid_energy_roles(args)
     elif cmd == "simple_mode":
         valid = valid_simple_mode(args)
     elif cmd == "camera_stills":
@@ -723,6 +923,8 @@ def validate_args(
         valid = _valid_accent_args(args)
     elif cmd in WALLPAPER_COMMANDS:
         valid = args.keys() == {"config"} and wallpaper.check_patch(args["config"])
+    elif cmd in PACK_COMMANDS:
+        valid = _valid_pack_args(cmd, args)
     else:
         valid = cmd in V1_COMMANDS or _valid_control_args(cmd, args, state)
     if not valid:
@@ -821,12 +1023,21 @@ def valid_wake_word(wake: object) -> bool:
     )
 
 
+def _valid_pushed_wake(wake: object) -> bool:
+    """The stored choice and `entity`: the engine in the pipeline, None without one."""
+    return (
+        isinstance(wake, dict)
+        and isinstance(wake.get("entity"), str | None)
+        and valid_wake_word({k: v for k, v in wake.items() if k != "entity"})
+    )
+
+
 def _valid_voice_config(args: dict[str, Any]) -> bool:
     pipeline = args.get("pipeline_id")
     return (
         args.keys() - {"wake_word", "offline_voice"}
         == {"configured", "pipeline_id", "tts_mode", "session"}
-        and ("wake_word" not in args or valid_wake_word(args["wake_word"]))
+        and ("wake_word" not in args or _valid_pushed_wake(args["wake_word"]))
         and (
             args.get("offline_voice") is None
             or (
@@ -994,6 +1205,94 @@ def valid_energy_summary(args: dict[str, Any]) -> bool:
             and _kwh(t["kwh"])
             for t in tiers
         )
+        and isinstance(args["updated"], str)
+        and len(args["updated"]) <= _MAX_TIMESTAMP
+    )
+
+
+ENERGY_GROUPS = {"solar": 32, "grid": 4, "battery": 4}
+MAX_ENERGY_NAME = 40
+_SENSOR_ID = re.compile(r"sensor\.[a-z0-9_]+")
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_ENERGY_ITEM_KEYS = {
+    "solar": {"name", "w", "neg"},
+    "grid": {"name", "w", "neg", "buy", "sell"},
+    "battery": {"name", "w", "neg", "soc"},
+}
+_ENERGY_SUMS = {"solar", "home", "buy", "sell", "charge", "discharge"}
+
+
+def valid_sensor_id(value: object) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) <= _MAX_TILE
+        and _SENSOR_ID.fullmatch(value) is not None
+    )
+
+
+def _valid_energy_items(items: object, group: str) -> bool:
+    def valid(key: str, value: object) -> bool:
+        if key == "name":
+            return isinstance(value, str) and 0 < len(value) <= MAX_ENERGY_NAME
+        return valid_sensor_id(value) if key in ("w", "soc") else type(value) is bool
+
+    return (
+        isinstance(items, list)
+        and len(items) <= ENERGY_GROUPS[group]
+        and all(
+            isinstance(item, dict)
+            and item.keys() <= _ENERGY_ITEM_KEYS[group]
+            and all(valid(key, value) for key, value in item.items())
+            for item in items
+        )
+    )
+
+
+def _valid_energy_day(day: object) -> bool:
+    def kwh(value: object) -> bool:
+        return value is None or _kwh(value)
+
+    return (
+        isinstance(day, dict)
+        and {"date", "until", "sum"} <= day.keys()
+        and day.keys() <= {"date", "until", "sum", "solar", "home"}
+        and isinstance(day["date"], str)
+        and _DATE.fullmatch(day["date"]) is not None
+        and type(day["until"]) is int
+        and 0 <= day["until"] <= _HOURS
+        and all(
+            isinstance(day[key], list)
+            and len(day[key]) == _HOURS
+            and all(kwh(value) for value in day[key])
+            for key in ("solar", "home")
+            if key in day
+        )
+        and isinstance(day["sum"], dict)
+        and day["sum"].keys() <= _ENERGY_SUMS
+        and all(kwh(value) for value in day["sum"].values())
+    )
+
+
+def valid_energy_roles(args: dict[str, Any]) -> bool:
+    """C-033 `energy_roles`: sensors to read and today's kWh; no group, no such flow."""
+    return (
+        {"v", "updated"} <= args.keys()
+        and args.keys() <= {"v", "updated", "home", "day", *ENERGY_GROUPS}
+        and args["v"] == 1
+        and all(
+            _valid_energy_items(args[group], group)
+            for group in ENERGY_GROUPS
+            if group in args
+        )
+        and (
+            "home" not in args
+            or (
+                isinstance(args["home"], dict)
+                and args["home"].keys() == {"w"}
+                and valid_sensor_id(args["home"]["w"])
+            )
+        )
+        and ("day" not in args or _valid_energy_day(args["day"]))
         and isinstance(args["updated"], str)
         and len(args["updated"]) <= _MAX_TIMESTAMP
     )

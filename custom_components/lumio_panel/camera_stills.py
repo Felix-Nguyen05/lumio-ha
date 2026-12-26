@@ -9,6 +9,7 @@ from that, so a battery camera added later is still picked.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Collection, Mapping
 from typing import TYPE_CHECKING, Any
@@ -17,6 +18,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.debounce import Debouncer
 
+from .camera_stream import ANNOUNCE_AGAIN
 from .client import LinkCommandError
 from .const import DOMAIN
 from .protocol import MAX_CAMERAS
@@ -148,16 +150,29 @@ def attach(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
 
     async def push() -> None:
         nonlocal sent
-        cameras = modes(hass, entry.options)
-        if cameras != sent and await async_push(hass, entry, cameras):
-            sent = cameras
+        for wait in (*ANNOUNCE_AGAIN, None):
+            cameras = modes(hass, entry.options)  # as they are at this try
+            if cameras == sent:
+                return
+            if await async_push(hass, entry, cameras):
+                sent = cameras
+                return
+            if wait is None or not _supported(entry):
+                return
+            await asyncio.sleep(wait)
+            if not coordinator.available:
+                return  # the next connection sends it
+
+    @callback
+    def start() -> None:
+        entry.async_create_background_task(hass, push(), "Lumio camera choice")
 
     @callback
     def update() -> None:
         nonlocal online, sent
         if coordinator.available and not online:
             sent = None  # the panel may have been reset
-            entry.async_create_background_task(hass, push(), "Lumio camera choice")
+            start()
         online = coordinator.available
 
     @callback
@@ -171,8 +186,7 @@ def attach(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
         _LOGGER,
         cooldown=REGISTRY_COOLDOWN,
         immediate=False,
-        function=push,
-        background=True,
+        function=start,
     )
 
     @callback

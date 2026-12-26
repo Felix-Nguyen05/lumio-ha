@@ -104,7 +104,16 @@ class LumioSelect(LumioControlEntity, SelectEntity):
 
 class LumioLayoutSelect(LumioControlEntity, SelectEntity):
     # Layout snapshots can be large and change often; keep them out of history.
-    _unrecorded_attributes = frozenset({"blocks", "pages", "rail", "grids"})
+    _unrecorded_attributes = frozenset(
+        {
+            "blocks",
+            "pages",
+            "rail",
+            "grids",
+            "energy_tiles",
+            "binary_sensor_classes",
+        }
+    )
 
     @staticmethod
     def has_panel_state(data: Mapping[str, Any], state_key: str) -> bool:
@@ -130,7 +139,13 @@ class LumioLayoutSelect(LumioControlEntity, SelectEntity):
                 {k: layout[k] for k in ("pages", "rail", "grids") if k in layout}
             )
             # The card offers the fine grid only to v3 panels (layout-v3.md §2).
-            attrs["layout_version"] = self.coordinator.hello.layout_version
+            hello = self.coordinator.hello
+            attrs["layout_version"] = hello.layout_version
+            # C-034: missing means the panel draws no energy tile.
+            if hello.energy_tiles is not None:
+                attrs["energy_tiles"] = hello.energy_tiles
+            if hello.binary_sensor_classes is not None:  # C-037
+                attrs["binary_sensor_classes"] = hello.binary_sensor_classes
             return attrs
         return None
 

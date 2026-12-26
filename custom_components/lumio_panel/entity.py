@@ -3,6 +3,7 @@
 """Common identity and availability for Lumio entities."""
 
 from collections.abc import Mapping
+from datetime import datetime
 from typing import Any
 
 from homeassistant.const import EntityCategory
@@ -11,11 +12,20 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .client import LinkCommandError
 from .const import AUTHOR_URL, DOMAIN, MANUFACTURER
 from .coordinator import LumioConfigEntry, LumioCoordinator
 from .credentials import async_check_caller
+
+
+def panel_time(seconds: int) -> datetime | None:
+    """C-022b: 0 when the panel did not know the time."""
+    try:
+        return dt_util.utc_from_timestamp(seconds) if seconds else None
+    except OverflowError, OSError, ValueError:
+        return None
 
 
 class LumioEntity(CoordinatorEntity[LumioCoordinator]):

@@ -35,7 +35,7 @@ Chỉ dùng nhận giọng cục bộ khi máy chủ đọc xong câu 2 giây tr
    language: vi
    ```
 
-3. Với giọng **Nhanh** (mặc định), Lumio tự chọn Piper khi Piper có giọng cho ngôn ngữ của trợ lý; không có thì dùng Google Translate, rồi Gemini. Sau khi cài Piper, lưu lại cài đặt giọng nói một lần trong **Cài đặt › Thiết bị & dịch vụ › Lumio Panel › Cấu hình**.
+3. Với giọng **Nhanh** (mặc định), Lumio tự chọn Piper khi Piper có giọng cho ngôn ngữ của trợ lý; không có thì dùng Google Translate, rồi Gemini. Piper sẵn sàng muộn hơn, hoặc bị gỡ, thì Lumio tự đổi giọng, không cần lưu lại cài đặt. Giọng bạn tự chọn trong pipeline Assist được giữ nguyên.
 4. Tùy chọn, nhận giọng nhanh hơn: cài tích hợp **Google Cloud** có nhận giọng, chọn mô hình `latest_short` trong tùy chọn của nó, rồi bật **Nhận giọng Google Cloud** trong cài đặt giọng nói nâng cao của Lumio. Công tắc này chỉ hiện khi đã có tích hợp đó; mặc định tắt.
 
 ## Giấy phép

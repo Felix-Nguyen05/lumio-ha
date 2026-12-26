@@ -544,7 +544,7 @@ class Analytics:
         if now >= self.data.get("retry_at", 0):
             await self._retry_outbox()
             failed = bool(await self.hass.async_add_executor_job(self._outbox_files))
-            step = self.data.get("backoff", 0) if failed else 0
+            step = min(self.data.get("backoff", 0), len(_BACKOFF) - 1) if failed else 0
             self.data["backoff"] = min(step + 1, len(_BACKOFF)) if failed else 0
             self.data["retry_at"] = now + _BACKOFF[step] if failed else 0
         if now >= self.data.get("next_daily", 0):

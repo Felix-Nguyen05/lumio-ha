@@ -31,12 +31,13 @@ Thiếu các phần dưới đây Lumio Panel vẫn chạy; chỉ mất đúng t
 | Báo có bản mới, cập nhật một chạm, blueprint **tự cập nhật** | Cài Lumio Panel qua **Marketplace** (không phải tệp ZIP) | Không có thực thể `update.lumio_panel`: Home Assistant không báo bản mới, blueprint tự cập nhật không dùng được; phải cập nhật tay bằng ZIP. |
 | Trợ lý giọng nói trên panel | Tích hợp **Google Generative AI** (Gemini) và khóa API Google AI Studio; Lumio tự tạo trợ lý và pipeline Assist. Nếu khóa đã có mục Gemini của bạn, Lumio chỉ dùng trợ lý sẵn ở đó và không sửa mục ấy | Panel báo giọng nói chưa thiết lập. Mọi phần khác vẫn chạy. |
 | Giọng đọc nhanh (0,2–0,8 giây mỗi câu) | Tích hợp **Google Translate text-to-speech** | Tự chuyển sang giọng Gemini, chậm hơn (khoảng 3,5–4,6 giây mỗi câu). |
-| Từ đánh thức ("gọi tên là nghe") | Bộ từ đánh thức, ví dụ add-on **openWakeWord** qua tích hợp **Wyoming** | Từ đánh thức tự tắt; vẫn bấm nút micro để nói. |
+| Câu đánh thức | Bộ câu đánh thức, ví dụ add-on **openWakeWord** qua tích hợp **Wyoming**. Lumio chưa có câu gọi riêng nên nói "Okay Lumio" chưa có tác dụng: hãy chọn câu có sẵn của bộ đó, ví dụ "Okay Nabu". | Câu đánh thức tự tắt; vẫn bấm nút micro để nói. |
 | Giọng đọc chạy trong nhà, không qua đám mây | Add-on **Piper** qua **Wyoming** ([hướng dẫn](docs/voice-local.vi.md)) | Home Assistant hiện một cảnh báo; giọng nói vẫn chạy qua Google. |
 | `lumio_panel.speak` trên panel không tự đọc được | Một bộ đọc (TTS) bất kỳ trong Home Assistant | Hành động báo lỗi `tts_unavailable`. |
 | Thời tiết trên thẻ phòng và ô xem trước màn chờ | Một thực thể `weather.*` (ví dụ tích hợp Met.no có sẵn); Lumio lấy thực thể đầu tiên theo thứ tự chữ cái | Dòng thời tiết trống, nhiệt độ hiện "–"; ô xem trước dùng số mẫu. |
 | Dòng chất lượng không khí (AQI) ở màn chờ | Một cảm biến có `device_class: aqi` | Dòng AQI bị ẩn. |
 | Tóm tắt điện năng gửi tới panel | Một cảm biến điện năng (`device_class: energy`) chọn trong **Cấu hình** của panel, và **Recorder** đang bật | Không gửi tóm tắt điện năng; không báo lỗi. |
+| Thẻ năng lượng trên panel (mặt trời, lưới, pin lưu trữ, nhà dùng) | Bảng **Năng lượng** đã khai cảm biến công suất, hoặc chọn cảm biến trong **Cấu hình** của panel; **Recorder** cho số kWh hôm nay | Thẻ báo chưa có dữ liệu. |
 | Biểu đồ 24 giờ và điện 7 ngày trên thẻ phòng | **Recorder** / **History** (bật sẵn trong cấu hình mặc định) | Biểu đồ trống. |
 | Ảnh riêng cho màn chờ | Ảnh đặt trong thư mục media cục bộ của Home Assistant (`/media`) | Không chọn được ảnh riêng; các nguồn media khác không dùng được. |
 | Cập nhật OTA cho ứng dụng và Core của panel | Home Assistant truy cập được GitHub | Không thấy bản mới; giữ thông tin bản đã tải lần trước. |
@@ -100,7 +101,7 @@ Từ Home Assistant 2026.11, Marketplace thay cho HACS. **Add from link** chính
 Để tạo gói cục bộ, chạy các lệnh sau trong thư mục chứa `hacs.json`. Kết quả là tệp `lumio_panel.zip`.
 
 ```text
-python -I scripts/check_version.py v0.3.2
+python -I scripts/check_version.py v0.5.20
 python -I scripts/package_release.py
 ```
 
@@ -168,11 +169,11 @@ Dùng dashboard **Lumio** hoặc hành động Home Assistant để đọc tin n
 - **Tích hợp Home Assistant** — Cài qua Marketplace thì Lumio Panel có thực thể cập nhật (thường là `update.lumio_panel`): có bản phát hành mới thì Home Assistant báo ở **Cài đặt → Cập nhật (Updates)** và hiện huy hiệu ở thanh bên. Cài bản mới ở đó rồi khởi động lại Home Assistant khi được nhắc. Muốn tự cài bản mới, tạo tự động hóa từ blueprint **Lumio · Tự cập nhật tiện ích** (`auto_update.yaml`): chọn thực thể cập nhật, giờ chạy (mặc định 03:00), có khởi động lại Home Assistant và có gửi thông báo hay không. Blueprint không tự bật, chỉ chạy khi bạn tạo tự động hóa; cài lỗi thì báo kèm lý do ngắn, không khởi động lại. Không chạy khi Home Assistant đang tạo, nhận hoặc khôi phục sao lưu (cảm biến **Backup Manager state** của tích hợp Backup, đổi tên vẫn nhận ra; không có tích hợp Backup, vốn được Home Assistant cài sẵn, thì bước kiểm này không chặn được) hoặc đang cài bản cập nhật khác. Cài bằng tệp ZIP thì không có thực thể cập nhật nên không được báo và không tự cập nhật: thay các tệp tích hợp bằng nội dung ZIP phát hành mới rồi khởi động lại Home Assistant, hoặc chuyển sang cài qua Marketplace.
 - **OTA cho panel Lumio** — Mở thiết bị panel và dùng thực thể cập nhật **Ứng dụng**. Lumio Core không có bản cập nhật riêng mà đi cùng ROM. Home Assistant chuẩn bị firmware rồi gửi yêu cầu cập nhật qua Lumio Link. Panel tải tệp từ Home Assistant và kiểm tra chữ ký manifest, SHA-256 của gói và chứng chỉ ký trước khi cài.
 
-Trong mục **Cấu hình** của Lumio Panel, chọn kênh **stable** để sử dụng hằng ngày. Kênh **beta** dành cho máy thử. Khi để trống ô **Token GitHub**, tích hợp dùng [kho firmware công khai](https://github.com/Felix-Nguyen05/lumio-releases). Nếu có quyền truy cập kho firmware riêng, nhập token GitHub fine-grained chỉ cho kho `Felix-Nguyen05/lumio-panel` với quyền kho duy nhất là **Contents: Read**. Để trống ô này rồi lưu để quay lại kho công khai.
+Trong mục **Cấu hình** của Lumio Panel, chọn kênh **stable** để sử dụng hằng ngày. Kênh **beta** dành cho máy thử. Panel có hỗ trợ sẽ theo lựa chọn này, khi đó không đổi kênh trên panel được nữa. Khi để trống ô **Token GitHub**, tích hợp dùng [kho firmware công khai](https://github.com/Felix-Nguyen05/lumio-releases). Nếu có quyền truy cập kho firmware riêng, nhập token GitHub fine-grained chỉ cho kho `Felix-Nguyen05/lumio-panel` với quyền kho duy nhất là **Contents: Read**. Để trống ô này rồi lưu để quay lại kho công khai.
 
 ## Lộ trình
 
-Phiên bản hiện tại: **0.5.19** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
+Phiên bản hiện tại: **0.5.20** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
 
 | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|

@@ -24,6 +24,7 @@ from .const import (
 from .coordinator import LumioConfigEntry
 from .manifest_store import package
 from .saver_config import clock_style
+from .voice import async_turns
 
 _MAX_PORT = 65535
 _PRIVATE = {
@@ -61,6 +62,8 @@ _STATE_FIELDS = {
     "rom_version",
     "update_state",
     "update_progress",
+    "update_channel",
+    "update_checked_at",
 }
 
 
@@ -165,6 +168,7 @@ async def async_get_config_entry_diagnostics(
             "last_error": store.shared.last_error,
         }
     result["analytics"] = _analytics(hass, entry)
+    result["voice_turns"] = list(async_turns(hass, entry.entry_id))
     return async_redact_data(result, _PRIVATE)
 
 

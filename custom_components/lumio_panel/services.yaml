@@ -288,6 +288,11 @@ restore_config:
       selector:
         device:
           integration: lumio_panel
+    previous:
+      required: false
+      default: false
+      selector:
+        boolean: {}
 configure_voice:
   fields:
     device_id:

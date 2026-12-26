@@ -35,7 +35,7 @@ Use local STT only if your host reads a 2-second sentence in 5 seconds or less w
    language: vi
    ```
 
-3. With the **Fast** voice (the default), Lumio picks Piper by itself when it has a voice for the assistant's language, and falls back to Google Translate, then Gemini, when it has none. Save the voice settings once in **Settings › Devices & services › Lumio Panel › Configure** after installing Piper.
+3. With the **Fast** voice (the default), Lumio picks Piper by itself when it has a voice for the assistant's language, and falls back to Google Translate, then Gemini, when it has none. When Piper becomes ready later, or is removed, Lumio changes the voice by itself; there is nothing to save again. A voice you picked yourself in the Assist pipeline is kept.
 4. Optional, faster speech-to-text: set up the **Google Cloud** integration with speech-to-text, choose the `latest_short` model in its options, then turn on **Google Cloud speech-to-text** in Lumio's advanced voice settings. The switch only appears once that integration is set up; it is off by default.
 
 ## Licenses

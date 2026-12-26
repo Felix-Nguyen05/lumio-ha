@@ -19,8 +19,6 @@ if TYPE_CHECKING:
     # protocol.py imports this module and must load without Home Assistant.
     from homeassistant.core import HomeAssistant
 
-    from .coordinator import LumioConfigEntry
-
 CAP_WALLPAPER = "wallpaper"
 COMMAND = "set_wallpaper"
 TYPES = ("default", "color", "image", "album", "saver")
@@ -84,33 +82,13 @@ def valid(state: object) -> bool:
     )
 
 
+def untouched(state: dict[str, Any]) -> bool:
+    """Lumio's own background and no photo to choose, as after a flash."""
+    return state["type"] == "default" and not image_ids(state)
+
+
 def image_ids(state: dict[str, Any]) -> set[str]:
     ids = set(state["images"])
     if state["image"]:
         ids.add(state["image"])
     return ids
-
-
-def async_track_cleanup(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
-    """Drop wallpaper files the panel no longer names (after the upload grace)."""
-    from homeassistant.core import callback  # noqa: PLC0415
-
-    from . import screensaver  # noqa: PLC0415
-
-    coordinator = entry.runtime_data.coordinator
-    seen: dict[str, Any] = {"ids": None}
-
-    @callback
-    def changed() -> None:
-        state = coordinator.data.get("wallpaper")
-        if not state or not entry.unique_id:
-            return  # absent (old panel) or invalid means "keep"
-        ids = image_ids(state)
-        if ids == seen["ids"]:
-            return
-        seen["ids"] = ids
-        hass.async_add_executor_job(
-            screensaver.cleanup, store_root(hass), entry.unique_id, ids
-        )
-
-    entry.async_on_unload(coordinator.async_add_listener(changed))

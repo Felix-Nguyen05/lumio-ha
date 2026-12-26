@@ -1,7 +1,7 @@
 {
   "domain": "lumio_panel",
   "name": "Lumio Panel",
-  "after_dependencies": ["camera", "ffmpeg", "frontend", "mjpeg", "recorder", "tts"],
+  "after_dependencies": ["camera", "energy", "ffmpeg", "frontend", "mjpeg", "recorder", "sun", "tts"],
   "codeowners": ["@Felix-Nguyen05"],
   "config_flow": true,
   "dependencies": ["http", "lovelace", "media_source", "panel_custom"],
@@ -10,6 +10,6 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/Felix-Nguyen05/lumio-ha/issues",
   "requirements": [],
-  "version": "0.5.19",
+  "version": "0.5.20",
   "zeroconf": ["_lumio-panel._tcp.local."]
 }

@@ -15,7 +15,7 @@ Other Android tablets, phones or kiosk browsers are not supported.
 | Platform | Entities | Notes |
 | --- | --- | --- |
 | Light | Backlight | On, off, brightness. |
-| Sensor | Screen, Wi-Fi signal (disabled by default), Wi-Fi network, boot time, zone temperature, power source, supply voltage | Power source and voltage when the panel reports them. |
+| Sensor | Screen, Wi-Fi signal (disabled by default), Wi-Fi network, boot time, zone temperature, power source, supply voltage, last update check | The last three when the panel reports them. |
 | Binary sensor | Motion, overheated, Settings visible, Settings escape, PIN set, PIN reset pending, kiosk locked | Diagnostics are in the diagnostic category. |
 | Button | Wake, restart app, reboot | |
 | Notify | Panel notification | Title and message. |
@@ -54,8 +54,11 @@ Open **Settings › Devices & services › Lumio Panel › Configure**.
 | Advanced voice assistant | Natural voice name, offline voice pack, follow-up conversation and window, end-of-speech silence, maximum turns, session memory, chime, wake word. |
 | Security · alarm | Stored alarm code for `alarm_disarm`, or clear it so the panel always asks. |
 | Electricity cost (EVN) | Energy sensor (Wh, kWh or MWh), EVN residential tiers as `limit:price` pairs (VND/kWh before VAT), VAT %. Panels that support it get 24 h / 30 day use and this month's cost. |
-| Cameras on the panel | Cameras whose tiles only load a picture when tapped. Cameras with a battery sensor are picked already. Shown for panels that support it (later than 0.5.7, not released yet). |
-| Camera video | How many cameras Home Assistant converts to video for the panels at the same time, 0 to 8, for the whole house. Default 2; 0 means pictures only. Applies at once. Shown for panels that support it (later than 0.5.7, not released yet). |
+| Energy sensors | Sensors for the energy tiles: follow the Energy dashboard, or choose your own for solar (up to 32 arrays), grid, home battery and home use. Power in W, kW or MW; energy in Wh, kWh or MWh. One setting for the whole house. If the home sends power to the grid but is not set to sell, today's home use in kWh is higher than it really is; Home Assistant shows a repair when that lasts 10 minutes. Shown for panels that support it. |
+| Cameras on the panel | Cameras whose tiles only load a picture when tapped. Cameras with a battery sensor are picked already. Shown for panels that support it (Lumio Panel 1.0.0 or later). |
+| Camera video | How many cameras Home Assistant converts to video for the panels at the same time, 0 to 8, for the whole house. Default 2; 0 means pictures only. Applies at once. Shown for panels that support it (Lumio Panel 1.0.0 or later). |
+
+Opening locks, doors and gates by voice is off by default. An administrator turns it on for each panel under **Lumio** in the sidebar › **Voice**, and picks the devices.
 
 For the voice pipeline (Google AI speech-to-text, local Piper `vi_VN-vais1000-medium`) see [voice-local.md](voice-local.md).
 
@@ -105,13 +108,13 @@ All Lumio actions, as listed in **Developer tools → Actions**. Each takes the 
 | `lumio_panel.set_kiosk` | Set kiosk mode | Lock the panel or temporarily unlock it. |
 | `lumio_panel.reset_pin` | Request PIN reset | Require a new PIN the next time settings open. |
 | `lumio_panel.reboot` | Reboot panel | Restart the selected panel device. |
-| `lumio_panel.set_dev_mode` | Set developer mode | Enable or disable developer mode on the selected panel. |
-| `lumio_panel.collect_logs` | Collect panel logs | Retrieve recent diagnostic logs from the selected panel (truncated to 64 KB). |
-| `lumio_panel.rollback` | Roll back panel software | Roll back the application or ROM on the selected panel. |
-| `lumio_panel.set_channel` | Set update channel | Switch the release channel on the selected panel. |
+| `lumio_panel.set_dev_mode` | Set developer mode | Not supported yet: no Lumio Panel version accepts this action, so it always ends with an error. Enable or disable developer mode on the selected panel. |
+| `lumio_panel.collect_logs` | Collect panel logs | Not supported yet: no Lumio Panel version accepts this action, so it always ends with an error. Retrieve recent diagnostic logs from the selected panel (truncated to 64 KB). |
+| `lumio_panel.rollback` | Roll back panel software | Not supported yet: no Lumio Panel version accepts this action, so it always ends with an error. Roll back the application or ROM on the selected panel. |
+| `lumio_panel.set_channel` | Set update channel | Set the update channel of the selected panel until it connects to Home Assistant again. To change it for good, choose the channel in **Configure › Firmware source**. The panel app must support this action. |
 | `lumio_panel.send_notification` | Send notification to panel | Show a notification on the selected panel. |
 | `lumio_panel.backup_config` | Back up panel settings | Save the panel settings to Home Assistant. |
-| `lumio_panel.restore_config` | Restore panel settings | Restore the panel settings saved in Home Assistant. |
+| `lumio_panel.restore_config` | Restore panel settings | Restore the panel settings saved in Home Assistant. Turn on `previous` to use the backup before the latest one. |
 | `lumio_panel.configure_voice` | Configure the voice assistant | Create or update the Lumio Gemini assistant and its Assist pipeline. With no fields it only returns the current status. |
 | `lumio_panel.end_voice_session` | End voice session | Close the open voice session on one panel, or on every panel when no panel is chosen. The panel stops listening and forgets the conversation. |
 | `lumio_panel.alarm_disarm` | Disarm alarm | Disarm an alarm with the code stored in Lumio security settings. The panel calls it only after its Lumio admin PIN is entered. |
@@ -132,7 +135,7 @@ All Lumio actions, as listed in **Developer tools → Actions**. Each takes the 
 - A wall panel per room with the Lumio dashboard, lights, scenes and cameras.
 - Doorbell or alarm: show a camera on every panel and speak a warning (`show_camera`, blueprint "alarm triggered").
 - Night mode: dim the backlight and switch the screensaver on at bedtime, wake the screen on motion.
-- Voice assistant in Vietnamese or English with the wake word "Okay Lumio".
+- Voice assistant in Vietnamese or English: press the microphone button, or use a wake word engine of Home Assistant with one of its own phrases, such as "Okay Nabu". There is no Lumio wake phrase yet.
 - Fleet upkeep: install app and ROM updates from Home Assistant, back up and restore panel settings.
 
 ## Examples
@@ -206,10 +209,11 @@ More examples and the bundled blueprints are in [automation.en.md](automation.en
 | Symptom | What to do |
 | --- | --- |
 | Panel not discovered | Add it by address. Check multicast on the router or VM bridge ([troubleshooting.md](troubleshooting.md)). |
-| "A different panel answers" repair | The router gave the panel a new address. Read it on the panel under Settings › About and use **Reconfigure**. |
+| "A different panel answers" repair | The router gave the panel a new address. Read it on the panel under Settings › Device info and use **Reconfigure**. |
 | Pairing code rejected | Codes expire quickly. Open the pairing screen again on the panel and enter the new code. |
 | Entities unavailable | The panel is off, asleep without Wi-Fi or on another network. They recover by themselves when it reconnects. A repair offers to send a report after 30 minutes. |
 | "Panel app is too old" repair | Install the Lumio app update from the panel's update entity. |
+| "Still uses the … update channel" repair | Restart the panel; Home Assistant sets the channel again. The channel is chosen in **Configure › Firmware source**, not on the panel. |
 | "GitHub rejected the token" repair | Create a new read-only token and enter it in **Configure › Firmware source**, or clear it to use the public mirror. |
 | Update fails or rolls back | Check the update entity's last result; the panel keeps the previous version. Send a report from the repair or the Feedback tab. |
 | Diagnostics | **Download diagnostics** on the device page. Credentials and personal data are removed. |

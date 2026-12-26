@@ -515,6 +515,10 @@ class LumioLinkClient:
             assert self.hello is not None  # Set before any socket exists.
             if cmd in protocol.CONTROL_COMMANDS and cmd not in self.hello.caps:
                 raise LinkCommandError("unsupported")
+            if cmd in protocol.PACK_COMMANDS and (
+                protocol.CAP_PACKS not in self.hello.caps
+            ):
+                raise LinkCommandError("unsupported")
             msg = protocol.command(number, cmd, args, state=self._state)
         except protocol.ProtocolError as err:
             raise LinkCommandError(str(err)) from None

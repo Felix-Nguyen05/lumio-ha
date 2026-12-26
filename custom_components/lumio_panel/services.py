@@ -337,6 +337,11 @@ async def configure_voice(call: ServiceCall) -> ServiceResponse:
     """Panel or admin: set up the Gemini assistant, or read its status."""
     hass = call.hass
     entry = await _caller_entry(call)
+    if "api_key" in call.data and call.context.user_id:
+        # The key decides whose Google account hears the home: not the panel's call.
+        user = await hass.auth.async_get_user(call.context.user_id)
+        if user is None or not user.is_admin:
+            raise Unauthorized(context=call.context)
     voice = await hass.async_add_import_executor_job(
         import_module, ".voice", __package__
     )
@@ -529,16 +534,12 @@ async def add_screensaver_image(call: ServiceCall) -> ServiceResponse:
     data = await _media_bytes(hass, call.data["media_content_id"])
     try:
         image = await hass.async_add_executor_job(
-            _normalize_and_save, screensaver.store_root(hass), entry.unique_id, data
+            screensaver.add, hass, entry, "saver_config", data
         )
     except screensaver.ImageError as err:
         raise fail(err.code) from None
     patch = _with_image(config, image, call.data.get("use"))
     return {"id": image, "revision": await send_saver_patch(entry, patch)}
-
-
-def _normalize_and_save(root: Any, panel_id: str, data: bytes) -> str:
-    return screensaver.save(root, panel_id, screensaver.normalize(data))
 
 
 async def remove_screensaver_image(call: ServiceCall) -> ServiceResponse:
@@ -623,7 +624,7 @@ async def add_wallpaper_image(call: ServiceCall) -> ServiceResponse:
         data = await _media_bytes(hass, call.data["media_content_id"])
         try:
             image = await hass.async_add_executor_job(
-                _normalize_and_save, root, entry.unique_id, data
+                screensaver.add, hass, entry, "wallpaper", data
             )
         except screensaver.ImageError as err:
             raise fail(err.code) from None

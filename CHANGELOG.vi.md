@@ -2,14 +2,73 @@
 
 Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home Assistant. Bản tiếng Anh: [CHANGELOG.md](CHANGELOG.md).
 
+## [Chưa phát hành]
+
+## [0.5.20] - 2026-12-27
+
+### Cần làm khi nâng cấp
+
+- **Trợ lý giọng nói trên panel không còn mở được khóa, cửa, cổng, cửa cuốn, và rèm chưa khai loại.** Lệnh khóa lại, đóng lại vẫn chạy. Muốn mở bằng giọng nói thì quản trị viên bật cho từng panel và chọn từng thiết bị. Rèm bị từ chối nhầm: mở rèm đó trong Home Assistant, đặt **Hiển thị dưới dạng** là Rèm.
+- **Cập nhật tích hợp này và khởi động lại Home Assistant trước, rồi mới cập nhật Lumio Panel lên 1.0.0 khi bản đó phát hành.** Bước kiểm cửa nằm trong tích hợp; còn chạy bản tích hợp cũ thì chưa có bước kiểm đó.
+
+### Thêm mới
+
+- **Trang Thiết bị trong bảng điều khiển Lumio.** Trang liệt kê mọi thiết bị trong nhà, cho biết thiết bị nào đang có trên màn, ở trang nào, và vì sao có thứ không đặt được. Tìm hoặc lọc, bấm **Thêm** hay **Bỏ**, xem hình màn vẽ ngay bên cạnh, rồi lưu. Dùng được cả trên điện thoại. Nhà có nhiều màn thì chọn màn ở đầu trang. Ai cũng xem được; chỉ quản trị viên đổi được bố cục.
+- **Công tắc mở khóa, cửa, cổng bằng giọng nói,** mặc định tắt, kiểm ngay trong Home Assistant chứ không dựa vào lời dặn trợ lý. Nói vòng qua script, ngữ cảnh hay tự động hóa cũng bị từ chối, và trợ lý bảo bạn chạm trên màn hình. Cổng mở bằng công tắc, nút bấm, script thì Lumio không tự nhận ra: đánh dấu chúng là cửa ở trang Thiết bị, cho từng panel. Khi ghép panel mới thay cho panel cũ, công tắc này tự tắt; danh sách cửa vẫn giữ. Nhóm khóa hay cổng Zigbee chưa được thử với thiết bị thật.
+
+- **Hỏi "hôm nay thứ mấy"** nay do chính Home Assistant trả lời, không phải hỏi AI. Hỏi ngày và hỏi giờ thì trước đây đã vậy.
+- **Cảm biến cho thẻ năng lượng của bản Lumio Panel sắp tới.** Lumio tự lấy điện mặt trời, lưới, pin lưu trữ và điện nhà dùng từ bảng Năng lượng của Home Assistant, không phân biệt hãng. Ở tùy chọn mới **Cảm biến năng lượng**, bạn tự chọn được, ví dụ khi nhà tự lắp nhiều dàn; một cài đặt dùng chung cho mọi panel. Giờ nào thiếu số thì để trống, không tính là 0. Nhà đẩy điện lên lưới mà chưa khai bán thì Home Assistant hiện một mục sửa chữa, vì khi đó số điện nhà dùng hôm nay cao hơn thật. Panel bản cũ không bị ảnh hưởng.
+- **Trình sửa bố cục có thẻ năng lượng.** Với panel có hỗ trợ, bạn đặt được thẻ Điện mặt trời và Điện nhà dùng, chọn kiểu hiển thị và kiểu nhà ngay trong Home Assistant. Trang lưới mịn chỉ đổi kiểu được ở đây.
+- **Home Assistant quyết định kênh cập nhật của app trên panel.** Với bản Lumio Panel sắp tới, mỗi lần kết nối panel nhận kênh bạn chọn ở **Cấu hình › Nguồn firmware**, và không đổi kênh trên panel được nữa. Trước đây panel để kênh beta có thể tự cài bản beta mà Home Assistant không hiện. Panel giữ kênh khác quá một phút thì Home Assistant hiện một mục sửa chữa.
+- **Xem lại được kết quả lần cập nhật gần nhất.** Thực thể cập nhật của app và ROM hiện thêm cập nhật từ bản nào lên bản nào, lúc nào, kể cả sau khi panel khởi động lại. Có thêm cảm biến cho biết panel kiểm tra cập nhật lần cuối khi nào (cần bản Lumio Panel sắp tới).
+- **Panel báo một lần khi có bản ROM mới,** bằng một thông báo trên màn hình. Mỗi bản chỉ báo một lần trên mỗi panel (cần Lumio Panel 1.0.0).
+- **Tệp chẩn đoán của panel có mốc giờ 20 lượt nói gần nhất:** nghe xong, hiểu xong, trả lời xong lúc nào, và lượt đó kết thúc ra sao. Không có nội dung câu nói. Danh sách mất khi khởi động lại Home Assistant.
+- **Máy tạo ẩm và máy hút ẩm trong phòng Lumio.** Thẻ hiện độ ẩm, máy đang làm gì và độ ẩm đặt; thẻ lớn chỉnh được độ ẩm đặt và chế độ. Bạn cũng đặt được thẻ này lên trang của màn; màn hình hiện thẻ từ Lumio Panel 1.0.0.
+- **Phần chuẩn bị cho Kho giao diện,** nơi có theme và bộ biểu tượng tải về được. Bản này chưa hiện trang đó; trang mở ở một bản tích hợp sau, cho panel có Lumio Panel 1.0.0.
+
+### Thay đổi
+
+- **Bảng điều khiển Lumio nay mở ở trang Thiết bị;** mỗi panel vẫn có tab riêng. Trong trình sửa bố cục, nút **Chọn thiết bị** thay cho danh sách **Thêm thẻ** dài, và mở trang này cho đúng trang bạn đang sửa. Dashboard bạn đã tự chỉnh (Take control) thì không đổi.
+- **Chỉ quản trị viên đặt hoặc đổi được khóa Google,** ngay trong Home Assistant. Panel không gửi khóa lên được nữa; Lumio Panel từ 0.5.0 vốn đã không gửi.
+- **Phần cài đặt trợ lý nay nói rõ những gì được gửi tới Google** và khóa miễn phí khác khóa có thanh toán ra sao.
+- **Khi Google báo hết lượt miễn phí, panel được báo đúng lý do** thay vì đọc một câu lỗi tiếng Anh. Lệnh nhà mà Home Assistant tự hiểu thì không tốn lượt của trợ lý. Nếu Gemini cũng làm phần nghe (mặc định) thì mỗi câu nói vẫn tốn một lượt để nhận giọng; muốn ra lệnh được cả khi hết lượt thì chọn bộ nhận giọng khác.
+- Khi panel từ chối bản cập nhật vì ROM còn cũ, Home Assistant nay chỉ rõ cần nạp ROM Lumio mới hơn bằng cáp một lần, thay cho mã NEEDS_NEWER_UPDATER.
+- Các thao tác *Khôi phục phiên bản trước*, *Thu thập nhật ký panel* và *Đặt chế độ nhà phát triển* nay ghi rõ là chưa có panel nào hỗ trợ.
+- Khi panel không cài được bản cập nhật, Home Assistant nay chỉ chỗ xem lý do trên panel, thay cho mã lỗi.
+- **Bản Lumio Panel chỉ dành cho một số đời máy thì máy đời khác không thấy mời cập nhật nữa.**
+
+### Sửa lỗi
+
+- **Có câu nói xong không được trả lời gì.** Đôi khi Google không hồi âm yêu cầu nhận giọng. Nay nếu Gemini chưa hồi âm sau 3 giây kể từ khi bạn nói xong, Lumio gửi lại đúng đoạn ghi âm đó một lần nữa và dùng hồi âm nào tới trước. Lệnh của bạn vẫn chỉ được làm một lần. Nếu sau 9 giây kể từ khi nói xong vẫn chưa có câu trả lời, panel được báo lỗi rõ ràng thay vì chờ mãi; nếu không lần gửi nào ra chữ và có lần bị Google từ chối vì hết lượt thì lỗi nói đúng lý do đó. Lượt chậm có thể tốn thêm một lượt nhận giọng, tính chung khoảng 9 %; khóa Gemini miễn phí cho 15 yêu cầu mỗi phút. Khi Google vừa từ chối vì hết lượt thì trong một phút Lumio không gửi lần hai. Tệp chẩn đoán cho biết mỗi lượt cần mấy lần gửi và lần nào bị Google từ chối vì hết lượt.
+- **Câu gọi không chạy khi cài openWakeWord sau lúc bật câu gọi.** Lumio nay tự nhận bộ nghe ngay khi nó chạy; bạn chưa chọn câu thì dùng câu mặc định của bộ nghe.
+- **Không dùng Piper khi Piper sẵn sàng sau lúc lưu cài đặt giọng nói.** Với giọng Nhanh, trợ lý nay tự chuyển sang Piper, và chỉ quay về Google Translate hoặc Gemini khi Piper bị gỡ. Giọng bạn tự chọn trong pipeline Assist được giữ nguyên. Nếu trước bản này bạn đã chọn Google Translate hoặc Gemini ở đó, trợ lý có thể chuyển sang Piper một lần; chọn lại thì được giữ.
+- **Trình sửa bố cục không lưu được khi một thẻ không có dữ liệu,** ví dụ thêm thẻ Thời tiết khi Home Assistant chưa có thực thể thời tiết, hoặc thiết bị trên trang đã bị xóa khỏi Home Assistant. Thẻ đó nay hiện "Chưa có dữ liệu" và nút **Lưu lên panel** vẫn dùng được.
+- **Panel nạp lại hoặc đặt lại không lấy lại được cài đặt.** Khi ghép và chọn panel cũ mà nó thay, nút **Khôi phục từ HA** trên panel báo không có bản sao lưu. Nay bản sao lưu đi theo panel.
+- **Panel nạp lại thì mất các ảnh đã gửi từ Home Assistant.** Khi ghép và chọn panel cũ mà nó thay, Home Assistant nay tự đặt lại hình nền cuối cùng, và cả màn chờ nếu màn chờ dùng ảnh gửi từ Home Assistant. Việc này làm một lần, và chỉ khi bạn chưa chọn cái khác trên panel. Home Assistant phải thấy hình nền đó sau bản cập nhật này, nên hãy cập nhật trước khi nạp. Ảnh mà bản sao lưu cài đặt cần thì được giữ chừng nào bản sao lưu còn, và không tính vào giới hạn 24 ảnh. Gỡ panel khỏi Home Assistant thì vẫn xóa các ảnh của nó.
+- **Panel nạp lại mà đổi địa chỉ thì bấm Gửi là thành máy mới.** Trong ca này Home Assistant nay để bạn tự chọn panel mới hay panel cũ.
+- **Ghép nối lại từ mục cũ của panel đã nạp lại thì báo không kết nối được.** Nay báo đúng là panel đã khác và chỉ chỗ thêm lại.
+- **Nâng từ 0.5.16 trở về trước, xóa panel rồi thêm lại thì không đổi được tên và quy tắc của trợ lý.** Lumio nay nhận ra trợ lý do mình tạo. Áp dụng cho panel bị xóa sau khi lên bản này.
+- **Lỡ bấm sao lưu là mất bản sao lưu duy nhất.** Home Assistant nay giữ hai bản gần nhất có nội dung khác nhau. Chạy thao tác **Khôi phục cấu hình panel** và bật **Dùng bản sao lưu trước đó** để khôi phục bản ngay trước; chạy lại lần nữa thì về bản vừa thay. Panel khôi phục xong thì có thông báo cho biết bản đó được sao lưu lúc nào.
+- **Video camera có thể đứng ở một hình trong khi vẫn ghi "Trực tiếp" và làm Home Assistant chạy nặng.** Lỗi xảy ra khi camera đi qua go2rtc, Frigate hoặc bộ chuyển tiếp tương tự khởi động lại lúc đang có người xem.
+- **Camera chạy pin vẫn có thể bị panel đánh thức khi panel chưa nhận được lựa chọn.** Home Assistant nay gửi lại lựa chọn **Camera trên panel** khi panel đang bận.
+- **Thẻ phòng Lumio liên tục đánh thức camera chạy pin.** Camera có cảm biến pin nay chỉ tải ảnh khi bạn bấm làm mới hoặc phóng to.
+- **Số liệu thống kê cũ có thể nằm trong Home Assistant quá 30 ngày.** Khi bạn đã đồng ý gửi thống kê mà năm lần liền không gửi được tới máy chủ của Lumio, việc dọn hằng ngày ngừng cho tới khi gửi lại được, và mỗi giờ có một lỗi trong nhật ký. Nay việc dọn luôn chạy.
+
 ## [0.5.19] - 2026-12-25
 
 ### Cần làm khi nâng cấp
 
 - **Tự động hóa, script hoặc dashboard có dùng cảm biến pin của chính panel, hoặc trạng thái `battery`, `wall_dummy` của cảm biến *Nguồn điện*:** hãy bỏ phần đó. Phần này ngừng chạy từ bản này.
 
+### Thêm mới
+
+- **Xem video của camera chỉ có luồng.** Với bản Lumio Panel có hỗ trợ, camera có luồng RTSP hoặc tương tự, không phân biệt hãng, nay xem to được bằng video thay vì từng ảnh. Home Assistant chuyển đổi video khi có người xem; các panel cùng xem một camera dùng chung một luồng. Tối đa 2 camera cùng lúc cho cả nhà, đổi ở tùy chọn mới **Video camera**; đặt 0 thì chỉ xem ảnh. Quá số này, hoặc khi Home Assistant đang bận, panel hiện ảnh làm mới. Mỗi panel xem một video một lúc; 10 phút không ai chạm màn thì video chuyển về ảnh, bấm để xem tiếp. Camera chỉ có WebRTC vẫn phải xem trong ứng dụng Home Assistant.
+- Khi panel tự quay về ROM trước, Home Assistant hiện một mục sửa chữa cho biết máy đang chạy bản nào, đã rời bản nào và vì sao. Thực thể cập nhật ROM không mời lại đúng bản đã rời; bản mới hơn vẫn được mời như thường (cần Lumio Panel 1.0.0).
+- Cập nhật ROM không thành thì hiện câu dễ hiểu thay cho mã, khi panel từ chối bản nó từng phải bỏ và khi phần khôi phục báo E1 đến E5.
+
 ### Thay đổi
 
+- **Thẻ camera trên panel làm mới ảnh 3 giây một lần, trước là 1 giây.** Với nhiều camera, Home Assistant phải chạy một lượt chuyển đổi cho mỗi ảnh, nên mỗi giây một lần là quá nặng. Camera trả ảnh chậm hoặc đang lỗi thì cách lâu hơn. Cần bản Lumio Panel xem được video camera.
 - **Panel được coi là chạy bằng nguồn trực tiếp.** Cảm biến pin và cảm biến nhiệt độ pin của panel được gỡ; *Nguồn điện* luôn hiện *Nguồn trực tiếp*, kể cả với panel chạy bản Lumio Panel cũ. *Điện áp nguồn* vẫn còn.
 - **Không còn từ chối cập nhật ROM khi pin dưới 30 %.** Panel tự kiểm nguồn điện trước khi cài.
 - **Tiền điện (EVN): VAT mặc định đi theo ngày.** Đến hết 31/12/2026 là 8 %, từ 01/01/2027 là 10 %, khi mức giảm hết hạn. Nếu tùy chọn đã lưu đang là 8 %, Lumio không tự đổi: từ ngày đó Home Assistant hiện một mục sửa chữa để bạn đổi sang 10 % hoặc giữ nguyên 8 %. Hãy đối chiếu hóa đơn.
@@ -26,15 +85,7 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 - **Tiền điện (EVN) còn tính theo giá cũ.** Mặc định nay là 5 bậc giá sinh hoạt áp dụng từ 01/11/2026 (QĐ 2892/QĐ-BCT). Nhà còn dùng nguyên mặc định cũ được tự chuyển; bậc giá bạn đã sửa thì giữ nguyên.
 - **Cảm biến điện năng tính bằng Wh hoặc MWh hiện sai lượng điện và số tiền,** với Wh là cao gấp 1.000 lần. Nay được đổi ra kWh.
-
-### Chuẩn bị cho bản Lumio Panel sau
-
-Các mục dưới đây cần bản Lumio Panel mới hơn 0.5.7, chưa phát hành. Với panel hiện nay, chúng chưa thay đổi gì.
-
-- **Xem video của camera chỉ có luồng.** Camera có luồng RTSP hoặc tương tự, không phân biệt hãng, sẽ xem to được bằng video. Tối đa 2 camera cùng lúc cho cả nhà, đổi ở tùy chọn **Video camera**; tùy chọn này chỉ hiện khi panel hỗ trợ. Camera chỉ có WebRTC vẫn phải xem trong ứng dụng Home Assistant.
-- **Camera chạy pin:** thẻ sẽ chỉ tải hình khi bạn chạm, để camera đỡ hao pin. Chọn camera ở tùy chọn **Camera trên panel**.
-- **Thẻ camera khác** sẽ làm mới ảnh 3 giây một lần thay vì 1 giây.
-- **Cập nhật ROM qua mạng (chưa mở):** panel quay về bản trước thì Home Assistant sẽ cho biết đã rời bản nào và vì sao; cập nhật không thành thì hiện câu dễ hiểu thay cho mã.
+- **Thẻ camera trên panel làm camera chạy pin nhanh hết pin** vì mỗi giây lại hỏi một ảnh mới. Với Lumio Panel 1.0.0 trở lên, thẻ của camera có cảm biến pin chỉ tải hình khi bạn chạm. Thêm hoặc bỏ camera ở tùy chọn mới **Camera trên panel**. Camera khác vẫn tự làm mới.
 
 ## [0.5.18] - 2026-12-24
 
@@ -80,6 +131,14 @@ Các mục dưới đây cần bản Lumio Panel mới hơn 0.5.7, chưa phát h
 - Thẻ cập nhật không còn đứng ở "đang cài" 10 phút khi panel đang bận, đã có phiên bản đó, hoặc gặp lại đúng lỗi cũ: Home Assistant báo trong vòng một phút.
 - Khóa Google AI Studio mới bị sai hoặc chưa kết nối được không còn ghi đè khóa đang chạy tốt; lỗi kết nối không còn bị báo là sai khóa.
 - Khi cài ROM, Home Assistant chờ panel tối đa 60 phút thay vì 10 phút, nên lần cập nhật ROM bình thường không còn kết thúc bằng thông báo hết giờ.
+
+### Thêm
+
+- Chuẩn bị cho **đăng ký thiết bị** (Lumio Fleet): Home Assistant có thể chuyển hộ gói đã ký của panel tới máy chủ Lumio khi panel không tự ra được mạng. **Chưa có gì dùng tới phần này:** chưa có máy nào gọi đường chuyển tiếp, máy chủ chưa mở cho khách, chưa có dữ liệu nào được gửi. Phần này chỉ bắt đầu ở một bản Lumio sau, và chỉ khi bạn đồng ý trên panel.
+
+### Thay đổi
+
+- [Chính sách quyền riêng tư](docs/PRIVACY.vi.md) có thêm mục về đăng ký thiết bị, sẽ được hỏi riêng, tách khỏi phần phân tích. Những gì phần phân tích và phản hồi thu không đổi.
 
 ## [0.5.16] - 2026-12-22
 
@@ -374,7 +433,7 @@ Hiện chưa có bản hệ thống nào phát qua Home Assistant, nên hôm nay
 
 - Camera panel: ảnh chụp `camera.<panel>`, công tắc bật/tắt camera, chọn chế độ (tắt, chuyển động, phát trực tiếp) và số khung hình/giây. Hành động `show_camera` mở camera trên các panel đã chọn.
 - Báo động: `alarm_disarm` nhận PIN Lumio hoặc mã báo động của Home Assistant. Blueprint "báo động kích hoạt" gửi cảnh báo khẩn, bật màn hình và đọc thông báo trên mọi panel.
-- Trợ lý giọng nói: các bước tùy chọn cho trợ lý Lumio (tên, quy tắc, giọng nhanh hoặc tự nhiên, hội thoại nối tiếp, câu đánh thức "Okay Lumio"), hành động `configure_voice` và `end_voice_session`, gói giọng offline gửi tới Lumio Core.
+- Trợ lý giọng nói: các bước tùy chọn cho trợ lý Lumio (tên, quy tắc, giọng nhanh hoặc tự nhiên, hội thoại nối tiếp, câu đánh thức qua bộ nhận câu gọi của Home Assistant), hành động `configure_voice` và `end_voice_session`, gói giọng offline gửi tới Lumio Core. Bộ nhận câu gọi do bạn tự cài trên Home Assistant; Lumio không kèm bộ này và không kèm mô hình câu gọi.
 - Tự động hóa: device trigger khi chạm thẻ, bật cảnh, giữ để mở khóa, đổi trang, có người và màn chờ; device action và condition; `send_notification` có mức ưu tiên và tag; `backup_config` và `restore_config`. Bốn blueprint được chép vào thư mục blueprint khi cài.
 - Thực thể mới `event.<panel>_panel_touch` trên panel có báo chạm, dùng để tạo tự động hóa trong giao diện.
 - Trang tình trạng hệ thống (Cài đặt › Hệ thống › Sửa chữa › Thông tin hệ thống) hiện phiên bản, tác giả, giấy phép và số panel đang kết nối.

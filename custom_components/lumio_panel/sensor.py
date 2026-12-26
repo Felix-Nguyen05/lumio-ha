@@ -23,7 +23,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import DOMAIN
 from .coordinator import LumioConfigEntry, LumioCoordinator
-from .entity import LumioControlEntity, LumioEntity, discover_controls
+from .entity import LumioControlEntity, LumioEntity, discover_controls, panel_time
 
 SENSORS = (
     SensorEntityDescription(
@@ -48,7 +48,7 @@ SENSORS = (
 # C-013: every panel counts as running on direct power, whatever an older one reports.
 DIRECT_POWER = "no_battery"
 # Created once the panel reports the key.
-POWER = (
+REPORTED = (
     SensorEntityDescription(
         key="power_mode",
         device_class=SensorDeviceClass.ENUM,
@@ -65,8 +65,13 @@ POWER = (
         # mV moves with every power broadcast: one recorder row per change.
         entity_registry_enabled_default=False,
     ),
+    SensorEntityDescription(
+        key="update_checked_at",  # C-022b
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
 )
-_STATE_KEY = {"voltage": "voltage_mv"}
+_STATE_KEY = {"voltage": "voltage_mv", "wifi_signal": "wifi_rssi"}
 
 
 PARALLEL_UPDATES = 0
@@ -102,7 +107,7 @@ async def async_setup_entry(
     discover_zones()
     entry.async_on_unload(coordinator.async_add_listener(discover_zones))
     async_add_entities(LumioSensor(coordinator, desc) for desc in SENSORS)
-    pending = {desc.key: desc for desc in POWER}
+    pending = {desc.key: desc for desc in REPORTED}
 
     @callback
     def discover_reported() -> None:
@@ -159,14 +164,13 @@ class LumioSensor(LumioEntity, SensorEntity):
     def native_value(self) -> str | int | float | datetime | None:
         state = self.coordinator.data
         key = self.entity_description.key
-        if key == "wifi_signal":
-            return state.get("wifi_rssi")
+        value = state.get(_STATE_KEY.get(key, key))
         if key == "voltage":
-            millivolts = state.get("voltage_mv")
-            return None if millivolts is None else millivolts / 1000
+            return None if value is None else value / 1000
         if key == "power_mode":
             return DIRECT_POWER if key in state else None
-        value = state.get(key)
+        if key == "update_checked_at":
+            return panel_time(value or 0)
         if key == "boot_time" and value is not None:
             try:
                 stamp = datetime.fromisoformat(value)

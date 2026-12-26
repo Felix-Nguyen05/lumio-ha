@@ -15,12 +15,17 @@ import struct
 import tempfile
 import threading
 import time
+from collections.abc import Callable, Mapping
+from collections.abc import Set as AbstractSet
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from homeassistant.core import HomeAssistant, callback
 
-from .const import DOMAIN
+from . import wallpaper
+from .client import LinkCommandError
+from .const import DOMAIN, PICTURES_SEEN, PICTURES_WAITING
+from .protocol import CAP_SAVER_CLOCK
 from .saver_config import IMAGE_ID, MAX_IMAGES, image_ids
 
 if TYPE_CHECKING:
@@ -33,8 +38,10 @@ MAX_JPEG = 600 * 1024
 FRAME = (1280, 720)
 QUALITIES = (85, 70)
 GRACE_S = 600  # an upload may reach saver_config this long after the POST
+SEND_TRIES = 3  # connections on which a new panel may leave us without an answer
 PANEL_ID = re.compile(r"[a-z0-9_-]{1,64}")
-# BUG-1202-49: count-then-write must not interleave between two uploads.
+# BUG-1202-49, 52: count-then-write, and cleanup's look-then-delete, must not
+# interleave with another upload.
 _SAVE_LOCK = threading.Lock()
 _PNG = b"\x89PNG\r\n\x1a\n"
 
@@ -49,6 +56,31 @@ class ImageError(Exception):
 
 def store_root(hass: HomeAssistant) -> Path:
     return Path(hass.config.path(DOMAIN, "screensaver"))
+
+
+class Library(NamedTuple):
+    """One kind of pictures: their folder and the panel settings that name them."""
+
+    root: Callable[[HomeAssistant], Path]
+    ids: Callable[[dict[str, Any]], set[str]]
+    untouched: Callable[[dict[str, Any]], bool]  # nobody chose anything yet
+    command: str
+
+
+LIBRARIES = {  # by the key in the panel's state
+    "saver_config": Library(
+        store_root,
+        image_ids,
+        lambda config: config["revision"] == 0,
+        "set_saver_config",
+    ),
+    "wallpaper": Library(
+        wallpaper.store_root,
+        wallpaper.image_ids,
+        wallpaper.untouched,
+        wallpaper.COMMAND,
+    ),
+}
 
 
 def panel_dir(root: Path, panel_id: str) -> Path:
@@ -139,15 +171,20 @@ def _library(folder: Path) -> list[Path]:
     return [p for p in folder.iterdir() if p.is_file() and IMAGE_ID.fullmatch(p.name)]
 
 
-def save(root: Path, panel_id: str, jpeg: bytes) -> str:
-    """Store a normalized JPEG; the same picture keeps its id (and restarts grace)."""
+def save(
+    root: Path, panel_id: str, jpeg: bytes, spare: AbstractSet[str] = frozenset()
+) -> str:
+    """Store a normalized JPEG; the same picture keeps its id (and restarts grace).
+
+    `spare` pictures are only kept for a restore and do not fill the library.
+    """
     name = image_id(jpeg)
     path = image_path(root, panel_id, name)
     with _SAVE_LOCK:
         if path.is_file():
             path.touch()
             return name
-        if len(_library(path.parent)) >= MAX_IMAGES:
+        if sum(p.name not in spare for p in _library(path.parent)) >= MAX_IMAGES:
             raise ImageError("library_full")
         path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".up-", suffix=".tmp")
@@ -159,6 +196,38 @@ def save(root: Path, panel_id: str, jpeg: bytes) -> str:
             Path(tmp).unlink(missing_ok=True)
             raise
     return name
+
+
+def _make_room(hass: HomeAssistant, entry: LumioConfigEntry, kind: str) -> set[str]:
+    """Pictures that a backup or a replaced panel names, but not this panel now.
+
+    Drops those that nothing names: a newer backup may have been the last to go.
+    """
+    runtime = getattr(entry, "runtime_data", None)
+    state = runtime.coordinator.data.get(kind) if runtime else None
+    if not state or not entry.unique_id:
+        return set()  # what the panel shows is not known: they all count
+    from .http import backup_images  # noqa: PLC0415 -- http imports this module
+
+    library = LIBRARIES[kind]
+    used = library.ids(state)
+    names: set[str] = set()
+    if waits := entry.data.get(PICTURES_WAITING, {}).get(kind):
+        names = library.ids(waits["config"])
+    try:
+        names |= backup_images(hass, entry.unique_id)
+    except OSError:
+        return names - used  # what it names is not known: nothing may go
+    if runtime.coordinator.available:
+        cleanup(library.root(hass), entry.unique_id, used | names)
+    return names - used
+
+
+def add(hass: HomeAssistant, entry: LumioConfigEntry, kind: str, data: bytes) -> str:
+    """Check, shrink and store a picture for one panel."""
+    root = LIBRARIES[kind].root(hass)
+    assert entry.unique_id is not None  # the callers looked the panel up by it
+    return save(root, entry.unique_id, normalize(data), _make_room(hass, entry, kind))
 
 
 def read(root: Path, panel_id: str, name: str) -> bytes:
@@ -185,9 +254,10 @@ def cleanup(
         if path.name in keep:
             continue
         try:
-            if path.stat().st_mtime > now - GRACE_S:
-                continue
-            path.unlink()
+            with _SAVE_LOCK:
+                if path.stat().st_mtime > now - GRACE_S:
+                    continue
+                path.unlink()
         except OSError:
             continue
         removed.append(path.name)
@@ -195,15 +265,27 @@ def cleanup(
 
 
 def move_panel(root: Path, old_id: str, new_id: str) -> None:
-    """A replaced panel (new Link id) keeps its library (BUG-1202-47)."""
+    """A replaced panel (new Link id) keeps its library (BUG-1202-47).
+
+    Never raises for a disk error: the panel is paired already.
+    """
     old, new = panel_dir(root, old_id), panel_dir(root, new_id)
-    if old == new or not old.is_dir():
+    failed: OSError | None = None
+    try:
+        if old == new or not old.is_dir():
+            return
+        new.mkdir(parents=True, exist_ok=True)
+        for path in _library(old):
+            try:
+                if not (new / path.name).exists():
+                    path.replace(new / path.name)
+            except OSError as err:
+                failed = err  # the others may still go
+    except OSError as err:
+        failed = err
+    if failed:  # what is left stays in the old folder
+        _LOGGER.warning("The replaced panel's pictures did not all move: %s", failed)
         return
-    new.mkdir(parents=True, exist_ok=True)
-    for path in _library(old):
-        target = new / path.name
-        if not target.exists():
-            path.replace(target)
     shutil.rmtree(old, ignore_errors=True)
 
 
@@ -226,21 +308,119 @@ def read_media(path: Path, media_dirs: list[str]) -> bytes:
         raise ImageError("not_found") from None
 
 
+def waiting(data: Mapping[str, Any]) -> dict[str, Any]:
+    """What the panel that takes over this entry gets back, from the entry's data."""
+    last = {k: v["config"] for k, v in data.get(PICTURES_WAITING, {}).items()}
+    last |= data.get(PICTURES_SEEN, {})
+    return {k: {"config": v, "tries": SEND_TRIES} for k, v in last.items()}
+
+
+def _patch(
+    kind: str, old: dict[str, Any], data: dict[str, Any], caps: AbstractSet[str]
+) -> dict[str, Any]:
+    """The replaced panel's settings as a change to the new one's state `data`."""
+    if kind == "wallpaper":
+        return old
+    now, background = data[kind], dict(old["background"])
+    if background["scene"] not in data.get("screensaver_themes", ()):
+        background["scene"] = now["background"]["scene"]
+    # The panel's own `d-` photos went with the flash. An `h-` one is always left.
+    images = [i for i in background["images"] if i.startswith("h-")]
+    if background["image"] not in images:
+        background["image"] = images[0] if background["type"] == "image" else None
+    patch = {k: v for k, v in old.items() if k not in ("version", "preset")}
+    patch["revision"] = now["revision"]
+    patch["background"] = {**background, "images": images}
+    if CAP_SAVER_CLOCK not in caps:
+        patch.pop("clock", None)
+    return patch
+
+
+def _clean(hass: HomeAssistant, panel_id: str, kind: str, keep: set[str]) -> None:
+    from .http import backup_images  # noqa: PLC0415 -- http imports this module
+
+    try:
+        keep = keep | backup_images(hass, panel_id)
+    except OSError as err:
+        _LOGGER.warning("Kept all pictures, a settings backup is unreadable: %s", err)
+        return
+    cleanup(LIBRARIES[kind].root(hass), panel_id, keep)
+
+
 @callback
-def async_track_cleanup(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
-    """Clean the library whenever a new valid saver_config revision arrives."""
-    coordinator = entry.runtime_data.coordinator
-    seen: dict[str, Any] = {"revision": None}
+def async_track_pictures(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
+    """Clean both libraries, and give a re-flashed panel its settings back (H-357).
+
+    The new panel names no picture. What the replaced one showed last waits in the
+    entry's data, over a restart too, and goes out once while nothing was chosen.
+    """
+    client, coordinator = entry.runtime_data.client, entry.runtime_data.coordinator
+    cleaned: dict[str, Any] = {}
+    tried: set[str] = set()  # on this connection
+
+    @callback
+    def put(key: str, kind: str, value: dict[str, Any] | None) -> None:
+        known = entry.data.get(key, {})
+        kinds = {k: v for k, v in {**known, kind: value}.items() if v is not None}
+        if kinds != known:
+            hass.config_entries.async_update_entry(
+                entry, data={**entry.data, key: kinds}
+            )
+
+    async def send(kind: str, config: dict[str, Any]) -> None:
+        patch = _patch(kind, config, coordinator.data, coordinator.hello.caps)
+        try:
+            await client.command(LIBRARIES[kind].command, {"config": patch})
+        except LinkCommandError as err:
+            if err.code in ("disconnected", "timeout"):
+                return  # no answer: the next connection tries again
+            _LOGGER.warning("The new panel refused the old %s: %s", kind, err.code)
+            put(PICTURES_WAITING, kind, None)
+        else:
+            if kind in entry.data[PICTURES_WAITING]:
+                # Never again, but keep the pictures until the panel names them.
+                put(PICTURES_WAITING, kind, {"config": config, "tries": 0})
 
     @callback
     def changed() -> None:
-        config = coordinator.data.get("saver_config")
-        # merge_state stores only valid configs, so absent or invalid means "keep".
-        if not config or config["revision"] == seen["revision"] or not entry.unique_id:
+        if not coordinator.available:
+            tried.clear()
             return
-        seen["revision"] = config["revision"]
-        hass.async_add_executor_job(
-            cleanup, store_root(hass), entry.unique_id, image_ids(config)
-        )
+        for kind, library in LIBRARIES.items():
+            state = coordinator.data.get(kind)
+            # merge_state stores only valid ones, so absent or invalid means "keep".
+            if not state or not entry.unique_id:
+                continue
+            waits, sending = entry.data.get(PICTURES_WAITING, {}).get(kind), False
+            if waits and not library.untouched(state):
+                waits = None  # it has them, or its owner chose something else
+            elif waits and kind not in tried:
+                tried.add(kind)
+                sending = waits["tries"] > 0
+                waits = {**waits, "tries": waits["tries"] - 1} if sending else None
+                if not sending:
+                    _LOGGER.warning(
+                        "The new panel did not take the old %s; it is not sent again",
+                        kind,
+                    )
+            put(PICTURES_WAITING, kind, waits)
+            if waits and sending:  # counted first: it may answer at once
+                entry.async_create_background_task(
+                    hass,
+                    send(kind, waits["config"]),
+                    f"Lumio {kind} of the replaced panel",
+                )
+            names = library.ids(state)
+            worth = kind == "wallpaper" or any(i.startswith("h-") for i in names)
+            put(
+                PICTURES_SEEN,
+                kind,
+                state if worth and not library.untouched(state) else None,
+            )
+            keep = names | (library.ids(waits["config"]) if waits else set())
+            if cleaned.get(kind) != (state, keep):
+                cleaned[kind] = state, keep
+                hass.async_add_executor_job(_clean, hass, entry.unique_id, kind, keep)
 
     entry.async_on_unload(coordinator.async_add_listener(changed))
+    changed()

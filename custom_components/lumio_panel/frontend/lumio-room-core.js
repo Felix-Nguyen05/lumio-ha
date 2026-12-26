@@ -1,10 +1,78 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Pure helpers shared by the room card and the panel layout editor (no DOM, unit-tested).
-export const DOMAINS = ["light", "cover", "climate", "fan", "media_player", "lock", "switch", "sensor",
+export const DOMAINS = ["light", "cover", "climate", "fan", "humidifier", "media_player", "lock", "switch", "sensor",
   "binary_sensor", "weather", "scene", "camera", "vacuum", "alarm_control_panel"];
 // Panel blocks that the HA card can draw without an entity of the same id (C-001).
 export const WIDGETS = ["clock", "weather"];
+
+// C-034: `<form>[@<style>[.<variant>]]`, split at the first "@", then at the first ".". The id itself is never rewritten:
+// a missing or malformed style reads as minimal, and forms and styles newer than this file still parse. Same vectors as
+// the panel's EnergyTile (fixtures/layout_v3.json, energy_ids).
+export function parseWidget(id) {
+  const [, form, tail = ""] = /^(energy_[a-z0-9_]+)(?:@([^]*))?$/.exec(id) || [];
+  if (!form) return null;
+  const [, style, variant = ""] = /^([^.]*)(?:\.([^]*))?$/.exec(tail);
+  if (!/^[a-z0-9_]+$/.test(style)) return {form, style: "minimal", variant: ""};
+  return {form, style, variant: /^[a-z0-9-]+$/.test(variant) ? variant : ""};
+}
+const WIDGET_NAMES = {
+  energy_solar: ["Điện mặt trời", "Solar"], energy_home: ["Điện nhà dùng", "Home use"], energy_battery: ["Pin lưu trữ", "Storage battery"],
+  minimal: ["Tối giản", "Minimal"], sky: ["Bầu trời", "Sky"], house: ["Ngôi nhà", "House"], ribbons: ["Dải điện", "Ribbons"],
+  diagram: ["Sơ đồ", "Diagram"], balance: ["Thanh cân bằng", "Balance bar"], tiers: ["Bậc giá", "Price tiers"],
+  autonomy: ["Nhà tự lo", "Self-powered"], level: ["Mức dùng", "Usage level"], tiles: ["Bảng số", "Number tiles"],
+  arrays: ["Từng dàn", "By array"], signal: ["Đèn báo", "Signal light"], gauge: ["Kim mua/bán", "Buy/sell dial"],
+  mirror: ["Làm ra và dùng", "Made vs used"], days: ["30 ngày", "Last 30 days"], spark: ["Số lớn", "Big number"],
+  arcs: ["Bốn đồng hồ", "Four dials"], area: ["Vùng nắng", "Solar area"], stack: ["Nguồn theo giờ", "Hourly sources"],
+  bars: ["Cột theo giờ", "Hourly bars"], calendar: ["Lịch điện", "Energy calendar"], compare: ["So với hôm qua", "Today vs yesterday"],
+  battery: ["Mức pin", "Battery level"], ring: ["Vòng điện", "Ring"], cascade: ["Thác điện", "Cascade"], seesaw: ["Bập bênh", "Seesaw"],
+  "nha-pho-3-tang": ["Nhà phố 3 tầng", "3-storey townhouse"], "biet-thu-mai-bang": ["Biệt thự mái bằng", "Modern villa"],
+  "nha-mai-doc": ["Nhà mái dốc", "Sloped-roof house"], "nha-mot-tang": ["Nhà một tầng", "Single-storey house"],
+  "can-ho": ["Căn hộ", "Apartment"], "nha-cua-hang": ["Nhà có cửa hàng", "Shophouse"],
+  "nha-container": ["Nhà container", "Container house"], "nha-pho-2-tang": ["Nhà phố 2 tầng", "2-storey townhouse"],
+};
+// A code this file has no name for is spelled out: energy_ev_charge → "Ev charge".
+const codeName = (code, lang) => {
+  if (Object.hasOwn(WIDGET_NAMES, code)) return WIDGET_NAMES[code][lang];
+  const words = code.replace(/^energy_/, "").replace(/[_-]+/g, " ").trim() || code;
+  return words[0].toUpperCase() + words.slice(1);
+};
+// lang: 0 = vi, 1 = en, like the tiles.
+export function widgetNames(id, lang) {
+  const own = parseWidget(id);
+  if (!own) return null;
+  const variant = own.variant || (own.style === "house" ? "nha-pho-3-tang" : "");
+  return {form: codeName(own.form, lang), style: codeName(own.style, lang), variant: variant && codeName(variant, lang)};
+}
+// C-034 size step the panel draws an energy tile with. grid: {cols, rows} of a layout v3 page, whose tiles are sized in cells.
+export function widgetSize({w, h}, grid) {
+  const coarse = (span, total, max) => Math.min(max, Math.max(1, Math.round(span * max / total)));
+  if (grid) [w, h] = [coarse(w, grid.cols, 4), coarse(h, grid.rows, 3)];
+  if (w >= 4 && h >= 3) return "2x2";  // the whole board is the 2×2 design scaled up
+  if (w >= 3 && h >= 2) return "4x2";
+  if (w >= 2) return h >= 2 ? "2x2" : "2x1";
+  return "1x1";
+}
+// `announced`: the panel's energy_tiles, {id: [size steps, empty = all]}; missing on panels that cannot draw these tiles.
+// One id per form that `ids` (the page) does not have yet: a page takes one tile of each form.
+export function widgetForms(announced, ids) {
+  const present = new Set(ids.map(id => parseWidget(id)?.form));
+  const forms = new Map();
+  for (const id of Object.keys(announced || {})) {
+    const form = parseWidget(id)?.form;
+    if (form && !present.has(form) && (!forms.has(form) || id === form)) forms.set(form, id);
+  }
+  return [...forms.values()];
+}
+// What tile `id` can turn into. used: that id is already on the page, and the panel refuses a page with two equal ids.
+export function widgetChoices(announced, id, ids, size) {
+  const form = parseWidget(id)?.form;
+  if (!form) return [];
+  return Object.entries(announced || {}).map(([key, sizes]) => ({id: key, ...parseWidget(key), sizes}))
+    .filter(choice => choice.form === form && Array.isArray(choice.sizes))
+    .map(choice => ({...choice, used: choice.id !== id && ids.includes(choice.id),
+      fits: !choice.sizes.length || choice.sizes.includes(size)}));
+}
 const compareId = (a, b) => a.entity_id < b.entity_id ? -1 : a.entity_id > b.entity_id ? 1 : 0;
 
 export function groupByArea(hass) {
@@ -74,7 +142,7 @@ export function layoutFor(pages, page, members, states = {}) {
   for (const item of list) {
     const id = item?.id;
     if (typeof id !== "string" || seen.has(id)) continue;
-    if (!Object.hasOwn(states, id) && !WIDGETS.includes(id)) continue;
+    if (!Object.hasOwn(states, id) && !WIDGETS.includes(id) && !parseWidget(id)) continue;
     seen.add(id);
     tiles.push({id, w: int(item.w, 1, 4), h: int(item.h, 1, 3)});
   }

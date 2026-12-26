@@ -48,6 +48,7 @@ Các lệnh dùng khung `command` và `result` của giao thức gốc.
 | `kiosk` | `enabled` boolean, `minutes` tùy chọn (1–60, mặc định 10). | `true` khóa kiosk. `false` thoát tạm rồi tự khóa lại. Trả `unsupported` khi không có bộ điều khiển kiosk. |
 | `camera_stills` | `cameras`: `{"camera.<id>": "tap" hoặc "normal"}`, tối đa 200. | Thay toàn bộ lựa chọn trước; `tap` thì thẻ chỉ tải hình khi chạm (C-028). Panel ≥ 0.6.0. |
 | `camera_stream` | `version`: số nguyên, hiện là `1`; `video`: không bắt buộc, `false` là cả nhà chỉ xem ảnh. | Báo HA này có địa chỉ video `/api/lumio_panel/camera_stream/<entity_id>` (C-029). |
+| `energy_roles` | `v`: `1`; `solar`, `grid`, `battery`: danh sách cảm biến; `home`; `day`: kWh hôm nay theo giờ; `updated`. | Thay toàn bộ bộ cảm biến trước. Panel tự đọc số W từ các cảm biến này. Khóa vắng là nhà không có phần đó (C-033). |
 | `ha_credentials` | `url`, `token`. | Cấp quyền gọi API HA cho panel đã xác thực, qua WSS hoặc WS có mã hóa trường nhạy cảm. |
 
 Mã lỗi bổ sung gồm `unknown_command`, `invalid_args`, `unsupported`,

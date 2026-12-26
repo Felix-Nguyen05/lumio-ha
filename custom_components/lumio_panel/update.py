@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from awesomeversion import AwesomeVersionCompareException
 from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
+from homeassistant.const import STATE_ON
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -26,15 +27,15 @@ from .const import (
     INSTALL_TIMEOUT,
     ROM_INSTALL_TIMEOUT,
     START_TIMEOUT,
+    UPDATE_ACTIVE,
 )
 from .coordinator import LumioConfigEntry
-from .entity import LumioEntity
+from .entity import LumioEntity, panel_time
 from .manifest_store import held_back, package, rom_artifact
 
 if TYPE_CHECKING:
     from .firmware import FirmwareStore
 
-_ACTIVE = {"checking", "downloading", "verifying", "installing"}
 # Core 0.5.0 RomPolicy: the ROMs it can compare; anything else it refuses.
 _ROM_INSTALLED = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(-dev)?")
 _ROM_TARGET = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
@@ -57,9 +58,10 @@ _RESULTS = {
     # No fault: Core tries again by itself once the panel knows the time.
     "error:CLOCK_NOT_SET": "waiting_clock",
 }
-# Install failures with their own message instead of install_failed ({code}).
+# Install failures with their own message instead of install_failed.
 _FAILURE_KEYS = {
     "rolled_back": "update_rolled_back",
+    "NEEDS_NEWER_UPDATER": "needs_cable",  # Core comes only with the ROM
     "ROM_BLOCKED": "rom_blocked",
     "ROM_RECOVERY_E1": "rom_recovery_e1",
     "ROM_RECOVERY_E2": "rom_recovery_e2",
@@ -110,17 +112,27 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        if self.coordinator.data.get("update_state") in _ACTIVE:
+        if self.coordinator.data.get("update_state") in UPDATE_ACTIVE:
             saved = await self.async_get_last_extra_data()
             if saved is not None:
                 self._owns_reported_update = saved.as_dict().get("kind") == self.kind
         stores = self.runtime.rom_firmware.values() if self.kind == "rom" else ()
         for store in stores or (self.runtime.firmware,):
             self.async_on_remove(
-                async_dispatcher_connect(
-                    self.hass, store.signal, self.async_write_ha_state
-                )
+                async_dispatcher_connect(self.hass, store.signal, self._store_changed)
             )
+        self._tell_rom()
+
+    @callback
+    def _store_changed(self) -> None:
+        self.async_write_ha_state()
+        self._tell_rom()
+
+    @callback
+    def _tell_rom(self) -> None:
+        """The panel hears once of a ROM this entity offers (C-022c)."""
+        if self.kind == "rom" and not self.in_progress and self.state == STATE_ON:
+            self.coordinator.async_tell_rom(self._artifact()["versionName"])
 
     @property
     def store(self) -> FirmwareStore | None:
@@ -147,19 +159,32 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        """Last OTA outcome Core reported for this kind (PLAN-040 O-5)."""
+        """Last OTA outcome Core reported for this kind (PLAN-040 O-5, C-022b)."""
         phase = self.coordinator.data.get("update_state") or ""
         kind = self.coordinator.data.get("update_kind")
         if kind is None and phase.startswith(("error:ROM_", "error:CLOCK_")):
             kind = "rom"  # Link v1 omits the kind; only ROM reports these codes.
+        last = (self.coordinator.data.get("update_last") or {}).get(self.kind)
+        kept = last and (
+            f"error:{last['code']}" if last["result"] == "error" else last["result"]
+        )
         if kind != self.kind or not (phase in _RESULTS or phase.startswith("error:")):
-            return None
-        return {
+            if not kept:
+                return None
+            phase = kept
+        attributes = {
             "last_result": _RESULTS.get(phase, "error"),
             "last_error": phase.removeprefix("error:")
             if phase[:6] == "error:"
             else None,
         }
+        if last and phase == kept:  # else it tells of the update before this one
+            attributes |= {
+                "last_from": last["from"] or None,
+                "last_to": last["to"] or None,
+                "last_time": panel_time(last["t"]),
+            }
+        return attributes
 
     @property
     def installed_version(self) -> str | None:
@@ -186,10 +211,16 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
         if item is None:
             return {}
         installed = self.installed_version
+        # C-041: a board that is unknown is on no list, as in Core.
+        board = self.coordinator.data.get("board")
+        elsewhere = "boards" in item and board not in item["boards"]
         # Rollout 1-99: Core decides, by an ID of the panel that HA does not know.
-        needed = item.get("min_updater", 0)
+        needed = item.get("min_updater")
+        if type(needed) is not int:
+            needed = 0
         core = CORE_CODES.get(self.coordinator.data.get("core_version"), needed)
-        if held_back(item) or needed > core:  # a Core we do not know decides itself
+        # A Core we do not know decides itself.
+        if elsewhere or held_back(item) or needed > core:
             return {"versionName": installed}
         with contextlib.suppress(AwesomeVersionCompareException, KeyError):
             # update.install only compares for equality: an older release must not
@@ -230,7 +261,7 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
     @property
     def in_progress(self) -> bool:
         state = self.coordinator.data
-        if state.get("update_state") in _ACTIVE:
+        if state.get("update_state") in UPDATE_ACTIVE:
             if self._timed_out:
                 return False
             kind: str | None = state.get("update_kind")
@@ -242,19 +273,23 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
 
     @property
     def update_percentage(self) -> int | None:
-        if self.in_progress and self.coordinator.data.get("update_state") in _ACTIVE:
+        if (
+            self.in_progress
+            and self.coordinator.data.get("update_state") in UPDATE_ACTIVE
+        ):
             return self.coordinator.data.get("update_progress")
         return None
 
     @callback
     def _handle_coordinator_update(self) -> None:
         state = self.coordinator.data
-        if state.get("update_state") not in _ACTIVE:
+        if state.get("update_state") not in UPDATE_ACTIVE:
             self._timed_out = False
             self._owns_reported_update = False
         elif state.get("update_kind") not in (None, self.kind):
             self._owns_reported_update = False
         super()._handle_coordinator_update()
+        self._tell_rom()
 
     async def async_install(  # noqa: PLR0915 -- one waiter with its two callbacks
         self, version: str | None, backup: bool, **kwargs: Any
@@ -264,7 +299,7 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="not_loaded"
             )
-        if self.runtime.active_update or state.get("update_state") in _ACTIVE:
+        if self.runtime.active_update or state.get("update_state") in UPDATE_ACTIVE:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="busy")
         target = version or (
             self._artifact()["versionName"]  # asked for all the same: Core decides
@@ -281,7 +316,7 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
             if done.done() or not self.coordinator.available:
                 return
             phase = self.coordinator.data.get("update_state", "")
-            started = started or phase in _ACTIVE
+            started = started or phase in UPDATE_ACTIVE
             if self.coordinator.client.update_state_revision != initial_revision and (
                 phase == "rolled_back" or phase.startswith("error:")
             ):
@@ -334,13 +369,12 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
                     raise HomeAssistantError(
                         translation_domain=DOMAIN,
                         translation_key="install_failed",
-                        translation_placeholders={"code": failure},
                     )
         except TimeoutError:
             if self.kind == "rom":
                 # Only the HA waiter expired. Link v1 may omit the ongoing OTA's kind.
                 self._owns_reported_update = (
-                    self.coordinator.data.get("update_state") in _ACTIVE
+                    self.coordinator.data.get("update_state") in UPDATE_ACTIVE
                     and self.in_progress
                 )
             else:

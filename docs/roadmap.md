@@ -6,10 +6,10 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | | |
 |---|---|
-| **Current version** | [0.5.19](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.19), released 2026-12-25 |
+| **Current version** | [0.5.20](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.20), released 2026-12-27 |
 | **Requires** | Home Assistant Core 2026.11.0 or later |
 | **How updates reach you** | Home Assistant shows a notice under **Settings → Updates** when Lumio Panel is installed from the Marketplace |
-| **Page updated** | 2026-12-25, with every release |
+| **Page updated** | 2026-12-27, with every release |
 
 ## Now, next, later
 
@@ -18,15 +18,16 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 | Area | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|---|
 | **Updates** | | ROM update channel per board (V1s Ver 1, V1s Ver 2) | |
-| **Dashboard and previews** | | Previews read the panel's own air-quality sensor and indoor values | Backgrounds that follow the time of day |
-| **Panel features** | | | Doorbell and gate pop-up on the panel<br>Pairing by the QR code on the device label |
+| **Dashboard and previews** | Step-by-step setup in Home Assistant after you add a panel | Previews read the panel's own air-quality sensor and indoor values | Backgrounds that follow the time of day |
+| **Panel features** | Energy tiles: solar and home use | | Doorbell and gate pop-up on the panel<br>Pairing by the QR code on the device label |
 | **Distribution** | Listing in the default Marketplace (HACS) catalog, under review | | |
 
 ## Recently shipped
 
 | Version | Date | What changed |
 |---|---|---|
-| [0.5.19](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.19) | 2026-12-25 | A panel can no longer change another panel's layout or sensitive settings; electricity cost uses the 5 residential tiers in force since 1 November 2026; the electricity VAT follows the date from 1 January 2027 |
+| [0.5.20](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.20) | 2026-12-27 | Devices page on the Lumio dashboard; opening locks, doors and gates by voice is off until an administrator allows it; spoken sentences no longer go unanswered; a panel that was flashed again gets its settings and pictures back |
+| [0.5.19](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.19) | 2026-12-25 | A panel can no longer change another panel's layout or sensitive settings; electricity cost uses the 5 residential tiers in force since 1 November 2026; tiles of battery cameras only load a picture when tapped (Lumio Panel 1.0.0) |
 | [0.5.18](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.18) | 2026-12-24 | Panels in homes with many devices no longer connect and drop without end; panels get the port and address Home Assistant really uses |
 | [0.5.17](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.17) | 2026-12-24 | Lumio no longer creates a dashboard or changes your own theme and Google Gemini settings; updates no longer hang on "installing" |
 | [0.5.16](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.16) | 2026-12-22 | Lumio Core is updated only with the ROM |
@@ -71,7 +72,8 @@ timeline
         0.5.14 : Dashboard loads in any tab : Fine grid layout : Home screen wallpaper
         0.5.17 : You add the dashboard yourself : Your Gemini entry stays yours
         0.5.18 : Panels stay connected in large homes : Follows the Home Assistant port
-        0.5.19 : Panels cannot take over each other : New electricity tiers : VAT follows the date
+        0.5.19 : Panels cannot take over each other : New electricity tiers : Battery cameras rest
+        0.5.20 : Devices page : Doors stay shut by voice : Settings come back after flashing
     section Now
         Distribution : Default catalog listing
     section Next

@@ -54,7 +54,7 @@ Chép thư mục `blueprints/automation/lumio_panel/` vào `config/blueprints/au
 - `lumio_panel.set_screensaver` (`device_id`, `config`, `clock_style`): gửi một patch C-019, ví dụ `{"preset": "photo"}` hoặc `{"background": {"dim": 50}}`. `clock_style` (`digital`, `analog`, `solar`, `lunar`, `bold`) đổi mặt đồng hồ; panel chưa hỗ trợ trả `unsupported`. Không nêu `revision` thì HA tự điền bản đang có. Trả `{"revision": n}`.
 - `lumio_panel.add_screensaver_image` (`device_id`, `media_content_id`, tùy chọn `use`: `image` hoặc `album`): lấy ảnh từ Media cục bộ của HA, chuẩn hóa (JPEG ≤ 600 KB, vừa 1280×720, bỏ metadata), lưu và thêm vào thư viện ảnh của panel. Trả `{"id", "revision"}`.
 - `lumio_panel.remove_screensaver_image` (`device_id`, `image_id`): bỏ ảnh khỏi thư viện; hết ảnh thì nền về màu.
-- Lỗi thường gặp: `panel_offline` (panel mất kết nối), `saver_stale` (vừa có người sửa trên panel: đọc lại rồi làm lại), `unsupported` (panel chưa cập nhật), `library_full` (24 ảnh), `too_large`, `unsupported_type`.
+- Lỗi thường gặp: `panel_offline` (panel mất kết nối), `saver_stale` (vừa có người sửa trên panel: đọc lại rồi làm lại), `unsupported` (panel chưa cập nhật), `library_full` (24 ảnh, không kể ảnh chỉ giữ cho bản sao lưu), `too_large`, `unsupported_type`.
 
 ## Ngữ cảnh
 
@@ -69,4 +69,6 @@ Trang **Ngữ cảnh** của panel lấy `scene.*` và `script.*` từ HA.
 - Panel tự đẩy bản sao lưu (bố cục, cài đặt không bí mật) lên HA tại `config/lumio_panel/backups/<panel>.json`.
 - `lumio_panel.backup_config`: yêu cầu panel sao lưu ngay, trả `saved_at`.
 - `lumio_panel.restore_config`: panel tải bản sao lưu từ HA và áp dụng, trả `restored` (số mục). Chưa có bản sao lưu → lỗi `backup_missing`.
+- HA giữ hai bản sao lưu gần nhất có nội dung khác nhau. Lỡ sao lưu nhầm thì gọi `lumio_panel.restore_config` với `previous: true` để khôi phục bản ngay trước bản mới nhất. Hai bản sẽ đổi chỗ: gọi lại với `previous: true` thì về bản vừa thay. Đang chạy mà gọi thêm → lỗi `busy`. Chỉ có một bản → lỗi `backup_previous_missing`, bản đó giữ nguyên.
+- Panel khôi phục xong thì HA hiện một thông báo có giờ sao lưu của bản vừa khôi phục. Bản lưu từ trước khi HA ghi giờ thì thông báo không có giờ.
 - Cả hai cần quyền quản trị và panel hỗ trợ (`backup_now`/`restore_backup`).

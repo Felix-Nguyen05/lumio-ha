@@ -2,14 +2,73 @@
 
 This file records user-facing changes to Lumio Panel for Home Assistant. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lumio Panel uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [0.5.20] - 2026-12-27
+
+### Upgrade notes
+
+- **The voice assistant on the panel no longer opens locks, doors, gates, roller doors, or covers without a type.** Locking and closing still work. To allow opening by voice, an admin turns it on per panel and picks each device. If a curtain is refused by mistake, open it in Home Assistant and set **Show as** to Curtain.
+- **Update this integration and restart Home Assistant first, then update Lumio Panel to 1.0.0 once it is released.** The door check is part of the integration; an older version of it does not check yet.
+
+### Added
+
+- **A Devices page on the Lumio dashboard.** It lists every device of your home, shows which ones are on the panel and on which page, and why some cannot be. Search or filter, press **Add** or **Remove**, look at the drawing of the panel beside it, then save. It works on a phone too. With several panels, choose the panel at the top. Everybody can look; only administrators can change the layout.
+- **A switch for opening locks, doors and gates by voice,** off by default and checked in Home Assistant itself, not by instructions to the assistant. Going through a script, scene or automation is refused too, and the assistant tells you to touch the screen. Lumio cannot recognise a gate that opens with a switch, button or script by itself: mark those as doors on the Devices page, for each panel. When a new panel takes the place of an old one, this switch turns itself off; the list of doors stays. Zigbee groups of locks or gates are not tested with real devices yet.
+
+- **"What day of the week is it?" in Vietnamese** ("hôm nay thứ mấy") is answered by Home Assistant itself, without asking the AI. The date and the time already were.
+- **Sensors for the energy tiles of a coming Lumio Panel version.** Lumio takes solar, grid, home battery and home use from Home Assistant's Energy dashboard by itself, whatever the brand. In the new option **Energy sensors** you can choose them yourself, for example for a home-built system with several arrays; one setting applies to all panels. An hour without data stays empty instead of counting as 0. If the home sends power to the grid but is not set to sell, Home Assistant shows a repair, because today's home use is then too high. Older panels are not affected.
+- **Energy tiles in the layout editor.** For panels that support them you can place the Solar and Home use tiles and choose their display style and house in Home Assistant. On fine grid pages this is the only place to change the style.
+- **Home Assistant decides the update channel of the panel app.** With a coming Lumio Panel version, the panel takes the channel you chose in **Configure › Firmware source** each time it connects, and it can no longer be changed on the panel. Before, a panel set to beta could install beta versions that Home Assistant did not show. If a panel keeps another channel for a minute, Home Assistant shows a repair.
+- **The result of the last update stays visible.** The app and ROM update entities also show from which version to which it went and when, even after the panel restarts, and a new sensor shows when the panel last checked for updates (needs a coming Lumio Panel version).
+- **A panel tells you once when a new ROM is available,** with a message on its screen. Each version is announced once per panel (needs Lumio Panel 1.0.0).
+- **A panel's diagnostics file has the timing of its last 20 voice turns:** when it finished listening, understanding and answering, and how the turn ended. It never holds what was said. The list is lost when Home Assistant restarts.
+- **Humidifiers and dehumidifiers in Lumio rooms.** Their tiles show the humidity, what the device is doing and the target; the larger ones change the target and the mode. You can place them on a panel page too; the panel shows them from Lumio Panel 1.0.0.
+- **Groundwork for the Lumio store,** with downloadable themes and icon sets. The page stays hidden in this version; it opens with a later version of this integration, on panels with Lumio Panel 1.0.0.
+
+### Changed
+
+- **The Lumio dashboard now opens on Devices;** each panel keeps its own tab. In the layout editor **Choose devices** takes the place of the long **Add a tile** list and opens that page for the page you are editing. A dashboard you took control of does not change.
+- **Only an admin can set or change the Google key,** in Home Assistant. A panel can no longer send one. Lumio Panel 0.5.0 and newer never did.
+- **The assistant's settings now say what goes to Google** and how a free key differs from one with billing.
+- **When Google's free requests are used up, the panel is told so** instead of reading an English error aloud. Home commands that Home Assistant understands itself do not use the assistant's requests. If Gemini also does the listening (the default), every spoken sentence needs a request of its own; choose another speech-to-text to keep home commands when the quota is gone.
+- When a panel refuses an update because its ROM is too old, Home Assistant now says to flash the newer Lumio ROM by cable once, instead of showing the code NEEDS_NEWER_UPDATER.
+- The actions *Roll back panel software*, *Collect panel logs* and *Set developer mode* now say that no panel supports them yet.
+- When a panel cannot install an update, Home Assistant now says where on the panel to find the reason, instead of showing an error code.
+- **A Lumio Panel version made for some panel models only is not offered to the others.**
+
+### Fixed
+
+- **Some spoken sentences got no answer at all.** Google sometimes never replies to a listening request. When Gemini has not replied 3 seconds after you stop speaking, Lumio now sends the same recording once more and uses whichever reply comes first. Your command is still carried out only once. If there is no answer 9 seconds after you stop speaking, the panel gets a clear error instead of waiting; if neither request gave a text and Google refused one of them for quota, the error says that. A slow turn can use one more listening request, about 9 % more in all; a free Gemini key allows 15 requests a minute. After Google refuses a request for quota, Lumio sends no second one for a minute. The diagnostics file shows how many requests a turn needed and which of them Google refused for quota.
+- **The wake word did not work when openWakeWord was installed after turning it on.** Lumio now takes the engine by itself as soon as it runs, with the engine's default phrase if you did not choose one.
+- **Piper was not used when it became ready after the voice settings were saved.** With the Fast voice, the assistant now moves to Piper by itself, and back to Google Translate or Gemini only when Piper is removed. A voice you picked yourself in the Assist pipeline is kept. If you chose Google Translate or Gemini there before this update, the assistant may move to Piper once; choose it again and it stays.
+- **The layout editor could not save a page with a tile that has no data,** for example the Weather tile when Home Assistant has no weather entity, or a device that was deleted from Home Assistant. The tile now shows "Unknown" and **Save to panel** keeps working.
+- **A panel that was flashed again or reset could not get its settings back.** When you paired it and picked the old panel it replaces, **Restore from HA** on the panel found no backup. The backup now goes with it.
+- **A panel that was flashed again lost the pictures you sent from Home Assistant.** When you pick the old panel it replaces, Home Assistant now sets its last wallpaper again by itself, and its screensaver if that used pictures from Home Assistant. This happens once, and only if you have not chosen another one on the panel yet. Home Assistant must have seen the wallpaper after this update, so update before you flash. Pictures that a settings backup needs are kept as long as the backup is, and do not count towards the limit of 24. Removing the panel from Home Assistant still deletes its pictures.
+- **A panel that was flashed again and got a new address was set up as a new one if you just pressed Submit.** Home Assistant now asks you to choose between the new and the old panel in that case.
+- **Pairing again from the old entry of a panel that was flashed again said there was no connection.** It now says that the panel changed and where to add it.
+- **After upgrading from 0.5.16 or earlier, a panel that was removed and added again could not change its assistant's name and instructions.** Lumio now recognises the assistant it made. This works for panels removed after this update.
+- **Saving a backup by mistake replaced the only one.** Home Assistant now keeps the last two that differ. Run the action **Restore panel settings** with **Use the previous backup** turned on to restore the one before; run it again to go back to the one you just replaced. Once the panel is done, a notification says when that backup was saved.
+- **Camera video could freeze on one picture while it still said "Live" and kept Home Assistant busy.** It happened after a camera behind go2rtc, Frigate or a similar relay restarted while somebody watched.
+- **Battery cameras could still be woken by a panel that missed your choice.** Home Assistant now sends the **Cameras on the panel** choice again when the panel was busy.
+- **The Lumio room card kept waking battery cameras.** Next to a battery sensor, a camera now loads a picture only when you press refresh or open it.
+- **Old statistics could stay in Home Assistant for longer than 30 days.** If you agreed to send statistics and Lumio's server could not be reached five times in a row, the daily clean-up stopped until the server answered and an error was logged every hour. The clean-up now always runs.
+
 ## [0.5.19] - 2026-12-25
 
 ### What to do when you upgrade
 
 - **An automation, script or dashboard uses the panel's own battery sensor, or the states `battery` or `wall_dummy` of its *Power source* sensor:** remove that part. It stops working with this update.
 
+### Added
+
+- **Video of cameras that only offer a stream.** With a Lumio Panel version that supports it, cameras with an RTSP or similar stream, whatever their brand, now play full screen instead of showing single pictures. Home Assistant converts the video while someone watches; panels watching the same camera share it. At most 2 cameras are converted at once in the whole house; change this in the new option **Camera video**, where 0 means pictures only. Above that number, or when Home Assistant is busy, the panel shows refreshing pictures. Each panel plays one video at a time; when nobody touches its screen for 10 minutes, the video turns into pictures until you tap to resume. Cameras that only offer WebRTC still need the Home Assistant app.
+- When a panel goes back to its previous ROM, Home Assistant shows a repair that says which ROM it runs now, which one it left and why. The ROM update entity no longer offers the version the panel left; a newer one is offered as usual (needs Lumio Panel 1.0.0).
+- Failed ROM updates show a plain sentence instead of a code when the panel refuses a version it already went back from, or when recovery reports E1 to E5.
+
 ### Changed
 
+- **Camera tiles on the panel refresh every 3 seconds instead of every second.** For many cameras Home Assistant has to run a conversion for each picture, which made every second too heavy. Cameras that are slow or failing are asked less often. Needs a Lumio Panel version that plays camera video.
 - **Panels count as running on direct power.** The panel's battery sensor and battery temperature sensor are removed, and *Power source* always shows *Direct power*, also for panels that run an older Lumio Panel. *Supply voltage* stays.
 - **A ROM update is no longer refused below 30 % battery.** The panel checks its power supply itself before it installs.
 - **Electricity cost (EVN): the default VAT follows the date.** It is 8% through 31 December 2026 and 10% from 1 January 2027, when the reduced rate ends. If 8% is in the options you saved, Lumio does not change it by itself: from that day Home Assistant shows one repair where you switch to 10% or keep 8%. Please check your bill.
@@ -26,15 +85,7 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 - **Electricity cost (EVN) used the old tariff.** The default is now the 5 residential tiers in force since 1 November 2026 (QĐ 2892/QĐ-BCT). Homes still on the old default move to it by themselves; tiers you edited stay as they are.
 - **An energy sensor in Wh or MWh showed wrong use and cost,** 1,000 times too high for Wh. It is now converted to kWh.
-
-### Prepared for a later Lumio Panel
-
-The items below need a Lumio Panel version later than 0.5.7, which is not released yet. They change nothing on today's panels.
-
-- **Video of cameras that only offer a stream.** Cameras with an RTSP or similar stream, whatever their brand, will play full screen as video. At most 2 cameras at once in the whole house; change this in the option **Camera video**, which appears only when the panel supports it. Cameras that only offer WebRTC still need the Home Assistant app.
-- **Battery cameras:** their tiles will only load a picture when you tap them, which saves the camera's battery. Pick the cameras in the option **Cameras on the panel**.
-- **Other camera tiles** will refresh every 3 seconds instead of every second.
-- **ROM updates over the network (not open yet):** when a panel goes back to its previous ROM, Home Assistant will say which one it left and why; a failed update shows a plain sentence instead of a code.
+- **Camera tiles on the panel drained battery cameras** by asking for a new picture every second. With Lumio Panel 1.0.0 or later, the tile of a camera with a battery sensor only loads a picture when you tap it. Add or remove cameras in the new option **Cameras on the panel**. Other cameras still refresh by themselves.
 
 ## [0.5.18] - 2026-12-24
 
@@ -80,6 +131,14 @@ The items below need a Lumio Panel version later than 0.5.7, which is not releas
 - An update no longer stays on "installing" for 10 minutes when the panel was busy, already had that version, or failed again with the same error: Home Assistant says so within a minute.
 - A wrong or unreachable new Google AI Studio key no longer replaces the one that works, and a connection problem is no longer reported as a wrong key.
 - Installing a ROM waits up to 60 minutes for the panel instead of 10, so a normal ROM update no longer ends with a timeout message.
+
+### Added
+
+- Preparation for **device registration** (Lumio Fleet): Home Assistant can pass a panel's signed request to the Lumio server when the panel has no internet of its own. **Nothing uses this yet:** no panel calls it, the server is not open to customers, and no data has been sent. It will start only with a later Lumio version, and only if you agree on the panel.
+
+### Changed
+
+- The [privacy policy](docs/PRIVACY.md) has a new section about device registration, which will be asked separately from analytics. What analytics and feedback collect has not changed.
 
 ## [0.5.16] - 2026-12-22
 
@@ -384,7 +443,7 @@ Vietnamese notes: [CHANGELOG.vi.md](CHANGELOG.vi.md).
 
 - Panel camera: `camera.<panel>` snapshots, a camera switch, a mode select (off, motion, stream) and a frame-rate number. The `show_camera` action opens a camera on chosen panels.
 - Alarm: `alarm_disarm` accepts the Lumio PIN or the Home Assistant alarm code. The bundled "alarm triggered" blueprint sends a critical alert, turns screens on and speaks on every panel.
-- Voice assistant: options steps for the Lumio assistant (name, rules, fast or natural voice, follow-up conversation, "Okay Lumio" wake word), the `configure_voice` and `end_voice_session` actions, and offline voice packs delivered to Lumio Core.
+- Voice assistant: options steps for the Lumio assistant (name, rules, fast or natural voice, follow-up conversation, wake word through a Home Assistant engine), the `configure_voice` and `end_voice_session` actions, and offline voice packs delivered to Lumio Core. You install the wake word engine on your own Home Assistant; Lumio does not include one, nor a wake word model.
 - Automations: device triggers for card tapped, scene activated, unlock held, page changed, presence and screensaver; device actions and conditions; `send_notification` with priority and tag; `backup_config` and `restore_config`. Four blueprints are copied to your blueprints folder on setup.
 - New `event.<panel>_panel_touch` entity on panels that report touches, for automations built in the UI.
 - System health page (Settings › System › Repairs › System information) shows the version, author, license and connected panels.

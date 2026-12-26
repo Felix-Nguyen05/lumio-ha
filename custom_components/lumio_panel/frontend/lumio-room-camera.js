@@ -21,7 +21,10 @@ export class RoomSnapshot {
     }
   }
 
-  update(url, label) {
+  // onDemand: a battery camera, woken by every picture. Load one only when somebody asks.
+  update(url, label, onDemand = false) {
+    if (onDemand && !this.onDemand) this.complete = true;
+    this.onDemand = onDemand;
     this.url = url;
     this.image.alt = label;
     this.sync();
@@ -39,11 +42,11 @@ export class RoomSnapshot {
       if (!this.url) {
         this.image.hidden = true;
         this.image.removeAttribute("src");
-        this.complete = false;
+        this.complete = this.onDemand;
       }
       return;
     }
-    const automatic = !this.card.config.low_power && !!this.observer;
+    const automatic = !this.onDemand && !this.card.config.low_power && !!this.observer;
     const expandedStill = this.card.expanded === this.id && !this.card.live;
     if ((this.card.dialog.open && !expandedStill) || this.pending || (!automatic && this.complete)) return;
     const last = this.card.cameraTimes.get(this.id) ?? -Infinity;

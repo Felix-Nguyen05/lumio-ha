@@ -25,6 +25,7 @@ MAX_LOAD = 0.8  # 1-minute load average per core above which no new ffmpeg start
 FRAME_TIMEOUT = 10  # seconds without a frame: ffmpeg or the camera hangs
 LINGER = 3  # seconds an unwatched ffmpeg waits for a panel that comes back
 MAX_FRAME = 512 * 1024  # what the panel accepts
+MIN_GAP = 0.15  # seconds between two frames to a panel; at 5 fps they come every 0.2
 _NICE = shutil.which("nice")
 _TRANSPORTS = ("tcp", "udp", "udp_multicast", "http")
 # Only the network: a source must never make ffmpeg read files of this computer.
@@ -65,6 +66,9 @@ def command(binary: str, source: str, options: Mapping[str, Any]) -> list[str]:
     if source.lower().startswith(("rtsp://", "rtsps://")):
         wanted = options.get("rtsp_transport")
         transport = ["-rtsp_transport", wanted if wanted in _TRANSPORTS else "tcp"]
+        # The time in the stream jumps when go2rtc or Frigate reconnects to a camera,
+        # and the fps filter then repeats one picture at full speed to fill the gap.
+        transport += ["-use_wallclock_as_timestamps", "1"]
     return [
         *([_NICE, "-n", "19"] if _NICE else []),
         *(binary, "-nostdin", "-loglevel", "quiet", "-threads", "2"),
@@ -116,15 +120,21 @@ class Viewer:
         self._pool = pool
         self._transcode = transcode
         self._seen = 0
+        self._due = 0.0
         self.user = user
         self.closed = False
 
     async def next(self) -> bytes | None:
         """The next frame; None once the video ended or this viewer was closed."""
         transcode = self._transcode
+        loop = asyncio.get_running_loop()
         while not (self.closed or transcode.ended):
             if transcode.count != self._seen:
+                if (early := self._due - loop.time()) > 0:
+                    await asyncio.sleep(early)  # a rush: only its newest frame goes out
+                    continue
                 self._seen = transcode.count
+                self._due = loop.time() + MIN_GAP
                 return transcode.frame
             await transcode.changed.wait()
         return None

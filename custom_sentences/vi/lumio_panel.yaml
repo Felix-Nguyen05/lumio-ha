@@ -149,6 +149,19 @@ intents:
       - sentences:
           - "{name} (thế nào|ra sao|sao rồi|đang sao|giờ sao)"
           - "{name} (đang|hiện) (thế nào|ra sao|bao nhiêu)"
+  # Giờ và ngày: HA có sẵn (intents 2026.10.27, 2026.12.1); chỉ thiếu thứ trong tuần.
+  HassGetCurrentDate:
+    data:
+      - sentences:
+          - "[hôm nay|bữa nay|nay] [là] thứ mấy [rồi|vậy|thế|nhỉ|ha|hả|ta]"
+          - "[hôm nay|bữa nay|nay] [là] thứ mấy ngày (mấy|bao nhiêu) [rồi|vậy|thế|nhỉ|ha|hả|ta]"
+        response: weekday
+responses:
+  intents:
+    HassGetCurrentDate:
+      weekday: >-
+        Hôm nay là {{ ["thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy",
+        "Chủ nhật"][slots.date.weekday()] }}, ngày {{ slots.date.day }} tháng {{ slots.date.month }}.
 lists:
   temperature:
     range:

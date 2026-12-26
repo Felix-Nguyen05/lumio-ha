@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Step 1 of 2 · Choose a Lumio panel",
-        "description": "Pick a panel found on your network, or leave it empty and enter its address. The IP address is on the panel under `Settings › About`.",
+        "description": "Pick a panel found on your network, or leave it empty and enter its address. The IP address is on the panel under `Settings › Device info`.",
         "data": {
           "panel": "Discovered panel",
           "host": "Panel host",
@@ -42,7 +42,7 @@
       },
       "reconfigure": {
         "title": "Change the panel address",
-        "description": "Enter the new address of {name}. You will find it on the panel under `Settings › About`. Only the same paired panel is accepted, so no new pairing code is needed.",
+        "description": "Enter the new address of {name}. You will find it on the panel under `Settings › Device info`. Only the same paired panel is accepted, so no new pairing code is needed.",
         "data": {
           "host": "Panel host",
           "port": "Port"
@@ -54,7 +54,7 @@
       },
       "replace": {
         "title": "New panel or a replacement?",
-        "description": "{name} paired. If this is a panel you set up before and then re-flashed or reset, pick it to keep its devices, entity IDs and settings.",
+        "description": "{name} is paired. If this panel was paired here before and then re-flashed or reset, pick the old panel: the line with an address in brackets. It keeps its entity IDs, and you can restore the settings you backed up. If you pick **New panel**, its **old settings cannot be restored**.",
         "data": {
           "replace": "This panel is"
         }
@@ -69,7 +69,8 @@
       "invalid_auth": "Panel authentication failed. Check the key provisioned for this panel.",
       "unsupported_api": "This panel uses an unsupported version of Lumio Link.",
       "unknown": "An unexpected error occurred while connecting to the panel.",
-      "wrong_device": "A different panel answers at this address. Enter the address shown on the paired panel under `Settings › About`."
+      "wrong_device": "A different panel answers at this address. Enter the address shown on the paired panel under \"Settings › Device info\".",
+      "panel_reflashed": "The panel at this address no longer matches this entry, usually because it was just re-flashed. Close this dialog, press \"Add\" on the newly discovered Lumio Panel card, then pick the old panel when asked."
     },
     "abort": {
       "already_configured": "This panel has already been configured.",
@@ -79,7 +80,8 @@
       "unsupported_api": "This panel uses an unsupported version of Lumio Link.",
       "unknown": "An unexpected error occurred while connecting to the panel.",
       "reconfigure_successful": "The panel address was updated. Lumio reconnects automatically.",
-      "panel_replaced": "The panel took over its previous setup. Entity IDs are unchanged."
+      "panel_replaced": "The panel took over its previous setup. Entity IDs are unchanged.",
+      "panel_replaced_voice": "The panel took over its previous setup. Entity IDs are unchanged. Opening doors by voice was turned off. To use it again, open **Lumio** in the sidebar and select **Voice**."
     },
     "create_entry": {
       "default": "The panel is paired. Lumio does not create a dashboard by itself. To get the Lumio dashboard:\n\n1. Open [Dashboards]({dashboards_url}) and choose **Add dashboard**.\n2. Under **Community dashboards**, choose **Lumio**. Reload the page if Lumio is not listed yet.\n3. Give it a name and save.\n\nOr create a new dashboard from scratch, open its **Raw configuration editor** and paste `strategy:` with `type: custom:lumio` indented on the next line."
@@ -111,6 +113,7 @@
           "assistant_advanced": "Advanced voice assistant",
           "security": "Security",
           "electricity": "Electricity cost (EVN)",
+          "energy_roles": "Energy sensors",
           "camera_stills": "Cameras on the panel",
           "camera_stream": "Camera video"
         }
@@ -142,7 +145,7 @@
       },
       "assistant": {
         "title": "Lumio voice assistant",
-        "description": "Lumio talks through Home Assistant Assist with Google Gemini. Get a free key at aistudio.google.com › Get API key. The key stays in the Google Gemini integration; Lumio only shows its end: {key_hint}. Agent: {agent}. Recommended voice pipeline: Google AI speech-to-text with Piper text-to-speech voice {local_tts} running on this Home Assistant (Wyoming). On a strong CPU you can also keep speech-to-text local with the Whisper add-on, model {local_stt}.",
+        "description": "Lumio talks through Home Assistant Assist with Google Gemini. Get a free key at aistudio.google.com › Get API key. **Privacy:** what you say to the assistant, and the names and states of devices shared with Assist, go to Google. With a free key, Google may use them to improve its products and people may read them; with billing turned on for the key, it does not. Google requires users of the key to be 18 or older. The key stays in the Google Gemini integration; Lumio only shows its end: {key_hint}. Agent: {agent}. Recommended voice pipeline: Google AI speech-to-text with Piper text-to-speech voice {local_tts} running on this Home Assistant (Wyoming). On a strong CPU you can also keep speech-to-text local with the Whisper add-on, model {local_stt}.",
         "data": {
           "api_key": "Google AI Studio API key",
           "name": "Assistant name",
@@ -221,6 +224,49 @@
           "limit": "0 to 8, normally 2. Each one takes processor time from Home Assistant. Above this number, or when Home Assistant is busy, panels show refreshing pictures instead. 0 means pictures only, for the whole house. A lower number applies at once, also to videos that are playing."
         }
       },
+      "energy_roles": {
+        "title": "Energy sensors",
+        "description": "Choose the data for the Solar and Home use tiles. This choice is shared by every Lumio panel in the home. Cost has its own page: “Electricity cost (EVN)”.",
+        "data": {
+          "source": "Where the data comes from"
+        },
+        "data_description": {
+          "source": "With the Energy dashboard, Lumio follows every change you make there. Sensors you picked yourself earlier are saved but not used."
+        }
+      },
+      "energy_roles_manual": {
+        "title": "Pick sensors",
+        "description": "Pick only what your home has and leave the rest empty. Power is the reading right now (W, kW, MW). Energy is a running total (Wh, kWh, MWh), used for today’s chart.",
+        "data": {
+          "solar_power": "Solar: power",
+          "solar_energy": "Solar: energy",
+          "grid_power": "Grid: power",
+          "grid_invert": "Reverse the grid power direction",
+          "grid_import": "Grid: energy bought",
+          "grid_export": "Grid: energy sold",
+          "grid_sells": "This home sells power to the grid",
+          "battery_power": "Storage battery: power",
+          "battery_invert": "Reverse the storage battery power direction",
+          "battery_soc": "Storage battery: percentage",
+          "battery_charge": "Storage battery: energy charged",
+          "battery_discharge": "Storage battery: energy discharged",
+          "home_power": "Whole home: power",
+          "home_energy": "Whole home: energy"
+        },
+        "data_description": {
+          "solar_power": "If you have several arrays, pick them all; Lumio adds them up. Do not pick a total sensor together with the single arrays.",
+          "solar_energy": "If you have several arrays, pick them all. Do not pick a total sensor together with the single arrays.",
+          "grid_power": "One sensor for both directions. Lumio reads a positive value as buying and a negative value as selling.",
+          "grid_invert": "Turn on if your sensor is positive while you are selling. It now reads: {grid_now}.",
+          "grid_export": "If you pick one, Lumio knows that this home sells power.",
+          "grid_sells": "Only needed if the home sells power but has no sensor for energy sold. If this is off and that field is empty, the panel does not show “Selling”.",
+          "battery_power": "Lumio reads a positive value as discharging and a negative value as charging.",
+          "battery_invert": "Turn on if your sensor is positive while the battery is charging. It now reads: {battery_now}.",
+          "battery_soc": "A sensor in %.",
+          "home_power": "Leave empty if no meter covers the whole home. Lumio works it out from solar, grid and storage battery.",
+          "home_energy": "Leave empty if no meter covers the whole home."
+        }
+      },
       "electricity": {
         "title": "Electricity cost (EVN)",
         "description": "Lumio sends the panel your energy use for the last 24 hours and 30 days and this month's cost. Prices are the EVN residential tiers in VND/kWh before VAT (QĐ 2892/QĐ-BCT, from 01/11/2026); check your bill and edit them when EVN changes the tariff.",
@@ -259,7 +305,12 @@
       "gemini_read_only": "This Google Gemini entry is yours, so Lumio does not change it. Edit the assistant's instructions in Settings › Devices & services › Google Gemini, or enter a key that has no Gemini entry yet.",
       "gemini_no_agent": "This key belongs to your own Google Gemini entry, which has no conversation agent. Add one in Settings › Devices & services › Google Gemini, then save here again.",
       "invalid_settings": "Some values are out of range. Check the limits under each field.",
-      "invalid_tiers": "Tiers must be limit:price pairs with rising limits and an empty last limit."
+      "invalid_tiers": "Tiers must be limit:price pairs with rising limits and an empty last limit.",
+      "energy_power_unit": "{entity} does not measure power. Pick a sensor in W, kW or MW.",
+      "energy_energy_unit": "{entity} does not measure energy. Pick a sensor in Wh, kWh or MWh.",
+      "energy_soc_unit": "{entity} is not in %.",
+      "energy_too_many": "Pick at most {max} sensors in this field.",
+      "energy_nothing": "Pick at least one sensor, or go back to the Energy dashboard."
     },
     "abort": {
       "set_wifi_complete": "Network change confirmed on the panel.",
@@ -273,7 +324,8 @@
       "gemini_read_only": "This Google Gemini entry is yours, so Lumio does not change it. Edit the assistant's instructions in Settings › Devices & services › Google Gemini, or enter a key that has no Gemini entry yet.",
       "gemini_no_agent": "This key belongs to your own Google Gemini entry, which has no conversation agent. Add one in Settings › Devices & services › Google Gemini, then save here again.",
       "security_saved": "Security settings saved.",
-      "camera_stream_saved": "Saved for all panels. It applies now, also to videos that are playing."
+      "camera_stream_saved": "Saved for all panels. It applies now, also to videos that are playing.",
+      "energy_roles_saved": "Saved for every panel."
     }
   },
   "entity": {
@@ -302,6 +354,15 @@
           },
           "last_error": {
             "name": "Last error code"
+          },
+          "last_from": {
+            "name": "Updated from"
+          },
+          "last_to": {
+            "name": "Version of the last update"
+          },
+          "last_time": {
+            "name": "Time of the last update"
           }
         }
       },
@@ -322,6 +383,15 @@
           },
           "last_error": {
             "name": "Last error code"
+          },
+          "last_from": {
+            "name": "Updated from"
+          },
+          "last_to": {
+            "name": "Version of the last update"
+          },
+          "last_time": {
+            "name": "Time of the last update"
           }
         }
       },
@@ -368,6 +438,9 @@
       },
       "boot_time": {
         "name": "Last boot"
+      },
+      "update_checked_at": {
+        "name": "Last update check"
       },
       "wifi_ssid": {
         "name": "Wi-Fi network"
@@ -647,10 +720,13 @@
       "message": "The template collection is too large to send in a Lumio Link frame."
     },
     "install_failed": {
-      "message": "The panel reported an update failure ({code})."
+      "message": "The panel did not install the update. To see why, open Settings on the panel, then Updates."
     },
     "update_rolled_back": {
       "message": "The panel went back to the previous version. It will not reinstall the removed one by itself."
+    },
+    "needs_cable": {
+      "message": "This version needs a newer Lumio ROM on the panel. Flash it by cable once with Lumio Flasher. The panel still works normally on its current version."
     },
     "rom_blocked": {
       "message": "The panel left this version to go back to the previous one, so it will not install it again. Newer versions can still be installed."
@@ -736,6 +812,9 @@
     "backup_missing": {
       "message": "There is no backup for this panel yet."
     },
+    "backup_previous_missing": {
+      "message": "This panel has only one backup, so there is no previous one. Turn off \"Use the previous backup\" to restore the one it has."
+    },
     "backup_failed": {
       "message": "Backing up or restoring the panel settings failed."
     },
@@ -759,6 +838,9 @@
     },
     "voice_gemini_no_agent": {
       "message": "This key belongs to your own Google Gemini entry, which has no conversation agent. Add one in Settings › Devices & services › Google Gemini, then save here again."
+    },
+    "voice_unlock_refused": {
+      "message": "Voice may not open {entity}. To open it, touch the screen."
     },
     "alarm_code_missing": {
       "message": "This alarm needs a code and none is stored. Add it in Lumio › Configure › Security, or enter the alarm code on the panel."
@@ -943,7 +1025,7 @@
     },
     "set_dev_mode": {
       "name": "Set developer mode",
-      "description": "Enable or disable developer mode on the selected panel.",
+      "description": "Not supported yet: no Lumio Panel version accepts this action, so it always ends with an error. Enable or disable developer mode on the selected panel.",
       "fields": {
         "device_id": {
           "name": "Panel"
@@ -959,7 +1041,7 @@
     },
     "collect_logs": {
       "name": "Collect panel logs",
-      "description": "Retrieve recent diagnostic logs from the selected panel (truncated to 64 KB).",
+      "description": "Not supported yet: no Lumio Panel version accepts this action, so it always ends with an error. Retrieve recent diagnostic logs from the selected panel (truncated to 64 KB).",
       "fields": {
         "device_id": {
           "name": "Panel"
@@ -968,7 +1050,7 @@
     },
     "rollback": {
       "name": "Roll back panel software",
-      "description": "Roll back the application or ROM on the selected panel.",
+      "description": "Not supported yet: no Lumio Panel version accepts this action, so it always ends with an error. Roll back the application or ROM on the selected panel.",
       "fields": {
         "device_id": {
           "name": "Panel"
@@ -981,7 +1063,7 @@
     },
     "set_channel": {
       "name": "Set update channel",
-      "description": "Switch the release channel on the selected panel.",
+      "description": "Set the update channel of the selected panel until it connects to Home Assistant again. To change it for good, choose the channel in **Configure › Firmware source**. The panel app must support this action.",
       "fields": {
         "device_id": {
           "name": "Panel"
@@ -1030,6 +1112,10 @@
       "fields": {
         "device_id": {
           "name": "Panel"
+        },
+        "previous": {
+          "name": "Use the previous backup",
+          "description": "Home Assistant keeps the last two backups that differ. Turn this on to restore the one before the latest, for example after a backup made by mistake. The two then trade places: run it again with this on to go back to the one you just replaced."
         }
       }
     },
@@ -1043,7 +1129,7 @@
         },
         "api_key": {
           "name": "Google AI Studio API key",
-          "description": "Only when setting or changing the key."
+          "description": "Only when setting or changing the key. Administrators only."
         },
         "name": {
           "name": "Assistant name",
@@ -1346,6 +1432,17 @@
     }
   },
   "selector": {
+    "replace": {
+      "options": {
+        "new": "New panel: {name}"
+      }
+    },
+    "energy_source": {
+      "options": {
+        "dashboard": "Home Assistant Energy dashboard",
+        "manual": "Pick sensors myself"
+      }
+    },
     "priority": {
       "options": {
         "normal": "Normal",
@@ -1400,7 +1497,7 @@
   "issues": {
     "wrong_device": {
       "title": "{name}: a different panel answers at {host}",
-      "description": "Home Assistant reached {host}, but the panel there is not {name}. This usually happens after the router gave the panel a new IP address. Read the current address on the panel under `Settings › About`, then open the Lumio Panel integration, choose **Reconfigure** and enter it."
+      "description": "Home Assistant reached {host}, but the panel there is not {name}. This usually happens after the router gave the panel a new IP address. Read the current address on the panel under `Settings › Device info`, then open the Lumio Panel integration, choose **Reconfigure** and enter it."
     },
     "panel_problem_feedback": {
       "title": "{name} had a problem ({problem})",
@@ -1455,6 +1552,14 @@
           }
         }
       }
+    },
+    "grid_export_not_declared": {
+      "title": "Lumio does not know that this home sells power",
+      "description": "This home is sending power to the grid, but Lumio has not been told, so today's home use in kWh on the panel is higher than it really is. Pick what fits your home:\n\n- **No solar panels or storage battery:** the sensor probably reads in the opposite direction. If Lumio reads the Energy dashboard, open the grid entry there and set **Type of power measurement** to **Inverted**. If you picked the sensors yourself, turn on **Reverse the grid power direction**.\n- **Data from the Energy dashboard:** add a sensor for the energy returned to the grid there.\n- **You picked the sensors yourself:** pick a sensor for **Grid: energy sold**. If you have none, turn on **This home sells power to the grid**; the panel then leaves today's home use empty.\n\nThese fields are in the Lumio Panel integration, under **Configure › Energy sensors**. This entry goes away once the settings are right."
+    },
+    "update_channel_mismatch": {
+      "title": "{name} still uses the {panel} update channel",
+      "description": "Home Assistant set {name} to the **{channel}** channel, but the panel still uses **{panel}**. It may install another version than the one Home Assistant offers.\n\nRestart the panel; Home Assistant then sets the channel again. If you want **{panel}**, open the Lumio Panel integration and choose it in **Configure › Firmware source**.\n\nThis issue clears itself when both match."
     },
     "outdated_firmware": {
       "title": "{name}: panel app {version} is too old for controls",

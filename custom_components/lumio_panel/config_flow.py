@@ -38,31 +38,44 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+from homeassistant.helpers.translation import async_get_translations
 
 from . import (
     camera_stills,
     camera_stream,
     camera_transcode,
     energy,
+    energy_roles,
     screensaver,
     voice_defaults,
     wallpaper,
 )
-from .client import LinkAuthError, LinkConnectionError, LinkPairError, LumioLinkClient
+from .client import (
+    FingerprintMismatch,
+    LinkAuthError,
+    LinkConnectionError,
+    LinkPairError,
+    LumioLinkClient,
+)
 from .const import (
     CONF_CHANNEL,
     CONF_GITHUB_TOKEN,
     DASHBOARDS_URL,
     DEFAULT_PORT,
     DOMAIN,
+    PICTURES_SEEN,
+    PICTURES_WAITING,
     ROLLBACK_ISSUE,
+    ROMS_TOLD,
 )
 from .credentials import async_revoke
 from .firmware import valid_token
 from .frontend_setup import async_hint_dashboard
+from .http import move_backup
 from .manifest_store import voice_packs
-from .protocol import VOICE_SESSION
+from .protocol import ENERGY_GROUPS, VOICE_SESSION
 from .services import SECURITY, send_control
+from .voice_guard import VOICE_UNLOCK
 
 _LOGGER = logging.getLogger(__name__)
 _ENDPOINT = vol.Schema(
@@ -261,7 +274,10 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     await self._client.connect(data["token"])
             except LinkConnectionError as err:
                 errors["base"] = (
-                    "wrong_device" if str(err) == "wrong_device" else _error(err)
+                    "wrong_device"
+                    if isinstance(err, FingerprintMismatch)
+                    or str(err) == "wrong_device"
+                    else _error(err)
                 )
             except Exception as err:  # noqa: BLE001 -- mapped like other steps
                 errors["base"] = _error(err)
@@ -335,6 +351,9 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self.hass, DOMAIN, ROLLBACK_ISSUE.format(entry.entry_id)
             )
             if old_id:
+                await self.hass.async_add_executor_job(
+                    move_backup, self.hass, old_id, self.unique_id
+                )
                 for root in (
                     screensaver.store_root(self.hass),
                     wallpaper.store_root(self.hass),  # LM-2612-0304
@@ -344,17 +363,30 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     )
             # The re-flashed panel lost its HA token: revoke it and send a new one.
             await async_revoke(self.hass, entry)
-            kept = {k: v for k, v in entry.data.items() if k not in _DELIVERY_KEYS}
+            # The new panel has not heard of any ROM either.
+            gone = (*_DELIVERY_KEYS, ROMS_TOLD, PICTURES_SEEN)
+            kept = {k: v for k, v in entry.data.items() if k not in gone}
+            kept[PICTURES_WAITING] = screensaver.waiting(entry.data)
+            reason, doors = "panel_replaced", kept.get(VOICE_UNLOCK)
+            if isinstance(doors, dict) and doors.get("enabled") is True:
+                # It may hang somewhere else, even outside: an admin turns it on again.
+                kept[VOICE_UNLOCK] = {**doors, "enabled": False, "replaced": True}
+                reason = "panel_replaced_voice"
             return self.async_update_reload_and_abort(
                 entry,
                 unique_id=self.unique_id,
                 title=name,
                 data={**kept, **data},
-                reason="panel_replaced",
+                reason=reason,
             )
         host = data.get("host")
         ordered = sorted(old.values(), key=lambda e: e.data.get("host") != host)
-        options = [SelectOptionDict(value="new", label=name)] + [
+        # HA's page fills no placeholder in an option it translates by itself.
+        labels = await async_get_translations(
+            self.hass, self.hass.config.language, "selector", {DOMAIN}
+        )
+        new = labels[f"component.{DOMAIN}.selector.replace.options.new"]
+        options = [SelectOptionDict(value="new", label=new.format(name=name))] + [
             SelectOptionDict(
                 value=e.entry_id, label=f"{e.title} ({e.data.get('host')})"
             )
@@ -368,7 +400,9 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         "replace",
                         default=ordered[0].entry_id
                         if ordered[0].data.get("host") == host
-                        else "new",
+                        # H-360: the owner has to choose. With no default at all
+                        # HA's page selects the first line, the new panel.
+                        else "",
                     ): SelectSelector(
                         SelectSelectorConfig(
                             options=options, mode=SelectSelectorMode.LIST
@@ -408,7 +442,17 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     token = user_input[field]
                     await self._client.connect(token)
             except Exception as err:
-                errors["base"] = _error(err)
+                # H-361: another panel, or this one flashed again: a new id and
+                # certificate. It was not sent the code; only a new pairing can help.
+                errors["base"] = (
+                    "panel_reflashed"
+                    if step == "reauth_confirm"
+                    and (
+                        isinstance(err, FingerprintMismatch)
+                        or str(err) == "wrong_device"
+                    )
+                    else _error(err)
+                )
             finally:
                 await self._client.close()
             if not errors:
@@ -457,7 +501,13 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
         ]
         if self.config_entry.state is ConfigEntryState.LOADED:
             caps = self.config_entry.runtime_data.client.hello.caps
-            steps = ("camera_stills", "camera_stream", "set_wifi", "set_pin")
+            steps = (
+                "energy_roles",
+                "camera_stills",
+                "camera_stream",
+                "set_wifi",
+                "set_pin",
+            )
             menu.extend(step for step in steps if step in caps)
         return self.async_show_menu(
             step_id="init",
@@ -755,6 +805,85 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
                 schema, user_input or defaults
             ),
             errors=errors,
+        )
+
+    async def async_step_energy_roles(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """C-033: where the energy tiles get their data, for the whole house."""
+        field = energy_roles.CONF_SOURCE
+        if user_input is not None:
+            if user_input[field] == energy_roles.MANUAL:
+                return await self.async_step_energy_roles_manual()
+            await energy_roles.async_save(self.hass, user_input[field])
+            return self.async_abort(reason="energy_roles_saved")
+        source = SelectSelector(
+            SelectSelectorConfig(
+                options=[energy_roles.DASHBOARD, energy_roles.MANUAL],
+                translation_key="energy_source",
+                mode=SelectSelectorMode.LIST,
+            )
+        )
+        stored = energy_roles.stored_source(self.hass)
+        return self.async_show_form(
+            step_id="energy_roles",
+            data_schema=vol.Schema({vol.Required(field, default=stored): source}),
+        )
+
+    async def async_step_energy_roles_manual(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        name = ""
+        own = user_input
+        if own is None:
+            own = energy_roles.own_sensors(self.hass)
+        elif problem := energy_roles.rejected(self.hass, own):
+            field, error, name = problem
+            errors[field] = error
+        else:
+            await energy_roles.async_save(self.hass, energy_roles.MANUAL, own)
+            return self.async_abort(reason="energy_roles_saved")
+        schema: dict[vol.Marker, Any] = {}
+        for key in (
+            "solar_power",
+            "solar_energy",
+            "grid_power",
+            "grid_invert",
+            "grid_import",
+            "grid_export",
+            "grid_sells",
+            "battery_power",
+            "battery_invert",
+            "battery_soc",
+            "battery_charge",
+            "battery_discharge",
+            "home_power",
+            "home_energy",
+        ):
+            units = energy_roles.UNITS.get(key)
+            schema[vol.Optional(key)] = (
+                EntitySelector(
+                    EntitySelectorConfig(
+                        filter={"domain": "sensor", "unit_of_measurement": [*units]},
+                        multiple=key in energy_roles.MULTIPLE_FIELDS,
+                    )
+                )
+                if units
+                else BooleanSelector()
+            )
+        return self.async_show_form(
+            step_id="energy_roles_manual",
+            data_schema=self.add_suggested_values_to_schema(vol.Schema(schema), own),
+            errors=errors,
+            description_placeholders={
+                "grid_now": energy_roles.reading(self.hass, own.get("grid_power")),
+                "battery_now": energy_roles.reading(
+                    self.hass, own.get("battery_power")
+                ),
+                "entity": name,
+                "max": str(ENERGY_GROUPS["solar"]),
+            },
         )
 
     async def async_step_camera_stills(

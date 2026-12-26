@@ -20,7 +20,7 @@ from homeassistant.const import UnitOfEnergy
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import (
-    async_track_point_in_time,
+    async_track_time_change,
     async_track_time_interval,
 )
 from homeassistant.util import dt as dt_util
@@ -163,14 +163,13 @@ def check_vat(hass: HomeAssistant, _now: datetime | None = None) -> None:
 
 @callback
 def watch_vat(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
-    """Check now and, if HA runs through it, at the local midnight the cut ends."""
+    """Check now and at each local midnight: HA may run through the end of the cut."""
     check_vat(hass)
     if default_vat() == CUT_VAT and CONF_ELECTRICITY in entry.options:
         entry.async_on_unload(
-            async_track_point_in_time(
-                hass,
-                partial(check_vat, hass),
-                dt_util.start_of_local_day(FULL_VAT_FROM),
+            # Every day, so that it follows a time zone that is changed later.
+            async_track_time_change(
+                hass, partial(check_vat, hass), hour=0, minute=0, second=0
             )
         )
 
@@ -185,9 +184,10 @@ def settings(options: dict[str, Any]) -> tuple[str, Tiers, float] | None:
     return entity_id, tiers, float(stored.get(CONF_VAT, default_vat()))
 
 
-async def _changes(
-    hass: HomeAssistant, entity_id: str, start: datetime, end: datetime, period: str
-) -> list[dict[str, Any]]:
+async def async_changes(
+    hass: HomeAssistant, ids: set[str], start: datetime, end: datetime, period: str
+) -> dict[str, list[dict[str, Any]]]:
+    """kWh per period of each statistic; one without any row is left out."""
     # Imported on use: recorder is only an after-dependency.
     from homeassistant.components.recorder.statistics import (  # noqa: PLC0415
         statistics_during_period,
@@ -199,13 +199,20 @@ async def _changes(
         hass,
         start,
         end,
-        {entity_id},
+        ids,
         period,
         {"energy": UnitOfEnergy.KILO_WATT_HOUR},  # None = the unit of the sensor
         {"change"},
     )
     # StatisticsRow is a TypedDict; read it as a plain mapping.
-    return cast(list[dict[str, Any]], result.get(entity_id, []))
+    return cast(dict[str, list[dict[str, Any]]], result)
+
+
+async def _changes(
+    hass: HomeAssistant, entity_id: str, start: datetime, end: datetime, period: str
+) -> list[dict[str, Any]]:
+    rows = await async_changes(hass, {entity_id}, start, end, period)
+    return rows.get(entity_id, [])
 
 
 def _bucket(rows: list[dict[str, Any]], index: Any, size: int) -> list[float]:

@@ -31,12 +31,13 @@ Lumio Panel works without any of these; you only lose the feature named in the r
 | New-release notice, one-tap update, **automatic update** blueprint | Install Lumio Panel from the **Marketplace** (not from a ZIP file) | No `update.lumio_panel` entity: Home Assistant shows no update notice and the automatic update blueprint cannot be used; update by hand from a ZIP. |
 | Voice assistant on the panel | The **Google Generative AI** (Gemini) integration and a Google AI Studio API key; Lumio creates the assistant and Assist pipeline itself. If the key already has a Gemini entry of yours, Lumio only uses the agent there and never changes that entry | The panel reports that voice is not set up. Everything else works. |
 | Fast spoken replies (0.2–0.8 s per sentence) | The **Google Translate text-to-speech** integration | Falls back to the Gemini voice, which is slower (about 3.5–4.6 s per sentence). |
-| Wake word | A wake word engine, for example the **openWakeWord** add-on through **Wyoming** | Wake word turns itself off; tap the microphone button to talk. |
+| Wake word | A wake word engine, for example the **openWakeWord** add-on through **Wyoming**. There is no Lumio wake phrase yet, so "Okay Lumio" does nothing: pick one the engine already has, such as "Okay Nabu". | Wake word turns itself off; tap the microphone button to talk. |
 | Spoken replies generated at home, not in the cloud | The **Piper** add-on through **Wyoming** ([guide](docs/voice-local.md)) | Home Assistant shows a warning; voice still runs through Google. |
 | `lumio_panel.speak` on a panel that cannot speak by itself | Any text-to-speech engine in Home Assistant | The action fails with `tts_unavailable`. |
 | Weather on the room card and in the screensaver preview | A `weather.*` entity (for example the built-in Met.no integration); Lumio uses the first one in alphabetical order | The weather line is empty and the temperature shows "–"; the preview uses sample values. |
 | Air quality (AQI) line on the screensaver | A sensor with `device_class: aqi` | The AQI line is hidden. |
 | Energy summary sent to the panel | An energy sensor (`device_class: energy`) chosen in the panel's **Configure** dialog, and **Recorder** enabled | No energy summary is sent; no error is raised. |
+| Energy tiles on the panel (solar, grid, home battery, home use) | The **Energy** dashboard set up with power sensors, or sensors chosen in the panel's **Configure** dialog; **Recorder** for today's kWh | The tiles show that there is no data. |
 | 24-hour graph and 7-day energy on the room card | **Recorder** / **History** (on in the default configuration) | The graph is empty. |
 | Your own screensaver photos | Photos in Home Assistant's local media folder (`/media`) | You cannot pick your own photos; other media sources are not accepted. |
 | OTA updates for the panel app and Core | Home Assistant can reach GitHub | No new versions are seen; the last downloaded release information is kept. |
@@ -100,7 +101,7 @@ Marketplace replaced HACS in Home Assistant 2026.11. **Add from link** is the fo
 For a local build, run these commands from the directory containing `hacs.json` to create `lumio_panel.zip`.
 
 ```text
-python -I scripts/check_version.py v0.3.2
+python -I scripts/check_version.py v0.5.20
 python -I scripts/package_release.py
 ```
 
@@ -168,11 +169,11 @@ To set a PIN or change Wi-Fi, an administrator opens **Configure** for the panel
 - **Home Assistant integration** — Installed from the Marketplace, Lumio Panel has an update entity (usually `update.lumio_panel`): when a new release is out, Home Assistant shows it in **Settings → Updates** with a badge in the sidebar. Install it there, then restart Home Assistant when prompted. To install new releases automatically, create an automation from the blueprint **Lumio · Auto-update the integration** (`auto_update.yaml`): pick the update entity, the time (default 03:00) and whether to restart Home Assistant and send a notification. It is off until you create it; a failed install is reported with a short reason and never restarts Home Assistant. It skips the run while Home Assistant creates, receives or restores a backup (Backup integration's **Backup Manager state** sensor, found even if renamed; without the Backup integration, which Home Assistant sets up by default, this check cannot block) or installs another update. A manual ZIP install has no update entity, so it is neither announced nor updated automatically: replace the integration files with the new release ZIP contents and restart Home Assistant, or switch to the Marketplace install.
 - **Lumio panel OTA** — Open the panel device and use its **App** update entity. Lumio Core has no update of its own; it comes with the ROM. Home Assistant prepares firmware, then sends an update request over Lumio Link. The panel downloads the files from Home Assistant and checks the manifest signature, package SHA-256 and signing certificate before installing.
 
-In the Lumio Panel entry's **Configure** options, choose **stable** for normal use. The **beta** channel is for test devices. With the **GitHub token** field empty, the integration uses the public [firmware mirror](https://github.com/Felix-Nguyen05/lumio-releases). If you have access to the private firmware repository, enter a fine-grained GitHub token limited to `Felix-Nguyen05/lumio-panel` with only **Contents: Read** under repository permissions. Save with the field empty to switch back to the mirror.
+In the Lumio Panel entry's **Configure** options, choose **stable** for normal use. The **beta** channel is for test devices. Panels that support it follow this choice, and the channel can then no longer be changed on the panel. With the **GitHub token** field empty, the integration uses the public [firmware mirror](https://github.com/Felix-Nguyen05/lumio-releases). If you have access to the private firmware repository, enter a fine-grained GitHub token limited to `Felix-Nguyen05/lumio-panel` with only **Contents: Read** under repository permissions. Save with the field empty to switch back to the mirror.
 
 ## Roadmap
 
-Current version: **0.5.19** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
+Current version: **0.5.20** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
 
 | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|

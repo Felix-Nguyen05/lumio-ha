@@ -216,6 +216,9 @@
       "boot_time": {
         "default": "mdi:clock-start"
       },
+      "update_checked_at": {
+        "default": "mdi:cloud-check-outline"
+      },
       "power_mode": {
         "default": "mdi:power-plug"
       },

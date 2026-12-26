@@ -54,7 +54,7 @@
       },
       "replace": {
         "title": "Panel mới hay thay cho panel cũ?",
-        "description": "Đã ghép {name}. Nếu đây là panel từng cài rồi được nạp lại hoặc khôi phục, hãy chọn panel cũ để giữ thiết bị, entity ID và cài đặt.",
+        "description": "Đã ghép {name}. Nếu panel này từng được ghép ở đây rồi nạp lại hoặc đặt lại, hãy chọn panel cũ: dòng có địa chỉ trong ngoặc. Panel sẽ dùng lại entity ID cũ, và bạn khôi phục được cài đặt đã sao lưu. Chọn **Panel mới** thì **không khôi phục được cài đặt cũ**.",
         "data": {
           "replace": "Panel này là"
         }
@@ -69,7 +69,8 @@
       "invalid_auth": "Panel không chấp nhận khóa. Kiểm tra khóa được cấp cho panel.",
       "unsupported_api": "Phiên bản Lumio Link của panel chưa được hỗ trợ.",
       "unknown": "Đã xảy ra lỗi khi kết nối với panel.",
-      "wrong_device": "Địa chỉ này là một panel khác. Nhập địa chỉ hiện trên panel đã ghép ở `Cài đặt › Thông tin máy`."
+      "wrong_device": "Địa chỉ này là một panel khác. Nhập địa chỉ hiện trên panel đã ghép ở \"Cài đặt › Thông tin máy\".",
+      "panel_reflashed": "Panel ở địa chỉ này không còn khớp với mục đang ghép, thường vì panel vừa được cài lại. Hãy đóng ô này, bấm \"Thêm\" ở thẻ Lumio Panel vừa được phát hiện, rồi chọn panel cũ khi được hỏi."
     },
     "abort": {
       "already_configured": "Panel này đã được thêm.",
@@ -79,7 +80,8 @@
       "unsupported_api": "Phiên bản Lumio Link của panel chưa được hỗ trợ.",
       "unknown": "Đã xảy ra lỗi khi kết nối với panel.",
       "reconfigure_successful": "Đã cập nhật địa chỉ panel. Lumio sẽ tự kết nối lại.",
-      "panel_replaced": "Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên."
+      "panel_replaced": "Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên.",
+      "panel_replaced_voice": "Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên. Mở cửa bằng giọng nói đã được tắt. Muốn dùng lại, mở **Lumio** ở thanh bên rồi bấm **Giọng nói**."
     },
     "create_entry": {
       "default": "Đã ghép panel. Lumio không tự tạo dashboard. Để có dashboard Lumio:\n\n1. Mở [trang Dashboard]({dashboards_url}) và chọn **Thêm bảng điều khiển** (Add dashboard).\n2. Ở nhóm **Bảng điều khiển cộng đồng** (Community dashboards), chọn **Lumio**. Chưa thấy Lumio thì tải lại trang.\n3. Đặt tên rồi lưu.\n\nCách khác: chọn **Bảng điều khiển mới từ đầu** (New dashboard from scratch), mở **Trình soạn thảo cấu hình thô** (Raw configuration editor) và dán `strategy:` cùng dòng dưới thụt vào `type: custom:lumio`."
@@ -111,6 +113,7 @@
           "assistant_advanced": "Trợ lý giọng nói nâng cao",
           "security": "Bảo mật",
           "electricity": "Tiền điện (EVN)",
+          "energy_roles": "Cảm biến năng lượng",
           "camera_stills": "Camera trên panel",
           "camera_stream": "Video camera"
         }
@@ -142,7 +145,7 @@
       },
       "assistant": {
         "title": "Trợ lý giọng nói Lumio",
-        "description": "Lumio trò chuyện qua Assist của Home Assistant với Google Gemini. Lấy khóa miễn phí ở aistudio.google.com › Get API key. Khóa nằm trong tích hợp Google Gemini; Lumio chỉ hiện đuôi khóa: {key_hint}. Tác tử: {agent}. Pipeline giọng nói nên dùng: nhận giọng Google AI và đọc giọng Piper {local_tts} chạy ngay trên Home Assistant này (Wyoming). Máy chủ có CPU mạnh thì có thể nhận giọng cục bộ bằng add-on Whisper, model {local_stt}.",
+        "description": "Lumio trò chuyện qua Assist của Home Assistant với Google Gemini. Lấy khóa miễn phí ở aistudio.google.com › Get API key. **Riêng tư:** lời bạn nói với trợ lý, cùng tên và trạng thái các thiết bị chia sẻ với Assist, được gửi tới Google. Với khóa miễn phí, Google được dùng dữ liệu này để cải tiến sản phẩm và có thể có người đọc; khóa đã bật thanh toán thì không. Google yêu cầu người dùng khóa từ 18 tuổi trở lên. Khóa nằm trong tích hợp Google Gemini; Lumio chỉ hiện đuôi khóa: {key_hint}. Tác tử: {agent}. Pipeline giọng nói nên dùng: nhận giọng Google AI và đọc giọng Piper {local_tts} chạy ngay trên Home Assistant này (Wyoming). Máy chủ có CPU mạnh thì có thể nhận giọng cục bộ bằng add-on Whisper, model {local_stt}.",
         "data": {
           "api_key": "Khóa API Google AI Studio",
           "name": "Tên trợ lý",
@@ -221,6 +224,49 @@
           "limit": "Từ 0 đến 8, thường để 2. Mỗi luồng đều tốn bộ xử lý của Home Assistant. Quá số này, hoặc khi Home Assistant đang bận, panel hiện ảnh làm mới thay cho video. Đặt 0 thì cả nhà chỉ xem ảnh. Giảm số này có hiệu lực ngay, kể cả với video đang chạy."
         }
       },
+      "energy_roles": {
+        "title": "Cảm biến năng lượng",
+        "description": "Chọn số liệu cho thẻ Điện mặt trời và Điện nhà dùng. Lựa chọn này dùng chung cho mọi panel Lumio trong nhà. Tiền điện đặt riêng ở “Tiền điện (EVN)”.",
+        "data": {
+          "source": "Lấy số từ đâu"
+        },
+        "data_description": {
+          "source": "Chọn bảng Năng lượng thì Lumio đổi theo mỗi khi bạn sửa bảng đó. Các cảm biến bạn từng tự chọn được lưu lại nhưng không dùng tới."
+        }
+      },
+      "energy_roles_manual": {
+        "title": "Tự chọn cảm biến",
+        "description": "Chỉ chọn những gì nhà bạn có, còn lại để trống. Công suất là số lúc này (W, kW, MW). Điện năng là số cộng dồn (Wh, kWh, MWh), dùng cho biểu đồ trong ngày.",
+        "data": {
+          "solar_power": "Mặt trời: công suất",
+          "solar_energy": "Mặt trời: điện năng",
+          "grid_power": "Lưới điện: công suất",
+          "grid_invert": "Đảo chiều công suất lưới",
+          "grid_import": "Lưới điện: điện năng mua",
+          "grid_export": "Lưới điện: điện năng bán",
+          "grid_sells": "Nhà có bán điện lên lưới",
+          "battery_power": "Pin lưu trữ: công suất",
+          "battery_invert": "Đảo chiều công suất pin lưu trữ",
+          "battery_soc": "Pin lưu trữ: phần trăm",
+          "battery_charge": "Pin lưu trữ: điện năng sạc vào",
+          "battery_discharge": "Pin lưu trữ: điện năng xả ra",
+          "home_power": "Cả nhà: công suất",
+          "home_energy": "Cả nhà: điện năng"
+        },
+        "data_description": {
+          "solar_power": "Nhiều dàn thì chọn hết, Lumio tự cộng. Đừng chọn cảm biến tổng cùng với từng dàn.",
+          "solar_energy": "Nhiều dàn thì chọn hết. Đừng chọn cảm biến tổng cùng với từng dàn.",
+          "grid_power": "Một cảm biến đo cả hai chiều. Lumio hiểu số dương là đang mua, số âm là đang bán.",
+          "grid_invert": "Bật nếu cảm biến của bạn báo số dương khi đang bán. Lúc này đang báo: {grid_now}.",
+          "grid_export": "Chọn ô này thì Lumio hiểu là nhà có bán điện.",
+          "grid_sells": "Chỉ cần bật khi nhà có bán điện mà không có cảm biến điện năng bán. Không bật và cũng để trống ô điện năng bán thì panel không ghi “Đang bán”.",
+          "battery_power": "Lumio hiểu số dương là đang xả, số âm là đang sạc.",
+          "battery_invert": "Bật nếu cảm biến của bạn báo số dương khi đang sạc. Lúc này đang báo: {battery_now}.",
+          "battery_soc": "Cảm biến có đơn vị %.",
+          "home_power": "Để trống nếu không có công tơ đo cả nhà. Lumio tính từ mặt trời, lưới điện và pin lưu trữ.",
+          "home_energy": "Để trống nếu không có công tơ đo cả nhà."
+        }
+      },
       "electricity": {
         "title": "Tiền điện (EVN)",
         "description": "Lumio gửi cho panel lượng điện đã dùng trong 24 giờ, 30 ngày qua và tiền điện tháng này. Giá là bậc thang sinh hoạt EVN, đồng/kWh chưa VAT (QĐ 2892/QĐ-BCT, từ 01/11/2026); đối chiếu hóa đơn và sửa khi EVN đổi giá.",
@@ -259,7 +305,12 @@
       "gemini_read_only": "Mục Google Gemini này là của bạn nên Lumio không sửa. Hãy đổi hướng dẫn của trợ lý ở Cài đặt › Thiết bị & dịch vụ › Google Gemini, hoặc nhập khóa chưa có mục Gemini nào.",
       "gemini_no_agent": "Khóa này thuộc mục Google Gemini của bạn nhưng mục đó chưa có trợ lý hội thoại (conversation agent). Hãy thêm ở Cài đặt › Thiết bị & dịch vụ › Google Gemini rồi lưu lại ở đây.",
       "invalid_settings": "Có giá trị ngoài giới hạn. Xem giới hạn ghi dưới từng ô.",
-      "invalid_tiers": "Bậc giá phải là các cặp giới hạn:giá, giới hạn tăng dần và bậc cuối để trống."
+      "invalid_tiers": "Bậc giá phải là các cặp giới hạn:giá, giới hạn tăng dần và bậc cuối để trống.",
+      "energy_power_unit": "{entity} không đo công suất. Hãy chọn cảm biến có đơn vị W, kW hoặc MW.",
+      "energy_energy_unit": "{entity} không đo điện năng. Hãy chọn cảm biến có đơn vị Wh, kWh hoặc MWh.",
+      "energy_soc_unit": "{entity} không có đơn vị %.",
+      "energy_too_many": "Chọn nhiều nhất {max} cảm biến ở ô này.",
+      "energy_nothing": "Hãy chọn ít nhất một cảm biến, hoặc quay lại dùng bảng Năng lượng."
     },
     "abort": {
       "set_wifi_complete": "Panel đã xác nhận đổi mạng.",
@@ -273,7 +324,8 @@
       "gemini_read_only": "Mục Google Gemini này là của bạn nên Lumio không sửa. Hãy đổi hướng dẫn của trợ lý ở Cài đặt › Thiết bị & dịch vụ › Google Gemini, hoặc nhập khóa chưa có mục Gemini nào.",
       "gemini_no_agent": "Khóa này thuộc mục Google Gemini của bạn nhưng mục đó chưa có trợ lý hội thoại (conversation agent). Hãy thêm ở Cài đặt › Thiết bị & dịch vụ › Google Gemini rồi lưu lại ở đây.",
       "security_saved": "Đã lưu thiết lập bảo mật.",
-      "camera_stream_saved": "Đã lưu cho mọi panel. Có hiệu lực ngay, kể cả với video đang chạy."
+      "camera_stream_saved": "Đã lưu cho mọi panel. Có hiệu lực ngay, kể cả với video đang chạy.",
+      "energy_roles_saved": "Đã lưu cho mọi panel."
     }
   },
   "entity": {
@@ -302,6 +354,15 @@
           },
           "last_error": {
             "name": "Mã lỗi gần nhất"
+          },
+          "last_from": {
+            "name": "Cập nhật từ bản"
+          },
+          "last_to": {
+            "name": "Bản của lần cập nhật gần nhất"
+          },
+          "last_time": {
+            "name": "Thời điểm cập nhật gần nhất"
           }
         }
       },
@@ -322,6 +383,15 @@
           },
           "last_error": {
             "name": "Mã lỗi gần nhất"
+          },
+          "last_from": {
+            "name": "Cập nhật từ bản"
+          },
+          "last_to": {
+            "name": "Bản của lần cập nhật gần nhất"
+          },
+          "last_time": {
+            "name": "Thời điểm cập nhật gần nhất"
           }
         }
       },
@@ -368,6 +438,9 @@
       },
       "boot_time": {
         "name": "Thời điểm khởi động"
+      },
+      "update_checked_at": {
+        "name": "Lần kiểm tra cập nhật gần nhất"
       },
       "wifi_ssid": {
         "name": "Mạng Wi-Fi"
@@ -647,10 +720,13 @@
       "message": "Bộ mẫu quá lớn để gửi trong một khung Lumio Link."
     },
     "install_failed": {
-      "message": "Panel báo cập nhật thất bại ({code})."
+      "message": "Panel chưa cài được bản cập nhật. Để xem lý do, mở Cài đặt trên panel, vào mục Cập nhật."
     },
     "update_rolled_back": {
       "message": "Panel đã quay về bản trước và sẽ không tự cài lại bản vừa gỡ."
+    },
+    "needs_cable": {
+      "message": "Bản này cần ROM Lumio mới hơn trên panel. Hãy nạp bằng cáp một lần với Lumio Flasher. Panel vẫn chạy bình thường với bản hiện tại."
     },
     "rom_blocked": {
       "message": "Panel đã bỏ bản này để quay về bản trước nên không cài lại. Bản mới hơn vẫn cài được."
@@ -736,6 +812,9 @@
     "backup_missing": {
       "message": "Chưa có bản sao lưu của panel này."
     },
+    "backup_previous_missing": {
+      "message": "Panel này chỉ có một bản sao lưu, chưa có bản trước đó. Tắt ô \"Dùng bản sao lưu trước đó\" để khôi phục bản đang có."
+    },
     "backup_failed": {
       "message": "Sao lưu hoặc khôi phục cấu hình panel thất bại."
     },
@@ -759,6 +838,9 @@
     },
     "voice_gemini_no_agent": {
       "message": "Khóa này thuộc mục Google Gemini của bạn nhưng mục đó chưa có trợ lý hội thoại (conversation agent). Hãy thêm ở Cài đặt › Thiết bị & dịch vụ › Google Gemini rồi lưu lại ở đây."
+    },
+    "voice_unlock_refused": {
+      "message": "Không được mở {entity} bằng giọng nói. Muốn mở, hãy chạm trên màn hình."
     },
     "alarm_code_missing": {
       "message": "Báo động này cần mã nhưng chưa lưu mã. Thêm mã ở Lumio › Cấu hình › Bảo mật, hoặc nhập mã báo động trên panel."
@@ -943,7 +1025,7 @@
     },
     "set_dev_mode": {
       "name": "Đặt chế độ nhà phát triển",
-      "description": "Bật hoặc tắt chế độ nhà phát triển trên panel đã chọn.",
+      "description": "Chưa hỗ trợ: chưa có bản Lumio Panel nào nhận thao tác này nên luôn báo lỗi. Bật hoặc tắt chế độ nhà phát triển trên panel đã chọn.",
       "fields": {
         "device_id": {
           "name": "Thiết bị Lumio"
@@ -959,7 +1041,7 @@
     },
     "collect_logs": {
       "name": "Thu thập nhật ký panel",
-      "description": "Lấy nhật ký chẩn đoán gần đây từ panel đã chọn (cắt ở 64 KB).",
+      "description": "Chưa hỗ trợ: chưa có bản Lumio Panel nào nhận thao tác này nên luôn báo lỗi. Lấy nhật ký chẩn đoán gần đây từ panel đã chọn (cắt ở 64 KB).",
       "fields": {
         "device_id": {
           "name": "Thiết bị Lumio"
@@ -968,7 +1050,7 @@
     },
     "rollback": {
       "name": "Khôi phục phiên bản trước",
-      "description": "Hoàn tác bản cập nhật ứng dụng hoặc ROM trên panel đã chọn.",
+      "description": "Chưa hỗ trợ: chưa có bản Lumio Panel nào nhận thao tác này nên luôn báo lỗi. Hoàn tác bản cập nhật ứng dụng hoặc ROM trên panel đã chọn.",
       "fields": {
         "device_id": {
           "name": "Thiết bị Lumio"
@@ -981,7 +1063,7 @@
     },
     "set_channel": {
       "name": "Đặt kênh cập nhật",
-      "description": "Chuyển kênh phát hành trên panel đã chọn.",
+      "description": "Đặt kênh cập nhật cho panel đã chọn tới khi panel kết nối lại với Home Assistant. Muốn đổi hẳn thì chọn kênh ở **Cấu hình › Nguồn firmware**. App trên panel phải hỗ trợ thao tác này.",
       "fields": {
         "device_id": {
           "name": "Thiết bị Lumio"
@@ -1030,6 +1112,10 @@
       "fields": {
         "device_id": {
           "name": "Panel"
+        },
+        "previous": {
+          "name": "Dùng bản sao lưu trước đó",
+          "description": "Home Assistant giữ hai bản sao lưu gần nhất có nội dung khác nhau. Bật ô này để khôi phục bản ngay trước bản mới nhất, ví dụ khi lỡ sao lưu nhầm. Hai bản sẽ đổi chỗ: chạy lại khi ô này vẫn bật thì về bản vừa thay."
         }
       }
     },
@@ -1043,7 +1129,7 @@
         },
         "api_key": {
           "name": "Khóa API Google AI Studio",
-          "description": "Chỉ gửi khi đặt hoặc đổi khóa."
+          "description": "Chỉ gửi khi đặt hoặc đổi khóa. Chỉ quản trị viên."
         },
         "name": {
           "name": "Tên trợ lý",
@@ -1346,6 +1432,17 @@
     }
   },
   "selector": {
+    "replace": {
+      "options": {
+        "new": "Panel mới: {name}"
+      }
+    },
+    "energy_source": {
+      "options": {
+        "dashboard": "Bảng Năng lượng của Home Assistant",
+        "manual": "Tự chọn cảm biến"
+      }
+    },
     "priority": {
       "options": {
         "normal": "Thường",
@@ -1455,6 +1552,14 @@
           }
         }
       }
+    },
+    "grid_export_not_declared": {
+      "title": "Lumio chưa biết nhà có bán điện",
+      "description": "Nhà đang đẩy điện lên lưới nhưng chưa khai với Lumio, nên số kWh nhà dùng hôm nay trên panel cao hơn thật. Chọn cách hợp với nhà bạn:\n\n- **Nhà không có điện mặt trời hay pin lưu trữ:** có lẽ cảm biến báo ngược chiều. Nếu Lumio lấy số từ bảng Năng lượng, mở mục lưới điện trong bảng đó, ở phần kiểu đo công suất chọn loại đảo chiều (**Inverted**). Nếu bạn tự chọn cảm biến, bật **Đảo chiều công suất lưới**.\n- **Số lấy từ bảng Năng lượng:** thêm cảm biến điện năng trả về lưới vào bảng đó.\n- **Bạn tự chọn cảm biến:** chọn cảm biến cho ô **Lưới điện: điện năng bán**. Không có thì bật **Nhà có bán điện lên lưới**; panel sẽ để trống số nhà dùng hôm nay.\n\nCác ô này nằm trong tích hợp Lumio Panel, **Cấu hình › Cảm biến năng lượng**. Khai đúng rồi thì mục này tự mất."
+    },
+    "update_channel_mismatch": {
+      "title": "{name} vẫn dùng kênh cập nhật {panel}",
+      "description": "Home Assistant đã đặt kênh **{channel}** cho {name} nhưng panel vẫn dùng **{panel}**. Panel có thể cài bản khác với bản Home Assistant đang mời.\n\nHãy khởi động lại panel, Home Assistant sẽ đặt lại kênh. Nếu bạn muốn dùng **{panel}**, mở tích hợp Lumio Panel rồi chọn kênh đó ở **Cấu hình › Nguồn firmware**.\n\nMục này tự mất khi hai bên khớp."
     },
     "outdated_firmware": {
       "title": "{name}: app panel {version} quá cũ để điều khiển",

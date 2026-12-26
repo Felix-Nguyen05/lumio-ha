@@ -19,20 +19,21 @@ from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from aiohttp import ClientError, ClientResponse, ClientSession, ClientTimeout
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import (
     async_dispatcher_connect,
     async_dispatcher_send,
 )
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.util import dt as dt_util
 from yarl import URL
 
 from . import manifest_store
 from .client import LinkCommandError
 from .const import (
+    CHANNEL_ISSUE,
     CONF_CHANNEL,
     CONF_GITHUB_TOKEN,
     DOMAIN,
@@ -43,6 +44,7 @@ from .const import (
     ROM_CHANNELS,
     ROM_RELEASE_TAGS,
     UNPUBLISHED_CHANNELS,
+    UPDATE_ACTIVE,
 )
 
 if TYPE_CHECKING:
@@ -62,6 +64,8 @@ TIMEOUT = ClientTimeout(total=600, sock_connect=15, sock_read=60)
 ASSET_TIMEOUT = ClientTimeout(total=None, sock_connect=15, sock_read=60)
 REDIRECTS = {301, 302, 303, 307, 308}
 RELEASES_PER_PAGE = 100
+CHANNEL_AGAIN = (2, 10, 30)  # seconds after each try the panel did not confirm
+CHANNEL_GRACE = 60  # seconds a panel may take to change its channel
 
 
 def open_store(
@@ -113,10 +117,86 @@ def watch_rom(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
     refresh()
 
 
+def watch_channel(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
+    """C-022a: the entry decides the app channel; saving it starts a new connection."""
+    coordinator, client = entry.runtime_data.coordinator, entry.runtime_data.client
+    channel = entry.options.get(CONF_CHANNEL, "stable")
+    issue_id = CHANNEL_ISSUE.format(entry.entry_id)
+    online = False
+    waiting: CALLBACK_TYPE | None = None
+
+    async def push() -> None:
+        hello = client.hello
+        for wait in (*CHANNEL_AGAIN, None):
+            try:
+                await client.command("set_channel", {"channel": channel})
+                return
+            except LinkCommandError as err:
+                _LOGGER.debug("Panel did not take the update channel: %s", err.code)
+            if wait is not None:
+                await asyncio.sleep(wait)
+            if not coordinator.available or client.hello is not hello:
+                return  # the next connection sends it
+
+    @callback
+    def settle(clear: bool = True) -> None:
+        nonlocal waiting
+        if waiting is not None:
+            waiting()
+            waiting = None
+        if clear:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+    @callback
+    def mismatch(_now: datetime) -> None:
+        nonlocal waiting
+        waiting = None
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="update_channel_mismatch",
+            translation_placeholders={
+                "name": entry.title,
+                "panel": coordinator.data["update_channel"],
+                "channel": channel,
+            },
+        )
+
+    @callback
+    def changed() -> None:
+        nonlocal online, waiting
+        came = coordinator.available and not online
+        online = coordinator.available
+        if not online:
+            settle(clear=False)
+            return
+        if "set_channel" not in coordinator.hello.caps:
+            settle()
+            return
+        if came:  # also when it matches: the panel then locks its own choice
+            entry.async_create_background_task(hass, push(), "Lumio update channel")
+        reported = coordinator.data.get("update_channel")
+        if reported == channel:
+            settle()
+        elif reported is None or coordinator.data.get("update_state") in UPDATE_ACTIVE:
+            settle(clear=False)
+        elif waiting is None:
+            waiting = async_call_later(hass, CHANNEL_GRACE, mismatch)
+
+    entry.async_on_unload(settle)
+    entry.async_on_unload(coordinator.async_add_listener(changed))
+    changed()
+
+
 def watch_voice_packs(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
     """PLAN-044: tell the panel's Core to pull voice packs when HA has new ones."""
     store = entry.runtime_data.voice_firmware
     assert store is not None  # async_setup_entry starts it before this runs
+    coordinator = entry.runtime_data.coordinator
+    online = False
 
     async def offer() -> None:
         runtime = entry.runtime_data
@@ -136,7 +216,17 @@ def watch_voice_packs(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
     def changed() -> None:
         entry.async_create_background_task(hass, offer(), "Offer Lumio voice packs")
 
+    @callback
+    def connected() -> None:
+        """A panel paired later, or off when HA got the packs, hears it now."""
+        nonlocal online
+        if coordinator.available and not online:
+            changed()
+        online = coordinator.available
+
     entry.async_on_unload(async_dispatcher_connect(hass, store.signal, changed))
+    entry.async_on_unload(coordinator.async_add_listener(connected))
+    connected()
 
 
 def source_name(github_token: str | None) -> str:
@@ -266,6 +356,7 @@ def _artifacts(stage: Path, manifest: Any, channel: str) -> list[dict[str, Any]]
             or not re.fullmatch("[0-9a-f]{64}", item["sha256"])
             or type(size) is not int
             or not 0 < size <= (MAX_ROM_ASSET if item is rom else MAX_ASSET)
+            or not manifest_store.valid_boards(item)
         ):
             raise ValueError("invalid_artifact")
         names.add(path.name.casefold())
@@ -577,6 +668,7 @@ class FirmwareStore:
                     "asset_too_large",
                     "no_space",
                     "token_rejected",
+                    "invalid_artifact",
                 )
                 code: str | None = next(
                     (c for c in known if err.args == (c,)), "refresh_failed"

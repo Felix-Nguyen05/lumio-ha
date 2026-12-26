@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Lumio room card v4: PLAN-033 tiles (1×1, 2×1, 2×2, 4×2) in the panel's own layout (C-001 pages).
-import {DOMAINS, groupByArea, pickCards, dimOpacity, layoutFor, panelLayout, panelSelects} from "./lumio-room-core.js?v=5";
-import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=8";
-import {RoomSnapshot} from "./lumio-room-camera.js?v=3";
+import {DOMAINS, groupByArea, pickCards, dimOpacity, layoutFor, panelLayout, panelSelects, parseWidget} from "./lumio-room-core.js?v=8";
+import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=13";
+import {RoomSnapshot} from "./lumio-room-camera.js?v=4";
 
 const words = {
   spaces: ["Không gian", "Spaces"], areas: ["Khu vực", "Areas"],
@@ -32,8 +32,8 @@ const words = {
 const lang = hass => (hass?.locale?.language || hass?.language || "en").startsWith("vi") ? 0 : 1;
 const fill = (text, ...args) => text.replace(/\{(\d)\}/g, (_, i) => args[i] ?? "");
 const domainOf = id => id.split(".")[0];
-const sheet = new URL("./lumio-room.css?v=13", import.meta.url).href;
-const ON_DOMAINS = ["light", "switch", "fan", "media_player", "climate"];
+const sheet = new URL("./lumio-room.css?v=14", import.meta.url).href;
+const ON_DOMAINS = ["light", "switch", "fan", "humidifier", "media_player", "climate"];
 const HOUR = 3600e3;
 const HEX = /^#[0-9A-F]{6}$/;
 
@@ -102,21 +102,24 @@ function roomIndex(hass) {
 // Sensors of the same device give plugs their power/energy and locks their battery.
 // Sensor ids per device, rebuilt only when HA replaces the entity registry.
 let byDevice;
-function sibling(hass, id, deviceClass) {
+function sibling(hass, id, deviceClass, domain = "sensor") {
   if (!byDevice || byDevice.entities !== hass.entities) {
     byDevice = {entities: hass.entities, map: new Map()};
     for (const [other, entry] of Object.entries(hass.entities || {})) {
-      if (!entry.device_id || !other.startsWith("sensor.")) continue;
+      if (!entry.device_id || !["sensor", "binary_sensor"].includes(domainOf(other))) continue;
       if (!byDevice.map.has(entry.device_id)) byDevice.map.set(entry.device_id, []);
       byDevice.map.get(entry.device_id).push(other);
     }
   }
   for (const other of byDevice.map.get(hass.entities?.[id]?.device_id) || []) {
     const state = hass.states?.[other];
-    if (state?.attributes?.device_class === deviceClass) return state;
+    if (domainOf(other) === domain && state?.attributes?.device_class === deviceClass) return state;
   }
   return null;
 }
+// Same rule as camera_stills.py; a panel's own camera runs on mains.
+const onBattery = (hass, id) => hass.entities?.[id]?.platform !== "lumio_panel" &&
+  !!(sibling(hass, id, "battery") || sibling(hass, id, "battery", "binary_sensor"));
 const number = state => {
   const n = Number.parseFloat(state?.state);
   return Number.isFinite(n) ? n : null;
@@ -319,7 +322,7 @@ class LumioRoomCard extends HTMLElement {
     }
     this.roomMembers = members;
     const items = info ? layoutFor(layout?.pages, area, pickCards(members, config.domains), hass.states)
-      .filter(item => !item.id.includes(".") || config.domains.includes(domainOf(item.id))) : [];
+      .filter(item => !item.id.includes(".") || parseWidget(item.id) || config.domains.includes(domainOf(item.id))) : [];
     const key = JSON.stringify([area, language, order, items, layout?.revision, config, hass.user?.is_admin]);
     const structural = this.drawn !== key || this.index !== index;
     if (structural) {
@@ -465,17 +468,17 @@ class LumioRoomCard extends HTMLElement {
     }
     const hass = this.current;
     const state = tile.state;
-    if (!state && tile.kind !== "clock") {
+    if (!state && tile.kind !== "clock" && tile.kind !== "energy") {
       tile.el.hidden = true;
       return;
     }
     tile.el.hidden = false;
     if (tile.kind === "camera" && tile.camera) {
       tile.camera.update(state.state === "unavailable" ? null : localUrl(state.attributes.entity_picture, "/api/camera_proxy/"),
-        state.attributes.friendly_name || tile.id);
+        state.attributes.friendly_name || tile.id, onBattery(hass, tile.id));
       tile.el.classList.toggle("offline", state.state === "unavailable");
       const refresh = tile.el.querySelector("[data-refresh]");
-      if (refresh) refresh.hidden = !tile.camera.url || !(this.config.low_power || !tile.camera.observer);
+      if (refresh) refresh.hidden = !tile.camera.url || !(this.config.low_power || tile.camera.onDemand || !tile.camera.observer);
       return;
     }
     const zone = hass.config?.time_zone;

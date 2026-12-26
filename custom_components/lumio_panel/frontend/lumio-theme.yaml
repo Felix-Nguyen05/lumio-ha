@@ -33,6 +33,7 @@ Lumio:
   state-switch-active-color: "#4ade80"
   state-cover-active-color: "#5aa9ff"
   state-fan-active-color: "#3dd6c1"
+  state-humidifier-on-color: "#3dd6c1"
   state-climate-cool-color: "#5aa9ff"
   state-climate-heat-color: "#ff8438"
   state-climate-auto-color: "#3dd6c1"

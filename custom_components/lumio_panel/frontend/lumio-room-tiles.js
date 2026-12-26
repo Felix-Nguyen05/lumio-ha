@@ -2,11 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Tile markup per kind × size, ported from the PLAN-033 panel design (design/ha-ui/TILES-SPEC.md).
 // Controls carry data-* attributes; the card turns them into service calls.
-import {ICONS} from "./lumio-room-icons.js?v=1";
-import {bucket, lunar, lunarYearName} from "./lumio-room-core.js?v=5";
+import {ICONS} from "./lumio-room-icons.js?v=3";
+import {bucket, lunar, lunarYearName, parseWidget, widgetNames} from "./lumio-room-core.js?v=8";
 
 export const WORDS = {
   on: ["Bật", "On"], onNow: ["Đang bật", "On"], off: ["Tắt", "Off"], unavailable: ["Mất kết nối", "Offline"], unknown: ["Chưa có dữ liệu", "Unknown"],
+  weather: ["Thời tiết", "Weather"],
   open: ["Mở", "Open"], close: ["Đóng", "Close"], stop: ["Dừng", "Stop"], opening: ["Đang mở…", "Opening…"],
   closing: ["Đang đóng…", "Closing…"], closed: ["Đã đóng", "Closed"], openAll: ["Mở hết", "Fully open"],
   partly: ["Mở một phần", "Partly open"], openPct: ["Mở {0}%", "Open {0}%"],
@@ -18,6 +19,9 @@ export const WORDS = {
   auto: ["Tự động", "Auto"], heat_cool: ["Tự động", "Heat/cool"], mode: ["Chế độ", "Mode"], fanSpeed: ["Tốc độ gió", "Fan speed"],
   swing: ["Đảo gió", "Swing"], room: ["Trong phòng", "Room"], humidity: ["Độ ẩm", "Humidity"],
   warmer: ["Tăng nhiệt độ", "Increase temperature"], cooler: ["Giảm nhiệt độ", "Decrease temperature"],
+  humidifier: ["Tạo ẩm", "Humidify"], dehumidifier: ["Hút ẩm", "Dehumidify"], humidifying: ["Đang tạo ẩm", "Humidifying"],
+  drying: ["Đang hút ẩm", "Drying"], resting: ["Đang nghỉ", "Idle"], setTo: ["Đặt {0}%", "Set {0}%"],
+  moister: ["Tăng độ ẩm đặt", "Increase target humidity"], drier: ["Giảm độ ẩm đặt", "Decrease target humidity"],
   speed: ["Tốc độ", "Speed"], level: ["Mức {0}", "Speed {0}"], reverse: ["Đảo chiều", "Reverse"], oscillate: ["Xoay", "Oscillate"],
   playing: ["Đang phát", "Playing"], paused: ["Tạm dừng", "Paused"], idle: ["Chờ", "Idle"], standby: ["Chờ", "Standby"],
   play: ["Phát", "Play"], pause: ["Tạm dừng", "Pause"], prev: ["Bài trước", "Previous"], next: ["Bài sau", "Next"],
@@ -60,13 +64,13 @@ const attrText = (c, attr, value) => c.hass?.formatEntityAttributeValue?.(c.stat
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const fmt = (n, digits = 1) => Number.isFinite(n) ? (Math.round(n * 10 ** digits) / 10 ** digits).toLocaleString("en-US").replace(/,/g, " ") : "–";
 
-export const ACCENT = {light: "amber", cover: "blue", climate: "teal", fan: "teal", media_player: "violet",
+export const ACCENT = {light: "amber", cover: "blue", climate: "teal", fan: "teal", humidifier: "teal", media_player: "violet",
   lock: "green", switch: "green", sensor: "teal", binary_sensor: "teal", weather: "blue", scene: "amber",
-  camera: "amber", vacuum: "teal", clock: "amber", alarm_control_panel: "red"};
+  camera: "amber", vacuum: "teal", clock: "amber", energy: "amber", alarm_control_panel: "red"};
 const RGB_MODES = ["hs", "rgb", "rgbw", "rgbww", "xy"];
 
 export function kindOf(id) {
-  return id === "clock" ? "clock" : id === "weather" ? "weather" : id.split(".")[0];
+  return id === "clock" ? "clock" : id === "weather" ? "weather" : parseWidget(id) ? "energy" : id.split(".")[0];
 }
 export function isOn(kind, state) {
   if (!state) return false;
@@ -107,13 +111,14 @@ function lightIcon(id, on) {
   if (/night|ngu/.test(id)) return "dev_night_light_" + s;
   return "dev_light_ceiling_" + s;
 }
-function iconFor(kind, state, id) {
+export function iconFor(kind, state, id) {
   const on = isOn(kind, state), a = state?.attributes || {};
   switch (kind) {
     case "light": return lightIcon(id, on);
     case "cover": return (a.device_class === "blind" || a.device_class === "shade" ? "dev_blind_" : "dev_curtain_") + (on ? "open" : "closed");
     case "climate": return on ? "dev_ac_on" : "dev_ac_off";
     case "fan": return "dev_fan";
+    case "humidifier": return "sensor_humidity";
     case "media_player": return a.device_class === "speaker" ? (on ? "dev_speaker_on" : "dev_speaker_off") : (on ? "dev_tv_on" : "dev_tv_off");
     case "lock": return on ? "dev_lock_locked" : "dev_lock_unlocked";
     case "switch": return a.device_class === "outlet" || /plug|socket|outlet|o_cam/.test(id) ? (on ? "dev_socket_on" : "dev_socket_off") : (on ? "dev_switch_on" : "dev_switch_off");
@@ -137,6 +142,7 @@ function iconFor(kind, state, id) {
     case "vacuum": return "dev_vacuum";
     case "alarm_control_panel": return state?.state === "triggered" ? "alarm_home" : on ? "sys_lock" : "sys_unlock";
     case "clock": return "sys_clock";
+    case "energy": return parseWidget(id)?.form === "energy_solar" ? "weather_sunny" : "energy_home";
   }
   return "sys_info";
 }
@@ -146,8 +152,15 @@ export function weatherIcon(condition) {
     "lightning-rainy": "weather_thunder", partlycloudy: "weather_partly_cloudy"}[condition] || "weather_partly_cloudy";
 }
 
+// What a humidifier does, in the panel's words: its action, else the kind of device, else its mode.
+function moistureText(state, lang, hass) {
+  const a = state.attributes, doing = a.action === "idle" ? "resting" : a.action;
+  if (["humidifying", "drying", "resting"].includes(doing)) return word(doing, lang);
+  if (["humidifier", "dehumidifier"].includes(a.device_class)) return word(a.device_class, lang);
+  return a.mode ? hass?.formatEntityAttributeValue?.(state, "mode") || a.mode : word("onNow", lang);
+}
 export function statusText(kind, state, lang, hass) {
-  if (!state) return "";
+  if (!state) return word("unknown", lang);
   const t = (k, ...a) => word(k, lang, ...a), a = state.attributes;
   if (state.state === "unavailable") return t("unavailable");
   switch (kind) {
@@ -171,6 +184,13 @@ export function statusText(kind, state, lang, hass) {
       return Number.isFinite(a.temperature) ? mode + " · " + a.temperature + "°" : mode;
     }
     case "fan": return state.state === "on" ? (Number.isFinite(a.percentage) ? a.percentage + "%" : t("onNow")) : t("off");
+    case "humidifier": {
+      if (!["on", "off"].includes(state.state)) break;
+      const now = Number.isFinite(a.current_humidity) ? Math.round(a.current_humidity) + "%" : "";
+      if (state.state === "off") return t("off") + (now && " · " + t("humidity") + " " + now);
+      const aim = Number.isFinite(a.humidity) ? t("setTo", Math.round(a.humidity)) : "", doing = moistureText(state, lang, hass);
+      return (now ? [now, doing, aim] : [aim, doing]).filter(Boolean).join(" · ");
+    }
     case "media_player": return state.state === "playing" && a.media_title ? a.media_title : WORDS[state.state] ? t(state.state) : (hass?.formatEntityState?.(state) || state.state);
     case "lock": return WORDS[state.state] ? t(state.state) : state.state;
     case "sensor": return (hass?.formatEntityState?.(state)) || (state.state + (a.unit_of_measurement ? " " + a.unit_of_measurement : ""));
@@ -284,6 +304,21 @@ K.fan = (c, size) => {
   const presets = size === "xl" && Array.isArray(a.preset_modes) ? `<div class="lbl">${esc(t("mode"))}</div><div class="row chips">${a.preset_modes.slice(0, 4).map(m => btn("mini" + (a.preset_mode === m ? " sel" : ""), esc(attrText(c, "preset_mode", m)), attrText(c, "preset_mode", m) + " · " + c.name, "fan.set_preset_mode", {preset_mode: m})).join("")}</div>` : "";
   return `<div class="split"><div class="dial">${ring(pct / 100, 168, 12)}<div class="dv">${spin(56)}</div></div><div class="col"><b class="nm">${esc(c.name)}</b><div class="big">${c.on ? level + `<small>/${steps}${size === "xl" ? " · " + pct + "%" : ""}</small>` : esc(t("off"))}</div><div class="lbl">${esc(t("speed"))}</div>${row}${presets}${dir}</div></div>`;
 };
+K.humidifier = (c, size) => {
+  const a = c.state.attributes, t = k => word(k, c.lang), aim = a.humidity;
+  // As the panel counts: whole percents, to the next multiple of at least 5, inside what HA accepts.
+  const min = Math.ceil(num(a.min_humidity, 0)), max = Math.floor(num(a.max_humidity, 100)), step = Math.max(5, Math.round(num(a.target_humidity_step, 5)));
+  const can = Number.isFinite(aim) && c.on && !c.disabled, value = Number.isFinite(aim) ? Math.round(aim) + "%" : "–";
+  const nudge = (sign, big) => btn("round" + (big ? " big" : ""), svg(sign > 0 ? "ui_add" : "ui_minus", 18), t(sign > 0 ? "moister" : "drier") + " · " + c.name,
+    "humidifier.set_humidity", {humidity: clamp((sign > 0 ? Math.floor(num(aim, min) / step) + 1 : Math.ceil(num(aim, min) / step) - 1) * step, min, max)}, can ? "" : " disabled");
+  if (size === "m") return head(c) + `<div class="ctl row between">${nudge(-1)}<b class="tv">${value}</b>${nudge(1)}</div>`;
+  const dial = `<div class="dial${c.on ? "" : " off"}">${ring(Number.isFinite(aim) ? (aim - min) / (max - min || 1) : 0, 168, 12)}<div class="dv"><small>${esc(c.on ? moistureText(c.state, c.lang, c.hass) : t("off"))}</small><b class="tv">${value}</b></div></div>`;
+  const room = Number.isFinite(a.current_humidity) ? t("humidity") + " " + Math.round(a.current_humidity) + "%" : "";
+  const names = Array.isArray(a.available_modes) ? a.available_modes.slice(0, size === "xl" ? 5 : 4) : [];
+  const modes = names.length ? `<div class="lbl">${esc(t("mode"))}</div><div class="row chips">${names.map(m => btn("mini" + (a.mode === m ? " sel" : ""), esc(attrText(c, "mode", m)), attrText(c, "mode", m) + " · " + c.name, "humidifier.set_mode", {mode: m})).join("")}</div>` : "";
+  return `<div class="split"><div class="dialbox">${dial}${size === "l" ? `<div class="row between">${nudge(-1)}${nudge(1)}</div>` : ""}</div>` +
+    (size === "xl" ? `<div class="col narrow">${nudge(1, true)}${nudge(-1, true)}</div>` : "") + `<div class="col"><b class="nm">${esc(c.name)}</b><span class="st">${esc(room)}</span>${modes}</div></div>`;
+};
 K.media_player = (c, size) => {
   const a = c.state.attributes, t = k => word(k, c.lang), f = a.supported_features || 0, playing = c.state.state === "playing";
   const pic = typeof a.entity_picture === "string" && /^\/(?!\/)/.test(a.entity_picture) ? a.entity_picture : "";
@@ -391,16 +426,21 @@ K.weather = (c, size) => {
   return `<div class="stack"><div class="row between">${top(44)}<span class="st right">${esc(c.status)}<br>${esc(c.name)}</span></div><div class="row between hours">${hours}</div>${days}</div>`;
 };
 
+// The panel draws the figures; here the tile names its form and style. No "more info": the id is not an entity.
+K.energy = c => ic(c.icon, "ic soft") + foot(c);
+
 // ctx: {id, state, lang, hass, size, name, …extra}; returns {html, kind, size, on, offline}
 export function renderTile(ctx) {
   const kind = kindOf(ctx.id), size = bucket(ctx.w, ctx.h);
+  const widget = widgetNames(ctx.id, ctx.lang);
   const state = ctx.state, gone = offline(kind, state), on = isOn(kind, state);
   const c = {...ctx, kind, size, on, disabled: gone || ctx.editing,
-    name: ctx.name || state?.attributes?.friendly_name || ctx.id,
-    status: kind === "clock" ? "" : statusText(kind, state, ctx.lang, ctx.hass), icon: iconFor(kind, state, ctx.id)};
+    name: ctx.name || state?.attributes?.friendly_name || widget?.form || (kind === "weather" ? word("weather", ctx.lang) : ctx.id),
+    status: widget ? [widget.style, widget.variant].filter(Boolean).join(" · ") : kind === "clock" ? "" : statusText(kind, state, ctx.lang, ctx.hass), icon: iconFor(kind, state, ctx.id)};
   const draw = K[kind];
   let html;
-  if (!draw || (size === "s" && !["fan", "media_player", "sensor", "clock", "weather", "scene", "binary_sensor", "camera"].includes(kind))) {
+  // No state: the entity was deleted, or HA has no weather entity. The renderers below all read it.
+  if (!draw || (!state && !["clock", "energy"].includes(kind)) || (size === "s" && !["fan", "media_player", "sensor", "clock", "weather", "scene", "binary_sensor", "camera", "energy"].includes(kind))) {
     html = ic(c.icon) + more(c.lang, c.id) + foot(c);
   } else html = draw(c, size);
   if (gone) html += `<span class="badge">${esc(word("unavailable", ctx.lang))}</span>`;
@@ -409,7 +449,7 @@ export function renderTile(ctx) {
 // Tile tap: toggling service for kinds where the whole tile is a switch.
 export function tapAction(kind, state) {
   if (!state || state.state === "unavailable") return null;
-  if (kind === "light" || kind === "fan" || kind === "switch" || kind === "media_player") return [kind, "toggle"];
+  if (kind === "light" || kind === "fan" || kind === "humidifier" || kind === "switch" || kind === "media_player") return [kind, "toggle"];
   if (kind === "climate") return ["climate", state.state === "off" ? "turn_on" : "turn_off"];
   if (kind === "cover") return ["cover", "toggle"];
   return null;
