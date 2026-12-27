@@ -2,12 +2,12 @@
 
 `policy_version: 1` · effective 2026-12-01 · [Tiếng Việt](PRIVACY.vi.md)
 
-Lumio is a Home Assistant panel by Felix Nguyễn (Nguyễn Tiến Thành). This policy covers three things: **anonymous analytics** (only if you agree), **feedback** (only when you press Send) and **device registration** (only if you agree, asked separately; from Lumio 1.0.0).
+Lumio is a Home Assistant panel by Felix Nguyễn (Nguyễn Tiến Thành). This policy covers three things: **anonymous analytics** (only if you agree), **feedback** (only when you press Send) and **registering your panel with Lumio** (only if you turn it on, from Lumio 1.0.0).
 
 ## Your choice
 - The panel asks once during setup: **Agree** or **Do not agree**. Nothing is preselected and nothing is collected until you choose.
 - You can turn sharing off at any time in the panel's Settings › Privacy or with the Home Assistant switch *Send periodic usage stats*. Home Assistant can turn it off, but it can only turn it back on for the same policy version you already accepted on the panel.
-- If this policy changes, its version goes up and the panel asks again. Home Assistant stops sending until you agree to the new version.
+- If the analytics part changes, its version goes up and the panel asks again. Home Assistant stops sending until you agree to the new version.
 - Feedback is separate: each press of Send is one consent, even with analytics off. Without analytics, only what you wrote and the version numbers are sent.
 
 ## What is collected (only with consent)
@@ -51,22 +51,21 @@ To find and fix bugs and to decide what to improve. Not for advertising, not sol
 
 If the relay cannot be reached, reports wait in the outbox. You can download them from the Lumio dashboard (Feedback › Download unsent reports) and send them yourself.
 
-## Device registration (Lumio Fleet)
-**Not in use yet (2026-12-22):** no panel sends this data, the server is not open to customers, and nothing has been sent. This section describes what will happen from Lumio 1.0.0, and only if you agree.
+## Registering your panel with Lumio
 
-It is a separate question with its own switch. Saying yes or no to analytics does not answer it, and the panel works the same without it. Nothing is preselected. Unlike analytics, this data **identifies your device**.
+“Register this panel with Lumio” is available from Lumio 1.0.0. It is a separate choice and is **off by default**. Saying yes or no to analytics does not answer it. While it is off, the panel sends nothing to Lumio through this setting, and it still works and updates as usual.
 
-- **Sent once when you agree:** the device's serial number and MAC address, board, versions, the time you agreed, and a public key made on the device.
-- **Sent about once an hour after that:** versions, update channel, update state and error code, rollout group (a number from 0 to 99), language, mains or battery, free-storage level, lock state, and the results of commands. No serial number or MAC address.
-- **Sent only when the author, or someone the author has authorised, asks for a log:** recent Lumio log lines, after removing addresses, emails, phone numbers, tokens, Wi-Fi names and entity IDs. The panel tells you when a log was taken.
-- **Your internet address:** the server sees it, as every website does. It is used only to limit abuse and is not kept with your device.
-- **Not sent:** your Home Assistant address or tokens, pictures, sound, voice text, or what you do on the panel.
-- **What it is for:** finding your device when you ask for help, warranty, holding back a faulty update, and help from afar. The author and people the author has authorised can restart the Lumio app, clear its cache, look for updates, reset the update service, fetch a log, and lock or unlock the device. No other command exists.
-- **Lock:** if a device is reported lost or stolen, the author, or someone the author has authorised, can lock it for at most 30 days at a time. That lock ends by itself, also without internet. A second kind, which does not end by itself, is built into the design but cannot be sent today; this policy will say when it may be used before that changes. While a device is locked, registration cannot be switched off.
-- **Your account:** if you link the device to your account on the website, the server also keeps that link and the name you give the device.
-- **Where and how long:** a server run by the author. Serial number and MAC address are encrypted; their last four characters stay readable so that a device can be found. Logs are deleted after 30 days, days-online after 180 days, the history of the device after 2 years, and a device that stays silent for 2 years is deleted.
-- **Through Home Assistant:** if the panel cannot reach the server, your Home Assistant passes the signed request on to that one server. It does not read, store or log it, and adds only a note that it was passed on.
-- **How to stop:** switch it off on the panel, or delete the device on the website. The device goes silent and its record, logs and history are deleted. If it is offline then, the deletion is sent when it is back online. For 2 years the server keeps only the device's key number and the date, so that an old consent cannot register it again, and the list of actions taken by the author and people the author has authorised.
+When it is on, unlike analytics, the data sent **identifies your panel**. It is used to support and repair panels, to decide when updates go out, and to lock panels; it is never used for advertising and never sold. The sections Why, Where it goes and Delete your data in this file cover analytics and feedback only.
+
+- **When registering, and when it has to register again:** serial number and Wi-Fi MAC address, hardware version, software versions, the time you agreed, and the panel’s public identity key.
+- **About every hour, and more often for an hour after a command:** software versions, update channel, language, whether it is plugged in or on battery, free storage in five levels, release group number, update state and error code, whether the panel is locked from afar and until when, results of commands, and the panel’s ID, a sequence number and a signature.
+- **When Lumio collects a log to fix a problem:** up to 5,000 recent log lines from Lumio Core. Before sending, the panel looks for and hides tokens, web addresses, emails, Wi-Fi names, MAC and IP addresses, phone numbers, serial numbers and Home Assistant entity IDs. The panel sends the log when Lumio requests it, without asking you each time.
+- **Never sent:** camera pictures, sound, location, Wi-Fi name, the devices and rooms in your home, or your Home Assistant address or password.
+- **Through your Home Assistant:** the panel sends directly to the Lumio server. If the direct connection fails three times in a row, it sends the hourly report through your own Home Assistant, with fewer items. When there is no direct connection, the requests to register and to delete also go this way, in an encrypted package that Home Assistant cannot read; this needs the Lumio integration 0.5.20 or later. Logs never go this way. Home Assistant only passes it on; it keeps nothing and adds nothing about your home. Lumio can tell which way a report came. If the panel connects to Home Assistant over `http://`, the hourly report is not encrypted inside your home network.
+- **What Lumio can do from afar:** restart the Lumio app and clear its cache, tell the panel to look for an update, reset the update channel, hold back an update for up to 14 days, collect a log, lock the screen, unlock it or view the unlock code (including for a lock you set), and end the panel’s registration.
+- **Turning it off and deleting:** on the panel, open Settings, Device info, Register this panel with Lumio, then turn the switch off; or, if you have an account, delete the panel on the My panels page. Once Lumio receives the request, the panel’s serial number, MAC address, logs, commands and history are deleted within 24 hours, and from backups within 30 days. Lumio still keeps a record of actions and an identifier of the panel, for up to 24 months. While the panel is locked, you cannot turn this off or delete the panel.
+
+**Full policy:** [Privacy when you register a panel with Lumio](https://lumio.felixnguyen.tech/en/privacy/), including when Lumio locks a screen, the order to stop working with no end date (it cannot be sent at present), how long data is kept, what Cloudflare sees, and your account. Where the two differ, that page is correct.
 
 ## Delete your data
 - Turning sharing off deletes the panel's buffer and that panel's data in Home Assistant.

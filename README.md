@@ -40,7 +40,7 @@ Lumio Panel works without any of these; you only lose the feature named in the r
 | Energy tiles on the panel (solar, grid, home battery, home use) | The **Energy** dashboard set up with power sensors, or sensors chosen in the panel's **Configure** dialog; **Recorder** for today's kWh | The tiles show that there is no data. |
 | 24-hour graph and 7-day energy on the room card | **Recorder** / **History** (on in the default configuration) | The graph is empty. |
 | Your own screensaver photos | Photos in Home Assistant's local media folder (`/media`) | You cannot pick your own photos; other media sources are not accepted. |
-| OTA updates for the panel app and Core | Home Assistant can reach GitHub | No new versions are seen; the last downloaded release information is kept. |
+| Panel app updates over the network (the Stable channel is not open yet) | Home Assistant can reach GitHub | No new versions are seen; the last downloaded release information is kept. |
 | Automatic discovery when pairing | mDNS/zeroconf between the panel and Home Assistant | Enter the panel's IP address and port (default 8766) by hand. |
 | [MQTT connection](#connect-via-mqtt-optional) | An MQTT broker (for example the **Mosquitto** add-on) and the **MQTT** integration | Nothing: MQTT is only a secondary link with 14 basic entities and no pairing, PIN, Wi-Fi or OTA. |
 | **Lumio** dashboard | [Add it once](#lumio-dashboard) | No Lumio dashboard; the panel's device page and entities still work. |
@@ -101,7 +101,7 @@ Marketplace replaced HACS in Home Assistant 2026.11. **Add from link** is the fo
 For a local build, run these commands from the directory containing `hacs.json` to create `lumio_panel.zip`.
 
 ```text
-python -I scripts/check_version.py v0.5.20
+python -I scripts/check_version.py v0.5.21
 python -I scripts/package_release.py
 ```
 
@@ -167,13 +167,13 @@ To set a PIN or change Wi-Fi, an administrator opens **Configure** for the panel
 ## Updates
 
 - **Home Assistant integration** — Installed from the Marketplace, Lumio Panel has an update entity (usually `update.lumio_panel`): when a new release is out, Home Assistant shows it in **Settings → Updates** with a badge in the sidebar. Install it there, then restart Home Assistant when prompted. To install new releases automatically, create an automation from the blueprint **Lumio · Auto-update the integration** (`auto_update.yaml`): pick the update entity, the time (default 03:00) and whether to restart Home Assistant and send a notification. It is off until you create it; a failed install is reported with a short reason and never restarts Home Assistant. It skips the run while Home Assistant creates, receives or restores a backup (Backup integration's **Backup Manager state** sensor, found even if renamed; without the Backup integration, which Home Assistant sets up by default, this check cannot block) or installs another update. A manual ZIP install has no update entity, so it is neither announced nor updated automatically: replace the integration files with the new release ZIP contents and restart Home Assistant, or switch to the Marketplace install.
-- **Lumio panel OTA** — Open the panel device and use its **App** update entity. Lumio Core has no update of its own; it comes with the ROM. Home Assistant prepares firmware, then sends an update request over Lumio Link. The panel downloads the files from Home Assistant and checks the manifest signature, package SHA-256 and signing certificate before installing.
+- **Lumio panel OTA** — Open the panel device and use its **App** update entity. Lumio Core has no update of its own; it comes with the ROM. Home Assistant prepares firmware, then sends an update request over Lumio Link. The panel downloads the files from Home Assistant and checks the manifest signature, package SHA-256 and signing certificate before installing. Updating the app over the network on the Stable channel is not open yet; it opens once all four device versions have passed testing. A new ROM is installed by cable with LumioFlasher for now.
 
-In the Lumio Panel entry's **Configure** options, choose **stable** for normal use. The **beta** channel is for test devices. Panels that support it follow this choice, and the channel can then no longer be changed on the panel. With the **GitHub token** field empty, the integration uses the public [firmware mirror](https://github.com/Felix-Nguyen05/lumio-releases). If you have access to the private firmware repository, enter a fine-grained GitHub token limited to `Felix-Nguyen05/lumio-panel` with only **Contents: Read** under repository permissions. Save with the field empty to switch back to the mirror.
+In the Lumio Panel entry's **Configure** options, choose **stable** for normal use once the channel is open. The **beta** channel is for test devices. Panels that support it follow this choice, and the channel can then no longer be changed on the panel. With the **GitHub token** field empty, the integration uses the public [firmware mirror](https://github.com/Felix-Nguyen05/lumio-releases). If you have access to the private firmware repository, enter a fine-grained GitHub token limited to `Felix-Nguyen05/lumio-panel` with only **Contents: Read** under repository permissions. Save with the field empty to switch back to the mirror.
 
 ## Roadmap
 
-Current version: **0.5.20** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
+Current version: **0.5.21** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
 
 | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|

@@ -4,6 +4,17 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.5.21] - 2026-12-27
+
+### Thay đổi
+
+- **Chính sách riêng tư nói rõ mục “Đăng ký máy với Lumio”.** Mục này có trên Lumio Panel 1.0.0, mặc định tắt. Tài liệu nay ghi máy gửi gì, lúc nào, Lumio làm được gì từ xa, và cách tắt rồi xóa. Phần phân tích không đổi nên panel không hỏi lại.
+- README ghi rõ cập nhật ứng dụng qua mạng ở kênh Ổn định chưa mở; ROM mới nạp bằng cáp với LumioFlasher.
+
+### Đã sửa
+
+- Home Assistant nhận ra Lumio Core 1.0.0. Khi có bản cập nhật cần Core mới hơn, Home Assistant không mời bản mà panel chưa cài được.
+
 ## [0.5.20] - 2026-12-27
 
 ### Cần làm khi nâng cấp

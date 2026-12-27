@@ -6,7 +6,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | | |
 |---|---|
-| **Phiên bản hiện tại** | [0.5.20](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.20), phát hành 27/12/2026 |
+| **Phiên bản hiện tại** | [0.5.21](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.21), phát hành 27/12/2026 |
 | **Yêu cầu** | Home Assistant Core 2026.11.0 trở lên |
 | **Bản mới tới bạn bằng cách nào** | Home Assistant báo ở **Cài đặt → Cập nhật** khi Lumio Panel được cài từ Marketplace |
 | **Trang cập nhật lúc** | 27/12/2026, theo từng bản phát hành |
@@ -19,13 +19,14 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 |---|---|---|---|
 | **Cập nhật** | | Kênh cập nhật ROM theo từng đời máy (V1s Ver 1, V1s Ver 2) | |
 | **Dashboard và ô xem trước** | Hướng dẫn thiết lập từng bước trong Home Assistant sau khi thêm panel | Ô xem trước dùng cảm biến chất lượng không khí và số liệu trong nhà của chính panel | Nền đổi theo thời điểm trong ngày |
-| **Tính năng trên panel** | Thẻ năng lượng: điện mặt trời và điện nhà dùng | | Popup chuông cửa và cổng trên panel<br>Ghép nối bằng mã QR trên tem máy |
+| **Tính năng trên panel** | | | Popup chuông cửa và cổng trên panel<br>Ghép nối bằng mã QR trên tem máy |
 | **Phân phối** | Vào danh mục mặc định của Marketplace (HACS), đang chờ duyệt | | |
 
 ## Vừa phát hành
 
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
+| [0.5.21](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.21) | 27/12/2026 | Nhận ra Lumio Core 1.0.0, không mời bản cập nhật mà panel chưa cài được; chính sách riêng tư nói rõ mục đăng ký máy với Lumio |
 | [0.5.20](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.20) | 27/12/2026 | Trang Thiết bị trong bảng điều khiển Lumio; mở khóa, cửa, cổng bằng giọng nói tắt sẵn, quản trị viên cho phép mới dùng được; câu nói không còn bị bỏ qua không trả lời; panel nạp lại lấy lại được cài đặt và ảnh |
 | [0.5.19](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.19) | 25/12/2026 | Panel này không còn đổi được bố cục hay cài đặt nhạy cảm của panel khác; tiền điện theo 5 bậc giá sinh hoạt áp dụng từ 01/11/2026; thẻ camera chạy pin chỉ tải hình khi chạm (Lumio Panel 1.0.0) |
 | [0.5.18](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.18) | 24/12/2026 | Panel ở nhà nhiều thiết bị không còn nối rồi ngắt liên tục; panel nhận đúng cổng và địa chỉ Home Assistant đang dùng |

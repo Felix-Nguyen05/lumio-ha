@@ -2,12 +2,12 @@
 
 `policy_version: 1` · hiệu lực 01/12/2026 · [English](PRIVACY.md)
 
-Lumio là panel Home Assistant của Felix Nguyễn (Nguyễn Tiến Thành). Chính sách này gồm ba phần: **dữ liệu phân tích ẩn danh** (chỉ khi bạn đồng ý), **phản hồi** (chỉ khi bạn bấm Gửi) và **đăng ký thiết bị** (chỉ khi bạn đồng ý, hỏi riêng; từ Lumio 1.0.0).
+Lumio là panel Home Assistant của Felix Nguyễn (Nguyễn Tiến Thành). Chính sách này gồm ba phần: **dữ liệu phân tích ẩn danh** (chỉ khi bạn đồng ý), **phản hồi** (chỉ khi bạn bấm Gửi) và **đăng ký máy với Lumio** (chỉ khi bạn bật, từ Lumio 1.0.0).
 
 ## Lựa chọn của bạn
 - Panel hỏi một lần khi thiết lập: **Đồng ý** hoặc **Không đồng ý**. Không có lựa chọn chọn sẵn và không thu gì cho tới khi bạn chọn.
 - Bạn tắt bất cứ lúc nào trong Cài đặt › Quyền riêng tư trên panel hoặc bằng công tắc *Gửi số liệu sử dụng định kỳ* trên Home Assistant. Home Assistant được tắt, nhưng chỉ bật lại được với đúng phiên bản chính sách bạn đã đồng ý trên panel.
-- Chính sách đổi thì số phiên bản tăng và panel hỏi lại. Home Assistant ngừng gửi cho tới khi bạn đồng ý bản mới.
+- Phần phân tích đổi thì số phiên bản tăng và panel hỏi lại. Home Assistant ngừng gửi cho tới khi bạn đồng ý bản mới.
 - Phản hồi là việc riêng: mỗi lần bấm Gửi là một lần đồng ý, kể cả khi tắt phân tích. Khi tắt phân tích, chỉ gửi nội dung bạn viết và số phiên bản.
 
 ## Dữ liệu được thu (chỉ khi đồng ý)
@@ -51,22 +51,21 @@ Tìm và sửa lỗi, quyết định cần cải tiến gì. Không dùng cho q
 
 Nếu không tới được relay, báo cáo nằm trong hộp thư đi. Bạn tải được từ bảng điều khiển Lumio (Phản hồi › Tải báo cáo chưa gửi) và tự gửi.
 
-## Đăng ký thiết bị (Lumio Fleet)
-**Chưa hoạt động (22/12/2026):** chưa có panel nào gửi dữ liệu này, máy chủ chưa mở cho khách, chưa có dữ liệu nào được gửi. Mục này mô tả việc sẽ diễn ra từ Lumio 1.0.0, và chỉ khi bạn đồng ý.
+## Đăng ký máy với Lumio
 
-Đây là câu hỏi riêng, có công tắc riêng. Đồng ý hay từ chối phần phân tích không tính là trả lời câu này, và không đăng ký thì panel vẫn dùng như thường. Không có lựa chọn chọn sẵn. Khác với phần phân tích, dữ liệu này **nhận ra được máy của bạn**.
+Mục “Đăng ký máy với Lumio” có từ Lumio 1.0.0, là lựa chọn riêng và **mặc định tắt**. Đồng ý hay từ chối phần phân tích không tính là trả lời mục này. Khi tắt, máy không gửi gì về Lumio qua mục này, vẫn chạy và cập nhật như thường.
 
-- **Gửi một lần khi bạn đồng ý:** số serial và địa chỉ MAC của máy, bo mạch, các phiên bản, thời điểm bạn đồng ý và một khóa công khai do máy tự tạo.
-- **Sau đó gửi khoảng mỗi giờ một lần:** các phiên bản, kênh cập nhật, trạng thái và mã lỗi cập nhật, nhóm phát hành (một số từ 0 đến 99), ngôn ngữ, dùng điện lưới hay pin, mức bộ nhớ trống, trạng thái khóa và kết quả các lệnh. Không có số serial hay địa chỉ MAC.
-- **Chỉ gửi khi tác giả hoặc người được tác giả cấp quyền yêu cầu log:** các dòng log Lumio gần đây, sau khi đã xóa địa chỉ, email, số điện thoại, token, tên Wi-Fi và entity ID. Panel báo cho bạn khi log được lấy.
-- **Địa chỉ mạng của bạn:** máy chủ nhìn thấy như mọi trang web, chỉ dùng để chống phá hoại và không lưu cùng hồ sơ máy.
-- **Không gửi:** địa chỉ hay token Home Assistant, hình ảnh, âm thanh, văn bản giọng nói, việc bạn làm trên panel.
-- **Dùng để:** tìm đúng máy khi bạn cần hỗ trợ, bảo hành, dừng một bản cập nhật bị lỗi và sửa từ xa. Tác giả và người được tác giả cấp quyền có thể khởi động lại app Lumio, xóa bộ nhớ đệm, kiểm tra bản cập nhật, đặt lại dịch vụ cập nhật, lấy log, khóa hoặc mở khóa máy. Không có lệnh nào khác.
-- **Khóa máy:** khi máy được báo mất hoặc bị trộm, tác giả hoặc người được tác giả cấp quyền có thể khóa máy, mỗi lần tối đa 30 ngày. Khóa này tự hết hạn, kể cả khi không có mạng. Thiết kế còn một loại khóa thứ hai không tự hết hạn, nhưng hiện chưa gửi được; trước khi điều đó thay đổi, chính sách này sẽ ghi rõ khi nào được dùng. Trong lúc máy bị khóa thì chưa tắt được đăng ký.
-- **Tài khoản của bạn:** nếu bạn gắn máy vào tài khoản trên trang web, máy chủ lưu thêm liên kết đó và tên bạn đặt cho máy.
-- **Lưu ở đâu, bao lâu:** máy chủ do tác giả vận hành. Serial và MAC được mã hóa; bốn ký tự cuối vẫn đọc được để tìm máy. Log bị xóa sau 30 ngày, số ngày hoạt động sau 180 ngày, lịch sử của máy sau 2 năm; máy im lặng 2 năm thì bị xóa.
-- **Đi qua Home Assistant:** nếu panel không tới được máy chủ, Home Assistant của bạn chuyển hộ gói đã ký tới đúng máy chủ đó. Home Assistant không đọc, không lưu, không ghi log, chỉ thêm ghi chú rằng gói được chuyển hộ.
-- **Ngừng:** tắt trên panel, hoặc xóa máy trên trang web. Máy im lặng và hồ sơ, log, lịch sử của máy bị xóa. Nếu lúc đó mất mạng, lệnh xóa được gửi khi có mạng lại. Trong 2 năm, máy chủ chỉ giữ mã khóa của máy cùng ngày xóa, để lời đồng ý cũ không đăng ký lại được máy, và danh sách thao tác của tác giả và người được tác giả cấp quyền.
+Khi bật, khác với phần phân tích, dữ liệu gửi đi **nhận ra được máy của bạn**. Dữ liệu này dùng để hỗ trợ và sửa máy, quyết định lúc phát bản cập nhật, và khóa máy; không dùng cho quảng cáo, không bán. Các mục Mục đích, Lưu ở đâu và Xóa dữ liệu trong tệp này chỉ nói về phân tích và phản hồi.
+
+- **Lúc đăng ký, và khi phải đăng ký lại:** số serial và địa chỉ MAC của Wi-Fi, đời máy, các phiên bản, giờ bạn bấm đồng ý và khóa nhận dạng công khai của máy.
+- **Khoảng mỗi giờ, dày hơn trong một giờ sau khi có lệnh:** các phiên bản, kênh cập nhật, ngôn ngữ, đang cắm điện hay chạy pin, bộ nhớ trống theo năm mức, số nhóm phát hành, tình trạng và mã lỗi cập nhật, máy có đang bị khóa từ xa và tới khi nào, kết quả các lệnh, cùng mã nhận dạng, số thứ tự và chữ ký của máy.
+- **Khi Lumio lấy nhật ký để sửa lỗi:** tối đa 5.000 dòng nhật ký gần nhất của Lumio Core. Trước khi gửi, máy tìm và che token, địa chỉ web, email, tên Wi-Fi, MAC, IP, số điện thoại, serial và mã thiết bị trong Home Assistant. Máy tự gửi khi Lumio yêu cầu, không hỏi bạn từng lần.
+- **Không bao giờ gửi:** hình camera, âm thanh, vị trí, tên Wi-Fi, thiết bị và phòng trong nhà, địa chỉ hay mật khẩu Home Assistant.
+- **Qua Home Assistant của bạn:** máy gửi thẳng tới máy chủ Lumio. Khi nối thẳng hỏng ba lần liền, máy gửi nhờ báo cáo hằng giờ qua Home Assistant của chính bạn, với ít mục hơn. Khi không nối thẳng được, yêu cầu đăng ký và yêu cầu xóa cũng đi đường này, trong gói mã hóa mà Home Assistant không đọc được, và cần tích hợp Lumio từ bản 0.5.20. Nhật ký không bao giờ đi đường này. Home Assistant chỉ chuyển tiếp, không lưu và không thêm thông tin gì về nhà bạn; Lumio biết báo cáo tới bằng đường nào. Nếu máy nối Home Assistant bằng địa chỉ `http://`, báo cáo hằng giờ không được mã hóa trên đoạn đi trong mạng nhà.
+- **Lumio làm được từ xa:** khởi động lại ứng dụng Lumio và xóa bộ nhớ đệm của ứng dụng, bảo máy tìm bản cập nhật, đưa kênh cập nhật về mặc định, hoãn một bản cập nhật tối đa 14 ngày, lấy nhật ký, khóa màn hình, mở khóa màn hình hoặc xem mã mở (kể cả khóa do bạn đặt), ngừng đăng ký máy.
+- **Tắt và xóa:** trên máy, vào Cài đặt, Thông tin máy, Đăng ký máy với Lumio, rồi tắt công tắc; hoặc xóa máy trên trang Máy của tôi nếu có tài khoản. Khi Lumio nhận được yêu cầu, số serial, MAC, nhật ký, lệnh và lịch sử của máy được xóa trong 24 giờ, khỏi bản sao lưu trong 30 ngày. Lumio còn giữ ghi chép việc đã làm và một mã nhận dạng riêng của máy, tối đa 24 tháng. Đang bị khóa thì chưa tắt và chưa xóa được.
+
+**Chính sách đầy đủ:** [Quyền riêng tư khi đăng ký máy với Lumio](https://lumio.felixnguyen.tech/quyen-rieng-tu/), gồm khi nào Lumio khóa màn hình, lệnh ngừng dùng không hạn (hiện chưa gửi được), dữ liệu giữ bao lâu, Cloudflare thấy gì, và tài khoản của bạn. Chỗ nào hai nơi khác nhau thì trang đó đúng.
 
 ## Xóa dữ liệu
 - Tắt chia sẻ sẽ xóa bộ đệm trên panel và dữ liệu của panel đó trên Home Assistant.

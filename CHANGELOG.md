@@ -4,6 +4,17 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.5.21] - 2026-12-27
+
+### Changed
+
+- **The privacy policy explains “Register this panel with Lumio”.** The setting is on Lumio Panel 1.0.0 and is off by default. The policy now says what the panel sends and when, what Lumio can do from afar, and how to turn it off and delete the data. The analytics part has not changed, so panels do not ask again.
+- The README says that updating the app over the network on the Stable channel is not open yet; a new ROM is installed by cable with LumioFlasher.
+
+### Fixed
+
+- Home Assistant knows Lumio Core 1.0.0. When an update needs a newer Core, Home Assistant does not offer an update that the panel cannot install yet.
+
 ## [0.5.20] - 2026-12-27
 
 ### Upgrade notes
