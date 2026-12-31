@@ -23,14 +23,17 @@ from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
 
 from . import manifest_store, packs, screensaver, wallpaper
-from .const import CONF_CHANNEL, CONF_GITHUB_TOKEN, DOMAIN, FIRMWARE_DIR, ROM_CHANNELS
-from .firmware import source_name
+from .const import CONF_CHANNEL, CONF_GITHUB_TOKEN, DOMAIN, ROM_CHANNELS
+from .firmware import source_name, store_roots
 from .fleet import FleetRelayView
 
 _LOGGER = logging.getLogger(__name__)
 
 
-def _resolve(root: Path, channel: str, name: str, artifact: bool, source: str) -> Path:
+def _resolve(
+    roots: tuple[Path, ...], channel: str, name: str, artifact: bool, source: str
+) -> Path:
+    root = manifest_store.release_root(roots, channel, source)
     path = manifest_store.file_path(root, channel, name, source)
     if artifact:
         manifest = (
@@ -97,7 +100,7 @@ async def _serve(
     try:
         path = await hass.async_add_executor_job(
             _resolve,
-            Path(hass.config.path(FIRMWARE_DIR)),
+            store_roots(hass, channel),
             channel,
             name,
             artifact,

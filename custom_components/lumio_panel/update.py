@@ -21,7 +21,6 @@ from homeassistant.helpers.restore_state import RestoredExtraData
 from . import LumioData
 from .const import (
     APP_ID,
-    CORE_CODES,
     CORE_ID,
     DOMAIN,
     INSTALL_TIMEOUT,
@@ -31,7 +30,7 @@ from .const import (
 )
 from .coordinator import LumioConfigEntry
 from .entity import LumioEntity, panel_time
-from .manifest_store import held_back, package, rom_artifact
+from .manifest_store import held_back, needs_newer_core, package, rom_artifact
 
 if TYPE_CHECKING:
     from .firmware import FirmwareStore
@@ -200,8 +199,8 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
         if self.kind == "core":
             return {}
         store = self.store
-        if store is None or not store.published:
-            return {}  # a closed channel offers nothing, whatever is on the network
+        if store is None:
+            return {}
         manifest = store.latest_manifest() or {}
         if self.kind == "rom":
             item = rom_artifact(manifest)
@@ -215,12 +214,8 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
         board = self.coordinator.data.get("board")
         elsewhere = "boards" in item and board not in item["boards"]
         # Rollout 1-99: Core decides, by an ID of the panel that HA does not know.
-        needed = item.get("min_updater")
-        if type(needed) is not int:
-            needed = 0
-        core = CORE_CODES.get(self.coordinator.data.get("core_version"), needed)
-        # A Core we do not know decides itself.
-        if elsewhere or held_back(item) or needed > core:
+        core = self.coordinator.data.get("core_version")
+        if elsewhere or held_back(item) or needs_newer_core(item, core):
             return {"versionName": installed}
         with contextlib.suppress(AwesomeVersionCompareException, KeyError):
             # update.install only compares for equality: an older release must not

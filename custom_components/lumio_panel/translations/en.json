@@ -1538,6 +1538,10 @@
       "title": "{name} went back to ROM {from}",
       "description": "The panel left ROM {version} and went back to the previous version. The reason is not known.\n\nThe panel now runs ROM {from} and will not install {version} again. Home Assistant still offers newer versions as usual.\n\nThis entry clears itself when the panel runs another ROM."
     },
+    "rom_no_space": {
+      "title": "Not enough space for the new Lumio ROM",
+      "description": "Home Assistant could not download a new ROM for your Lumio panel. Free at least {missing} MB on the Home Assistant disk; the download then starts within 6 hours.\n\nThe panel can also get the ROM from the internet by itself: open **Settings › Updates** on the panel.\n\nThis entry clears itself after the download."
+    },
     "vat_cut_ended": {
       "title": "Check the VAT in your electricity cost",
       "fix_flow": {

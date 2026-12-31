@@ -8,6 +8,7 @@ import logging
 import os
 import shutil
 from dataclasses import dataclass
+from functools import partial
 from importlib import import_module
 from pathlib import Path
 from types import ModuleType
@@ -22,7 +23,7 @@ if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry, LumioCoordinator
     from .firmware import FirmwareStore
 
-from .const import DOMAIN, ROLLBACK_ISSUE, ROM_CHANNELS
+from .const import DOMAIN, ROLLBACK_ISSUE, ROM_CHANNELS, ROM_SPACE_ISSUE
 
 # Standalone protocol consumers import this package without Home Assistant.
 try:
@@ -347,6 +348,13 @@ async def async_remove_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> No
         )
         await frontend.async_sync_theme(hass, remove=True)
         ir.async_delete_issue(hass, DOMAIN, "grid_export_not_declared")
+        for channel in ROM_CHANNELS:
+            ir.async_delete_issue(hass, DOMAIN, ROM_SPACE_ISSUE.format(channel))
+        # Downloaded ROMs; a panel paired again gets them anew.
+        hass.data.pop((DOMAIN, "firmware"), None)  # type: ignore[call-overload]
+        await hass.async_add_executor_job(
+            partial(shutil.rmtree, hass.config.cache_path(DOMAIN), ignore_errors=True)
+        )
         credentials = await hass.async_add_import_executor_job(
             import_module, ".credentials", __package__
         )
