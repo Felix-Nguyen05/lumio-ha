@@ -71,12 +71,14 @@ function single(states) {
   return states.filter(state => { const members = membersOf(state); return !members.length || !members.every(id => ids.has(id)); });
 }
 
-/** @returns {{items: {level, say, id, args}[], seen: {openings, locks, danger}, lost: string[]}} lost: one entity per device that is gone. */
-export function attention(hass) {
+const every = () => true;
+
+/** @returns {{items: {level, say, id, args}[], seen: {openings, locks, danger}, lost: string[]}} lost: one entity per device that is gone. shown: which entities count. */
+export function attention(hass, shown = every) {
   const items = [], seen = {openings: 0, locks: 0, danger: 0}, lost = new Map();
   for (const [id, state] of Object.entries(hass.states || {})) {
     const entry = hass.entities?.[id];
-    if (hiddenBy(entry) || entry?.platform === "lumio_panel" || repeats(hass, state)) continue;
+    if (hiddenBy(entry) || entry?.platform === "lumio_panel" || repeats(hass, state) || !shown(id)) continue;
     if (lowBattery(id, state, entry)) items.push({level: "note", say: number(state) === null ? "battery" : "battery_at", id, args: number(state) === null ? [] : [Math.round(number(state))]});
     if (entry?.entity_category) continue;
     const found = concern(id, state);
@@ -123,10 +125,10 @@ export function rooms(hass) {
     }).sort((a, b) => a.rank - b.rank || a.i - b.i);
 }
 
-/** Everything that runs, in a room or not: lights first, then by name. */
-export function running(hass) {
+/** Everything that runs, in a room or not: lights first, then by name. shown: which entities count. */
+export function running(hass, shown = every) {
   const order = new Intl.Collator(hass.locale?.language, {numeric: true}), rank = id => ON_DOMAINS.indexOf(domainOf(id));
-  return single(Object.values(hass.states || {}).filter(({entity_id: id}) => ON_DOMAINS.includes(domainOf(id)) && (!hass.entities?.[id] || isThing(id, hass.entities[id]))))
+  return single(Object.values(hass.states || {}).filter(({entity_id: id}) => ON_DOMAINS.includes(domainOf(id)) && shown(id) && (!hass.entities?.[id] || isThing(id, hass.entities[id]))))
     .filter(isRunning).sort((a, b) => rank(a.entity_id) - rank(b.entity_id) || order.compare(nameOf(a), nameOf(b)));
 }
 

@@ -2843,18 +2843,18 @@ class LumioPageCard extends HTMLElement {
 }
 class LumioHouseCard extends LumioPageCard {
   title = ["Không mở được trang Nhà", "The Home page did not load"];
-  load() { return import(new URL("lumio-house.js?v=2", assetBase).href); }
+  load() { return import(new URL("lumio-house.js?v=3", assetBase).href); }
   options() { return {fail: error => this.fail(error)}; }
 }
 class LumioPanelsCard extends LumioPageCard {
   title = ["Không mở được trang Màn Lumio", "The Lumio panels page did not load"];
-  load() { return import(new URL("lumio-panels.js?v=2", assetBase).href); }
+  load() { return import(new URL("lumio-panels.js?v=3", assetBase).href); }
   options() { return {fail: error => this.fail(error), addon: lumioUpdate}; }
 }
 class LumioManageCard extends LumioPageCard {
   // Same words as load_fail and load_fail_d in lumio-manage-text.js, which may be the file that did not come.
   title = ["Không mở được trang Thiết bị", "The Devices page did not load"];
-  load() { return import(new URL("lumio-manage.js?v=5", assetBase).href); }
+  load() { return import(new URL("lumio-manage.js?v=6", assetBase).href); }
   options() { return {grid: {gridSpot, packTiles}, go: arrival("devices")}; }
 }
 

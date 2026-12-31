@@ -69,6 +69,11 @@ section { min-width: 0; }
 .hit:focus-visible { outline-offset: -3px; }
 .calm { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; color: var(--dim); }
 .calm b { color: var(--text); }
+.foot { display: flex; align-items: center; gap: 12px; color: var(--dim); }
+.foot > span { flex: 1; min-width: 0; }
+.foot b { display: block; color: var(--text); font-weight: 600; }
+.foot > svg { flex: none; }
+.everyone > .foot { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
 .calm svg { color: color-mix(in srgb, var(--green) 60%, var(--text)); }
 
 /* scenes */

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q4a: what every part of the Devices page shares: one App with the state of the page, and small DOM helpers.
-import {boards, defaultGroup, deviceTree, filterTree, onScreen, placement, rowNow, rowStatus} from "./lumio-manage-data.js?v=5";
-import {draftFor} from "./lumio-manage-draft.js?v=5";
+import {boards, defaultGroup, deviceTree, filterTree, onScreen, placement, rowNow, rowStatus} from "./lumio-manage-data.js?v=6";
+import {draftFor} from "./lumio-manage-draft.js?v=6";
 import {CARDS, PAGES, textsFor} from "./lumio-manage-text.js?v=3";
 import {VoiceDoors} from "./lumio-manage-voice-data.js?v=1";
 import {panelNames, panelSelects, widgetNames} from "./lumio-room-core.js?v=10";

@@ -5,14 +5,14 @@
 //
 // A page is {tiles, grid}: tiles null = the panel arranges it; grid null = the ordinary board, else a fine grid (layout v3)
 // whose tiles have x and y. The draft holds the edited pages only, each as a whole; everything else is the panel's.
-import {PAGE_TILES, autoTiles, boards, canPlace, defaultSize, onScreen, ownPage} from "./lumio-manage-data.js?v=5";
+import {PAGE_TILES, autoTiles, boards, canPlace, defaultSize, onScreen, ownPage} from "./lumio-manage-data.js?v=6";
 import {parseWidget} from "./lumio-room-core.js?v=10";
 
 // LayoutConfig 25: MAX_TOTAL_TILES, MAX_PAGES. The panel counts every saved page, also those that are not on its rail.
 export const ALL_TILES = 512, ALL_PAGES = 64;
 // client.py sends at most 64 KiB, and a signed frame carries the command in base64 (4/3) with some claims around it.
 export const MAX_CHARS = 48000;
-const CAMERAS = "lumio_cameras", SAVED_MS = 2500;
+const CAMERAS = "lumio_cameras", HOME = "home", SAVED_MS = 2500;
 
 const AUTO = Object.freeze({tiles: null, grid: null});
 const sorted = value => value && Object.entries(value).sort();
@@ -134,7 +134,8 @@ class Draft {
   #count(changes) {
     let tiles = 0;
     for (const page of new Set([...Object.keys(this.#base.pages), ...Object.keys(this.#edits), ...changes.keys()])) tiles += (changes.get(page) ?? this.#value(page)).tiles?.length || 0;
-    return tiles;
+    // The Home page Home Assistant keeps takes its place too, until the user's own replaces it.
+    return tiles + ((changes.get(HOME) ?? this.#value(HOME)).tiles ? 0 : this.source.panel.autoHome?.length || 0);
   }
 
   // The page as a list to change. An arranged one is copied first, as the panel's own editor does; a too long one cannot be.

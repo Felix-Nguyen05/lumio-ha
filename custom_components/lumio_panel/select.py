@@ -13,6 +13,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import DOMAIN
 from .coordinator import LumioConfigEntry
 from .entity import LumioControlEntity, discover_controls
+from .home_rule import is_automatic
 from .protocol import (
     ACCENT_IDS,
     CAP_ACCENT,
@@ -114,6 +115,7 @@ class LumioLayoutSelect(LumioControlEntity, SelectEntity):
             "binary_sensor_classes",
             "entity_domains",
             "sensor_classes",
+            "home_auto",
         }
     )
 
@@ -152,6 +154,8 @@ class LumioLayoutSelect(LumioControlEntity, SelectEntity):
                 attrs["entity_domains"] = hello.entity_domains
             if hello.sensor_classes is not None:
                 attrs["sensor_classes"] = hello.sensor_classes
+            if is_automatic(self.hass, self.coordinator.config_entry, layout):  # C-044
+                attrs["home_auto"] = True
             return attrs
         return None
 

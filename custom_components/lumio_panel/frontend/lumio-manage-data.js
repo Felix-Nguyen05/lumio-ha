@@ -9,6 +9,7 @@
 //   entity_domains         domains it draws besides CONTROLS, such as "vacuum" (C-043)
 //   sensor_classes         classes of sensor it draws by itself besides the four of AUTO_CLASSES, such as "pm25" (C-043)
 // Humidifiers are the one thing it does not say. Panel 1.0.0 is the first to draw them, so there its version tells.
+import {arranged, needsNoRoom} from "./lumio-home-rule.js?v=1";
 import {panelSelects, parseWidget, widgetForms, widgetNames} from "./lumio-room-core.js?v=10";
 import {isOn, kindOf} from "./lumio-room-tiles.js?v=16";
 import {CARDS, VIA_WORDS} from "./lumio-manage-text.js?v=3";
@@ -47,6 +48,7 @@ const NOT_THINGS = new Set(["ai_task", "automation", "calendar", "conversation",
 const domainOf = id => id.split(".")[0];
 const list = value => Array.isArray(value) ? value : [];
 const unique = values => [...new Set(values)];
+const without = (key, {[key]: _, ...rest}) => rest;
 
 // Remembers the last answer while every part of the key is the same object.
 function memo(make) {
@@ -86,7 +88,10 @@ const apps = memo(entities => new Map(Object.entries(entities || {})
 const drawsHumidifiers = (hass, panelId) => parseInt(hass.states?.[apps([hass.entities], hass.entities).get(panelId)]?.attributes?.installed_version
   || hass.devices?.[panelId]?.sw_version, 10) >= 1;
 
-/** @returns {{panelId, entity, online, known, revision, version, pages, grids, rail, energy, binary, domains, sensors, humidifier}} */
+/**
+ * autoHome: the tiles Home Assistant keeps on a Home page nobody arranged (C-044), else null; `pages` then has no Home page.
+ * @returns {{panelId, entity, online, known, revision, version, pages, autoHome, grids, rail, energy, binary, domains, sensors, humidifier}}
+ */
 export function placement(hass, panelId) {
   const entity = panelSelects(hass).find(([, entry]) => entry.device_id === panelId && entry.translation_key === "layout_style")?.[0];
   // An unavailable entity loses its attributes: only one that still has a revision tells whether a page was saved.
@@ -94,10 +99,10 @@ export function placement(hass, panelId) {
   const humidifier = drawsHumidifiers(hass, panelId);
   if (last && (online ? last.attrs === attrs && last.panel.humidifier === humidifier : !last.panel.online)) return last.panel;
   const panel = online ? {panelId, entity, online, known: true, revision: attrs.revision, version: Number(attrs.layout_version) || 1,
-    pages: attrs.pages || {}, grids: attrs.grids || {}, rail: list(attrs.rail?.boards), energy: attrs.energy_tiles || null,
+    pages: attrs.home_auto ? without(HOME, attrs.pages) : attrs.pages || {}, autoHome: attrs.home_auto ? attrs.pages[HOME] : null, grids: attrs.grids || {}, rail: list(attrs.rail?.boards), energy: attrs.energy_tiles || null,
     binary: list(attrs.binary_sensor_classes), domains: list(attrs.entity_domains), sensors: list(attrs.sensor_classes), humidifier}
     : last ? {...last.panel, online: false}
-    : {panelId, entity: entity || null, online, known: false, revision: null, version: 1, pages: {}, grids: {}, rail: [], energy: null, binary: [], domains: [], sensors: [], humidifier};
+    : {panelId, entity: entity || null, online, known: false, revision: null, version: 1, pages: {}, autoHome: null, grids: {}, rail: [], energy: null, binary: [], domains: [], sensors: [], humidifier};
   if (panel.known) layouts.set(panelId, {attrs, panel});
   return panel;
 }
@@ -213,6 +218,7 @@ const entityName = (hass, id, entry) => entry?.name || entry?.original_name || d
 export function autoTiles(hass, page, ctx = {}) {
   // isAuto for each entity would ask for the pages of the panel every time.
   if (!boards(hass, ctx.panel).some(board => board.id === page)) return [];
+  if (page === HOME && ctx.panel?.autoHome) return ctx.panel.autoHome;
   const ids = Object.keys(hass.entities || {}).filter(id => drawn(hass, id, ctx) === 2 && takes(page, domainOf(id), panelArea(hass, id)) && !refusal(hass, id, ctx));
   // HaRegistry.newOnesLast: what it learnt to draw since 0.6.0 comes behind all others, so that no tile moves: windows, humidifiers, then what came with C-043.
   const late = id => {
@@ -419,6 +425,14 @@ export function deviceTree(hass, ctx = {}) {
     widgetForms(ctx.panel?.energy, []).join(), list(ctx.panel?.binary).join(), !!ctx.panel?.humidifier, hass.locale?.language, hass.localize], hass, ctx);
 }
 
+const waiting = memo((hass, panel, placed) => deviceTree(hass, {panel}).rows.filter(row => row.leads.some(id => drawn(hass, id, {panel}) === 2) && !row.disabled && !row.areas.length
+  && row.kind !== "lumio" && row.type !== "scene" && !row.items.some(({id}) => placed.has(id)) && !row.leads.every(id => needsNoRoom(hass, id))));
+/** C-044: what is left to set up before it comes to the main screen by itself. @returns {object[]} rows; scenes have a page of their own */
+export function unset(hass) {
+  const panels = panelSelects(hass).filter(([, entry]) => entry.translation_key === "layout_style").map(([, entry]) => placement(hass, entry.device_id));
+  return waiting([hass.entities, hass.devices, hass.areas, shapeOf(hass.states), ...panels], hass, panels.find(({online}) => online) || panels[0], arranged(hass));
+}
+
 // ---- where things are on the panel ----
 
 const screenKey = id => parseWidget(id)?.form ?? id;
@@ -431,13 +445,18 @@ const screenMemo = memo((hass, ctx) => {
   };
   const on = boards(hass, ctx.panel).map(board => board.id), open = on.filter(page => !Array.isArray(ctx.panel.pages[page]));
   // One pass over the house for all pages: isAuto for each entity and page would ask the same questions again and again.
-  if (open.includes(HOME)) put("clock", HOME, true);
+  // The Home page Home Assistant keeps has less on it than the panel would put there (C-044).
+  const kept = open.includes(HOME) && ctx.panel.autoHome;
+  if (kept) {
+    open.splice(open.indexOf(HOME), 1);
+    for (const {id} of kept) put(id, HOME, true, canPlace(hass, id, HOME, ctx).why);
+  } else if (open.includes(HOME)) put("clock", HOME, true);
   if (open.length) for (const id of Object.keys(hass.entities || {})) {
     if (drawn(hass, id, ctx) !== 2 || refusal(hass, id, ctx)) continue;
     const domain = domainOf(id), area = panelArea(hass, id);
     for (const page of open) if (takes(page, domain, area)) put(id, page, true);
   }
-  for (const page of on) if (!open.includes(page)) for (const tile of ctx.panel.pages[page]) put(tile.id, page, false, canPlace(hass, tile.id, page, ctx).why);
+  for (const page of on) if (Array.isArray(ctx.panel.pages[page])) for (const tile of ctx.panel.pages[page]) put(tile.id, page, false, canPlace(hass, tile.id, page, ctx).why);
   return screen;
 });
 
@@ -530,7 +549,7 @@ export function filterTree(hass, tree, filters = {}, query = "", ctx = {}) {
   let hidden = 0;
   for (const row of tree.rows) {
     if (filters.page && screen && !toAdd(hass, row, filters.page, ctx).length) continue;
-    const values = {screen: [rowStatus(row, screen).status], area: row.areas.length || row.kind !== "device" ? row.areas : [NO_ROOM],
+    const values = {screen: [rowStatus(row, screen).status], area: row.areas.length || row.kind === "lumio" || row.type === "scene" ? row.areas : [NO_ROOM],
       type: [row.type], via: row.via, brand: row.brand ? [row.brand] : [], label: row.labels,
       state: row.disabled ? ["disabled"] : unavailable(hass, row) ? ["unavailable"] : []};
     const missed = names.filter(name => list(filters[name]).length ? !filters[name].some(value => values[name].includes(value)) : name === "state" && row.disabled);
