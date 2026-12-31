@@ -112,6 +112,8 @@ class LumioLayoutSelect(LumioControlEntity, SelectEntity):
             "grids",
             "energy_tiles",
             "binary_sensor_classes",
+            "entity_domains",
+            "sensor_classes",
         }
     )
 
@@ -146,6 +148,10 @@ class LumioLayoutSelect(LumioControlEntity, SelectEntity):
                 attrs["energy_tiles"] = hello.energy_tiles
             if hello.binary_sensor_classes is not None:  # C-037
                 attrs["binary_sensor_classes"] = hello.binary_sensor_classes
+            if hello.entity_domains is not None:  # C-043
+                attrs["entity_domains"] = hello.entity_domains
+            if hello.sensor_classes is not None:
+                attrs["sensor_classes"] = hello.sensor_classes
             return attrs
         return None
 

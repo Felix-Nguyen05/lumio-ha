@@ -66,7 +66,7 @@ const fmt = (n, digits = 1) => Number.isFinite(n) ? (Math.round(n * 10 ** digits
 
 export const ACCENT = {light: "amber", cover: "blue", climate: "teal", fan: "teal", humidifier: "teal", media_player: "violet",
   lock: "green", switch: "green", sensor: "teal", binary_sensor: "teal", weather: "blue", scene: "amber",
-  camera: "amber", vacuum: "teal", clock: "amber", energy: "amber", alarm_control_panel: "red"};
+  camera: "amber", vacuum: "teal", valve: "blue", water_heater: "amber", clock: "amber", energy: "amber", alarm_control_panel: "red"};
 const RGB_MODES = ["hs", "rgb", "rgbw", "rgbww", "xy"];
 
 export function kindOf(id) {
@@ -76,7 +76,8 @@ export function isOn(kind, state) {
   if (!state) return false;
   const s = state.state;
   if (kind === "cover") return s === "open" || s === "opening" || (state.attributes.current_position ?? 0) > 0;
-  if (kind === "climate") return s !== "off" && s !== "unavailable" && s !== "unknown";
+  if (kind === "valve") return s === "open" || s === "opening";
+  if (kind === "climate" || kind === "water_heater") return s !== "off" && s !== "unavailable" && s !== "unknown";
   if (kind === "media_player") return ["playing", "paused", "on", "buffering"].includes(s);
   if (kind === "lock") return s === "locked";
   if (kind === "alarm_control_panel") return s.startsWith("armed_") || ["arming", "pending", "triggered"].includes(s);
@@ -123,7 +124,7 @@ export function iconFor(kind, state, id) {
     case "lock": return on ? "dev_lock_locked" : "dev_lock_unlocked";
     case "switch": return a.device_class === "outlet" || /plug|socket|outlet|o_cam/.test(id) ? (on ? "dev_socket_on" : "dev_socket_off") : (on ? "dev_switch_on" : "dev_switch_off");
     case "sensor": return {humidity: "sensor_humidity", illuminance: "sensor_illuminance", carbon_dioxide: "sensor_co2",
-      aqi: "sensor_aqi", power: "energy_home", energy: "energy_home"}[a.device_class] || "sensor_temperature";
+      aqi: "sensor_aqi", pm25: "sensor_aqi", power: "energy_home", energy: "energy_home"}[a.device_class] || "sensor_temperature";
     case "binary_sensor": {
       const c = a.device_class, x = on;
       if (c === "door" || c === "garage_door" || c === "opening") return x ? "sensor_door_open" : "sensor_door_closed";
@@ -131,7 +132,7 @@ export function iconFor(kind, state, id) {
       if (c === "motion") return x ? "sensor_motion_detected" : "sensor_motion_clear";
       if (c === "occupancy" || c === "presence") return x ? "sensor_presence_detected" : "sensor_presence_clear";
       if (c === "smoke") return x ? "sensor_smoke_alarm" : "sensor_smoke_clear";
-      if (c === "gas") return x ? "sensor_gas_alarm" : "sensor_gas_clear";
+      if (c === "gas" || c === "carbon_monoxide") return x ? "sensor_gas_alarm" : "sensor_gas_clear";
       if (c === "moisture") return x ? "sensor_leak_alarm" : "sensor_leak_clear";
       return x ? "sensor_presence_detected" : "sensor_presence_clear";
     }
@@ -140,6 +141,8 @@ export function iconFor(kind, state, id) {
       /morning|sang/.test(id) ? "scene_morning" : /read|doc/.test(id) ? "scene_reading" : /dinner|toi/.test(id) ? "scene_dinner" : "scene_home";
     case "camera": return on ? "dev_camera_on" : "dev_camera_off";
     case "vacuum": return "dev_vacuum";
+    case "water_heater": return on ? "dev_water_heater_on" : "dev_water_heater_off";
+    case "valve": return "sensor_humidity";
     case "alarm_control_panel": return state?.state === "triggered" ? "alarm_home" : on ? "sys_lock" : "sys_unlock";
     case "clock": return "sys_clock";
     case "energy": return parseWidget(id)?.form === "energy_solar" ? "weather_sunny" : "energy_home";

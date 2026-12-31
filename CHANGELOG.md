@@ -4,6 +4,10 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+### Added
+
+- **Robot vacuums, water heaters, valves and more alarms on the panel.** With a coming Lumio Panel version, the Devices page and the layout editor let you add robot vacuums, water heaters, water valves, smoke, gas, carbon monoxide and water leak sensors, presence sensors and fine dust (PM2.5) sensors. A panel that cannot draw them yet is not offered them.
+
 ### Changed
 
 - **The theme store takes themes and icon sets from their own repository, [lumio-themes](https://github.com/Felix-Nguyen05/lumio-themes).** Update this integration to see them.

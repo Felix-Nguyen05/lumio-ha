@@ -2231,9 +2231,11 @@ class LumioPanelCard extends HTMLElement {
     }).catch(() => {});
     const candidates = () => {
       const present = new Set(current().map(item => item.id));
+      // C-043: robots, water heaters and valves only on panels that say they draw them; older ones drop the tile.
+      const more = [].concat(style().attributes.entity_domains || []);
       const entities = Object.entries(hass().entities || {}).filter(([id, entry]) => {
         if (present.has(id) || entry.hidden || entry.hidden_by || entry.disabled_by || entry.entity_category) return false;
-        if (!/^(light|cover|climate|fan|humidifier|media_player|lock|switch|sensor|binary_sensor|weather|scene|camera|vacuum|alarm_control_panel)\./.test(id)) return false;
+        if (!/^(light|cover|climate|fan|humidifier|media_player|lock|switch|sensor|binary_sensor|weather|scene|camera|alarm_control_panel)\./.test(id) && !more.includes(id.split(".")[0])) return false;
         const area = entry.area_id ?? hass().devices?.[entry.device_id]?.area_id;
         return this.tilePage === "home" || !hass().areas?.[this.tilePage] || area === this.tilePage;
       }).map(([id]) => id);
@@ -2246,7 +2248,7 @@ class LumioPanelCard extends HTMLElement {
     const draw = force => {
       const key = JSON.stringify([style().attributes.revision, style().attributes.pages, style().attributes.rail,
         style().attributes.grids, style().attributes.layout_version, draft.pages, draft.grids, this.tilePage, this.tileSelected,
-        editable(), isVi(hass()), this.tileIgnored, icons.length, !!core, style().attributes.energy_tiles]);
+        editable(), isVi(hass()), this.tileIgnored, icons.length, !!core, style().attributes.energy_tiles, style().attributes.entity_domains]);
       if (!force && key === drawn) return;
       drawn = key;
       const focus = this.shadowRoot.activeElement?.getAttribute("aria-label");
@@ -2657,7 +2659,7 @@ class LumioLayoutPreview extends HTMLElement {
       });
       root.append(css, local, this.stage);
       if (!tileModule) {
-        tileModule = import(new URL("lumio-room-tiles.js?v=13", data.base).href).catch(() => null);
+        tileModule = import(new URL("lumio-room-tiles.js?v=14", data.base).href).catch(() => null);
       }
       tileModule.then(module => { this.module = module; if (this.data) this.draw(); });
     }
@@ -2813,7 +2815,7 @@ class LumioManageCard extends HTMLElement {
   async open() {
     if (!this.isConnected || !this.currentHass || this.page || this.failed) return;
     try {
-      this.mount ||= (await import(new URL("lumio-manage.js?v=2", assetBase).href)).mount;
+      this.mount ||= (await import(new URL("lumio-manage.js?v=3", assetBase).href)).mount;
       if (this.isConnected && !this.page) {
         this.page = this.mount(this.shadowRoot, {hass: this.currentHass, base: dashboardPath(), grid: {gridSpot, packTiles}, go: arrival("devices")});
       }
