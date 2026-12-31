@@ -6,10 +6,10 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | | |
 |---|---|
-| **Phiên bản hiện tại** | [0.5.21](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.21), phát hành 27/12/2026 |
+| **Phiên bản hiện tại** | [0.6.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.6.0), phát hành 31/12/2026 |
 | **Yêu cầu** | Home Assistant Core 2026.11.0 trở lên |
 | **Bản mới tới bạn bằng cách nào** | Home Assistant báo ở **Cài đặt → Cập nhật** khi Lumio Panel được cài từ Marketplace |
-| **Trang cập nhật lúc** | 27/12/2026, theo từng bản phát hành |
+| **Trang cập nhật lúc** | 31/12/2026, theo từng bản phát hành |
 
 ## Đang làm, kế tiếp, sau này
 
@@ -26,6 +26,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
+| [0.6.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.6.0) | 31/12/2026 | Trang Nhà và trang Màn Lumio, quản lý mọi panel một chỗ; thiết bị chưa gán phòng không tự lên màn chính, có công tắc Cho phép tất cả; kho giao diện có thêm bộ tiếng; Tắt tất cả không còn tắt nhầm màn Lumio; cổng và gara giữ nút một giây mới mở |
 | [0.5.21](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.21) | 27/12/2026 | Nhận ra Lumio Core 1.0.0, không mời bản cập nhật mà panel chưa cài được; chính sách riêng tư nói rõ mục đăng ký máy với Lumio |
 | [0.5.20](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.20) | 27/12/2026 | Trang Thiết bị trong bảng điều khiển Lumio; mở khóa, cửa, cổng bằng giọng nói tắt sẵn, quản trị viên cho phép mới dùng được; câu nói không còn bị bỏ qua không trả lời; panel nạp lại lấy lại được cài đặt và ảnh |
 | [0.5.19](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.19) | 25/12/2026 | Panel này không còn đổi được bố cục hay cài đặt nhạy cảm của panel khác; tiền điện theo 5 bậc giá sinh hoạt áp dụng từ 01/11/2026; thẻ camera chạy pin chỉ tải hình khi chạm (Lumio Panel 1.0.0) |

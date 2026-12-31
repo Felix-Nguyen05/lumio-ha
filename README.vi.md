@@ -101,7 +101,7 @@ Từ Home Assistant 2026.11, Marketplace thay cho HACS. **Add from link** chính
 Để tạo gói cục bộ, chạy các lệnh sau trong thư mục chứa `hacs.json`. Kết quả là tệp `lumio_panel.zip`.
 
 ```text
-python -I scripts/check_version.py v0.5.21
+python -I scripts/check_version.py v0.6.0
 python -I scripts/package_release.py
 ```
 
@@ -182,7 +182,7 @@ Khi kênh đã mở, trong mục **Cấu hình** của Lumio Panel, chọn kênh
 
 ## Lộ trình
 
-Phiên bản hiện tại: **0.5.21** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
+Phiên bản hiện tại: **0.6.0** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
 
 | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|

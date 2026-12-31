@@ -4,12 +4,19 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-31
+
+### Upgrade notes
+
+- **Restart Home Assistant after the update.**
+- **The Home page of a panel may show fewer tiles.** Where nobody has arranged it, only devices with a room remain. If you miss one, give it a room in Home Assistant, or turn on **Allow all** on the Lumio panels page.
+
 ### Added
 
 - **A Home page, the first page of the Lumio dashboard.** It opens on what needs a look (smoke, gas, water leaks, open doors, unlocked locks, low batteries, devices that are offline), your scenes, the rooms and what is on. Turn off the lights of a room or of the whole home with one touch, and press **Turn back on** if it was a slip.
 - **A Lumio panels page to manage all panels in one place.** It tells you which panel is offline, too hot, on weak Wi-Fi or has an update. One button updates the app on all of them, one panel after the other. Set brightness and volume, turn the screens on or off and send a message to all panels at once.
-- **The sounds of a panel can be changed.** The store has a Sounds section: choose a sound set for one panel or for the whole home, and listen to it on the panel itself. Needs a coming Lumio Panel version; the Warm wood set is built in. The alarm sounds the same with every set.
-- **Robot vacuums, water heaters, valves and more alarms on the panel.** With a coming Lumio Panel version, the Devices page and the layout editor let you add robot vacuums, water heaters, water valves, smoke, gas, carbon monoxide and water leak sensors, presence sensors and fine dust (PM2.5) sensors. A panel that cannot draw them yet is not offered them.
+- **The sounds of a panel can be changed.** The store has a Sounds section: choose a sound set for one panel or for the whole home, and listen to it on the panel itself. Needs Lumio Panel 1.1.0 or later; the Warm wood set is built in. The alarm sounds the same with every set.
+- **Robot vacuums, water heaters, valves and more alarms on the panel.** With Lumio Panel 1.1.0 or later, the Devices page and the layout editor let you add robot vacuums, water heaters, water valves, smoke, gas, carbon monoxide and water leak sensors, presence sensors and fine dust (PM2.5) sensors. A panel that cannot draw them yet is not offered them.
 - **ROM updates through Home Assistant.** Once Lumio publishes a ROM for your device version, Home Assistant downloads it and offers it in the panel's **ROM** update entity. This works from ROM 1.0.0 on. The download starts only when a panel needs it, stays out of your backups, and a repair tells you if the disk is too full.
 
 ### Changed

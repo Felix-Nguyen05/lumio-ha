@@ -6,10 +6,10 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | | |
 |---|---|
-| **Current version** | [0.5.21](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.21), released 2026-12-27 |
+| **Current version** | [0.6.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.6.0), released 2026-12-31 |
 | **Requires** | Home Assistant Core 2026.11.0 or later |
 | **How updates reach you** | Home Assistant shows a notice under **Settings → Updates** when Lumio Panel is installed from the Marketplace |
-| **Page updated** | 2026-12-27, with every release |
+| **Page updated** | 2026-12-31, with every release |
 
 ## Now, next, later
 
@@ -26,6 +26,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | Version | Date | What changed |
 |---|---|---|
+| [0.6.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.6.0) | 2026-12-31 | Home and Lumio panels pages, all panels managed in one place; devices without a room no longer come to Home by themselves, with an Allow all switch; sound sets in the store; All off no longer turns off the Lumio panel; gates and garage doors open only when held for a second |
 | [0.5.21](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.21) | 2026-12-27 | Knows Lumio Core 1.0.0 and does not offer an update that the panel cannot install yet; the privacy policy now explains registering your panel with Lumio |
 | [0.5.20](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.20) | 2026-12-27 | Devices page on the Lumio dashboard; opening locks, doors and gates by voice is off until an administrator allows it; spoken sentences no longer go unanswered; a panel that was flashed again gets its settings and pictures back |
 | [0.5.19](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.19) | 2026-12-25 | A panel can no longer change another panel's layout or sensitive settings; electricity cost uses the 5 residential tiers in force since 1 November 2026; tiles of battery cameras only load a picture when tapped (Lumio Panel 1.0.0) |

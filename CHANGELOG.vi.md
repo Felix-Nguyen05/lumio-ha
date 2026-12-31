@@ -4,12 +4,19 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.6.0] - 2026-12-31
+
+### Cần làm khi nâng cấp
+
+- **Khởi động lại Home Assistant sau khi cập nhật.**
+- **Màn chính của panel có thể bớt thẻ.** Màn nào chưa ai xếp thẻ thì chỉ còn thiết bị đã gán phòng. Thiếu thiết bị nào thì gán phòng cho nó trong Home Assistant, hoặc bật **Cho phép tất cả** ở trang Màn Lumio.
+
 ### Thêm mới
 
 - **Trang Nhà, trang đầu tiên của dashboard Lumio.** Mở ra là thấy việc cần để ý (khói, gas, rò nước, cửa đang mở, khóa chưa khóa, pin yếu, thiết bị mất kết nối), ngữ cảnh, các phòng và những gì đang bật. Tắt đèn cả phòng hay cả nhà bằng một chạm, lỡ tay thì bấm **Bật lại**.
 - **Trang Màn Lumio, quản lý mọi màn ở một chỗ.** Trang cho biết màn nào mất kết nối, quá nóng, Wi-Fi yếu hay có bản mới. Một nút cập nhật ứng dụng cho tất cả, lần lượt từng màn. Chỉnh độ sáng, âm lượng, bật tắt màn hình và gửi tin nhắn cho mọi màn một lần.
-- **Đổi được bộ tiếng của máy.** Kho giao diện có mục Tiếng: chọn bộ tiếng cho từng máy hay cả nhà. Nghe thử thì bấm ngay trên máy. Cần bản Lumio Panel sắp tới; bộ Gỗ ấm có sẵn trong máy. Tiếng báo động không đổi theo bộ.
-- **Robot hút bụi, bình nóng lạnh, van nước và thêm loại cảnh báo trên màn.** Với bản Lumio Panel sắp tới, trang Thiết bị và trang bố cục cho thêm robot hút bụi, bình nóng lạnh, van nước, cảm biến khói, gas, khí CO, rò nước, hiện diện và bụi mịn PM2.5. Màn nào chưa vẽ được thì trang không mời thêm.
+- **Đổi được bộ tiếng của máy.** Kho giao diện có mục Tiếng: chọn bộ tiếng cho từng máy hay cả nhà. Nghe thử thì bấm ngay trên máy. Cần Lumio Panel 1.1.0 trở lên; bộ Gỗ ấm có sẵn trong máy. Tiếng báo động không đổi theo bộ.
+- **Robot hút bụi, bình nóng lạnh, van nước và thêm loại cảnh báo trên màn.** Với Lumio Panel 1.1.0 trở lên, trang Thiết bị và trang bố cục cho thêm robot hút bụi, bình nóng lạnh, van nước, cảm biến khói, gas, khí CO, rò nước, hiện diện và bụi mịn PM2.5. Màn nào chưa vẽ được thì trang không mời thêm.
 - **Cập nhật ROM qua Home Assistant.** Khi Lumio phát ROM cho đời máy của bạn, Home Assistant tự tải và mời ở thực thể cập nhật **ROM** của panel. Dùng được từ ROM 1.0.0. Home Assistant chỉ tải khi có panel cần, không đưa vào bản sao lưu, và báo ở mục Sửa chữa khi ổ đĩa không đủ chỗ.
 
 ### Thay đổi
