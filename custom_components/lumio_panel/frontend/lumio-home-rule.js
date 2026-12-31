@@ -44,6 +44,14 @@ export const arranged = hass => new Set(layouts(hass).flatMap(layout => ownPages
 /** Device ids of the panels whose Home page somebody arranged: the rule leaves them alone. */
 export const ownHomes = hass => layouts(hass).filter(layout => ownPages(layout).some(([page]) => page === "home")).map(({id}) => id);
 
+// Scenes, scripts and the weather have no room to be given: whoever put them there meant it. So with what a panel sees and plays itself.
+const roomless = (hass, id) => hass.states?.[id] && hass.entities?.[id]?.platform !== "lumio_panel" && !["scene", "script", "weather"].includes(id.split(".")[0])
+  && !hasRoom(hass, id) && !needsNoRoom(hass, id);
+/** What the rule would not have put on the Home pages somebody arranged. @returns {{id: string, ids: string[]}[]} by device id of the panel */
+export const leftovers = hass => !anyRoom(hass) ? [] : layouts(hass)
+  .map(layout => ({id: layout.id, ids: ownPages(layout).flatMap(([page, tiles]) => page === "home" ? tiles.map(tile => tile.id).filter(id => roomless(hass, id)) : [])}))
+  .filter(({ids}) => ids.length);
+
 /** @returns {(id: string) => boolean} which entities stand on the Home page of the dashboard */
 export function onMain(hass, all) {
   if (all !== false || !anyRoom(hass)) return () => true;

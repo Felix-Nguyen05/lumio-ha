@@ -3,8 +3,8 @@
 // The Lumio panels page of the dashboard: every panel of the house at a glance, what there is to do about them, and one setting
 // for all of them. Loaded by lumio-panels-card in lumio-panel.js. Who is no administrator sees no updates and no setup.
 import {h, icon, openHa} from "./lumio-dom.js?v=2";
-import {anyRoom, lastRule, ownHomes, readRule, review, writeRule} from "./lumio-home-rule.js?v=1";
-import {Page, fold, line} from "./lumio-page.js?v=3";
+import {anyRoom, lastRule, leftovers, ownHomes, readRule, review, writeRule} from "./lumio-home-rule.js?v=2";
+import {Page, fold, line} from "./lumio-page.js?v=4";
 import {levelOf, panels, reach, setting, shared, todo, updatesOf} from "./lumio-panels-data.js?v=2";
 
 const ADD_PANEL = "/config/integrations/dashboard/add?domain=lumio_panel";
@@ -34,7 +34,7 @@ class Panels extends Page {
     }, () => {});
     if (this.admin) {
       readRule(this.hass).then(all => { this.all = all; this.redraw(); });
-      import("./lumio-manage-data.js?v=6").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
+      import("./lumio-manage-data.js?v=7").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
     }
     this.draw();
   }
@@ -58,6 +58,7 @@ class Panels extends Page {
     screens: el => this.#everyone("backlight", el.dataset.id === "on" ? "on" : 0),
     rule: el => this.#rule(el.getAttribute("aria-checked") !== "true"),
     unset: () => review(this),
+    tidy: el => { globalThis.lumioGo = {to: "devices", panelId: el.dataset.id, page: "home", tidy: true}; this.open("devices"); },
     toggle: el => this.#everyone(el.dataset.id, el.getAttribute("aria-checked") !== "true"),
   };
 
@@ -221,6 +222,9 @@ class Panels extends Page {
       h("div.pick", {"data-k": "rule"}, h("b", {}, t("allow_all")), h("button.switch", {"data-a": "rule", role: "switch", "aria-checked": String(all), "aria-label": t("allow_all")}, h("i"))),
       h("small", {"data-k": "rule_d"}, t(all ? "rule_all_d" : free ? "rule_d" : "rule_none_d")),
       names.length > 0 && h("small", {"data-k": "own"}, t("rule_own", names.join(", "))),
+      free && leftovers(hass).map(({id, ids}) => ({panel: list.find(panel => panel.id === id && panel.online), ids})).filter(({panel}) => panel).map(({panel, ids}) =>
+        h("p.foot", {"data-k": "tidy" + panel.id}, icon("ui_grid"), h("span", {}, h("b", {}, t("tidy", ids.length, panel.name)), h("small", {}, t("tidy_d"))),
+          h("button.btn", {"data-a": "tidy", "data-id": panel.id}, t("tidy_go")))),
       left.length > 0 && h("p.foot", {"data-k": "unset"}, icon("ui_home"), h("span", {}, h("b", {}, t("unset", left.length)), h("small", {}, left.slice(0, 3).map(({name}) => name).join(", ") + (left.length > 3 ? "…" : ""))),
         h("button.btn", {"data-a": "unset"}, t("unset_go")))));
   }
