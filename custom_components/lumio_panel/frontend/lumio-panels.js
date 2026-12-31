@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // The Lumio panels page of the dashboard: every panel of the house at a glance, what there is to do about them, and one setting
 // for all of them. Loaded by lumio-panels-card in lumio-panel.js. Who is no administrator sees no updates and no setup.
-import {h, icon, openHa} from "./lumio-dom.js?v=1";
-import {Page, line} from "./lumio-page.js?v=1";
-import {levelOf, panels, reach, setting, shared, todo, updatesOf} from "./lumio-panels-data.js?v=1";
+import {h, icon, openHa} from "./lumio-dom.js?v=2";
+import {Page, fold, line} from "./lumio-page.js?v=2";
+import {levelOf, panels, reach, setting, shared, todo, updatesOf} from "./lumio-panels-data.js?v=2";
 
 const ADD_PANEL = "/config/integrations/dashboard/add?domain=lumio_panel";
 const BACK_MS = 180000;   // a panel that got a new app is given this long to come back
@@ -12,8 +12,11 @@ const LOOK_MS = 1000;
 const HOLD_MS = 2500;     // a slider keeps the user's value until the panel has reported it
 const SLIDERS = ["backlight", "volume"];
 
+const away = panel => panel.status === "off" || panel.status === "wait";
+
 class Panels extends Page {
   repairs = 0;
+  shown = new Set();  // lines of the to-do list the user opened
   held = new Map();  // slider → {value, until}: what the user has just set
   draft = {};        // what is typed in the message fields
 
@@ -39,6 +42,8 @@ class Panels extends Page {
     tiles: el => { globalThis.lumioGo = {to: "devices", panelId: el.dataset.id, page: "home"}; this.open("devices"); },
     add: () => openHa(ADD_PANEL),
     repairs: () => openHa("/config/repairs"),
+    name: el => openHa("/config/devices/device/" + encodeURIComponent(el.dataset.id)),
+    more: el => { const line = el.dataset.id; if (!this.shown.delete(line)) this.shown.add(line); this.draw(); },
     updates: () => this.#update(),
     screen: el => {
       const panel = this.panel(el.dataset.id);
@@ -120,18 +125,20 @@ class Panels extends Page {
   // ---- the page ----
 
   view() {
-    const {t} = this, list = this.list, off = list.filter(panel => panel.status === "off" || panel.status === "wait").length;
+    const {t} = this, list = this.list, off = list.filter(away).length;
     const sum = !off ? t("all_ok", list.length) : list.length === 1 ? t("one_off") : t("some_off", list.length, off);
     return [h("header.heading", {"data-k": "top"}, h("div", {}, h("h1", {}, t("panels")), h("p.sub", {}, list.length ? sum : t("no_panel"))),
       this.admin && h("button.btn", {"data-a": "add"}, icon("ui_add"), t("add_panel"))),
       this.admin && this.#todo(list), list.length > 1 && this.#all(list),
-      h("section", {"data-k": "list"}, list.length > 1 && h("h2", {}, t("each")), h("div.panels", {}, list.map(panel => this.#panel(panel))))].filter(Boolean);
+      h("section", {"data-k": "list"}, list.length > 1 && h("h2", {}, t("each")), h("div.panels", {}, [...list].sort((a, b) => away(a) - away(b)).map(panel => this.#panel(panel))))].filter(Boolean);
   }
 
   #todo(list) {
     const {t, job} = this, items = todo(list, {addon: this.addon(this.hass), repairs: this.repairs});
-    const lines = items.filter(item => !job || item.act.to !== "updates").map(({key, say, args, icon: name, level, act, more, moreArgs}) => {
-      const text = more && (say !== "gone" || moreArgs[0]) ? t(more, ...moreArgs.map(time => this.moment(time))) : "";
+    const lines = items.filter(item => !job || item.act.to !== "updates").flatMap(({key, say, args, icon: name, level, act, more, moreArgs}) => {
+      const text = more ? t(more, ...moreArgs.filter(Boolean).map(time => this.moment(time))) : "";
+      if (act.panels) return fold(level, name, t(say, ...args), text, {"data-a": "more", "data-id": key, "data-k": key}, this.shown.has(key),
+        act.panels.map(panel => [{"data-a": act.to === "names" ? "name" : "panel", "data-id": panel.id, "data-k": key + panel.id}, panel.name, [this.#status(panel), panel.area].filter(Boolean).join(" · ")]));
       return act.to === "updates" ? line(level, name, t(say, ...args), "", {"data-a": "updates", "data-k": key}, t(args[0] > 1 ? "update_all" : "update_one"))
         : line(level, name, t(say, ...args), text, {"data-a": {entity: "info", panel: "panel", repairs: "repairs"}[act.to], "data-id": act.id, "data-k": key});
     });

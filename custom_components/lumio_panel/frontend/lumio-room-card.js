@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Lumio room card v4: PLAN-033 tiles (1×1, 2×1, 2×2, 4×2) in the panel's own layout (C-001 pages).
-import {DOMAINS, ON_DOMAINS, backCalls, groupByArea, isRunning, offCalls, pickCards, roomReading, dimOpacity, layoutFor, panelLayout, panelSelects, parseWidget} from "./lumio-room-core.js?v=9";
-import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=15";
+import {DOMAINS, ON_DOMAINS, backCalls, groupByArea, isRunning, offCalls, pickCards, roomReading, dimOpacity, layoutFor, panelLayout, panelSelects, parseWidget} from "./lumio-room-core.js?v=10";
+import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=16";
 import {RoomSnapshot} from "./lumio-room-camera.js?v=4";
 
 const words = {
@@ -33,7 +33,7 @@ const words = {
 const lang = hass => (hass?.locale?.language || hass?.language || "en").startsWith("vi") ? 0 : 1;
 const fill = (text, ...args) => text.replace(/\{(\d)\}/g, (_, i) => args[i] ?? "");
 const domainOf = id => id.split(".")[0];
-const sheet = new URL("./lumio-room.css?v=15", import.meta.url).href;
+const sheet = new URL("./lumio-room.css?v=16", import.meta.url).href;
 const HOUR = 3600e3;
 const HEX = /^#[0-9A-F]{6}$/;
 

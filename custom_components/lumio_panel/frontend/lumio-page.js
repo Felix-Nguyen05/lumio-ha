@@ -3,10 +3,10 @@
 // What the Home and the Lumio panels page have in common. A page says in view() how it looks now; draw() moves only the differences
 // into the one on screen (morph), so a press, the focus and an open list survive the next state. Presses go by data-a: the name of
 // a method in `acts`, with the pressed element.
-import {h, icon, morph, openHa} from "./lumio-dom.js?v=1";
-import {textsFor} from "./lumio-pages-text.js?v=1";
+import {h, icon, morph, openHa} from "./lumio-dom.js?v=2";
+import {textsFor} from "./lumio-pages-text.js?v=2";
 
-const CSS = new URL("./lumio-pages.css?v=1", import.meta.url).href;
+const CSS = new URL("./lumio-pages.css?v=2", import.meta.url).href;
 const QUIET = 150;  // ms between two drawings: a busy house reports many states a second
 const NEWS = 5000, NEWS_BACK = 9000;
 
@@ -124,6 +124,11 @@ export class Page {
     });
   }
 }
+
+/** A line that opens to more lines, one for each of `rows`: [props, title, text][]. props: how a press on the line is told. */
+export const fold = (level, name, title, text, props, open, rows) => [
+  h("button.item." + level, {...props, "aria-expanded": open}, h("span.pic", {}, icon(name)), h("span.what", {}, h("b", {}, title), text && h("small", {}, text)), icon("ui_chevron_down", 18)),
+  ...open ? rows.map(([own, title, text]) => h("button.item.sub", own, h("span.what", {}, h("b", {}, title), text && h("small", {}, text)), icon("ui_chevron_right", 18))) : []];
 
 /** A line of the lists "Needs a look" and "To do". action: a button's text, or the whole line is the button. */
 export const line = (level, name, title, text, props, action) => action

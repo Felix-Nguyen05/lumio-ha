@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q4a: what every part of the Devices page shares: one App with the state of the page, and small DOM helpers.
-import {boards, defaultGroup, deviceTree, filterTree, onScreen, placement, rowNow, rowStatus} from "./lumio-manage-data.js?v=4";
-import {draftFor} from "./lumio-manage-draft.js?v=4";
+import {boards, defaultGroup, deviceTree, filterTree, onScreen, placement, rowNow, rowStatus} from "./lumio-manage-data.js?v=5";
+import {draftFor} from "./lumio-manage-draft.js?v=5";
 import {CARDS, PAGES, textsFor} from "./lumio-manage-text.js?v=3";
 import {VoiceDoors} from "./lumio-manage-voice-data.js?v=1";
-import {panelSelects, widgetNames} from "./lumio-room-core.js?v=9";
-import {iconFor, isOn as stateIsOn, kindOf, statusText} from "./lumio-room-tiles.js?v=15";
-import {areaIcon, h, setAttr, setText} from "./lumio-dom.js?v=1";
+import {panelNames, panelSelects, widgetNames} from "./lumio-room-core.js?v=10";
+import {iconFor, isOn as stateIsOn, kindOf, statusText} from "./lumio-room-tiles.js?v=16";
+import {areaIcon, h, setAttr, setText} from "./lumio-dom.js?v=2";
 
-export {h, setAttr, setText, sync, icon, notice, openHa, setTone, fold, areaIcon} from "./lumio-dom.js?v=1";
+export {h, setAttr, setText, sync, icon, notice, openHa, setTone, fold, areaIcon} from "./lumio-dom.js?v=2";
 
 // ---- names ----
 
@@ -111,10 +111,12 @@ class App {
   view = {panelId: null, group: null, hinted: false, query: "", filters: {}, page: "home", open: null, tech: false, selecting: false, selected: new Set(),
     card: null, large: false, skipped: false, screen: false};  // the panel's side: the open card, enlarged, only what the panel skipped; a phone shows it
   #found = {key: [], calm: null};
+  #chosen = null;  // the panel the user picked; one that is only shown first is not remembered
 
   constructor(hass, {panelId, grid}) {
     this.grid = grid;
     Object.assign(this.view, remembered(), panelId && {panelId});
+    this.#chosen = this.view.panelId;
     this.#take(hass);
     hass.loadBackendTranslation?.("title");  // names of integrations; they come with a later hass
     Promise.resolve(hass.callWS({type: "config/label_registry/list"})).then(labels => { this.labels = labels; }, () => {})
@@ -133,8 +135,9 @@ class App {
       change = {page: "home", card: null, skipped: false, open: null, selecting: false, selected: new Set(), filters: {...this.view.filters, page: undefined}, ...change};
     }
     Object.assign(this.view, change);
-    const {panelId, group, hinted} = this.view;
-    try { localStorage.setItem(KEEP, JSON.stringify({panelId, group, hinted})); } catch { /* private window: only for now */ }
+    if (change.panelId) this.#chosen = change.panelId;
+    const {group, hinted} = this.view;
+    try { localStorage.setItem(KEEP, JSON.stringify({panelId: this.#chosen, group, hinted})); } catch { /* private window: only for now */ }
     this.update();
   }
 
@@ -147,9 +150,11 @@ class App {
     const before = this.hass?.states, {view} = this, back = this.hass?.connected === false && hass.connected;
     this.hass = hass;
     if (back && (this.voice.answer || this.voice.unread)) this.voice.read();  // what was asked before may have changed meanwhile
+    const names = panelNames(hass);
     this.panels = panelSelects(hass).filter(([, entry]) => entry.translation_key === "layout_style")
-      .map(([, {device_id: id}]) => ({id, name: hass.devices[id]?.name_by_user || hass.devices[id]?.name || ""}));
-    if (!this.panels.some(({id}) => id === view.panelId)) view.panelId = this.panels[0]?.id ?? null;
+      .map(([entity, {device_id: id}]) => ({id, name: names.get(id) || hass.devices[id]?.name_by_user || hass.devices[id]?.name || "", away: (hass.states[entity]?.state ?? "unavailable") === "unavailable"}));
+    // Nobody has chosen yet: a panel that answers, for the others show no layout.
+    if (!this.panels.some(({id}) => id === view.panelId)) view.panelId = (this.panels.find(({away}) => !away) || this.panels[0])?.id ?? null;
     this.lang = (hass.locale?.language || hass.language || "en").startsWith("vi") ? 0 : 1;
     this.t = textsFor(this.lang);
     this.draft = draftFor(hass, {labels: this.labels, registry: this.registry, panel: placement(hass, view.panelId)}, this.grid);

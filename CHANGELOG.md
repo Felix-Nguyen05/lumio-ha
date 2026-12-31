@@ -14,6 +14,8 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 ### Changed
 
 - **A tidier Lumio dashboard.** The tabs are now Home, Rooms, Lumio panels and Devices, plus the store when there is one. The settings of a panel open from the Lumio panels page instead of a tab for each panel. Rooms shows one room at a time, picked from the buttons at the top, in Home Assistant's order of areas. Users who are not administrators no longer see the Devices tab, because they cannot save there. Old links still open.
+- **Gates, doors and garage doors on the room card open only when you hold the button for one second,** as on the Lumio panel. Closing and stopping still take one tap. Curtains are unchanged. If a gate looks like a curtain, open it in Home Assistant and set **Show as** to Gate.
+- Panels that share a name are told apart by their room or a number on every page. The Lumio panels page suggests naming them.
 - The temperature of a room comes from the sensor you chose for its area in Home Assistant, or else is the mean of its sensors without fridges and water heaters.
 - **The theme store takes themes and icon sets from their own repository, [lumio-themes](https://github.com/Felix-Nguyen05/lumio-themes).** Update this integration to see them.
 - The theme store accepts themes with a light and a dark half. A panel stays dark until you choose Automatic or Always light in its Settings.
@@ -23,6 +25,8 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 - **All off on the room card no longer turns off the Lumio panel.** It used to switch off the screen, the screensaver and the touch sounds of a panel in that room, and the configuration switches of other devices. It now turns off lights, sockets, fans, air conditioners, humidifiers, speakers and TVs only, and offers **Turn back on**.
 - One device that cannot be turned off no longer makes the command fail for the whole room.
 - In Vietnamese, smoke, gas, leak and motion sensors on the room card say what they mean instead of Home Assistant's general "Trống".
+- Gates, garage doors, windows and awnings have their own icon instead of a curtain.
+- The Devices page opens with a panel that is online when you have not chosen one.
 - The Devices page no longer says "No Lumio panel yet" when panels are paired but run an old app.
 
 ## [0.5.21] - 2026-12-27

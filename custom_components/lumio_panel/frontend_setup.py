@@ -27,10 +27,10 @@ _URL = "/lumio_panel_static"
 # PLAN-084: the small strategy module comes first, so HA finds its element within its 5
 # s wait.
 MODULE_URLS = (
-    f"{_URL}/lumio-strategy.js?v=10",
-    f"{_URL}/lumio-panel.js?v=36",
-    f"{_URL}/lumio-room-card.js?v=27",
-    f"{_URL}/lumio-store.js?v=7",
+    f"{_URL}/lumio-strategy.js?v=11",
+    f"{_URL}/lumio-panel.js?v=37",
+    f"{_URL}/lumio-room-card.js?v=28",
+    f"{_URL}/lumio-store.js?v=8",
 )
 _ASSETS = Path(__file__).with_name("frontend")
 
@@ -39,7 +39,7 @@ _ASSETS = Path(__file__).with_name("frontend")
 _DASHBOARD_STORE = f"{DOMAIN}.dashboard"
 _PATH = "lumio"
 _HOME = "lumio-home"
-_HOME_MODULE = f"{_URL}/lumio-home.js?v=11"
+_HOME_MODULE = f"{_URL}/lumio-home.js?v=12"
 
 THEME_FILE = "lumio_panel.yaml"
 _THEME_MARK = "# Written by the Lumio Panel integration"

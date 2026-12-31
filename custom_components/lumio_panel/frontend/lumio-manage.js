@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q9: opens the Devices page in the shadow root of its card (lumio-manage-card in lumio-panel.js, which loads this file).
-import {boards} from "./lumio-manage-data.js?v=4";
-import {pageLayout} from "./lumio-manage-layout.js?v=4";
-import {createApp, h} from "./lumio-manage-ui.js?v=4";
+import {boards} from "./lumio-manage-data.js?v=5";
+import {pageLayout} from "./lumio-manage-layout.js?v=5";
+import {createApp, h} from "./lumio-manage-ui.js?v=5";
 
 const CSS = new URL("./lumio-manage.css?v=2", import.meta.url).href;
 
