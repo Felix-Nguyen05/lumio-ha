@@ -52,7 +52,7 @@ from homeassistant.util.file import write_utf8_file_atomic
 from yarl import URL
 
 from .client import LinkCommandError
-from .const import DOMAIN, MIRROR_REPO, PACKS_DIR
+from .const import DOMAIN, PACKS_DIR, THEMES_REPO
 from .firmware import API, INTERVAL, RELEASES_PER_PAGE, _chunks, _metadata, _response
 from .protocol import CAP_PACKS, PACK_COMMANDS, PACK_DEFAULTS
 
@@ -72,6 +72,8 @@ _SHA = re.compile(r"[0-9a-f]{64}")
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 _PREFIX = "lumio-pack-"
 _ID = re.compile(r"(theme|icons)-[a-z0-9-]{1,40}")
+# A theme of format 2 has a half for the day and one for the night.
+_FORMATS = {"theme": (1, 2), "icons": (1,)}
 _PLAIN = re.compile(r"-?[0-9]+\.[0-9]+")
 _ISO = re.compile(
     r"\d{4}-\d\d-\d\d([T ]([01]\d|2[0-3]):\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?",
@@ -288,14 +290,14 @@ def parse(
         if (
             row.get("kind") != "pack"
             or row.get("price") is not None
-            or row.get("type") not in ("theme", "icons")
+            or row.get("type") not in _FORMATS
         ):
             continue
         package = row.get("package")
         _need(isinstance(package, str) and package.startswith(_PREFIX))
         _need(package not in seen)
         seen.add(package)
-        if type(row.get("format")) is int and row["format"] == 1:
+        if type(row.get("format")) is int and row["format"] in _FORMATS[row["type"]]:
             _check_row(row)
             known.append(row)
     return Catalog(
@@ -422,7 +424,7 @@ class PackStore:
         while True:
             releases = await _metadata(
                 async_get_clientsession(self.hass),
-                (API / "repos" / MIRROR_REPO / "releases").with_query(
+                (API / "repos" / THEMES_REPO / "releases").with_query(
                     per_page=RELEASES_PER_PAGE, page=page
                 ),
                 None,
@@ -439,7 +441,7 @@ class PackStore:
             page += 1
 
     async def _download(self, tag: str, name: str, limit: int) -> bytes:
-        url = URL(f"https://github.com/{MIRROR_REPO}/releases/download/{tag}/{name}")
+        url = URL(f"https://github.com/{THEMES_REPO}/releases/download/{tag}/{name}")
         session = async_get_clientsession(self.hass)
         async with _response(session, url, None, asset=True) as response:
             return b"".join([part async for part in _chunks(response, limit)])

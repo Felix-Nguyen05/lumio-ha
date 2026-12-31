@@ -4,6 +4,11 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+### Changed
+
+- **The theme store takes themes and icon sets from their own repository, [lumio-themes](https://github.com/Felix-Nguyen05/lumio-themes).** Update this integration to see them.
+- The theme store accepts themes with a light and a dark half. A panel stays dark until you choose Automatic or Always light in its Settings.
+
 ## [0.5.21] - 2026-12-27
 
 ### Changed

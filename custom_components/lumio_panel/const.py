@@ -106,6 +106,8 @@ CONF_CHANNEL = "channel"
 CONF_GITHUB_TOKEN = "github_token"
 PRIVATE_REPO = "Felix-Nguyen05/lumio-panel"
 MIRROR_REPO = "Felix-Nguyen05/lumio-releases"
+# Themes and icon sets; firmware stays in the mirror.
+THEMES_REPO = "Felix-Nguyen05/lumio-themes"
 FIRMWARE_DIR = "lumio_panel/firmware"
 PACKS_DIR = "lumio_panel/packs"
 

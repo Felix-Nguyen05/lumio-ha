@@ -4,6 +4,11 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+### Thay đổi
+
+- **Kho giao diện lấy theme và bộ icon từ kho riêng [lumio-themes](https://github.com/Felix-Nguyen05/lumio-themes).** Cập nhật tích hợp này thì mới thấy theme.
+- Kho giao diện nhận theme có hai nửa sáng và tối. Panel để nền tối cho tới khi bạn chọn Tự động hoặc Luôn sáng trong Cài đặt của máy.
+
 ## [0.5.21] - 2026-12-27
 
 ### Thay đổi
