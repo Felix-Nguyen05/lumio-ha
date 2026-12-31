@@ -4,6 +4,16 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+### Thêm mới
+
+- **Đổi được bộ tiếng của máy.** Kho giao diện có mục Tiếng: chọn bộ tiếng cho từng máy hay cả nhà. Nghe thử thì bấm ngay trên máy. Cần bản Lumio Panel sắp tới; bộ Gỗ ấm có sẵn trong máy. Tiếng báo động không đổi theo bộ.
+- **Robot hút bụi, bình nóng lạnh, van nước và thêm loại cảnh báo trên màn.** Với bản Lumio Panel sắp tới, trang Thiết bị và trang bố cục cho thêm robot hút bụi, bình nóng lạnh, van nước, cảm biến khói, gas, khí CO, rò nước, hiện diện và bụi mịn PM2.5. Màn nào chưa vẽ được thì trang không mời thêm.
+
+### Thay đổi
+
+- **Kho giao diện lấy theme và bộ icon từ kho riêng [lumio-themes](https://github.com/Felix-Nguyen05/lumio-themes).** Cập nhật tích hợp này thì mới thấy theme.
+- Kho giao diện nhận theme có hai nửa sáng và tối. Panel để nền tối cho tới khi bạn chọn Tự động hoặc Luôn sáng trong Cài đặt của máy.
+
 ## [0.5.21] - 2026-12-27
 
 ### Thay đổi

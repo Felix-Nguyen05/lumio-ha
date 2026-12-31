@@ -78,13 +78,13 @@ ACCENT_COMMANDS = frozenset({"set_accent"})
 CAP_WALLPAPER = wallpaper.CAP_WALLPAPER
 WALLPAPER_COMMANDS = frozenset({wallpaper.COMMAND})
 UPDATE_CHANNELS = ("stable", "beta")  # C-022a, the app only
-# C-036 cap `packs`: themes and icon sets the panel downloads by itself.
+# C-036 cap `packs`: themes, icon sets and sound sets the panel downloads by itself.
 CAP_PACKS = "packs"
 PACK_COMMANDS = frozenset(
     {"pack_install", "pack_look_back", "pack_cancel", "pack_remove"}
 )
-PACK_DEFAULTS = ("theme-default", "icons-default")
-_PACK_ID = re.compile(r"(theme|icons|house|scene|tiles)-[a-z0-9-]{1,40}")
+PACK_DEFAULTS = ("theme-default", "icons-default", "sfx-default")
+_PACK_ID = re.compile(r"(theme|icons|sfx|house|scene|tiles)-[a-z0-9-]{1,40}")
 _MAX_PACKS = 32
 ACCENT_IDS = (
     "red",
@@ -179,6 +179,7 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     "packs": dict,  # C-036, checked in merge_state
     "pack_job": dict,
     "icon_set": str,
+    "sfx_set": str,
     "screensaver_clock": str,
     "screensaver_clocks": list,
     **_CONFIG_TYPES,
@@ -254,6 +255,9 @@ class Hello:
     energy_tiles: dict[str, list[str]] | None = None
     # C-037: binary_sensor classes drawn besides door, garage_door, opening, motion.
     binary_sensor_classes: list[str] | None = None
+    # C-043: domains and sensor classes drawn besides those of every panel.
+    entity_domains: list[str] | None = None
+    sensor_classes: list[str] | None = None
 
 
 def fingerprint(cert_der: bytes) -> str:
@@ -307,19 +311,19 @@ def _energy_tiles(value: object) -> dict[str, list[str]] | None:
     return dict(rows[:_MAX_ENERGY_TILES])
 
 
-_MAX_SENSOR_CLASSES = 32
+_MAX_NAMES = 32
 
 
-def _binary_sensor_classes(value: object) -> list[str] | None:
-    """C-037: the first 32 well-formed names; an odd one must not break the hello."""
+def _names(value: object) -> list[str] | None:
+    """C-037, C-043: the first 32 well-formed names; an odd one is dropped."""
     if not isinstance(value, list):
         return None
     names = [
         name
         for name in value
-        if isinstance(name, str) and re.fullmatch(r"[a-z_]{1,32}", name)
+        if isinstance(name, str) and re.fullmatch(r"[a-z0-9_]{1,32}", name)
     ]
-    return list(dict.fromkeys(names))[:_MAX_SENSOR_CLASSES]
+    return list(dict.fromkeys(names))[:_MAX_NAMES]
 
 
 def parse_hello(msg: Any) -> Hello:
@@ -356,7 +360,9 @@ def parse_hello(msg: Any) -> Hello:
         V1_COMMANDS.union(caps),
         layout_version,
         _energy_tiles(msg.get("energy_tiles")),
-        _binary_sensor_classes(msg.get("binary_sensor_classes")),
+        _names(msg.get("binary_sensor_classes")),
+        _names(msg.get("entity_domains")),
+        _names(msg.get("sensor_classes")),
     )
 
 
@@ -760,11 +766,9 @@ def _valid_pack_args(cmd: str, args: dict[str, Any]) -> bool:
     if pack in PACK_DEFAULTS:  # built in: no version, nothing to try or to store
         return "version" not in args and args.get("mode") == "use"
     version = args.get("version")
-    return (
-        type(version) is int
-        and version > 0
-        and args.get("mode") in ("use", "try", "store")
-    )
+    # Sounds have no trial: somebody at the panel listens to them there.
+    modes = ("use", "store") if pack.startswith("sfx-") else ("use", "try", "store")
+    return type(version) is int and version > 0 and args.get("mode") in modes
 
 
 def _accent_level(value: object) -> bool:

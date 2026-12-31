@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-097 G9: the store of the Lumio dashboard (D-029 part B). Home Assistant loads this on every page, so it only brings the
 // element; the page itself comes with its first view.
-const PAGE = "lumio-store-page.js?v=3";
+const PAGE = "lumio-store-page.js?v=5";
 
 export class LumioStoreCard extends HTMLElement {
   #hass; #page; #Page; #failed = false;

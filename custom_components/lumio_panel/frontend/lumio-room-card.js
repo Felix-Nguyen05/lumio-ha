@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Lumio room card v4: PLAN-033 tiles (1×1, 2×1, 2×2, 4×2) in the panel's own layout (C-001 pages).
 import {DOMAINS, groupByArea, pickCards, dimOpacity, layoutFor, panelLayout, panelSelects, parseWidget} from "./lumio-room-core.js?v=8";
-import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=13";
+import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=14";
 import {RoomSnapshot} from "./lumio-room-camera.js?v=4";
 
 const words = {

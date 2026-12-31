@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "keys": [
+    {
+      "id": "main",
+      "x509_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAElihby47M2lxuN/VnLYQ1yjooTW0V/n3gcljeoiqKJOYmaq0WhqM0ghtooqrVOaBEshgXD2PmwxQME8m3ogJsnw=="
+    },
+    {
+      "id": "backup",
+      "x509_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEB2RxsScN4fkW0sP4zxK6pR5iAgx+xlMUb0/sGBNyeVdvZYn/LQe530Ckj3qMVvtEarLpkY5OY7ikq/LyZCTZ2g=="
+    }
+  ],
+  "min_packs_seq": 0
+}
