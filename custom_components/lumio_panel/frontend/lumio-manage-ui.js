@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q4a: what every part of the Devices page shares: one App with the state of the page, and small DOM helpers.
 // Names come from the house, so they only ever become text nodes and attributes. The one innerHTML here takes Lumio's own icons.
-import {boards, defaultGroup, deviceTree, filterTree, onScreen, placement, rowNow, rowStatus} from "./lumio-manage-data.js?v=2";
-import {draftFor} from "./lumio-manage-draft.js?v=2";
+import {boards, defaultGroup, deviceTree, filterTree, onScreen, placement, rowNow, rowStatus} from "./lumio-manage-data.js?v=3";
+import {draftFor} from "./lumio-manage-draft.js?v=3";
 import {CARDS, PAGES, textsFor} from "./lumio-manage-text.js?v=2";
 import {VoiceDoors} from "./lumio-manage-voice-data.js?v=1";
 import {panelSelects, widgetNames} from "./lumio-room-core.js?v=8";
-import {iconFor, isOn as stateIsOn, kindOf, statusText, svg} from "./lumio-room-tiles.js?v=13";
+import {iconFor, isOn as stateIsOn, kindOf, statusText, svg} from "./lumio-room-tiles.js?v=14";
 
 // ---- DOM ----
 

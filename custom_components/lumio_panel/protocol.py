@@ -254,6 +254,9 @@ class Hello:
     energy_tiles: dict[str, list[str]] | None = None
     # C-037: binary_sensor classes drawn besides door, garage_door, opening, motion.
     binary_sensor_classes: list[str] | None = None
+    # C-043: domains and sensor classes drawn besides those of every panel.
+    entity_domains: list[str] | None = None
+    sensor_classes: list[str] | None = None
 
 
 def fingerprint(cert_der: bytes) -> str:
@@ -307,19 +310,19 @@ def _energy_tiles(value: object) -> dict[str, list[str]] | None:
     return dict(rows[:_MAX_ENERGY_TILES])
 
 
-_MAX_SENSOR_CLASSES = 32
+_MAX_NAMES = 32
 
 
-def _binary_sensor_classes(value: object) -> list[str] | None:
-    """C-037: the first 32 well-formed names; an odd one must not break the hello."""
+def _names(value: object) -> list[str] | None:
+    """C-037, C-043: the first 32 well-formed names; an odd one is dropped."""
     if not isinstance(value, list):
         return None
     names = [
         name
         for name in value
-        if isinstance(name, str) and re.fullmatch(r"[a-z_]{1,32}", name)
+        if isinstance(name, str) and re.fullmatch(r"[a-z0-9_]{1,32}", name)
     ]
-    return list(dict.fromkeys(names))[:_MAX_SENSOR_CLASSES]
+    return list(dict.fromkeys(names))[:_MAX_NAMES]
 
 
 def parse_hello(msg: Any) -> Hello:
@@ -356,7 +359,9 @@ def parse_hello(msg: Any) -> Hello:
         V1_COMMANDS.union(caps),
         layout_version,
         _energy_tiles(msg.get("energy_tiles")),
-        _binary_sensor_classes(msg.get("binary_sensor_classes")),
+        _names(msg.get("binary_sensor_classes")),
+        _names(msg.get("entity_domains")),
+        _names(msg.get("sensor_classes")),
     )
 
 

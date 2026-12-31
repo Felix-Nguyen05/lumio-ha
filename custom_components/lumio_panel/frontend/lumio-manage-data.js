@@ -6,9 +6,11 @@
 // The placing rules are the panel's own, read in Panel 0.5.7 and 0.6.0. Line numbers below are 0.5.7 / 0.6.0. What a panel can draw is what it says:
 //   energy_tiles           energy tiles, and the Cameras board that came with them; 0.5.7 has neither
 //   binary_sensor_classes  device classes it draws besides the four both versions know, such as "window"; 1.0.0 is the first to send it
+//   entity_domains         domains it draws besides CONTROLS, such as "vacuum" (C-043)
+//   sensor_classes         classes of sensor it draws by itself besides the four of AUTO_CLASSES, such as "pm25" (C-043)
 // Humidifiers are the one thing it does not say. Panel 1.0.0 is the first to draw them, so there its version tells.
 import {panelSelects, parseWidget, widgetForms, widgetNames} from "./lumio-room-core.js?v=8";
-import {isOn, kindOf} from "./lumio-room-tiles.js?v=13";
+import {isOn, kindOf} from "./lumio-room-tiles.js?v=14";
 import {CARDS, VIA_WORDS} from "./lumio-manage-text.js?v=2";
 
 // Every function that takes `ctx` reads {labels, registry, panel} from it, all optional:
@@ -84,7 +86,7 @@ const apps = memo(entities => new Map(Object.entries(entities || {})
 const drawsHumidifiers = (hass, panelId) => parseInt(hass.states?.[apps([hass.entities], hass.entities).get(panelId)]?.attributes?.installed_version
   || hass.devices?.[panelId]?.sw_version, 10) >= 1;
 
-/** @returns {{panelId, entity, online, known, revision, version, pages, grids, rail, energy, binary, humidifier}} */
+/** @returns {{panelId, entity, online, known, revision, version, pages, grids, rail, energy, binary, domains, sensors, humidifier}} */
 export function placement(hass, panelId) {
   const entity = panelSelects(hass).find(([, entry]) => entry.device_id === panelId && entry.translation_key === "layout_style")?.[0];
   // An unavailable entity loses its attributes: only one that still has a revision tells whether a page was saved.
@@ -93,9 +95,9 @@ export function placement(hass, panelId) {
   if (last && (online ? last.attrs === attrs && last.panel.humidifier === humidifier : !last.panel.online)) return last.panel;
   const panel = online ? {panelId, entity, online, known: true, revision: attrs.revision, version: Number(attrs.layout_version) || 1,
     pages: attrs.pages || {}, grids: attrs.grids || {}, rail: list(attrs.rail?.boards), energy: attrs.energy_tiles || null,
-    binary: list(attrs.binary_sensor_classes), humidifier}
+    binary: list(attrs.binary_sensor_classes), domains: list(attrs.entity_domains), sensors: list(attrs.sensor_classes), humidifier}
     : last ? {...last.panel, online: false}
-    : {panelId, entity: entity || null, online, known: false, revision: null, version: 1, pages: {}, grids: {}, rail: [], energy: null, binary: [], humidifier};
+    : {panelId, entity: entity || null, online, known: false, revision: null, version: 1, pages: {}, grids: {}, rail: [], energy: null, binary: [], domains: [], sensors: [], humidifier};
   if (panel.known) layouts.set(panelId, {attrs, panel});
   return panel;
 }
@@ -129,7 +131,8 @@ const taggedOf = (hass, ctx) => taggedScenes([hass.entities, ctx.labels], hass, 
 /** DomainMap.kind 60-93 / 66-99 and HaRegistry.tileKind 247 / 283: 2 = arranged by the panel itself, 1 = only once placed, 0 = never. */
 function drawn(hass, id, ctx) {
   const domain = domainOf(id), kind = hass.states?.[id]?.attributes?.device_class;
-  if (CONTROLS.has(domain) || domain === "humidifier" && ctx.panel?.humidifier || AUTO_CLASSES[domain]?.includes(kind) || domain === "binary_sensor" && ctx.panel?.binary?.includes(kind)) return 2;
+  if (CONTROLS.has(domain) || domain === "humidifier" && ctx.panel?.humidifier || ctx.panel?.domains?.includes(domain) || AUTO_CLASSES[domain]?.includes(kind)) return 2;
+  if (domain === "binary_sensor" && ctx.panel?.binary?.includes(kind) || domain === "sensor" && ctx.panel?.sensors?.includes(kind)) return 2;
   return domain === "sensor" ? 1 : 0;
 }
 
@@ -211,8 +214,13 @@ export function autoTiles(hass, page, ctx = {}) {
   // isAuto for each entity would ask for the pages of the panel every time.
   if (!boards(hass, ctx.panel).some(board => board.id === page)) return [];
   const ids = Object.keys(hass.entities || {}).filter(id => drawn(hass, id, ctx) === 2 && takes(page, domainOf(id), panelArea(hass, id)) && !refusal(hass, id, ctx));
-  // HaRegistry.newOnesLast of 1.0.0: what it learnt to draw since 0.6.0 comes behind all others, so that no tile moves.
-  const late = id => domainOf(id) === "humidifier" ? 2 : +(domainOf(id) === "binary_sensor" && !AUTO_CLASSES.binary_sensor.includes(hass.states[id].attributes.device_class));
+  // HaRegistry.newOnesLast: what it learnt to draw since 0.6.0 comes behind all others, so that no tile moves: windows, humidifiers, then what came with C-043.
+  const late = id => {
+    const domain = domainOf(id), kind = hass.states[id]?.attributes?.device_class;
+    if (domain === "humidifier") return 2;
+    if (isSensor(domain)) return AUTO_CLASSES[domain].includes(kind) ? 0 : kind === "window" ? 1 : 3;
+    return CONTROLS.has(domain) ? 0 : 4;
+  };
   ids.sort((a, b) => late(a) - late(b));
   if (page === SCENES && taggedOf(hass, ctx).size) {
     const {compare} = collator(hass);

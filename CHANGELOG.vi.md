@@ -4,6 +4,10 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+### Thêm mới
+
+- **Robot hút bụi, bình nóng lạnh, van nước và thêm loại cảnh báo trên màn.** Với bản Lumio Panel sắp tới, trang Thiết bị và trang bố cục cho thêm robot hút bụi, bình nóng lạnh, van nước, cảm biến khói, gas, khí CO, rò nước, hiện diện và bụi mịn PM2.5. Màn nào chưa vẽ được thì trang không mời thêm.
+
 ## [0.5.21] - 2026-12-27
 
 ### Thay đổi
