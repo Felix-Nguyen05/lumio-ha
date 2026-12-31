@@ -10,9 +10,11 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 - **Trang Màn Lumio, quản lý mọi màn ở một chỗ.** Trang cho biết màn nào mất kết nối, quá nóng, Wi-Fi yếu hay có bản mới. Một nút cập nhật ứng dụng cho tất cả, lần lượt từng màn. Chỉnh độ sáng, âm lượng, bật tắt màn hình và gửi tin nhắn cho mọi màn một lần.
 - **Đổi được bộ tiếng của máy.** Kho giao diện có mục Tiếng: chọn bộ tiếng cho từng máy hay cả nhà. Nghe thử thì bấm ngay trên máy. Cần bản Lumio Panel sắp tới; bộ Gỗ ấm có sẵn trong máy. Tiếng báo động không đổi theo bộ.
 - **Robot hút bụi, bình nóng lạnh, van nước và thêm loại cảnh báo trên màn.** Với bản Lumio Panel sắp tới, trang Thiết bị và trang bố cục cho thêm robot hút bụi, bình nóng lạnh, van nước, cảm biến khói, gas, khí CO, rò nước, hiện diện và bụi mịn PM2.5. Màn nào chưa vẽ được thì trang không mời thêm.
+- **Cập nhật ROM qua Home Assistant.** Khi Lumio phát ROM cho đời máy của bạn, Home Assistant tự tải và mời ở thực thể cập nhật **ROM** của panel. Dùng được từ ROM 1.0.0. Home Assistant chỉ tải khi có panel cần, không đưa vào bản sao lưu, và báo ở mục Sửa chữa khi ổ đĩa không đủ chỗ.
 
 ### Thay đổi
 
+- **Thiết bị chưa gán phòng không còn tự lên màn chính.** Áp dụng cho màn chính của Lumio và trang Nhà. Gán phòng cho thiết bị trong Home Assistant là nó tự lên, hoặc bấm **Xem và thêm** để chọn tay. Màn chính bạn đã tự xếp thẻ thì giữ nguyên; báo khói, gas, rò nước và báo động luôn hiện. Muốn như trước thì bật **Cho phép tất cả** ở trang Màn Lumio.
 - **Dashboard Lumio gọn lại.** Các tab nay là Nhà, Phòng, Màn Lumio, Thiết bị; thêm Kho giao diện khi có. Cài đặt của từng panel mở từ trang Màn Lumio thay vì mỗi panel một tab. Trang Phòng hiện từng phòng, chọn bằng hàng nút trên cùng, theo thứ tự khu vực của Home Assistant. Người không phải quản trị viên không còn thấy tab Thiết bị vì họ không lưu được ở đó. Đường dẫn cũ vẫn mở được.
 - **Cổng, cửa và cửa gara trong thẻ phòng phải giữ nút một giây mới mở,** như trên màn Lumio. Đóng và dừng vẫn một chạm. Rèm không đổi. Cổng đang hiện như rèm thì mở cổng đó trong Home Assistant, đặt **Hiển thị dưới dạng** là Cổng.
 - Các màn trùng tên được phân biệt bằng tên phòng hoặc số thứ tự ở mọi trang. Trang Màn Lumio nhắc đặt tên riêng.

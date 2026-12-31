@@ -129,6 +129,8 @@ The dashboard has these pages:
 - **Lumio panels**: all panels in one place. See which one needs an update or is offline, set or message all of them at once, and open the settings of one.
 - **Devices**: choose which cards a panel shows. Administrators only.
 
+**What comes to Home by itself.** By default only devices with a room in Home Assistant come to the Home page of the panel and of the dashboard; smoke, gas, water leaks and alarms always do. To let every device in, turn on **Allow all** on the Lumio panels page. A Home page you have arranged stays as it is.
+
 **Lumio theme.** Lumio writes one file of its own, `/config/themes/lumio_panel.yaml`, updates it with new releases and deletes it when you remove the last panel. It never edits your other theme files, and writes nothing if you already have a theme named `Lumio`. Home Assistant reads that folder only if `configuration.yaml` contains the lines below; the default configuration has them. Without them the Lumio dashboard uses the same colours built into its cards. Add them and restart if you want **Lumio** in Home Assistant's theme list, or if you edited the Lumio dashboard yourself (Take control). With `!include_dir_named` instead, Home Assistant cannot read this kind of file, so Lumio leaves it out. If you change that line to `!include_dir_named` later, delete `themes/lumio_panel.yaml` first; otherwise Home Assistant refuses to restart.
 
 ```yaml

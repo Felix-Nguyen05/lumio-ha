@@ -206,6 +206,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         import_module, ".packs", __package__
     )
     packs.async_setup(hass)
+    home_rule = await hass.async_add_import_executor_job(
+        import_module, ".home_rule", __package__
+    )
+    await home_rule.async_setup(hass)
     return True
 
 
@@ -284,6 +288,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
             import_module, ".packs", __package__
         )
         packs.attach(hass, entry)
+        home_rule = await hass.async_add_import_executor_job(
+            import_module, ".home_rule", __package__
+        )
+        home_rule.attach(hass, entry)
         ota.watch_voice_packs(hass, entry)
         ota.watch_rom(hass, entry)
         ota.watch_channel(hass, entry)

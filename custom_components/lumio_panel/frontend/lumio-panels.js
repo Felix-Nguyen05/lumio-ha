@@ -3,7 +3,8 @@
 // The Lumio panels page of the dashboard: every panel of the house at a glance, what there is to do about them, and one setting
 // for all of them. Loaded by lumio-panels-card in lumio-panel.js. Who is no administrator sees no updates and no setup.
 import {h, icon, openHa} from "./lumio-dom.js?v=2";
-import {Page, fold, line} from "./lumio-page.js?v=2";
+import {anyRoom, lastRule, ownHomes, readRule, review, writeRule} from "./lumio-home-rule.js?v=1";
+import {Page, fold, line} from "./lumio-page.js?v=3";
 import {levelOf, panels, reach, setting, shared, todo, updatesOf} from "./lumio-panels-data.js?v=2";
 
 const ADD_PANEL = "/config/integrations/dashboard/add?domain=lumio_panel";
@@ -19,6 +20,7 @@ class Panels extends Page {
   shown = new Set();  // lines of the to-do list the user opened
   held = new Map();  // slider → {value, until}: what the user has just set
   draft = {};        // what is typed in the message fields
+  all = lastRule();  // may devices without a room come to the main screens?
 
   constructor(root, options) {
     super(root, options, "panels-page");
@@ -30,6 +32,10 @@ class Panels extends Page {
       this.repairs = issues.filter(issue => issue.domain === "lumio_panel" && !issue.ignored).length;
       this.redraw();
     }, () => {});
+    if (this.admin) {
+      readRule(this.hass).then(all => { this.all = all; this.redraw(); });
+      import("./lumio-manage-data.js?v=6").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
+    }
     this.draw();
   }
 
@@ -50,6 +56,8 @@ class Panels extends Page {
       if (panel?.states.backlight) this.tell([["light", panel.dark ? "turn_on" : "turn_off", {entity_id: [panel.states.backlight.entity_id]}]], this.t("sent"));
     },
     screens: el => this.#everyone("backlight", el.dataset.id === "on" ? "on" : 0),
+    rule: el => this.#rule(el.getAttribute("aria-checked") !== "true"),
+    unset: () => review(this),
     toggle: el => this.#everyone(el.dataset.id, el.getAttribute("aria-checked") !== "true"),
   };
 
@@ -64,6 +72,14 @@ class Panels extends Page {
     const call = value === "on" ? ["light", "turn_on", {entity_id: ids}] : setting(key, value, ids);
     const failed = await this.send([call]);
     this.say(failed ? t("failed") : [t("went", to.length), skipped.length && t("skipped", skipped.map(panel => panel.name).join(", "))].filter(Boolean).join(". "));
+  }
+
+  async #rule(all) {
+    try {
+      this.all = await writeRule(this.hass, all);
+      this.say(this.t(all ? "rule_on" : "rule_off"));
+    } catch { this.say(this.t("failed")); }
+    this.draw();
   }
 
   #slide(input, done) {
@@ -129,7 +145,7 @@ class Panels extends Page {
     const sum = !off ? t("all_ok", list.length) : list.length === 1 ? t("one_off") : t("some_off", list.length, off);
     return [h("header.heading", {"data-k": "top"}, h("div", {}, h("h1", {}, t("panels")), h("p.sub", {}, list.length ? sum : t("no_panel"))),
       this.admin && h("button.btn", {"data-a": "add"}, icon("ui_add"), t("add_panel"))),
-      this.admin && this.#todo(list), list.length > 1 && this.#all(list),
+      this.admin && this.#todo(list), list.length > 1 && this.#all(list), this.admin && list.length > 0 && this.#main(list),
       h("section", {"data-k": "list"}, list.length > 1 && h("h2", {}, t("each")), h("div.panels", {}, [...list].sort((a, b) => away(a) - away(b)).map(panel => this.#panel(panel))))].filter(Boolean);
   }
 
@@ -194,6 +210,19 @@ class Panels extends Page {
       writes && h("form.say", {"data-k": "say", "data-id": "all"}, h("b", {}, t("message")), h("input", {type: "text", maxlength: 200, "data-id": "all", placeholder: t("message_hint"), "aria-label": t("message"), autocomplete: "off"}),
         h("button.btn.main", {type: "submit"}, t("send"))),
       h("small", {"data-k": "note"}, t("everyone_d"))));
+  }
+
+  /** Which devices come to the main screens by themselves (C-044). */
+  #main(list) {
+    const {hass, t, all} = this;
+    if (all === null) return null;
+    const free = !all && anyRoom(hass), left = free && this.unset ? this.unset(hass) : [], own = ownHomes(hass), names = list.filter(({id}) => own.includes(id)).map(({name}) => name);
+    return h("section", {"data-k": "main"}, h("h2", {}, t("main")), h("div.everyone", {},
+      h("div.pick", {"data-k": "rule"}, h("b", {}, t("allow_all")), h("button.switch", {"data-a": "rule", role: "switch", "aria-checked": String(all), "aria-label": t("allow_all")}, h("i"))),
+      h("small", {"data-k": "rule_d"}, t(all ? "rule_all_d" : free ? "rule_d" : "rule_none_d")),
+      names.length > 0 && h("small", {"data-k": "own"}, t("rule_own", names.join(", "))),
+      left.length > 0 && h("p.foot", {"data-k": "unset"}, icon("ui_home"), h("span", {}, h("b", {}, t("unset", left.length)), h("small", {}, left.slice(0, 3).map(({name}) => name).join(", ") + (left.length > 3 ? "…" : ""))),
+        h("button.btn", {"data-a": "unset"}, t("unset_go")))));
   }
 
   // An attribute does not move a slider the user has touched.

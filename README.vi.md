@@ -129,6 +129,8 @@ Dashboard có các trang:
 - **Màn Lumio**: mọi panel ở một chỗ. Xem màn nào cần cập nhật hay mất kết nối, chỉnh và nhắn lên mọi màn một lần, mở cài đặt của từng màn.
 - **Thiết bị**: chọn thẻ nào hiện trên panel. Chỉ quản trị viên thấy trang này.
 
+**Thiết bị nào tự lên màn chính.** Mặc định chỉ thiết bị đã gán phòng trong Home Assistant tự lên màn chính của panel và trang Nhà; báo khói, gas, rò nước và báo động luôn hiện. Muốn mọi thiết bị tự lên thì bật **Cho phép tất cả** ở trang Màn Lumio. Màn chính bạn đã tự xếp thẻ thì giữ nguyên.
+
 **Theme Lumio.** Lumio ghi đúng một tệp của riêng mình là `/config/themes/lumio_panel.yaml`, cập nhật tệp theo bản mới và xóa khi bạn gỡ panel cuối cùng. Lumio không sửa các tệp theme khác của bạn, và không ghi gì nếu bạn đã có theme tên `Lumio`. Home Assistant chỉ đọc thư mục đó khi `configuration.yaml` có các dòng dưới đây; cấu hình mặc định đã có sẵn. Khi thiếu, dashboard Lumio dùng đúng bộ màu ấy có sẵn trong các thẻ. Hãy thêm rồi khởi động lại nếu bạn muốn thấy **Lumio** trong danh sách theme của Home Assistant, hoặc đã tự chỉnh dashboard Lumio (Take control). Nếu bạn dùng `!include_dir_named`, Home Assistant không đọc được loại tệp này nên Lumio không để tệp lại. Nếu sau này bạn mới đổi dòng đó sang `!include_dir_named`, hãy xóa `themes/lumio_panel.yaml` trước; nếu không, Home Assistant từ chối khởi động lại.
 
 ```yaml

@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q6: the panel's side of the Devices page: its pages as tabs, a sketch of one page, and the list of that page's
 // cards, where everything is done. The layout is only ever read from and changed in app.draft.
-import {PAGE_TILES, boards, canPlace, ownPage} from "./lumio-manage-data.js?v=5";
-import {ALL_TILES} from "./lumio-manage-draft.js?v=5";
-import {h, icon, iconOf, isOn, notice, pageIcon, pageName, rowName, setAttr, setText, statusOf, sync, tileName} from "./lumio-manage-ui.js?v=5";
+import {PAGE_TILES, boards, canPlace, ownPage} from "./lumio-manage-data.js?v=6";
+import {ALL_TILES} from "./lumio-manage-draft.js?v=6";
+import {h, icon, iconOf, isOn, notice, pageIcon, pageName, rowName, setAttr, setText, statusOf, sync, tileName} from "./lumio-manage-ui.js?v=6";
 import {SIZES, parseWidget, widgetSize} from "./lumio-room-core.js?v=10";
 
 export const LOT = 60;  // cards drawn at a time, in the list and in the sketch
@@ -117,7 +117,7 @@ class Preview {
     const {app, page, tiles} = this, {t, draft, ctx, view, canEdit} = app, {auto, grid} = this.now, count = tiles.length, name = pageName(app, page);
     this.missing = new Set(draft.missing(page));
     if (this.missing.size && !app.registry) app.loadRegistry();
-    const total = Object.values(ctx.panel.pages).reduce((sum, tiles) => sum + tiles.length, 0);
+    const total = Object.values(ctx.panel.pages).reduce((sum, tiles) => sum + tiles.length, page === "home" || ctx.panel.pages.home ? 0 : ctx.panel.autoHome?.length || 0);
     // Taking over an arranged page copies it: one that is too long for that can only be cleared.
     const locked = !auto ? "" : count > PAGE_TILES ? "auto_long" : total + count > ALL_TILES ? "total_full" : "";
     const full = locked || (count >= PAGE_TILES ? "full" : total >= ALL_TILES ? "total_full" : "");

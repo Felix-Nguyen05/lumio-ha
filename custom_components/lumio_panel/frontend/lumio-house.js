@@ -3,8 +3,9 @@
 // The Home page of the dashboard, the first one a customer sees: what needs a look, the scenes, the rooms and what runs.
 // Loaded by lumio-house-card in lumio-panel.js.
 import {areaIcon, h, icon} from "./lumio-dom.js?v=2";
-import {areaOf, attention, greeting, hourAt, indoor, nameOf, rooms, running, scenes, weather} from "./lumio-house-data.js?v=2";
-import {Page, fold, line} from "./lumio-page.js?v=2";
+import {areaOf, attention, greeting, hourAt, indoor, nameOf, rooms, running, scenes, weather} from "./lumio-house-data.js?v=3";
+import {lastRule, onMain, readRule, review} from "./lumio-home-rule.js?v=1";
+import {Page, fold, line} from "./lumio-page.js?v=3";
 import {news, panels} from "./lumio-panels-data.js?v=2";
 import {backCalls, offCalls} from "./lumio-room-core.js?v=10";
 import {iconFor, kindOf, statusText, weatherIcon} from "./lumio-room-tiles.js?v=16";
@@ -16,9 +17,12 @@ const isLight = state => state.entity_id.startsWith("light.");
 
 class House extends Page {
   shown = new Set();  // lists the user opened in full
+  all = lastRule();   // may devices without a room stand here?
 
   constructor(root, options) {
     super(root, options, "house");
+    readRule(this.hass).then(all => { this.all = all; this.redraw(); });
+    if (this.admin) import("./lumio-manage-data.js?v=6").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
     this.hass.callWS?.({type: "config/label_registry/list"}).then(labels => { this.labels = labels; this.redraw(); }, () => {});
     this.draw();
   }
@@ -27,13 +31,14 @@ class House extends Page {
     info: el => this.info(el.dataset.id),
     more: el => { const list = el.dataset.id; if (!this.shown.delete(list)) this.shown.add(list); this.draw(); },
     panels: () => this.open("panels"),
+    unset: () => review(this),
     areas: () => { history.pushState(null, "", "/config/areas/dashboard"); window.dispatchEvent(new CustomEvent("location-changed", {detail: {replace: false}})); },
     room: el => this.open("spaces?area=" + encodeURIComponent(el.dataset.id)),
     scene: el => {
       const id = el.dataset.id;
       this.tell([[id.split(".")[0], "turn_on", {entity_id: [id]}]], this.t("ran", nameOf(this.hass.states[id])));
     },
-    dark: () => this.#off(running(this.hass).filter(isLight), "lights_done"),
+    dark: () => this.#off(running(this.hass, onMain(this.hass, this.all)).filter(isLight), "lights_done"),
     lights: el => {
       const room = rooms(this.hass).find(({id}) => id === el.dataset.id);
       if (room?.lit.length) this.#off(room.lit, "lights_done");
@@ -49,8 +54,14 @@ class House extends Page {
   }
 
   view() {
-    const {hass} = this, list = rooms(hass), on = running(hass);
-    return [this.#top(list), this.#look(), this.#scenes(on), h("div.two", {"data-k": "two"}, this.#rooms(list), this.#running(on))].filter(Boolean);
+    const {hass} = this, list = rooms(hass), shown = onMain(hass, this.all), on = running(hass, shown);
+    return [this.#top(list), this.#look(shown), this.#scenes(on), h("div.two", {"data-k": "two"}, this.#rooms(list), this.#running(on)), this.#unset(list)].filter(Boolean);
+  }
+
+  /** What does not stand here yet, for whoever can change that. */
+  #unset(list) {
+    const n = this.all === false && list.length && this.unset ? this.unset(this.hass).length : 0;
+    return n > 0 && h("p.foot", {"data-k": "unset"}, icon("ui_home"), h("span", {}, this.t("unset", n)), h("button.btn", {"data-a": "unset"}, this.t("unset_go")));
   }
 
   #top(list) {
@@ -64,8 +75,8 @@ class House extends Page {
         icon(weatherIcon(sky.state), 34), h("b", {}, degrees), h("small", {}, statusText("weather", sky, this.lang, hass))));
   }
 
-  #look() {
-    const {hass, t} = this, {items, seen, lost} = attention(hass);
+  #look(shown) {
+    const {hass, t} = this, {items, seen, lost} = attention(hass, shown);
     const lines = items.map(({level, say, id, args}) => {
       const state = hass.states[id];
       return line(level, ICONS[say] || iconFor(kindOf(id), state, id), nameOf(state), [t(say, ...args), areaOf(hass, id)?.name].filter(Boolean).join(" · "), {"data-a": "info", "data-id": id, "data-k": say + id});
