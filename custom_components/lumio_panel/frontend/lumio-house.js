@@ -4,8 +4,8 @@
 // Loaded by lumio-house-card in lumio-panel.js.
 import {areaIcon, h, icon} from "./lumio-dom.js?v=2";
 import {areaOf, attention, greeting, hourAt, indoor, nameOf, rooms, running, scenes, weather} from "./lumio-house-data.js?v=3";
-import {lastRule, onMain, readRule, review} from "./lumio-home-rule.js?v=1";
-import {Page, fold, line} from "./lumio-page.js?v=3";
+import {lastRule, onMain, readRule, review} from "./lumio-home-rule.js?v=2";
+import {Page, fold, line} from "./lumio-page.js?v=4";
 import {news, panels} from "./lumio-panels-data.js?v=2";
 import {backCalls, offCalls} from "./lumio-room-core.js?v=10";
 import {iconFor, kindOf, statusText, weatherIcon} from "./lumio-room-tiles.js?v=16";
@@ -22,7 +22,7 @@ class House extends Page {
   constructor(root, options) {
     super(root, options, "house");
     readRule(this.hass).then(all => { this.all = all; this.redraw(); });
-    if (this.admin) import("./lumio-manage-data.js?v=6").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
+    if (this.admin) import("./lumio-manage-data.js?v=7").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
     this.hass.callWS?.({type: "config/label_registry/list"}).then(labels => { this.labels = labels; this.redraw(); }, () => {});
     this.draw();
   }

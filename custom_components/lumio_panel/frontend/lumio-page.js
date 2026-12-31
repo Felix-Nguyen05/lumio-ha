@@ -4,7 +4,7 @@
 // into the one on screen (morph), so a press, the focus and an open list survive the next state. Presses go by data-a: the name of
 // a method in `acts`, with the pressed element.
 import {h, icon, morph, openHa} from "./lumio-dom.js?v=2";
-import {textsFor} from "./lumio-pages-text.js?v=3";
+import {textsFor} from "./lumio-pages-text.js?v=4";
 
 const CSS = new URL("./lumio-pages.css?v=3", import.meta.url).href;
 const QUIET = 150;  // ms between two drawings: a busy house reports many states a second

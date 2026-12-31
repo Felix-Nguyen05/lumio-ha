@@ -21,7 +21,7 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ### Thay đổi
 
-- **Thiết bị chưa gán phòng không còn tự lên màn chính.** Áp dụng cho màn chính của Lumio và trang Nhà. Gán phòng cho thiết bị trong Home Assistant là nó tự lên, hoặc bấm **Xem và thêm** để chọn tay. Màn chính bạn đã tự xếp thẻ thì giữ nguyên; báo khói, gas, rò nước và báo động luôn hiện. Muốn như trước thì bật **Cho phép tất cả** ở trang Màn Lumio.
+- **Thiết bị chưa gán phòng không còn tự lên màn chính.** Áp dụng cho màn chính của Lumio và trang Nhà. Gán phòng cho thiết bị trong Home Assistant là nó tự lên, hoặc bấm **Xem và thêm** để chọn tay. Màn chính bạn đã tự xếp thẻ thì giữ nguyên, và trang Màn Lumio có nút **Dọn** để bỏ các thẻ chưa gán phòng, xem lại rồi mới lưu. Báo khói, gas, rò nước và báo động luôn hiện. Muốn như trước thì bật **Cho phép tất cả** ở trang Màn Lumio.
 - **Dashboard Lumio gọn lại.** Các tab nay là Nhà, Phòng, Màn Lumio, Thiết bị; thêm Kho giao diện khi có. Cài đặt của từng panel mở từ trang Màn Lumio thay vì mỗi panel một tab. Trang Phòng hiện từng phòng, chọn bằng hàng nút trên cùng, theo thứ tự khu vực của Home Assistant. Người không phải quản trị viên không còn thấy tab Thiết bị vì họ không lưu được ở đó. Đường dẫn cũ vẫn mở được.
 - **Cổng, cửa và cửa gara trong thẻ phòng phải giữ nút một giây mới mở,** như trên màn Lumio. Đóng và dừng vẫn một chạm. Rèm không đổi. Cổng đang hiện như rèm thì mở cổng đó trong Home Assistant, đặt **Hiển thị dưới dạng** là Cổng.
 - Các màn trùng tên được phân biệt bằng tên phòng hoặc số thứ tự ở mọi trang. Trang Màn Lumio nhắc đặt tên riêng.

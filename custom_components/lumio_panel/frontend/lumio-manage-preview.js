@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q6: the panel's side of the Devices page: its pages as tabs, a sketch of one page, and the list of that page's
 // cards, where everything is done. The layout is only ever read from and changed in app.draft.
-import {PAGE_TILES, boards, canPlace, ownPage} from "./lumio-manage-data.js?v=6";
-import {ALL_TILES} from "./lumio-manage-draft.js?v=6";
-import {h, icon, iconOf, isOn, notice, pageIcon, pageName, rowName, setAttr, setText, statusOf, sync, tileName} from "./lumio-manage-ui.js?v=6";
+import {PAGE_TILES, boards, canPlace, ownPage} from "./lumio-manage-data.js?v=7";
+import {ALL_TILES} from "./lumio-manage-draft.js?v=7";
+import {h, icon, iconOf, isOn, notice, pageIcon, pageName, rowName, setAttr, setText, statusOf, sync, tileName} from "./lumio-manage-ui.js?v=7";
 import {SIZES, parseWidget, widgetSize} from "./lumio-room-core.js?v=10";
 
 export const LOT = 60;  // cards drawn at a time, in the list and in the sketch

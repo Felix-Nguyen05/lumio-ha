@@ -9,7 +9,7 @@
 //   entity_domains         domains it draws besides CONTROLS, such as "vacuum" (C-043)
 //   sensor_classes         classes of sensor it draws by itself besides the four of AUTO_CLASSES, such as "pm25" (C-043)
 // Humidifiers are the one thing it does not say. Panel 1.0.0 is the first to draw them, so there its version tells.
-import {arranged, needsNoRoom} from "./lumio-home-rule.js?v=1";
+import {arranged, needsNoRoom} from "./lumio-home-rule.js?v=2";
 import {panelSelects, parseWidget, widgetForms, widgetNames} from "./lumio-room-core.js?v=10";
 import {isOn, kindOf} from "./lumio-room-tiles.js?v=16";
 import {CARDS, VIA_WORDS} from "./lumio-manage-text.js?v=3";
