@@ -3,7 +3,8 @@
 // PLAN-097 G9: the store page on screen (D-029 part B). Every change builds the page again and moves only the differences into the
 // one on screen, so a press, the focus and an open dialog survive a panel that reports its progress.
 // Names of packs and panels only ever become text nodes and attributes (h() of lumio-dom.js).
-import {attr, h, icon, morph, openHa, setAttr, setText, setTone} from "./lumio-dom.js?v=1";
+import {attr, h, icon, morph, openHa, setAttr, setText, setTone} from "./lumio-dom.js?v=2";
+import {panelNames} from "./lumio-room-core.js?v=10";
 import {Store} from "./lumio-store-data.js?v=3";
 
 const file = path => new URL(path, import.meta.url).href;
@@ -53,7 +54,7 @@ export class StorePage {
     if (before && ["devices", "connected", "config", "themes", "locale", "user"].every(key => before[key] === hass[key])) return;
     this.admin = hass.user?.is_admin === true;
     store.language((hass.locale?.language || hass.language || "en").startsWith("vi") ? 0 : 1);
-    store.takeNames(Object.fromEntries(Object.values(hass.devices || {}).map(device => [device.id, device.name_by_user || device.name || ""])));
+    store.takeNames({...Object.fromEntries(Object.values(hass.devices || {}).map(device => [device.id, device.name_by_user || device.name || ""])), ...Object.fromEntries(panelNames(hass))});
     // After a restart the integration comes later than the connection, and only then can the page ask again.
     if (hass.connected === false) { this.lost = true; this.#rows = null; }
     else if ((hass.config?.state ?? "RUNNING") === "RUNNING") this.lost = false;

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // What the Home page of the dashboard knows, as pure functions without DOM. Names in the results come from the house: put them on
 // the page as text, never as HTML. A `say` is a key of lumio-pages-text.js.
-import {ON_DOMAINS, groupByArea, isRunning, isThing, roomReading} from "./lumio-room-core.js?v=9";
+import {ON_DOMAINS, groupByArea, isRunning, isThing, roomReading} from "./lumio-room-core.js?v=10";
 
 const domainOf = id => id.split(".")[0];
 const number = state => {
@@ -23,6 +23,9 @@ const DANGER = {smoke: "smoke", gas: "gas", carbon_monoxide: "monoxide", moistur
 const OPENINGS = ["door", "garage_door", "opening", "window"];
 const GATES = ["door", "garage", "gate"];
 const LEVELS = ["alarm", "warn", "note"];
+const hiddenBy = entry => !!(entry?.hidden || entry?.hidden_by);
+// A group in Home Assistant names its members in this attribute.
+const membersOf = state => Array.isArray(state.attributes?.entity_id) ? state.attributes.entity_id : [];
 export const LOW_BATTERY = 15;  // percent
 
 /** Does this one watch over the house? Then not hearing from it matters too. */
@@ -54,12 +57,26 @@ function lowBattery(id, state, entry) {
 // Things people switch themselves; a TV that is off at the wall is no fault.
 const HANDS = ["light", "switch", "cover", "climate", "fan", "humidifier", "camera", "vacuum", "valve", "water_heater"];
 
+/** Is this a group whose members all stand here by themselves? One that also holds something without a class or out of sight stays. */
+function repeats(hass, state) {
+  const members = membersOf(state);
+  return members.length > 0 && members.every(id => {
+    const member = hass.states[id];
+    return member && !hiddenBy(hass.entities?.[id]) && (watches(id, member) || member.attributes?.device_class);
+  });
+}
+/** Without the groups whose members are all in the list too, so that nothing counts twice. */
+function single(states) {
+  const ids = new Set(states.map(state => state.entity_id));
+  return states.filter(state => { const members = membersOf(state); return !members.length || !members.every(id => ids.has(id)); });
+}
+
 /** @returns {{items: {level, say, id, args}[], seen: {openings, locks, danger}, lost: string[]}} lost: one entity per device that is gone. */
 export function attention(hass) {
   const items = [], seen = {openings: 0, locks: 0, danger: 0}, lost = new Map();
   for (const [id, state] of Object.entries(hass.states || {})) {
-    const entry = hass.entities?.[id], hidden = !!(entry?.hidden || entry?.hidden_by);
-    if (hidden || entry?.platform === "lumio_panel") continue;
+    const entry = hass.entities?.[id];
+    if (hiddenBy(entry) || entry?.platform === "lumio_panel" || repeats(hass, state)) continue;
     if (lowBattery(id, state, entry)) items.push({level: "note", say: number(state) === null ? "battery" : "battery_at", id, args: number(state) === null ? [] : [Math.round(number(state))]});
     if (entry?.entity_category) continue;
     const found = concern(id, state);
@@ -97,7 +114,7 @@ export function rooms(hass) {
   const rank = area => floors.includes(area.floor_id) ? floors.indexOf(area.floor_id) : floors.length;
   return Object.entries(hass.areas || {}).filter(([id]) => groups[id].length)
     .map(([id, area], i) => {
-      const states = groups[id], climate = states.find(state => state.entity_id.startsWith("climate.") && Number.isFinite(state.attributes?.current_temperature));
+      const states = single(groups[id]), climate = states.find(state => state.entity_id.startsWith("climate.") && Number.isFinite(state.attributes?.current_temperature));
       const lights = states.filter(state => isLight(state) && state.state !== "unavailable");
       return {id, i, name: area.name || id, icon: area.icon || null, rank: rank(area), floor: hass.floors?.[area.floor_id]?.name || null,
         temperature: roomReading(hass, area, states, "temperature") ?? climate?.attributes.current_temperature ?? null, humidity: roomReading(hass, area, states, "humidity"),
@@ -109,10 +126,8 @@ export function rooms(hass) {
 /** Everything that runs, in a room or not: lights first, then by name. */
 export function running(hass) {
   const order = new Intl.Collator(hass.locale?.language, {numeric: true}), rank = id => ON_DOMAINS.indexOf(domainOf(id));
-  return Object.values(hass.states || {}).filter(state => {
-    const id = state.entity_id, entry = hass.entities?.[id];
-    return ON_DOMAINS.includes(domainOf(id)) && isRunning(state) && (!entry || isThing(id, entry));
-  }).sort((a, b) => rank(a.entity_id) - rank(b.entity_id) || order.compare(nameOf(a), nameOf(b)));
+  return single(Object.values(hass.states || {}).filter(({entity_id: id}) => ON_DOMAINS.includes(domainOf(id)) && (!hass.entities?.[id] || isThing(id, hass.entities[id]))))
+    .filter(isRunning).sort((a, b) => rank(a.entity_id) - rank(b.entity_id) || order.compare(nameOf(a), nameOf(b)));
 }
 
 // ---- the top line ----

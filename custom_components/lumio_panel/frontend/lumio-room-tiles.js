@@ -3,7 +3,7 @@
 // Tile markup per kind × size, ported from the PLAN-033 panel design (design/ha-ui/TILES-SPEC.md).
 // Controls carry data-* attributes; the card turns them into service calls.
 import {ICONS} from "./lumio-room-icons.js?v=3";
-import {bucket, lunar, lunarYearName, parseWidget, widgetNames} from "./lumio-room-core.js?v=9";
+import {bucket, lunar, lunarYearName, parseWidget, widgetNames} from "./lumio-room-core.js?v=10";
 
 export const WORDS = {
   on: ["Bật", "On"], onNow: ["Đang bật", "On"], off: ["Tắt", "Off"], unavailable: ["Mất kết nối", "Offline"], unknown: ["Chưa có dữ liệu", "Unknown"],
@@ -32,7 +32,7 @@ export const WORDS = {
   triggered: ["Đang báo động!", "Triggered!"],
   locked: ["Đã khoá", "Locked"], unlocked: ["Đang mở", "Unlocked"], locking: ["Đang khoá…", "Locking…"],
   unlocking: ["Đang mở khoá…", "Unlocking…"], jammed: ["Bị kẹt", "Jammed"],
-  holdUnlock: ["Giữ 1 s để mở khoá", "Hold 1 s to unlock"], holdLock: ["Giữ 1 s để khoá", "Hold 1 s to lock"],
+  holdOpen: ["Giữ 1 s để mở", "Hold 1 s to open"], holdUnlock: ["Giữ 1 s để mở khoá", "Hold 1 s to unlock"], holdLock: ["Giữ 1 s để khoá", "Hold 1 s to lock"],
   battery: ["Pin", "Battery"], changed: ["Đổi lúc {0}", "Changed at {0}"],
   power: ["Công suất", "Power"], today: ["Hôm nay", "Today"], week: ["7 ngày · kWh", "7 days · kWh"],
   low: ["Thấp", "Low"], high: ["Cao", "High"], avg: ["TB", "Avg"], hours24: ["24 giờ", "24 h"],
@@ -116,11 +116,15 @@ function lightIcon(id, on) {
   if (/night|ngu/.test(id)) return "dev_night_light_" + s;
   return "dev_light_ceiling_" + s;
 }
+/** A cover people come in through: opened by holding, never by one tap. The same classes as on the panel (ObjectModel.entrance). */
+export const isEntrance = (kind, state) => kind === "cover" && ["door", "garage", "gate"].includes(state?.attributes?.device_class);
+const COVER_ICONS = {door: "sensor_door_", gate: "sensor_door_", window: "sensor_window_", awning: "dev_blind_", blind: "dev_blind_", shade: "dev_blind_", shutter: "dev_blind_"};
+
 export function iconFor(kind, state, id) {
   const on = isOn(kind, state), a = state?.attributes || {};
   switch (kind) {
     case "light": return lightIcon(id, on);
-    case "cover": return (a.device_class === "blind" || a.device_class === "shade" ? "dev_blind_" : "dev_curtain_") + (on ? "open" : "closed");
+    case "cover": return a.device_class === "garage" ? "room_garage" : (COVER_ICONS[a.device_class] || "dev_curtain_") + (on ? "open" : "closed");
     case "climate": return on ? "dev_ac_on" : "dev_ac_off";
     case "fan": return "dev_fan";
     case "humidifier": return "sensor_humidity";
@@ -269,7 +273,20 @@ K.light = (c, size) => {
     `<div class="glow" style="background:radial-gradient(circle at 50% 45%,${rgb(color, on ? .9 : .15)} 0%,transparent ${30 + pct / 2}%)">${bulb(72)}</div>`;
   return `<div class="split">${vbar}${detail}${side}</div>`;
 };
+function entrance(c, size) {
+  const t = k => word(k, c.lang), a = c.state.attributes, f = a.supported_features || 0, now = c.state.state, pos = a.current_position;
+  const moving = ["opening", "closing"].includes(now), hint = t("holdOpen"), off = c.disabled ? " disabled" : "";
+  const open = f & 1 && !moving && (now !== "open" || Number.isFinite(pos) && pos < 100), close = f & 2 && !moving && now !== "closed";
+  const one = (key, act, name) => btn("mini", svg(name, 16) + `<span>${esc(t(key))}</span>`, t(key) + " · " + c.name, act);
+  const others = [moving && f & 8 && one("stop", "cover.stop_cover", "ui_pause"), close && one("close", "cover.close_cover", c.icon.replace("_open", "_closed"))].filter(Boolean).join("");
+  const row = others && `<div class="row btns">${others}</div>`, hold = `data-hold="cover.open_cover" aria-label="${esc(hint + " · " + c.name)}"${off}`;
+  if (size === "m") return head(c, `<span class="ic${c.on ? " solid" : ""}">${svg(c.icon)}</span>`) + `<div class="ctl row">${row}${open ? `<button type="button" class="holdbar" ${hold}><span class="hf"></span><span class="hl">${esc(hint)}</span></button>` : ""}</div>`;
+  const px = size === "xl" ? 196 : 160;
+  return `<div class="split"><div class="holdbox">${open ? `<button type="button" class="holdring" ${hold} style="width:${px}px;height:${px}px">${ring(0, px, 8, "hold")}<span class="hc">${svg(c.icon, 44)}<b>${esc(c.status)}</b></span></button><small>${esc(hint)}</small>`
+    : `<span class="ic${c.on ? " solid" : ""}">${svg(c.icon, 44)}</span>`}</div><div class="col"><b class="nm">${esc(c.name)}</b><span class="st">${esc(c.status)}</span>${row}</div></div>`;
+}
 K.cover = (c, size) => {
+  if (isEntrance("cover", c.state)) return entrance(c, size);
   const a = c.state.attributes, t = k => word(k, c.lang), f = a.supported_features || 0;
   const pos = Number.isFinite(a.current_position) ? a.current_position : c.on ? 100 : 0;
   const win = `<span class="win${["opening", "closing"].includes(c.state.state) ? " moving" : ""}" style="--p:${1 - .86 * pos / 100}"><i class="sky"></i><i class="pl"></i><i class="pr"></i><i class="rod"></i></span>`;
@@ -462,6 +479,6 @@ export function tapAction(kind, state) {
   if (!state || state.state === "unavailable") return null;
   if (kind === "light" || kind === "fan" || kind === "humidifier" || kind === "switch" || kind === "media_player") return [kind, "toggle"];
   if (kind === "climate") return ["climate", state.state === "off" ? "turn_on" : "turn_off"];
-  if (kind === "cover") return ["cover", "toggle"];
+  if (kind === "cover") return isEntrance(kind, state) ? null : ["cover", "toggle"];
   return null;
 }

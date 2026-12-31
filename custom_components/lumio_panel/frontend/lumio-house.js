@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // The Home page of the dashboard, the first one a customer sees: what needs a look, the scenes, the rooms and what runs.
 // Loaded by lumio-house-card in lumio-panel.js.
-import {areaIcon, h, icon} from "./lumio-dom.js?v=1";
-import {areaOf, attention, greeting, hourAt, indoor, nameOf, rooms, running, scenes, weather} from "./lumio-house-data.js?v=1";
-import {Page, line} from "./lumio-page.js?v=1";
-import {news, panels} from "./lumio-panels-data.js?v=1";
-import {backCalls, offCalls} from "./lumio-room-core.js?v=9";
-import {iconFor, kindOf, statusText, weatherIcon} from "./lumio-room-tiles.js?v=15";
+import {areaIcon, h, icon} from "./lumio-dom.js?v=2";
+import {areaOf, attention, greeting, hourAt, indoor, nameOf, rooms, running, scenes, weather} from "./lumio-house-data.js?v=2";
+import {Page, fold, line} from "./lumio-page.js?v=2";
+import {news, panels} from "./lumio-panels-data.js?v=2";
+import {backCalls, offCalls} from "./lumio-room-core.js?v=10";
+import {iconFor, kindOf, statusText, weatherIcon} from "./lumio-room-tiles.js?v=16";
 
 const FEW = {scenes: 8, running: 6, look: 5};
 const ICONS = {smoke: "sensor_smoke_alarm", gas: "sensor_gas_alarm", monoxide: "sensor_gas_alarm", leak: "sensor_leak_alarm", alarm_on: "alarm_home", alarm_soon: "alarm_home",
@@ -71,12 +71,8 @@ class House extends Page {
       return line(level, ICONS[say] || iconFor(kindOf(id), state, id), nameOf(state), [t(say, ...args), areaOf(hass, id)?.name].filter(Boolean).join(" · "), {"data-a": "info", "data-id": id, "data-k": say + id});
     });
     for (const {say, args, level, icon: name} of news(panels(hass), this.admin)) lines.push(line(level, name, t(say, ...args), "", {"data-a": "panels", "data-k": say}));
-    if (lost.length) {
-      lines.push(h("button.item.note", {"data-a": "more", "data-id": "lost", "data-k": "lost", "aria-expanded": this.shown.has("lost")}, h("span.pic", {}, icon("sys_link_off")),
-        h("span.what", {}, h("b", {}, t("lost", lost.length)), h("small", {}, lost.slice(0, 3).map(id => nameOf(hass.states[id])).join(", ") + (lost.length > 3 ? "…" : ""))), icon("ui_chevron_down", 18)));
-      if (this.shown.has("lost")) lines.push(...lost.map(id => h("button.item.sub", {"data-a": "info", "data-id": id, "data-k": "lost" + id}, h("span.what", {}, h("b", {}, nameOf(hass.states[id])),
-        areaOf(hass, id) && h("small", {}, areaOf(hass, id).name)), icon("ui_chevron_right", 18))));
-    }
+    if (lost.length) lines.push(...fold("note", "sys_link_off", t("lost", lost.length), lost.slice(0, 3).map(id => nameOf(hass.states[id])).join(", ") + (lost.length > 3 ? "…" : ""),
+      {"data-a": "more", "data-id": "lost", "data-k": "lost"}, this.shown.has("lost"), lost.map(id => [{"data-a": "info", "data-id": id, "data-k": "lost" + id}, nameOf(hass.states[id]), areaOf(hass, id)?.name])));
     if (!lines.length) {
       // Only say that all is well about what the house can tell.
       const watched = [["n_openings", seen.openings], ["n_locks", seen.locks], ["n_danger", seen.danger]].filter(([, n]) => n).map(([key, n]) => t(key, n));

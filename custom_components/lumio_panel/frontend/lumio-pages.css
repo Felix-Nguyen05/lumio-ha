@@ -53,6 +53,7 @@ section { min-width: 0; }
 .item { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 62px; padding: 9px 16px; }
 .item + .item { border-top: 1px solid var(--line); }
 .item > svg { color: var(--dim); }
+.item[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .item .btn { position: relative; z-index: 1; }
 .items > .more { border-top: 1px solid var(--line); padding: 0 16px; }
 .pic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex: none; background: color-mix(in srgb, var(--tint, var(--text)) 14%, var(--card)); color: color-mix(in srgb, var(--tint, var(--text)) 55%, var(--text)); }

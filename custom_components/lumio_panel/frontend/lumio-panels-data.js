@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // What the Lumio panels page knows about all panels of the house, as pure functions without DOM. A `say` is a key of lumio-pages-text.js.
+import {panelNames} from "./lumio-room-core.js?v=10";
+
 const DOMAIN = "lumio_panel";
 const known = state => !!state && !["unknown", "unavailable"].includes(state.state);
 export const WEAK = -75;  // dBm: below it Wi-Fi drops out
@@ -20,22 +22,32 @@ function entries(hass) {
   return listed.panels;
 }
 
+// After a restart Home Assistant dates every state anew: "offline since" would be the time of the restart.
+const SETTLE = 120000;
+function startOf(hass) {
+  let first = Infinity;
+  for (const {last_changed: at} of Object.values(hass.states || {})) if (at) first = Math.min(first, Date.parse(at) || Infinity);
+  return first;
+}
+
 /**
- * Every panel, by name. states: by translation key ("backlight", "volume", "app"...), only what is there.
- * status: "on", "updating", "off", or "wait" for a panel Home Assistant has paired but not loaded.
+ * Every panel, by name; twin: others had the same name. states: by translation key ("backlight", "volume", "app"...), only what is there.
+ * since: when it was last heard, null when nobody knows. status: "on", "updating", "off", or "wait" for a panel Home Assistant has paired but not loaded.
  */
 export function panels(hass) {
   const own = entries(hass), order = new Intl.Collator(hass.locale?.language, {numeric: true});
   const ids = new Set([...own.keys(), ...Object.values(hass.devices || {}).filter(device => device.identifiers?.some(([domain]) => domain === DOMAIN)).map(device => device.id)]);
+  const names = panelNames(hass);
+  let start;
   return [...ids].map(id => {
     const device = hass.devices?.[id] || {}, states = {};
     for (const [key, entity] of Object.entries(own.get(id) || {})) if (hass.states?.[entity]) states[key] = hass.states[entity];
     const all = Object.values(states), online = states.screen ? known(states.screen) : all.some(known);
     const busy = ["app", "core", "rom"].map(key => states[key]).find(state => state?.attributes?.in_progress);
-    const percent = busy?.attributes.update_percentage;
-    return {id, name: device.name_by_user || device.name || "Lumio", area: hass.areas?.[device.area_id]?.name || "", states, online,
+    const percent = busy?.attributes.update_percentage, left = online || !states.screen ? 0 : Date.parse(states.screen.last_changed) || 0;
+    return {id, name: names.get(id) || "Lumio", twin: names.twins.has(id), area: hass.areas?.[device.area_id]?.name || "", states, online,
       status: !all.length ? "wait" : busy ? "updating" : online ? "on" : "off", percent: Number.isFinite(percent) ? Math.round(percent) : null,
-      since: online || !states.screen ? null : Date.parse(states.screen.last_changed) || null,
+      since: left && left - (start ??= startOf(hass)) > SETTLE ? left : null,
       dark: online && states.backlight?.state === "off",
       version: key => states[key]?.attributes?.installed_version || (key === "app" ? device.sw_version : null) || null,
       // The offer for `key`, null without one. While it installs the state stays "on".
@@ -51,17 +63,21 @@ const signal = panel => known(panel.states.wifi_signal) ? Number(panel.states.wi
 
 /**
  * The to-do list, most pressing first. addon: the update entity of the integration itself, repairs: how many issues Home Assistant has.
- * @returns {{key, say, args, more?, moreArgs?, icon, level, act}[]} act: {to: "entity" | "panel" | "updates" | "repairs", ...}
+ * @returns {{key, say, args, more?, moreArgs?, icon, level, act}[]} act: {to: "entity" | "panel" | "updates" | "repairs" | "list" | "names", ...};
+ * "list" and "names" open to one line for each of act.panels: its page, or where Home Assistant names it.
  */
 export function todo(list, {addon = null, repairs = 0} = {}) {
   const items = [], add = (key, say, args, icon, level, act, more, moreArgs = []) => items.push({key, say, args, icon, level, act, more, moreArgs});
   for (const panel of list) if (panel.online && panel.states.overheated?.state === "on") add("hot" + panel.id, "hot", [panel.name], "sensor_temperature", "alarm", {to: "panel", id: panel.id}, "hot_d");
-  for (const panel of list) if (panel.status === "off") add("gone" + panel.id, "gone", [panel.name], "sys_link_off", "warn", {to: "panel", id: panel.id}, "gone_d", [panel.since]);
+  const gone = list.filter(panel => panel.status === "off"), twins = list.filter(panel => panel.twin);
+  if (gone.length === 1) add("gone", "gone", [1, gone[0].name], "sys_link_off", "warn", {to: "panel", id: gone[0].id}, gone[0].since ? "gone_since" : "gone_d", [gone[0].since]);
+  else if (gone.length) add("gone", "gone", [gone.length], "sys_link_off", "warn", {to: "list", panels: gone}, "gone_all_d");
   if (addon?.state === "on") add("addon", "addon_new", [addon.attributes?.latest_version || ""], "sys_update", "warn", {to: "entity", id: addon.entity_id}, list.length ? "addon_new_d" : undefined);
   const updates = updatesOf(list), waiting = [...new Set(updates.map(({panel}) => panel))];
   if (waiting.length) add("apps", "apps_new", [waiting.length, waiting[0].name], "sys_update", "note", {to: "updates"});
   for (const panel of list) if (panel.online && panel.offer("rom")) add("rom" + panel.id, "rom_new", [panel.name, panel.offer("rom")], "sys_update", "note", {to: "entity", id: panel.states.rom.entity_id}, "rom_new_d");
   for (const panel of list) if (panel.online && signal(panel) !== null && signal(panel) < WEAK) add("weak" + panel.id, "weak", [panel.name, signal(panel)], "sys_network", "note", {to: "panel", id: panel.id}, "weak_d");
+  if (twins.length) add("twins", "twins", [twins.length], "sys_display", "note", {to: "names", panels: twins}, "twins_d");
   if (repairs) add("repairs", "repairs", [repairs], "ui_warning", "warn", {to: "repairs"});
   return items;
 }

@@ -211,6 +211,32 @@ export function panelSelects(hass) {
   return selects.list;
 }
 
+// Device id → name of every panel. Often they all keep the name they came with; what sets those apart is the room, else a number in
+// the order they were added. `twins` has their ids. Made again only when Home Assistant replaces the devices or the areas.
+let named;
+export function panelNames(hass) {
+  if (named?.devices === hass.devices && named.areas === hass.areas) return named.names;
+  const names = new Map(), same = new Map();
+  names.twins = new Set();
+  for (const device of Object.values(hass.devices || {})) {
+    if (!device.identifiers?.some(([domain]) => domain === "lumio_panel")) continue;
+    const name = (device.name_by_user || device.name || "Lumio").trim(), key = name.toLowerCase();
+    names.set(device.id, name);
+    same.set(key, [...same.get(key) || [], device]);
+  }
+  for (const twins of same.values()) {
+    if (twins.length < 2) continue;
+    const rooms = twins.map(device => hass.areas?.[device.area_id]?.name), apart = rooms.every(Boolean) && new Set(rooms).size === rooms.length;
+    if (!apart) twins.sort((a, b) => (a.created_at || 0) - (b.created_at || 0) || (a.id < b.id ? -1 : 1));
+    twins.forEach((device, i) => {
+      names.twins.add(device.id);
+      names.set(device.id, `${names.get(device.id)} (${apart ? rooms[i] : i + 1})`);
+    });
+  }
+  named = {devices: hass.devices, areas: hass.areas, names};
+  return names;
+}
+
 // Panel layout entity: the layout select that carries C-001 `pages`, preferring the chosen panel device.
 export function panelLayout(hass, deviceId) {
   let found = null;

@@ -14,6 +14,8 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 ### Thay đổi
 
 - **Dashboard Lumio gọn lại.** Các tab nay là Nhà, Phòng, Màn Lumio, Thiết bị; thêm Kho giao diện khi có. Cài đặt của từng panel mở từ trang Màn Lumio thay vì mỗi panel một tab. Trang Phòng hiện từng phòng, chọn bằng hàng nút trên cùng, theo thứ tự khu vực của Home Assistant. Người không phải quản trị viên không còn thấy tab Thiết bị vì họ không lưu được ở đó. Đường dẫn cũ vẫn mở được.
+- **Cổng, cửa và cửa gara trong thẻ phòng phải giữ nút một giây mới mở,** như trên màn Lumio. Đóng và dừng vẫn một chạm. Rèm không đổi. Cổng đang hiện như rèm thì mở cổng đó trong Home Assistant, đặt **Hiển thị dưới dạng** là Cổng.
+- Các màn trùng tên được phân biệt bằng tên phòng hoặc số thứ tự ở mọi trang. Trang Màn Lumio nhắc đặt tên riêng.
 - Nhiệt độ phòng lấy từ cảm biến bạn đã chọn cho khu vực trong Home Assistant; chưa chọn thì lấy trung bình, bỏ qua tủ lạnh và bình nóng lạnh.
 - **Kho giao diện lấy theme và bộ icon từ kho riêng [lumio-themes](https://github.com/Felix-Nguyen05/lumio-themes).** Cập nhật tích hợp này thì mới thấy theme.
 - Kho giao diện nhận theme có hai nửa sáng và tối. Panel để nền tối cho tới khi bạn chọn Tự động hoặc Luôn sáng trong Cài đặt của máy.
@@ -23,6 +25,8 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 - **Nút Tắt tất cả trong thẻ phòng không còn tắt nhầm màn Lumio.** Trước đây nút này tắt luôn màn hình, màn chờ và tiếng chạm của panel đặt trong phòng, và các công tắc cài đặt của thiết bị khác. Nay nút chỉ tắt đèn, ổ cắm, quạt, điều hòa, máy tạo ẩm và loa, TV, và có nút **Bật lại**.
 - Một thiết bị không nhận lệnh tắt không còn làm hỏng lệnh của cả phòng.
 - Cảm biến khói, gas, rò nước và chuyển động trong thẻ phòng nói rõ "Có khói", "Khô", "Có người" thay cho chữ chung chung như "Trống" của Home Assistant.
+- Cổng, cửa gara, cửa sổ và mái hiên có hình riêng thay cho hình rèm.
+- Trang Thiết bị mở sẵn một màn đang kết nối khi bạn chưa chọn màn nào.
 - Trang Thiết bị không còn báo "Chưa có màn Lumio nào" khi màn đã ghép nhưng đang chạy ứng dụng bản cũ.
 
 ## [0.5.21] - 2026-12-27

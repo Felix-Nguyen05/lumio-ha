@@ -11,6 +11,7 @@ const panelEntities = hass => Object.values(hass.entities || {}).filter(entity =
   !entity.disabled_by
 );
 const panelName = device => device?.name_by_user || device?.name || "Lumio";
+let panelNames;  // of lumio-room-core.js, once the dashboard has loaded it: also tells apart panels of the same name
 // Shared tile renderer and CSS live next to this script (HA serves them at /lumio_panel_static/).
 // HA loads this file as a module (no currentScript), so fall back to its <script> tag, then the static path.
 const ownScript = globalThis.document?.currentScript?.src ||
@@ -856,7 +857,7 @@ class LumioPanelCard extends HTMLElement {
     if (this.states.kiosk_locked) metric(t("App lock", "Khóa ứng dụng"), () => binary(this.states.kiosk_locked) ?
       (this.states.kiosk_locked.state === "on" ? t("Locked", "Khóa") : t("Temporary exit", "Thoát tạm")) : "—");
     this.bindings.push(() => {
-      title.textContent = panelName(this.device);
+      title.textContent = panelNames?.(this.currentHass).get(this.device?.id) || panelName(this.device);
       offline.hidden = !!this.online;
       chip.classList.toggle("offline", !this.online);
       const transport = this.states.screen?.attributes.link_transport;
@@ -1964,7 +1965,7 @@ class LumioPanelCard extends HTMLElement {
     if (!this.saverLunar && assetBase) {
       // Same lunar calendar as the room card; redraw once it loads.
       this.saverLunar = () => null;
-      import(new URL("lumio-room-core.js?v=9", assetBase).href).then(core => {
+      import(new URL("lumio-room-core.js?v=10", assetBase).href).then(core => {
         this.saverLunar = d => {
           const l = core.lunar(d.getDate(), d.getMonth() + 1, d.getFullYear());
           return {day: l.day, month: l.month, year: core.lunarYearName(l.year)};
@@ -2224,7 +2225,7 @@ class LumioPanelCard extends HTMLElement {
       icons = Object.keys(module.ICONS).map(name => "ic_" + name);
       draw(true);
     }).catch(() => {});
-    import(new URL("lumio-room-core.js?v=9", assetBase).href).then(module => {
+    import(new URL("lumio-room-core.js?v=10", assetBase).href).then(module => {
       core = module;
       draw(true);
     }).catch(() => {});
@@ -2623,7 +2624,7 @@ class LumioLayoutPreview extends HTMLElement {
       const root = this.shadowRoot;
       const css = document.createElement("link");
       css.rel = "stylesheet";
-      css.href = new URL("lumio-room.css?v=15", data.base).href;
+      css.href = new URL("lumio-room.css?v=16", data.base).href;
       const local = document.createElement("style");
       local.textContent = `:host{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;background:#0e1014}
         .pv{position:absolute;left:0;top:0;width:819.2px;height:460.8px;transform-origin:0 0;overflow:hidden;
@@ -2658,7 +2659,7 @@ class LumioLayoutPreview extends HTMLElement {
       });
       root.append(css, local, this.stage);
       if (!tileModule) {
-        tileModule = import(new URL("lumio-room-tiles.js?v=15", data.base).href).catch(() => null);
+        tileModule = import(new URL("lumio-room-tiles.js?v=16", data.base).href).catch(() => null);
       }
       tileModule.then(module => { this.module = module; if (this.data) this.draw(); });
     }
@@ -2720,12 +2721,14 @@ class LumioLayoutPreview extends HTMLElement {
 // PLAN-100 M5: no empty store. The page is there once Lumio has published a pack; the list is for administrators, and so is the page.
 // The first question after a start waits for GitHub, the dashboard does not: a late answer counts the next time it opens.
 const STORE_MS = 1000;
+const loadNames = () => panelNames || Promise.race([new Promise(resolve => setTimeout(resolve, STORE_MS)),
+  (async () => { ({panelNames} = await import(new URL("lumio-room-core.js?v=10", assetBase).href)); })().catch(() => {})]);
 const hasStore = hass => !hass.user?.is_admin ? false : Promise.race([new Promise(resolve => setTimeout(resolve, STORE_MS, false)),
   Promise.resolve(hass.callWS?.({type: "lumio_panel/packs/list"})).then(list => list?.status !== "not_published" && list?.packs?.length > 0, () => false)]);
 
 class LumioDashboard extends HTMLElement {
   static async generate(config, hass) {
-    const [look, store] = await Promise.all([lumioLook(hass), hasStore(hass)]);
+    const [look, store] = await Promise.all([lumioLook(hass), hasStore(hass), loadNames()]);
     const entries = panelEntities(hass).filter(entry => hass.states[entry.entity_id]);
     const ids = new Set(entries.map(entry => entry.device_id));
     for (const device of Object.values(hass.devices || {})) {
@@ -2747,7 +2750,7 @@ class LumioDashboard extends HTMLElement {
         const diagnostics = entries.filter(entry => entry.device_id === id && entry.entity_category === "diagnostic").map(entry => entry.entity_id);
         const card = {type: "custom:lumio-panel-card", device_id: id, devices: "devices"};
         if (diagnostics.length) card.diagnostics = {type: "entities", entities: diagnostics, show_header_toggle: false};
-        views.push({type: "panel", title: panelName(hass.devices?.[id]), path: id, subview: true, back_path: base + "/panels", cards: [card]});
+        views.push({type: "panel", title: panelNames?.(hass).get(id) || panelName(hass.devices?.[id]), path: id, subview: true, back_path: base + "/panels", cards: [card]});
       }
     }
     for (const view of look ? views : []) {
@@ -2840,18 +2843,18 @@ class LumioPageCard extends HTMLElement {
 }
 class LumioHouseCard extends LumioPageCard {
   title = ["Không mở được trang Nhà", "The Home page did not load"];
-  load() { return import(new URL("lumio-house.js?v=1", assetBase).href); }
+  load() { return import(new URL("lumio-house.js?v=2", assetBase).href); }
   options() { return {fail: error => this.fail(error)}; }
 }
 class LumioPanelsCard extends LumioPageCard {
   title = ["Không mở được trang Màn Lumio", "The Lumio panels page did not load"];
-  load() { return import(new URL("lumio-panels.js?v=1", assetBase).href); }
+  load() { return import(new URL("lumio-panels.js?v=2", assetBase).href); }
   options() { return {fail: error => this.fail(error), addon: lumioUpdate}; }
 }
 class LumioManageCard extends LumioPageCard {
   // Same words as load_fail and load_fail_d in lumio-manage-text.js, which may be the file that did not come.
   title = ["Không mở được trang Thiết bị", "The Devices page did not load"];
-  load() { return import(new URL("lumio-manage.js?v=4", assetBase).href); }
+  load() { return import(new URL("lumio-manage.js?v=5", assetBase).href); }
   options() { return {grid: {gridSpot, packTiles}, go: arrival("devices")}; }
 }
 
