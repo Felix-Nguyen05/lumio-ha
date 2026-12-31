@@ -6,13 +6,24 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ### Added
 
+- **A Home page, the first page of the Lumio dashboard.** It opens on what needs a look (smoke, gas, water leaks, open doors, unlocked locks, low batteries, devices that are offline), your scenes, the rooms and what is on. Turn off the lights of a room or of the whole home with one touch, and press **Turn back on** if it was a slip.
+- **A Lumio panels page to manage all panels in one place.** It tells you which panel is offline, too hot, on weak Wi-Fi or has an update. One button updates the app on all of them, one panel after the other. Set brightness and volume, turn the screens on or off and send a message to all panels at once.
 - **The sounds of a panel can be changed.** The store has a Sounds section: choose a sound set for one panel or for the whole home, and listen to it on the panel itself. Needs a coming Lumio Panel version; the Warm wood set is built in. The alarm sounds the same with every set.
 - **Robot vacuums, water heaters, valves and more alarms on the panel.** With a coming Lumio Panel version, the Devices page and the layout editor let you add robot vacuums, water heaters, water valves, smoke, gas, carbon monoxide and water leak sensors, presence sensors and fine dust (PM2.5) sensors. A panel that cannot draw them yet is not offered them.
 
 ### Changed
 
+- **A tidier Lumio dashboard.** The tabs are now Home, Rooms, Lumio panels and Devices, plus the store when there is one. The settings of a panel open from the Lumio panels page instead of a tab for each panel. Rooms shows one room at a time, picked from the buttons at the top, in Home Assistant's order of areas. Users who are not administrators no longer see the Devices tab, because they cannot save there. Old links still open.
+- The temperature of a room comes from the sensor you chose for its area in Home Assistant, or else is the mean of its sensors without fridges and water heaters.
 - **The theme store takes themes and icon sets from their own repository, [lumio-themes](https://github.com/Felix-Nguyen05/lumio-themes).** Update this integration to see them.
 - The theme store accepts themes with a light and a dark half. A panel stays dark until you choose Automatic or Always light in its Settings.
+
+### Fixed
+
+- **All off on the room card no longer turns off the Lumio panel.** It used to switch off the screen, the screensaver and the touch sounds of a panel in that room, and the configuration switches of other devices. It now turns off lights, sockets, fans, air conditioners, humidifiers, speakers and TVs only, and offers **Turn back on**.
+- One device that cannot be turned off no longer makes the command fail for the whole room.
+- In Vietnamese, smoke, gas, leak and motion sensors on the room card say what they mean instead of Home Assistant's general "Trống".
+- The Devices page no longer says "No Lumio panel yet" when panels are paired but run an old app.
 
 ## [0.5.21] - 2026-12-27
 

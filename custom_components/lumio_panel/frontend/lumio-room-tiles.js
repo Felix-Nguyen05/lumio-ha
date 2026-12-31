@@ -3,7 +3,7 @@
 // Tile markup per kind × size, ported from the PLAN-033 panel design (design/ha-ui/TILES-SPEC.md).
 // Controls carry data-* attributes; the card turns them into service calls.
 import {ICONS} from "./lumio-room-icons.js?v=3";
-import {bucket, lunar, lunarYearName, parseWidget, widgetNames} from "./lumio-room-core.js?v=8";
+import {bucket, lunar, lunarYearName, parseWidget, widgetNames} from "./lumio-room-core.js?v=9";
 
 export const WORDS = {
   on: ["Bật", "On"], onNow: ["Đang bật", "On"], off: ["Tắt", "Off"], unavailable: ["Mất kết nối", "Offline"], unknown: ["Chưa có dữ liệu", "Unknown"],
@@ -44,6 +44,10 @@ export const WORDS = {
     ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]],
   detected: ["Phát hiện", "Detected"], clear: ["Bình thường", "Clear"],
 };
+// Home Assistant's Vietnamese calls a smoke detector at rest "Trống" (empty). These are the panel's words (strings_object.xml).
+const SENSED = {smoke: ["Bình thường", "Có khói"], gas: ["Bình thường", "Rò khí gas"], carbon_monoxide: ["Bình thường", "Có khí CO"],
+  moisture: ["Khô", "Có nước"], motion: ["Không có chuyển động", "Có chuyển động"], occupancy: ["Vắng", "Có người"],
+  sound: ["Yên tĩnh", "Có tiếng động"], vibration: ["Đứng yên", "Có rung"], tamper: ["Bình thường", "Bị cạy phá"]};
 export const word = (key, lang, ...args) =>
   String(WORDS[key]?.[lang] ?? key).replace(/\{(\d)\}/g, (_, i) => args[i] ?? "");
 
@@ -197,7 +201,11 @@ export function statusText(kind, state, lang, hass) {
     case "media_player": return state.state === "playing" && a.media_title ? a.media_title : WORDS[state.state] ? t(state.state) : (hass?.formatEntityState?.(state) || state.state);
     case "lock": return WORDS[state.state] ? t(state.state) : state.state;
     case "sensor": return (hass?.formatEntityState?.(state)) || (state.state + (a.unit_of_measurement ? " " + a.unit_of_measurement : ""));
-    case "binary_sensor": return hass?.formatEntityState?.(state) || t(state.state === "on" ? "detected" : "clear");
+    case "binary_sensor": {
+      const [off, on] = SENSED[a.device_class] || [];
+      if (!lang && off && ["on", "off"].includes(state.state)) return state.state === "on" ? on : off;
+      return hass?.formatEntityState?.(state) || t(state.state === "on" ? "detected" : "clear");
+    }
     case "scene": return t("run");
     case "vacuum": return WORDS[state.state] ? t(state.state) : (hass?.formatEntityState?.(state) || state.state);
     case "weather": return hass?.formatEntityState?.(state) || state.state;

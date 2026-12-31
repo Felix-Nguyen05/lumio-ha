@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-097 G9: the store page on screen (D-029 part B). Every change builds the page again and moves only the differences into the
 // one on screen, so a press, the focus and an open dialog survive a panel that reports its progress.
-// Names of packs and panels only ever become text nodes and attributes (h() of lumio-manage-ui.js).
-import {h, icon, openHa, setAttr, setText, setTone} from "./lumio-manage-ui.js?v=3";
+// Names of packs and panels only ever become text nodes and attributes (h() of lumio-dom.js).
+import {attr, h, icon, morph, openHa, setAttr, setText, setTone} from "./lumio-dom.js?v=1";
 import {Store} from "./lumio-store-data.js?v=3";
 
 const file = path => new URL(path, import.meta.url).href;
@@ -15,26 +15,6 @@ const FILTERS = [["all", "all"], ["theme", "themes"], ["icons", "icon_sets"], ["
 const DROPPED = {withdrawn: "p_revoked", unstable: "p_dropped", needs_app: "p_need"};
 const SEEN = "lumio-store";  // this browser remembers which packs it has shown, for the "New" label
 const WIDE = 900;
-
-const attr = (node, name) => node.getAttribute?.(name) ?? "";
-const keyOf = node => node.tagName ? [node.tagName, attr(node, "id"), attr(node, "data-a"), attr(node, "data-k")].join(" ") : "";
-
-/** Makes the children of `parent` look like `next`. A node that is there already stays, with its focus and its place. */
-export function morph(parent, next) {
-  const free = new Map(), old = [...parent.childNodes];
-  for (const node of old) free.set(keyOf(node), [...free.get(keyOf(node)) || [], node]);
-  const kept = next.map(node => {
-    const twin = free.get(keyOf(node))?.shift();
-    if (!twin) return node;
-    if (!node.tagName) { if (twin.data !== node.data) twin.data = node.data; return twin; }
-    for (const name of twin.getAttributeNames()) if (!node.hasAttribute(name)) twin.removeAttribute(name);
-    for (const name of node.getAttributeNames()) setAttr(twin, name, node.getAttribute(name));
-    morph(twin, [...node.childNodes]);
-    return twin;
-  });
-  for (const node of old) if (!kept.includes(node)) node.remove();
-  kept.forEach((node, i) => { if (parent.childNodes[i] !== node) parent.insertBefore(node, parent.childNodes[i] ?? null); });
-}
 
 const btn = (action, text, cls = "", props = {}) => h("button.btn" + cls, {"data-a": action, ...props}, text);
 const square = (action, name, label) => h("button.sq", {"data-a": action, "aria-label": label}, icon(name));

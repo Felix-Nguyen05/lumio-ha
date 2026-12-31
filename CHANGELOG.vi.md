@@ -6,13 +6,24 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ### Thêm mới
 
+- **Trang Nhà, trang đầu tiên của dashboard Lumio.** Mở ra là thấy việc cần để ý (khói, gas, rò nước, cửa đang mở, khóa chưa khóa, pin yếu, thiết bị mất kết nối), ngữ cảnh, các phòng và những gì đang bật. Tắt đèn cả phòng hay cả nhà bằng một chạm, lỡ tay thì bấm **Bật lại**.
+- **Trang Màn Lumio, quản lý mọi màn ở một chỗ.** Trang cho biết màn nào mất kết nối, quá nóng, Wi-Fi yếu hay có bản mới. Một nút cập nhật ứng dụng cho tất cả, lần lượt từng màn. Chỉnh độ sáng, âm lượng, bật tắt màn hình và gửi tin nhắn cho mọi màn một lần.
 - **Đổi được bộ tiếng của máy.** Kho giao diện có mục Tiếng: chọn bộ tiếng cho từng máy hay cả nhà. Nghe thử thì bấm ngay trên máy. Cần bản Lumio Panel sắp tới; bộ Gỗ ấm có sẵn trong máy. Tiếng báo động không đổi theo bộ.
 - **Robot hút bụi, bình nóng lạnh, van nước và thêm loại cảnh báo trên màn.** Với bản Lumio Panel sắp tới, trang Thiết bị và trang bố cục cho thêm robot hút bụi, bình nóng lạnh, van nước, cảm biến khói, gas, khí CO, rò nước, hiện diện và bụi mịn PM2.5. Màn nào chưa vẽ được thì trang không mời thêm.
 
 ### Thay đổi
 
+- **Dashboard Lumio gọn lại.** Các tab nay là Nhà, Phòng, Màn Lumio, Thiết bị; thêm Kho giao diện khi có. Cài đặt của từng panel mở từ trang Màn Lumio thay vì mỗi panel một tab. Trang Phòng hiện từng phòng, chọn bằng hàng nút trên cùng, theo thứ tự khu vực của Home Assistant. Người không phải quản trị viên không còn thấy tab Thiết bị vì họ không lưu được ở đó. Đường dẫn cũ vẫn mở được.
+- Nhiệt độ phòng lấy từ cảm biến bạn đã chọn cho khu vực trong Home Assistant; chưa chọn thì lấy trung bình, bỏ qua tủ lạnh và bình nóng lạnh.
 - **Kho giao diện lấy theme và bộ icon từ kho riêng [lumio-themes](https://github.com/Felix-Nguyen05/lumio-themes).** Cập nhật tích hợp này thì mới thấy theme.
 - Kho giao diện nhận theme có hai nửa sáng và tối. Panel để nền tối cho tới khi bạn chọn Tự động hoặc Luôn sáng trong Cài đặt của máy.
+
+### Đã sửa
+
+- **Nút Tắt tất cả trong thẻ phòng không còn tắt nhầm màn Lumio.** Trước đây nút này tắt luôn màn hình, màn chờ và tiếng chạm của panel đặt trong phòng, và các công tắc cài đặt của thiết bị khác. Nay nút chỉ tắt đèn, ổ cắm, quạt, điều hòa, máy tạo ẩm và loa, TV, và có nút **Bật lại**.
+- Một thiết bị không nhận lệnh tắt không còn làm hỏng lệnh của cả phòng.
+- Cảm biến khói, gas, rò nước và chuyển động trong thẻ phòng nói rõ "Có khói", "Khô", "Có người" thay cho chữ chung chung như "Trống" của Home Assistant.
+- Trang Thiết bị không còn báo "Chưa có màn Lumio nào" khi màn đã ghép nhưng đang chạy ứng dụng bản cũ.
 
 ## [0.5.21] - 2026-12-27
 

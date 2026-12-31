@@ -122,6 +122,13 @@ strategy:
   type: custom:lumio
 ```
 
+The dashboard has these pages:
+
+- **Home**: what needs a look, your scenes, the rooms and what is on.
+- **Rooms**: the devices of each room.
+- **Lumio panels**: all panels in one place. See which one needs an update or is offline, set or message all of them at once, and open the settings of one.
+- **Devices**: choose which cards a panel shows. Administrators only.
+
 **Lumio theme.** Lumio writes one file of its own, `/config/themes/lumio_panel.yaml`, updates it with new releases and deletes it when you remove the last panel. It never edits your other theme files, and writes nothing if you already have a theme named `Lumio`. Home Assistant reads that folder only if `configuration.yaml` contains the lines below; the default configuration has them. Without them the Lumio dashboard uses the same colours built into its cards. Add them and restart if you want **Lumio** in Home Assistant's theme list, or if you edited the Lumio dashboard yourself (Take control). With `!include_dir_named` instead, Home Assistant cannot read this kind of file, so Lumio leaves it out. If you change that line to `!include_dir_named` later, delete `themes/lumio_panel.yaml` first; otherwise Home Assistant refuses to restart.
 
 ```yaml
