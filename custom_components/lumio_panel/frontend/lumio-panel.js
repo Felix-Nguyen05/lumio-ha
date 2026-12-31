@@ -853,7 +853,7 @@ class LumioPanelCard extends HTMLElement {
     metric(t("App version", "Phiên bản app"), () => this.states.app?.attributes.installed_version || this.device?.sw_version);
     if (this.states.wifi_ssid) metric("WiFi", () => known(this.states.wifi_ssid) && this.states.wifi_ssid.state || "—");
     if (this.states.backlight) metric(t("Brightness", "Độ sáng"), () => this.brightness());
-    if (this.states.kiosk_locked) metric("Kiosk", () => binary(this.states.kiosk_locked) ?
+    if (this.states.kiosk_locked) metric(t("App lock", "Khóa ứng dụng"), () => binary(this.states.kiosk_locked) ?
       (this.states.kiosk_locked.state === "on" ? t("Locked", "Khóa") : t("Temporary exit", "Thoát tạm")) : "—");
     this.bindings.push(() => {
       title.textContent = panelName(this.device);
@@ -861,8 +861,7 @@ class LumioPanelCard extends HTMLElement {
       chip.classList.toggle("offline", !this.online);
       const transport = this.states.screen?.attributes.link_transport;
       const connection = this.online ? t("Connected", "Đã kết nối") : t("Offline", "Mất kết nối");
-      chip.textContent = [connection, transport === "tls" ? "TLS" :
-        transport === "app_encryption" ? t("App-layer encryption", "Mã hóa ứng dụng") : ""].filter(Boolean).join(" · ");
+      chip.textContent = [connection, ["tls", "app_encryption"].includes(transport) ? t("encrypted", "đã mã hóa") : ""].filter(Boolean).join(" · ");
     });
     for (const key of ["app", "core"]) {
       if (!this.states[key]) continue;
@@ -1965,7 +1964,7 @@ class LumioPanelCard extends HTMLElement {
     if (!this.saverLunar && assetBase) {
       // Same lunar calendar as the room card; redraw once it loads.
       this.saverLunar = () => null;
-      import(new URL("lumio-room-core.js?v=8", assetBase).href).then(core => {
+      import(new URL("lumio-room-core.js?v=9", assetBase).href).then(core => {
         this.saverLunar = d => {
           const l = core.lunar(d.getDate(), d.getMonth() + 1, d.getFullYear());
           return {day: l.day, month: l.month, year: core.lunarYearName(l.year)};
@@ -2225,7 +2224,7 @@ class LumioPanelCard extends HTMLElement {
       icons = Object.keys(module.ICONS).map(name => "ic_" + name);
       draw(true);
     }).catch(() => {});
-    import(new URL("lumio-room-core.js?v=8", assetBase).href).then(module => {
+    import(new URL("lumio-room-core.js?v=9", assetBase).href).then(module => {
       core = module;
       draw(true);
     }).catch(() => {});
@@ -2624,7 +2623,7 @@ class LumioLayoutPreview extends HTMLElement {
       const root = this.shadowRoot;
       const css = document.createElement("link");
       css.rel = "stylesheet";
-      css.href = new URL("lumio-room.css?v=14", data.base).href;
+      css.href = new URL("lumio-room.css?v=15", data.base).href;
       const local = document.createElement("style");
       local.textContent = `:host{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;background:#0e1014}
         .pv{position:absolute;left:0;top:0;width:819.2px;height:460.8px;transform-origin:0 0;overflow:hidden;
@@ -2659,7 +2658,7 @@ class LumioLayoutPreview extends HTMLElement {
       });
       root.append(css, local, this.stage);
       if (!tileModule) {
-        tileModule = import(new URL("lumio-room-tiles.js?v=14", data.base).href).catch(() => null);
+        tileModule = import(new URL("lumio-room-tiles.js?v=15", data.base).href).catch(() => null);
       }
       tileModule.then(module => { this.module = module; if (this.data) this.draw(); });
     }
@@ -2732,34 +2731,30 @@ class LumioDashboard extends HTMLElement {
     for (const device of Object.values(hass.devices || {})) {
       if (hass.user?.is_admin && device.identifiers?.some(([platform]) => platform === domain)) ids.add(device.id);
     }
-    const views = Array.from(ids, id => {
-      const diagnostics = entries.filter(entry => entry.device_id === id && entry.entity_category === "diagnostic")
-        .map(entry => entry.entity_id);
-      const card = {type: "custom:lumio-panel-card", device_id: id, devices: "devices"};
-      if (diagnostics.length) card.diagnostics = {type: "entities", entities: diagnostics, show_header_toggle: false};
-      return {type: "panel", title: panelName(hass.devices?.[id]), path: id, cards: [card]};
-    });
-    if (!views.length) {
-      views.push({title: "Lumio", type: "panel", cards: [{type: "custom:lumio-state-card", state: "no_panel"}]});
+    const vi = isVi(hass), admin = !!hass.user?.is_admin, base = globalThis.location ? dashboardPath() : "";
+    const page = (title, path, type, more = {}) => ({type: "panel", title, path, ...more, cards: [{type: "custom:" + type}]});
+    // Home is for everyone in the house, so it comes first. The settings of one panel open from the Lumio panels page and lead back there.
+    const views = [page(vi ? "Nhà" : "Home", "home", "lumio-house-card"),
+      {type: "panel", title: vi ? "Phòng" : "Rooms", path: "spaces", cards: [{type: "custom:lumio-room-card", link: true}]}];
+    if (!ids.size) {
+      views.unshift({title: "Lumio", type: "panel", cards: [{type: "custom:lumio-state-card", state: "no_panel"}]});
     } else {
-      // PLAN-098: one Devices view for all panels, the first of the dashboard.
-      views.unshift({type: "panel", title: isVi(hass) ? "Thiết bị" : "Devices", path: "devices", cards: [{type: "custom:lumio-manage-card"}]});
-      if (store) views.push({type: "panel", title: isVi(hass) ? "Kho giao diện" : "Lumio store", path: "store",
-        icon: "mdi:palette-swatch-variant", cards: [{type: "custom:lumio-store-card"}]});
+      views.push(page(vi ? "Màn Lumio" : "Lumio panels", "panels", "lumio-panels-card"));
+      // PLAN-098: one Devices view for all panels. Only an administrator can save there; others still reach it by its address.
+      views.push(page(vi ? "Thiết bị" : "Devices", "devices", "lumio-manage-card", admin ? {} : {subview: true, back_path: base + "/panels"}));
+      if (store) views.push(page(vi ? "Kho giao diện" : "Lumio store", "store", "lumio-store-card", {icon: "mdi:palette-swatch-variant"}));
+      for (const id of ids) {
+        const diagnostics = entries.filter(entry => entry.device_id === id && entry.entity_category === "diagnostic").map(entry => entry.entity_id);
+        const card = {type: "custom:lumio-panel-card", device_id: id, devices: "devices"};
+        if (diagnostics.length) card.diagnostics = {type: "entities", entities: diagnostics, show_header_toggle: false};
+        views.push({type: "panel", title: panelName(hass.devices?.[id]), path: id, subview: true, back_path: base + "/panels", cards: [card]});
+      }
     }
-    const cards = Object.entries(hass.areas || {})
-      .sort(([a, left], [b, right]) => (left.name || a).localeCompare(right.name || b) || a.localeCompare(b))
-      .map(([area]) => ({type: "custom:lumio-room-card", area}));
-    // HA can supply areas after generating the view. The unpinned card follows those updates.
-    if (!cards.length) cards.push({type: "custom:lumio-room-card"});
-    const spaces = {title: isVi(hass) ? "Không gian" : "Spaces", path: "spaces",
-      icon: "mdi:floor-plan", type: "panel", cards: [{type: "vertical-stack", cards}]};
-    views.push(spaces);
     for (const view of look ? views : []) {
       if (lumioTheme(hass)) view.theme = "Lumio";
       else if (!hass.themes?.themes?.Lumio) { // a "Lumio" theme of the user's own wins
         view.background = PALETTE["primary-background-color"];
-        for (const card of view.cards[0].cards || view.cards) card.look = true;
+        for (const card of view.cards) card.look = true;
       }
     }
     return {views};
@@ -2790,8 +2785,9 @@ class LumioStateCard extends HTMLElement {
   getCardSize() { return 4; }
 }
 
-// PLAN-098 Q9: the Devices view. Its modules load with its first view; when they fail, the other views do not notice.
-class LumioManageCard extends HTMLElement {
+// The pages of the dashboard: Home, Lumio panels, Devices (PLAN-098 Q9). The modules of a page load with its first view; when they
+// fail, the other views do not notice.
+class LumioPageCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({mode: "open"});
@@ -2803,7 +2799,7 @@ class LumioManageCard extends HTMLElement {
     try { this.page.update(hass); } catch (error) { this.fail(error); }
   }
   connectedCallback() { this.open(); }
-  // The drafts stay in memory (lumio-manage-draft.js); the next open() finds them.
+  // The drafts of Devices stay in memory (lumio-manage-draft.js); the next open() finds them.
   disconnectedCallback() {
     this.close();
     this.failed = false;
@@ -2815,16 +2811,15 @@ class LumioManageCard extends HTMLElement {
   async open() {
     if (!this.isConnected || !this.currentHass || this.page || this.failed) return;
     try {
-      this.mount ||= (await import(new URL("lumio-manage.js?v=3", assetBase).href)).mount;
-      if (this.isConnected && !this.page) {
-        this.page = this.mount(this.shadowRoot, {hass: this.currentHass, base: dashboardPath(), grid: {gridSpot, packTiles}, go: arrival("devices")});
-      }
+      this.mount ||= (await this.load()).mount;
+      if (this.isConnected && !this.page) this.page = this.mount(this.shadowRoot, {hass: this.currentHass, base: dashboardPath(), ...this.options()});
     } catch (error) {
       this.fail(error);
     }
   }
+  options() { return {}; }
   fail(error) {
-    console.error("Lumio devices", error);
+    console.error("Lumio page", error);
     this.close();
     this.failed = true;  // not again with every state
     const vi = isVi(this.currentHass);
@@ -2832,8 +2827,7 @@ class LumioManageCard extends HTMLElement {
     element(this.shadowRoot, "style", styles);
     const main = element(this.shadowRoot, "main");
     main.className = "solo";
-    // Same words as load_fail and load_fail_d in lumio-manage-text.js, which may be the file that did not come.
-    stateBlock(element(main, "section"), {icon: "error", title: vi ? "Không mở được trang Thiết bị" : "The Devices page did not load",
+    stateBlock(element(main, "section"), {icon: "error", title: this.title[vi ? 0 : 1],
       text: vi ? "Các trang khác của Lumio vẫn dùng được." : "The other Lumio pages still work.", code: errorCode(error),
       actions: [{label: vi ? "Thử lại" : "Try again", onclick: () => {
         // A module that failed stays failed until the page loads again; a page that broke opens anew, with its drafts.
@@ -2844,8 +2838,26 @@ class LumioManageCard extends HTMLElement {
   }
   getCardSize() { return 12; }
 }
+class LumioHouseCard extends LumioPageCard {
+  title = ["Không mở được trang Nhà", "The Home page did not load"];
+  load() { return import(new URL("lumio-house.js?v=1", assetBase).href); }
+  options() { return {fail: error => this.fail(error)}; }
+}
+class LumioPanelsCard extends LumioPageCard {
+  title = ["Không mở được trang Màn Lumio", "The Lumio panels page did not load"];
+  load() { return import(new URL("lumio-panels.js?v=1", assetBase).href); }
+  options() { return {fail: error => this.fail(error), addon: lumioUpdate}; }
+}
+class LumioManageCard extends LumioPageCard {
+  // Same words as load_fail and load_fail_d in lumio-manage-text.js, which may be the file that did not come.
+  title = ["Không mở được trang Thiết bị", "The Devices page did not load"];
+  load() { return import(new URL("lumio-manage.js?v=4", assetBase).href); }
+  options() { return {grid: {gridSpot, packTiles}, go: arrival("devices")}; }
+}
 
 if (!customElements.get("lumio-panel-card")) customElements.define("lumio-panel-card", LumioPanelCard);
+if (!customElements.get("lumio-house-card")) customElements.define("lumio-house-card", LumioHouseCard);
+if (!customElements.get("lumio-panels-card")) customElements.define("lumio-panels-card", LumioPanelsCard);
 if (!customElements.get("lumio-manage-card")) customElements.define("lumio-manage-card", LumioManageCard);
 if (!customElements.get("lumio-state-card")) customElements.define("lumio-state-card", LumioStateCard);
 if (!customElements.get("lumio-layout-preview")) customElements.define("lumio-layout-preview", LumioLayoutPreview);

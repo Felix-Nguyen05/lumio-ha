@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q4b: one device with all its items (D-028 §4 "Chi tiết"). The same element in the side column, the drawer and on a page
 // of its own on a phone: the shell only decides where it stands. It shows view.open and draws nothing while that is null.
-import {canPlace, onScreen, ownPage, pagesFor, rowNow, rowStatus, viaName} from "./lumio-manage-data.js?v=3";
-import {h, icon, iconOf, mark, notice, openHa, pageName, rowName, setAttr, setText, sync, tileName, valueOf} from "./lumio-manage-ui.js?v=3";
-import {voiceLine} from "./lumio-manage-voice.js?v=2";
+import {canPlace, onScreen, ownPage, pagesFor, rowNow, rowStatus, viaName} from "./lumio-manage-data.js?v=4";
+import {h, icon, iconOf, mark, notice, openHa, pageName, rowName, setAttr, setText, sync, tileName, valueOf} from "./lumio-manage-ui.js?v=4";
+import {voiceLine} from "./lumio-manage-voice.js?v=3";
 
 const GROUPS = [["main", "main_items"], ["more", "more_items"], ["tech", "tech_items"]];
 

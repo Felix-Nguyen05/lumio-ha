@@ -299,12 +299,18 @@ export const DOORS = {
   k_auto: ["Tự động hóa", "Automation"],
   k_none: ["Chưa khai loại", "No type set"],
 };
+// Panels are paired, but the app on them is too old for this page.
+export const OLD = {
+  old_app: ["Chưa xếp thẻ được từ trang này", "Cards cannot be arranged from here yet"],
+  old_app_d: ["Ứng dụng trên màn là bản cũ. Cập nhật màn trước, rồi quay lại đây.", "The app on the panel is an old version. Update the panel first, then come back."],
+  to_panels: ["Xem màn Lumio", "View Lumio panels"],
+};
 // Everyday names people search an integration by. Only for finding: the page shows the name Home Assistant gives.
 export const VIA_WORDS = {zha: ["zigbee"], zwave_js: ["z-wave", "zwave"]};
 
 // lang: 0 = vi, 1 = en, like the tiles. The result is plain text that may hold names from the house: never HTML.
 export const textsFor = lang => (key, ...args) => {
-  const row = args[0] === 1 && Object.hasOwn(TEXT, key + "1") ? TEXT[key + "1"] : TEXT[key] ?? DOORS[key];
+  const row = args[0] === 1 && Object.hasOwn(TEXT, key + "1") ? TEXT[key + "1"] : TEXT[key] ?? DOORS[key] ?? OLD[key];
   if (!row) throw new Error("no text " + key);
   return row[lang].replace(/\{(\d)\}/g, (hole, n) => args[n] ?? hole);
 };

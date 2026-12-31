@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Lumio room card v4: PLAN-033 tiles (1×1, 2×1, 2×2, 4×2) in the panel's own layout (C-001 pages).
-import {DOMAINS, groupByArea, pickCards, dimOpacity, layoutFor, panelLayout, panelSelects, parseWidget} from "./lumio-room-core.js?v=8";
-import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=14";
+import {DOMAINS, ON_DOMAINS, backCalls, groupByArea, isRunning, offCalls, pickCards, roomReading, dimOpacity, layoutFor, panelLayout, panelSelects, parseWidget} from "./lumio-room-core.js?v=9";
+import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=15";
 import {RoomSnapshot} from "./lumio-room-camera.js?v=4";
 
 const words = {
@@ -16,7 +16,8 @@ const words = {
   openAreas: ["Mở Khu vực", "Open Areas"],
   failed_view: ["Không hiển thị được mục này", "This part cannot be shown"],
   failed_hint: ["Tải lại trang. Nếu vẫn lỗi, gửi mã này kèm phản hồi.", "Reload the page. If it keeps happening, send this code with your feedback."],
-  onCount: ["{0} thiết bị đang bật", "{0} on"], allOff: ["Tắt tất cả", "All off"],
+  onCount: ["{0} thiết bị đang bật", "{0} on"], noneOn: ["Đang tắt hết", "Everything is off"], allOff: ["Tắt tất cả", "All off"],
+  offDone: ["Đã tắt {0} thiết bị", "Turned off {0}"], back: ["Bật lại", "Turn back on"],
   synced: ["Theo bố cục panel · rev {0}", "Panel layout · rev {0}"],
   toggle: ["Bật/tắt", "Toggle"], more: ["Chi tiết", "More info"],
   done: ["Đã gửi lệnh", "Command sent"], failed: ["Gửi lệnh thất bại", "Command failed"],
@@ -32,8 +33,7 @@ const words = {
 const lang = hass => (hass?.locale?.language || hass?.language || "en").startsWith("vi") ? 0 : 1;
 const fill = (text, ...args) => text.replace(/\{(\d)\}/g, (_, i) => args[i] ?? "");
 const domainOf = id => id.split(".")[0];
-const sheet = new URL("./lumio-room.css?v=14", import.meta.url).href;
-const ON_DOMAINS = ["light", "switch", "fan", "humidifier", "media_player", "climate"];
+const sheet = new URL("./lumio-room.css?v=15", import.meta.url).href;
 const HOUR = 3600e3;
 const HEX = /^#[0-9A-F]{6}$/;
 
@@ -71,7 +71,7 @@ function localUrl(value, prefix = "/") {
 }
 function normalize(config, language) {
   const invalid = field => { throw new Error(words.invalid[language] + " · " + field); };
-  const defaults = {backdrop: "auto", glass: false, low_power: false, layout: "panel", domains: DOMAINS};
+  const defaults = {backdrop: "auto", glass: false, low_power: false, link: false, layout: "panel", domains: DOMAINS};
   const result = {...defaults, ...config};
   if (result.area !== undefined && typeof result.area !== "string") invalid("area");
   if (result.panel !== undefined && typeof result.panel !== "string") invalid("panel");
@@ -79,7 +79,7 @@ function normalize(config, language) {
   if (!["auto", "none"].includes(result.backdrop) &&
       !(typeof result.backdrop === "string" && result.backdrop.startsWith("/lumio_panel_static/") &&
         localUrl(result.backdrop, "/lumio_panel_static/"))) invalid("backdrop");
-  for (const flag of ["glass", "low_power"]) if (typeof result[flag] !== "boolean") invalid(flag);
+  for (const flag of ["glass", "low_power", "link"]) if (typeof result[flag] !== "boolean") invalid(flag);
   if (!Array.isArray(result.domains) ||
       result.domains.some(d => typeof d !== "string" || !DOMAINS.includes(d))) invalid("domains");
   result.domains = [...new Set(result.domains)];
@@ -94,8 +94,8 @@ function roomIndex(hass) {
     return registry;
   }
   const groups = groupByArea({areas, devices, entities, states: entities});
-  const ids = Object.keys(groups).sort((a, b) =>
-    (areas[a].name || a).localeCompare(areas[b].name || b) || a.localeCompare(b));
+  // Home Assistant's own order of areas, which its owner can change and the panel follows too.
+  const ids = Object.keys(groups);
   registry = {entities, devices, areas, groups, ids};
   return registry;
 }
@@ -200,6 +200,7 @@ class LumioRoomCard extends HTMLElement {
   t(key, ...args) { return fill(words[key]?.[this.language] ?? key, ...args); }
   setConfig(config) {
     this.config = normalize(config, lang(this.current));
+    this.fromUrl();
     globalThis.lumioPaint?.(this, config.look); // set by the Lumio strategy, see lumio-panel.js
     this.drawn = null;
     this.render();
@@ -208,7 +209,13 @@ class LumioRoomCard extends HTMLElement {
     this.current = hass;
     this.render();
   }
+  // The Rooms page of the dashboard: its address says which room, so Home can open one and a reload stays there.
+  fromUrl() {
+    const area = this.config.link && globalThis.location ? new URLSearchParams(location.search).get("area") : null;
+    if (area) this.selected = area;
+  }
   connectedCallback() {
+    this.fromUrl();
     document.addEventListener("visibilitychange", this.visibility);
     window.addEventListener("pagehide", this.hide);
     window.addEventListener("pageshow", this.visibility);
@@ -267,9 +274,7 @@ class LumioRoomCard extends HTMLElement {
     try { await this.current.callService(domain, service, data); }
     catch { message = "failed"; }
     if (request !== this.request || !this.isConnected || !this.awake) return;
-    clearTimeout(this.toastTimer);
-    this.toast.textContent = this.t(message) + (name ? " · " + name : "");
-    this.toastTimer = setTimeout(() => this.clearToast(), 2200);
+    this.say(this.t(message) + (name ? " · " + name : ""));
   }
   // Without the panel's accent (older panel, no cap) the stylesheet's amber stays.
   paintAccent(accent) {
@@ -348,16 +353,14 @@ class LumioRoomCard extends HTMLElement {
         this.paint(tile);
       }
     }
-    const roomStates = members.filter(s => ON_DOMAINS.includes(domainOf(s.entity_id)));
-    const on = roomStates.filter(s => domainOf(s.entity_id) === "climate" ? s.state !== "off" && s.state !== "unavailable" :
-      ["on", "playing", "paused"].includes(s.state));
-    this.onIds = on.map(s => s.entity_id);
-    const temp = members.find(s => s.attributes.device_class === "temperature" && number(s) !== null);
-    const hum = members.find(s => s.attributes.device_class === "humidity" && number(s) !== null);
-    const summary = [this.t("onCount", on.length), temp && number(temp) + (temp.attributes.unit_of_measurement || "°"),
-      hum && number(hum) + "%"].filter(Boolean).join(" · ");
+    this.running = members.filter(s => ON_DOMAINS.includes(domainOf(s.entity_id)) && isRunning(s));
+    const temp = roomReading(hass, info, members, "temperature"), hum = roomReading(hass, info, members, "humidity");
+    const round = (value, digits) => value.toLocaleString(hass.locale?.language, {maximumFractionDigits: digits});
+    const summary = [this.running.length ? this.t("onCount", this.running.length) : this.t("noneOn"), temp !== null && round(temp, 1) + "°",
+      hum !== null && round(hum, 0) + "%"].filter(Boolean).join(" · ");
     if (this.summary.textContent !== summary) this.summary.textContent = summary;
-    if (this.allOff.hidden !== !on.length) this.allOff.hidden = !on.length;
+    const canStop = offCalls(this.running).length > 0;
+    if (this.allOff.hidden !== !canStop) this.allOff.hidden = !canStop;
     const dim = String(dimOpacity(members.filter(s => domainOf(s.entity_id) === "light")));
     if (this.overlay.style.opacity !== dim) this.overlay.style.opacity = dim;
     if (this.dialog.open) {
@@ -369,6 +372,12 @@ class LumioRoomCard extends HTMLElement {
     }
   }
   roomOrder(index, layout) {
+    if (this.config.link) {  // rooms with something in them, in the order of the Home page
+      const {domains} = this.config, states = this.current.states || {};
+      const full = index.ids.filter(id => id === this.selected ||
+        index.groups[id].some(({entity_id: entity}) => states[entity] && domains.includes(domainOf(entity))));
+      return full.length ? full : index.ids;
+    }
     const boards = layout?.rail?.boards?.filter(b => b?.show !== false).map(b => b.id) || [];
     const first = boards.filter(id => index.ids.includes(id));
     return [...first, ...index.ids.filter(id => !first.includes(id))];
@@ -385,6 +394,7 @@ class LumioRoomCard extends HTMLElement {
       tab.addEventListener("click", () => {
         if (this.area === id) return;
         this.selected = id;
+        if (this.config.link) history.replaceState(history.state, "", location.pathname + "?area=" + encodeURIComponent(id));
         this.render();
       });
       tab.textContent = index.areas[id].name || id;
@@ -397,6 +407,7 @@ class LumioRoomCard extends HTMLElement {
     this.name.textContent = info?.name || area || this.t("spaces");
     const scenic = !config.low_power && config.backdrop !== "none";
     this.room.classList.toggle("low", config.low_power);
+    this.room.classList.toggle("whole", config.link);
     this.room.classList.toggle("scenic", scenic);
     this.room.classList.toggle("glass", config.glass && !config.low_power &&
       !!window.CSS?.supports("backdrop-filter", "blur(1px)"));
@@ -643,8 +654,31 @@ class LumioRoomCard extends HTMLElement {
     this.holding.target.classList.remove("holding");
     this.holding = null;
   }
-  turnAllOff() {
-    if (this.onIds?.length) this.send("homeassistant", "turn_off", {entity_id: this.onIds}, this.name.textContent);
+  async turnAllOff() {
+    const before = this.running || [], off = offCalls(before);
+    if (!off.length) return;
+    const count = off.reduce((n, [, , data]) => n + data.entity_id.length, 0);
+    // One wrong touch must not leave the room dark: the way back stands beside the news.
+    const back = backCalls(before.filter(state => off.some(([, , data]) => data.entity_id.includes(state.entity_id))));
+    await this.sendAll(off, this.t("offDone", count), back.length && {label: this.t("back"), run: () => this.sendAll(back, this.t("done"))});
+  }
+  async sendAll(calls, text, action) {
+    this.clearToast();
+    const request = this.request = {};
+    const sent = await Promise.allSettled(calls.map(([domain, service, data]) => this.current.callService(domain, service, data)));
+    if (request !== this.request || !this.isConnected || !this.awake) return;
+    this.say(sent.some(({status}) => status === "rejected") ? this.t("failed") : text, action);
+  }
+  say(text, action) {
+    clearTimeout(this.toastTimer);
+    this.toast.textContent = text;
+    if (action) {
+      const button = node("button", this.toast);
+      button.type = "button";
+      button.textContent = action.label;
+      button.addEventListener("click", action.run);
+    }
+    this.toastTimer = setTimeout(() => this.clearToast(), action ? 8000 : 2200);
   }
 
   labelDialog() {

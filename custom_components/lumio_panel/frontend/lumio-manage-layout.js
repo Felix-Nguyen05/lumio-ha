@@ -2,14 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q7: where every part of the Devices page stands at each width (D-028 §2, §6), and what no part can do alone: what covers
 // what, where the focus goes, Esc, the browser's Back, places kept while scrolling, the strips on top.
-import {deviceDetail} from "./lumio-manage-detail.js?v=3";
-import {unsavedPanels} from "./lumio-manage-draft.js?v=3";
-import {filterMenus, filterSheet, filterSide, groupPicker, results, searchBox} from "./lumio-manage-filters.js?v=3";
-import {deviceList} from "./lumio-manage-list.js?v=3";
-import {panelPreview} from "./lumio-manage-preview.js?v=3";
-import {bottomBar, giveFocus, keepInside, sheets} from "./lumio-manage-sheets.js?v=3";
-import {h, icon, notice, openHa, rowName, setAttr, setText, setTone, sync} from "./lumio-manage-ui.js?v=3";
-import {voiceSheet} from "./lumio-manage-voice.js?v=2";
+import {deviceDetail} from "./lumio-manage-detail.js?v=4";
+import {unsavedPanels} from "./lumio-manage-draft.js?v=4";
+import {filterMenus, filterSheet, filterSide, groupPicker, results, searchBox} from "./lumio-manage-filters.js?v=4";
+import {deviceList} from "./lumio-manage-list.js?v=4";
+import {panelPreview} from "./lumio-manage-preview.js?v=4";
+import {bottomBar, giveFocus, keepInside, sheets} from "./lumio-manage-sheets.js?v=4";
+import {h, icon, notice, openHa, rowName, setAttr, setText, setTone, sync} from "./lumio-manage-ui.js?v=4";
+import {voiceSheet} from "./lumio-manage-voice.js?v=3";
 
 const PAIR = "/config/integrations/dashboard/add?domain=lumio_panel";
 const widthOf = px => px >= 1320 ? "wide" : px >= 1080 ? "mid" : px >= 700 ? "narrow" : "phone";
@@ -110,8 +110,9 @@ export function pageLayout(app, {base = "/lumio"} = {}) {
   function drawStrips(where) {
     const {t, ctx, draft, panels: all, view} = app, admin = app.hass.user?.is_admin === true, name = all.find(({id}) => id === view.panelId)?.name;
     if (strips.parentElement !== where) where.insertBefore(strips, where.firstChild);
+    const old = !all.length && Object.values(app.hass.entities || {}).some(entry => entry.platform === "lumio_panel" && entry.translation_key === "screen");
     // Not before the first reading: a page that opens would flash a warning.
-    const now = JSON.stringify([app.lang, app.ready, all.length, name, ctx.panel.online, ctx.panel.known, admin, draft.stale, asking]);
+    const now = JSON.stringify([app.lang, app.ready, all.length, old, name, ctx.panel.online, ctx.panel.known, admin, draft.stale, asking]);
     if (now === strip) return;
     strip = now;
     strips.replaceChildren(...!app.ready ? [] : [
@@ -120,8 +121,8 @@ export function pageLayout(app, {base = "/lumio"} = {}) {
       draft.stale && notice("ui_warning", t("changed"), [[t("see_diff"), () => app.act.diff()]], ".edge"),
     ].filter(Boolean));
     if (asking) setAttr(strips.querySelector("button"), "aria-disabled", "true");
-    none.replaceChildren(h("span.pic", {}, icon("sys_pairing", 30)), h("h2", {}, t("no_panel")), h("p", {}, t("no_panel_d")),
-      h("button.btn.main", {onclick: () => openHa(PAIR)}, t("pair")));
+    none.replaceChildren(h("span.pic", {}, icon(old ? "sys_update" : "sys_pairing", 30)), h("h2", {}, t(old ? "old_app" : "no_panel")), h("p", {}, t(old ? "old_app_d" : "no_panel_d")),
+      h("button.btn.main", {onclick: () => openHa(old ? base + "/panels" : PAIR)}, t(old ? "to_panels" : "pair")));
   }
 
   // The integration tries again by itself, at most 15 seconds later; this makes it try now. Drafts stay.

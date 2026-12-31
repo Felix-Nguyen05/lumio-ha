@@ -75,10 +75,16 @@ export function widgetChoices(announced, id, ids, size) {
 }
 const compareId = (a, b) => a.entity_id < b.entity_id ? -1 : a.entity_id > b.entity_id ? 1 : 0;
 
+// What a room is made of, by the rule of the panel (HaRegistry.entities): neither the settings nor the readings of a device
+// itself. A Lumio panel on the wall is no lamp of the room: only what it sees and plays belongs there, not its backlight.
+const PANEL_THINGS = ["binary_sensor", "camera", "media_player"];
+export const isThing = (id, entry) => !entry.hidden && !entry.hidden_by && !entry.disabled && !entry.disabled_by && !entry.entity_category &&
+  (entry.platform !== "lumio_panel" || PANEL_THINGS.includes(id.split(".")[0]));
+
 export function groupByArea(hass) {
   const groups = Object.fromEntries(Object.keys(hass.areas || {}).map(id => [id, []]));
   for (const [id, entry] of Object.entries(hass.entities || {})) {
-    if (entry.hidden || entry.hidden_by || entry.disabled || entry.disabled_by) continue;
+    if (!isThing(id, entry)) continue;
     const area = entry.area_id ?? hass.devices?.[entry.device_id]?.area_id;
     const state = hass.states?.[id];
     if (state && area != null && Object.hasOwn(groups, area)) groups[area].push(state);
@@ -98,6 +104,52 @@ export function pickCards(entities, order = DOMAINS) {
   }
   return Array.from(buckets.values()).flatMap(bucket => bucket.sort(compareId));
 }
+
+// Temperature or humidity of a room: the sensor the owner chose for it in Home Assistant, else the mean of its sensors.
+// A fridge or a boiler in the room is not the room.
+export function roomReading(hass, area, states, kind) {
+  const value = state => state && Number.isFinite(Number.parseFloat(state.state)) ? Number.parseFloat(state.state) : null;
+  const own = value(hass.states?.[area?.[kind + "_entity_id"]]);
+  if (own !== null) return own;
+  const inside = state => {
+    if (kind !== "temperature") return true;
+    const [low, high] = state.attributes.unit_of_measurement === "°F" ? [46, 113] : [8, 45];
+    return value(state) >= low && value(state) <= high;
+  };
+  const values = states.filter(state => state.entity_id.startsWith("sensor.") && state.attributes?.device_class === kind && value(state) !== null && inside(state)).map(value);
+  return values.length ? values.reduce((a, b) => a + b) / values.length : null;
+}
+
+export const ON_DOMAINS = ["light", "switch", "fan", "humidifier", "media_player", "climate"];
+export const isRunning = ({entity_id: id, state}) => id.startsWith("climate.") ? !["off", "unavailable", "unknown"].includes(state) :
+  ["on", "playing", "paused"].includes(state);
+
+// "All off" and its way back, as [domain, service, data] calls. Home Assistant refuses a whole call when one device in it cannot
+// do what is asked, so each is only asked for what it says it can; one that can do nothing of the kind is left out.
+const can = (state, feature) => !!(state.attributes?.supported_features & feature);
+function calls(states, plan) {
+  const found = new Map();
+  for (const state of states) {
+    const call = plan(state, state.entity_id.split(".")[0], state.attributes || {});
+    if (!call) continue;
+    const key = JSON.stringify(call);
+    if (!found.has(key)) found.set(key, [call[0], call[1], {...call[2], entity_id: []}]);
+    found.get(key)[2].entity_id.push(state.entity_id);
+  }
+  return [...found.values()];
+}
+export const offCalls = states => calls(states.filter(isRunning), (state, domain, a) => {
+  if (domain === "climate") return can(state, 128) ? [domain, "turn_off"] : a.hvac_modes?.includes("off") && [domain, "set_hvac_mode", {hvac_mode: "off"}];
+  if (domain === "media_player") return can(state, 256) ? [domain, "turn_off"] : state.state === "playing" && can(state, 1) && [domain, "media_pause"];
+  return (domain !== "fan" || can(state, 16)) && [domain, "turn_off"];
+});
+// states: as they were before offCalls().
+export const backCalls = states => calls(states.filter(isRunning), (state, domain, a) => {
+  if (domain === "climate") return [domain, "set_hvac_mode", {hvac_mode: state.state}];
+  if (domain === "media_player") return can(state, 256) ? can(state, 128) && [domain, "turn_on"] : state.state === "playing" && can(state, 1) && [domain, "media_play"];
+  if (domain === "light" && Number.isFinite(a.brightness)) return [domain, "turn_on", {brightness: a.brightness}];
+  return (domain !== "fan" || can(state, 32)) && [domain, "turn_on"];
+});
 
 export function dimOpacity(lights) {
   let sum = 0;
