@@ -78,13 +78,13 @@ ACCENT_COMMANDS = frozenset({"set_accent"})
 CAP_WALLPAPER = wallpaper.CAP_WALLPAPER
 WALLPAPER_COMMANDS = frozenset({wallpaper.COMMAND})
 UPDATE_CHANNELS = ("stable", "beta")  # C-022a, the app only
-# C-036 cap `packs`: themes and icon sets the panel downloads by itself.
+# C-036 cap `packs`: themes, icon sets and sound sets the panel downloads by itself.
 CAP_PACKS = "packs"
 PACK_COMMANDS = frozenset(
     {"pack_install", "pack_look_back", "pack_cancel", "pack_remove"}
 )
-PACK_DEFAULTS = ("theme-default", "icons-default")
-_PACK_ID = re.compile(r"(theme|icons|house|scene|tiles)-[a-z0-9-]{1,40}")
+PACK_DEFAULTS = ("theme-default", "icons-default", "sfx-default")
+_PACK_ID = re.compile(r"(theme|icons|sfx|house|scene|tiles)-[a-z0-9-]{1,40}")
 _MAX_PACKS = 32
 ACCENT_IDS = (
     "red",
@@ -179,6 +179,7 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     "packs": dict,  # C-036, checked in merge_state
     "pack_job": dict,
     "icon_set": str,
+    "sfx_set": str,
     "screensaver_clock": str,
     "screensaver_clocks": list,
     **_CONFIG_TYPES,
@@ -765,11 +766,9 @@ def _valid_pack_args(cmd: str, args: dict[str, Any]) -> bool:
     if pack in PACK_DEFAULTS:  # built in: no version, nothing to try or to store
         return "version" not in args and args.get("mode") == "use"
     version = args.get("version")
-    return (
-        type(version) is int
-        and version > 0
-        and args.get("mode") in ("use", "try", "store")
-    )
+    # Sounds have no trial: somebody at the panel listens to them there.
+    modes = ("use", "store") if pack.startswith("sfx-") else ("use", "try", "store")
+    return type(version) is int and version > 0 and args.get("mode") in modes
 
 
 def _accent_level(value: object) -> bool:

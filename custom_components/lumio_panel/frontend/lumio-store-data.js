@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-097 G9: what the store page knows and does, without a DOM (D-029 part B, contract C-036). The panel is the source of truth:
 // a command only gives a number `n`; how it went is read from the panel's state.
-import {textsFor} from "./lumio-store-text.js?v=2";
+import {textsFor} from "./lumio-store-text.js?v=3";
 
 export const FIRST = "1.0.0";  // the first Lumio with the store
-export const DEFAULTS = {theme: "theme-default", icons: "icons-default"};
-const NAMES = {theme: "def_theme", icons: "def_icons"};
+export const DEFAULTS = {theme: "theme-default", icons: "icons-default", sfx: "sfx-default"};
+const NAMES = {theme: "def_theme", icons: "def_icons", sfx: "def_sfx"};
 // How long a job may be gone from the state before its outcome must have shown: theme, packs and pack_job come in frames of their own.
 const GRACE = 3000, UNSEEN = 10000, NEWS = 6000;
 const ERRORS = {storage_full: "e_space", bad_signature: "e_bad", bad_pack: "e_bad", network: "e_net", ha_offline: "e_net",
@@ -25,7 +25,7 @@ const older = (a, b) => {
 export class Store {
   ready = false; broken = false; connected = true;
   catalog = {packs: [], revoked: [], fetched_at: null, stale: false, status: "offline"};
-  panels = [];             // sorted by name: {id, name, available, supported, version, packs, job, error, theme, icons}
+  panels = [];             // sorted by name: {id, name, available, supported, version, packs, job, error, theme, icons, sfx}
   ops = new Map();         // panel -> the command of this page that is still going on
   failures = new Map();    // "panel pack" -> {code, needKb, limit, mode, keep}
   batch = null;            // the last press of "Use": {pack, entries: Map(panel -> {n, result, undone}), undone: null|number, previous}
@@ -72,7 +72,7 @@ export class Store {
     this.panels = [...this.#rows.values()].filter(row => Object.hasOwn(this.#names, row.device_id)).map(row => ({
       id: row.device_id, name: this.#names[row.device_id], available: row.available && (row.supported === false || !!row.packs), supported: row.supported,
       version: row.sw_version || "", packs: row.packs, job: row.pack_job?.job ?? null, error: row.pack_job?.error ?? null,
-      theme: row.theme, icons: row.icon_set})).sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
+      theme: row.theme, icons: row.icon_set, sfx: row.sfx_set})).sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
     if (this.single) this.picked = new Set([this.panels[0].id]);
   }
 
@@ -102,7 +102,9 @@ export class Store {
   /** The version on the panel that it may use without the network. */
   has(panel, pack) { const kept = this.installed(panel, pack.id); return kept && !this.withdrawn(pack.id, kept.v) ? kept : null; }
   current(panel, type) { const id = panel[type]; return !id || id === "default" ? DEFAULTS[type] : id; }
-  uses(panel, pack) { return this.current(panel, pack.type) === pack.id; }
+  /** A panel of before the sound sets says nothing about them: it has its own, and none of these. */
+  knows(panel, type) { return type !== "sfx" || !!panel.sfx; }
+  uses(panel, pack) { return this.knows(panel, pack.type) && this.current(panel, pack.type) === pack.id; }
   fits(panel, pack) { return !pack.needs || !older(panel.version, pack.needs); }
   away(pack) { return !pack.cached && this.catalog.status === "offline"; }
   behind(panel, pack) { return !pack.base && (this.installed(panel, pack.id)?.v ?? pack.version) < pack.version; }
@@ -123,6 +125,7 @@ export class Store {
     if (!this.connected) return using ? {kind: "off", text: t("s_this"), used: true} : {kind: "off", text: now};
     if (!panel.available) return {kind: "off", text: t("s_offline")};
     if (!panel.supported) return {kind: "off", text: t("s_need", FIRST)};
+    if (!this.knows(panel, pack.type)) return {kind: "off", text: pack.needs ? t("s_need", pack.needs) : t("s_no_sfx")};
     if (work && (work.id !== pack.id || work.mode === "back" || work.phase === "reverting")) return {kind: "off", text: this.#elsewhere(work)};
     if (work) {
       const cancel = work.unsaid ? undefined : ["cancel", "cancel"];
@@ -145,7 +148,7 @@ export class Store {
         action: ["just_updated", "needs_app", "up_to_date"].includes(code) ? undefined : full && panel.packs.installed.length ? ["see", "see_packs"] : ["retry", "retry"]};
     }
     if (using) return {kind: "can", update: true, text: t("s_update")};
-    return {kind: "can", text: now, action: pack.base ? undefined : ["try", "try"]};
+    return {kind: "can", text: now, action: pack.base || pack.type === "sfx" ? undefined : ["try", "try"]};
   }
   #elsewhere({mode, phase}) {
     return this.t(mode === "back" || phase === "reverting" ? "s_back" : phase === "previewing" ? "s_other_try"

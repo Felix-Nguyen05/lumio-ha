@@ -30,7 +30,7 @@ MODULE_URLS = (
     f"{_URL}/lumio-strategy.js?v=9",
     f"{_URL}/lumio-panel.js?v=35",
     f"{_URL}/lumio-room-card.js?v=26",
-    f"{_URL}/lumio-store.js?v=5",
+    f"{_URL}/lumio-store.js?v=6",
 )
 _ASSETS = Path(__file__).with_name("frontend")
 

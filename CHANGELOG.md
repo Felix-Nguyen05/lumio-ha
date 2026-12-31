@@ -6,6 +6,7 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ### Added
 
+- **The sounds of a panel can be changed.** The store has a Sounds section: choose a sound set for one panel or for the whole home, and listen to it on the panel itself. Needs a coming Lumio Panel version; the Warm wood set is built in. The alarm sounds the same with every set.
 - **Robot vacuums, water heaters, valves and more alarms on the panel.** With a coming Lumio Panel version, the Devices page and the layout editor let you add robot vacuums, water heaters, water valves, smoke, gas, carbon monoxide and water leak sensors, presence sensors and fine dust (PM2.5) sensors. A panel that cannot draw them yet is not offered them.
 
 ### Changed

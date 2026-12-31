@@ -4,14 +4,14 @@
 // one on screen, so a press, the focus and an open dialog survive a panel that reports its progress.
 // Names of packs and panels only ever become text nodes and attributes (h() of lumio-manage-ui.js).
 import {h, icon, openHa, setAttr, setText, setTone} from "./lumio-manage-ui.js?v=3";
-import {Store} from "./lumio-store-data.js?v=2";
+import {Store} from "./lumio-store-data.js?v=3";
 
 const file = path => new URL(path, import.meta.url).href;
 const SHEETS = [file("./lumio-manage.css?v=2"), file("./lumio-store.css?v=1")];
-const SAMPLES = [file("./store/default-1.jpg"), file("./store/default-2.jpg")];
+const SAMPLES = {theme: [file("./store/default-1.jpg"), file("./store/default-2.jpg")], sfx: [file("./store/default-sfx.jpg")]};
 // The samples of an icon set; the first four stand for devices that are on.
 const EIGHT = ["dev_bulb_on", "dev_fan", "dev_ac_on", "dev_tv_on", "dev_bulb_off", "dev_curtain_open", "room_living", "room_bedroom"];
-const FILTERS = [["all", "all"], ["theme", "themes"], ["icons", "icon_sets"]];
+const FILTERS = [["all", "all"], ["theme", "themes"], ["icons", "icon_sets"], ["sfx", "sounds"]];
 const DROPPED = {withdrawn: "p_revoked", unstable: "p_dropped", needs_app: "p_need"};
 const SEEN = "lumio-store";  // this browser remembers which packs it has shown, for the "New" label
 const WIDE = 900;
@@ -193,7 +193,7 @@ export class StorePage {
         h("small" + (style && "." + style), {}, style === "used" && icon("ui_check", 16), h("span", {}, text)))));
   }
   #thumb(pack) {
-    if (pack.base) return pack.type === "icons" ? this.#eight() : h("img", {src: SAMPLES[0], alt: ""});
+    if (pack.base) return pack.type === "icons" ? this.#eight() : h("img", {src: SAMPLES[pack.type][0], alt: ""});
     return this.#picture(pack.listed && pack.thumb);
   }
   #eight() { return h("span.eight", {}, EIGHT.map((name, i) => h("i" + (i < 4 ? ".lit" : ""), {}, icon(name)))); }
@@ -225,10 +225,10 @@ export class StorePage {
       h("ul.where", {}, panels.map(panel => this.#line(panel, pack))));
   }
   #pictures(pack) {
-    const {store, store: {t, picture}} = this, all = pack.base ? SAMPLES : pack.pictures?.slice(0, 2) || [];
+    const {store, store: {t, picture}} = this, all = pack.base ? SAMPLES[pack.type] : pack.pictures?.slice(0, 2) || [];
     const shown = pack.base ? h("img", {src: all[picture], alt: ""}) : this.#picture(all[picture] ?? pack.thumb);
     return h("div.big", {}, h("span.look", {}, shown), h("div.dots", {}, all.length > 1 && all.map((_, i) =>
-      h("button", {"data-a": "picture:" + i, "aria-label": t(i ? "pic_light" : "pic_home"), "aria-pressed": String(picture === i)}, h("i"))), h("small", {}, t("sample_home"))));
+      h("button", {"data-a": "picture:" + i, "aria-label": t(i ? "pic_light" : "pic_home"), "aria-pressed": String(picture === i)}, h("i"))), h("small", {}, t(pack.type === "sfx" ? "sample_sfx" : "sample_home"))));
   }
   /** Beside the set that is on the panel of a home with one, else beside Lumio's own. */
   #compare(pack) {
@@ -273,9 +273,9 @@ export class StorePage {
       h("div.head", {}, h("span.look", {}, this.#thumb(store.pack(store.current(panel, "theme")))),
         h("span.words", {}, h("b", {id: at, tabindex: -1}, name), h("small", {}, !available ? t("s_offline") : old ? t("p_old") : work ? doing() : t("ver", panel.version)))),
       ...old ? [available && btn("updates:" + id, t("open_updates"), "", {"aria-describedby": at})] : [
-        h("dl", {}, ["theme", "icons"].flatMap(type => [h("dt", {}, t("p_" + type)), h("dd", {}, store.pack(store.current(panel, type)).name)])),
+        h("dl", {}, ["theme", "icons", "sfx"].filter(type => store.knows(panel, type)).flatMap(type => [h("dt", {}, t("p_" + type)), h("dd", {}, store.pack(store.current(panel, type)).name)])),
         ...(packs?.dropped || []).map(({id: gone, type, reason}) => h("div.notice.edge", {"data-k": "dropped:" + gone}, icon("sys_info"),
-          h("p", {}, `${t(DROPPED[reason] || "p_dropped", store.pack(gone).name)} ${t(type === "icons" ? "p_def_icons" : "p_def_theme")}`))),
+          h("p", {}, `${t(DROPPED[reason] || "p_dropped", store.pack(gone).name)} ${t({icons: "p_def_icons", sfx: "p_def_sfx"}[type] || "p_def_theme")}`))),
         installed.length ? h("button.fold", {"aria-expanded": String(open), "aria-describedby": at, "data-a": "fold:" + id},
           h("span", {}, h("span", {}, t("mine")), h("small", {}, t("mine_d", installed.length, kb(installed)))), icon("ui_chevron_down")) : h("p.facts", {}, t("mine_none")),
         open && installed.length > 0 && h("ul.mine", {}, installed.map(kept => {
