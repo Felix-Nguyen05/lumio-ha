@@ -10,6 +10,7 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 - **A Lumio panels page to manage all panels in one place.** It tells you which panel is offline, too hot, on weak Wi-Fi or has an update. One button updates the app on all of them, one panel after the other. Set brightness and volume, turn the screens on or off and send a message to all panels at once.
 - **The sounds of a panel can be changed.** The store has a Sounds section: choose a sound set for one panel or for the whole home, and listen to it on the panel itself. Needs a coming Lumio Panel version; the Warm wood set is built in. The alarm sounds the same with every set.
 - **Robot vacuums, water heaters, valves and more alarms on the panel.** With a coming Lumio Panel version, the Devices page and the layout editor let you add robot vacuums, water heaters, water valves, smoke, gas, carbon monoxide and water leak sensors, presence sensors and fine dust (PM2.5) sensors. A panel that cannot draw them yet is not offered them.
+- **ROM updates through Home Assistant.** Once Lumio publishes a ROM for your device version, Home Assistant downloads it and offers it in the panel's **ROM** update entity. This works from ROM 1.0.0 on. The download starts only when a panel needs it, stays out of your backups, and a repair tells you if the disk is too full.
 
 ### Changed
 
