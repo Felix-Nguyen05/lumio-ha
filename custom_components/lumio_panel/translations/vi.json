@@ -1538,6 +1538,10 @@
       "title": "{name} đã quay về ROM {from}",
       "description": "Panel đã bỏ ROM {version} và quay về bản trước. Chưa rõ lý do.\n\nPanel đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi panel chạy ROM khác."
     },
+    "rom_no_space": {
+      "title": "Không đủ chỗ cho bản ROM Lumio mới",
+      "description": "Home Assistant chưa tải được ROM mới cho panel Lumio. Hãy giải phóng ít nhất {missing} MB trên ổ của Home Assistant; trong vòng 6 giờ sau đó nó tự tải.\n\nPanel cũng tự lấy ROM qua internet được: mở **Cài đặt › Cập nhật** trên panel.\n\nMục này tự biến mất khi tải xong."
+    },
     "vat_cut_ended": {
       "title": "Kiểm tra VAT của tiền điện",
       "fix_flow": {

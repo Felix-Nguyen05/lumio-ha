@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -19,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from aiohttp import ClientError, ClientResponse, ClientSession, ClientTimeout
+from awesomeversion import AwesomeVersion, AwesomeVersionException
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -43,7 +45,7 @@ from .const import (
     PRIVATE_REPO,
     ROM_CHANNELS,
     ROM_RELEASE_TAGS,
-    UNPUBLISHED_CHANNELS,
+    ROM_SPACE_ISSUE,
     UPDATE_ACTIVE,
 )
 
@@ -66,6 +68,30 @@ REDIRECTS = {301, 302, 303, 307, 308}
 RELEASES_PER_PAGE = 100
 CHANNEL_AGAIN = (2, 10, 30)  # seconds after each try the panel did not confirm
 CHANNEL_GRACE = 60  # seconds a panel may take to change its channel
+
+
+class NotPublished(ValueError):
+    """GitHub answered: no release has a manifest for this channel."""
+
+
+class NoSpace(ValueError):
+    """The disk of HA lacks this many bytes."""
+
+    def __init__(self, missing: int) -> None:
+        super().__init__("no_space")
+        self.missing = missing
+
+
+def store_roots(hass: HomeAssistant, channel: str) -> tuple[Path, ...]:
+    """The folder that downloads go to, then others that may hold a release.
+
+    A ROM is 300 MB or more and can be fetched again, so it goes to HA's cache, which
+    backups leave out. One copied in by hand for a trial stays in the configuration.
+    """
+    config = Path(hass.config.path(FIRMWARE_DIR))
+    if channel in ROM_CHANNELS:
+        return Path(hass.config.cache_path(FIRMWARE_DIR)), config
+    return (config,)
 
 
 def open_store(
@@ -95,22 +121,23 @@ def start(
 
 
 def watch_rom(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
-    """Download only the ROM of the board this panel reports, if its channel is open."""
+    """Look only for the ROM of the board this panel reports."""
     runtime = entry.runtime_data
-    seen: FirmwareStore | None = None
+    seen: tuple[FirmwareStore, str | None] | None = None
 
     @callback
     def refresh(now: datetime | None = None) -> None:
         nonlocal seen
-        board = runtime.coordinator.data.get("board")
-        store = runtime.rom_firmware.get(f"rom-{board}")
-        if store is None or (now is None and store is seen):
+        state = runtime.coordinator.data
+        store = runtime.rom_firmware.get(f"rom-{state.get('board')}")
+        if store is None:
             return
-        seen = store
-        if store.published:
-            entry.async_create_background_task(
-                hass, store.refresh(), "Refresh Lumio ROM"
-            )
+        # A panel flashed back to an older ROM may need a file that was left out.
+        current = (store, state.get("rom_version"))
+        if now is None and current == seen:
+            return
+        seen = current
+        entry.async_create_background_task(hass, store.refresh(), "Refresh Lumio ROM")
 
     entry.async_on_unload(runtime.coordinator.async_add_listener(refresh))
     entry.async_on_unload(async_track_time_interval(hass, refresh, INTERVAL))
@@ -391,6 +418,38 @@ def _publish(stage: Path, previous: Path) -> None:
     os.replace(pointer, stage.parent / ".current")
 
 
+def _generation(directory: Path) -> str | None:
+    """The release in use; None also for a pointer that a power cut left damaged."""
+    try:
+        name = (directory / ".current").read_text(encoding="ascii")
+    except FileNotFoundError, UnicodeDecodeError:
+        return None
+    if (
+        re.fullmatch("release-[0-9a-f]{32}", name)
+        and (directory / name / "manifest.json").is_file()
+    ):
+        return name
+    return None
+
+
+def _prune_releases(directory: Path, *, keep_current: bool) -> None:
+    """Remove what was downloaded here, never what was copied in by hand."""
+    current = _generation(directory) if keep_current else None
+    if current is None:
+        (directory / ".current").unlink(missing_ok=True)
+    for path in directory.glob("release-*"):
+        if (
+            path.name != current
+            and re.fullmatch("release-[0-9a-f]{32}", path.name)
+            and path.is_dir()
+            and not path.is_symlink()
+        ):
+            shutil.rmtree(path, ignore_errors=True)
+    if not keep_current:
+        for path in directory.glob(".partial-*"):
+            path.unlink(missing_ok=True)
+
+
 def _append(path: Path, chunk: bytes) -> None:
     with path.open("ab") as stream:
         stream.write(chunk)
@@ -412,12 +471,35 @@ def _size(path: Path) -> int:
     return path.stat().st_size if path.exists() else 0
 
 
+def _missing(partial: Path, size: int) -> int:
+    """Bytes the disk lacks for the rest of a download; it fits if this is <= 0."""
+    free = shutil.disk_usage(partial.parent).free
+    return size - _size(partial) + FREE_MARGIN - free
+
+
 def _resume_at(partial: Path, size: int) -> int:
     """Bytes already here; checks that the rest fits on the disk."""
-    offset = _size(partial)
-    if shutil.disk_usage(partial.parent).free < size - offset + FREE_MARGIN:
-        raise ValueError("no_space")
-    return offset
+    if (missing := _missing(partial, size)) > 0:
+        raise NoSpace(missing)
+    return _size(partial)
+
+
+def _make_room(stage: Path, items: list[dict[str, Any]]) -> bool:
+    """Give up the ROM in use if the next one fits only without it.
+
+    Else a small disk would stay on the old one for good. Core asks GitHub until the
+    next one is here; a panel that is downloading keeps its open file.
+    """
+    directory = stage.parent
+    current = _generation(directory)
+    missing = max((_missing(_partial(stage, i), i["size"]) for i in items), default=0)
+    if current is None or missing <= 0:
+        return False
+    if sum(_size(path) for path in (directory / current).iterdir()) < missing:
+        return False
+    (directory / ".current").unlink()
+    shutil.rmtree(directory / current, ignore_errors=True)
+    return True
 
 
 def _is_item(path: Path, item: dict[str, Any]) -> bool:
@@ -433,6 +515,13 @@ def _finish(partial: Path, item: dict[str, Any], output: Path) -> None:
     if not _is_item(partial, item):
         raise ValueError("invalid_asset_contents")
     os.replace(partial, output)
+
+
+def _older(version: str, than: str) -> bool:
+    try:
+        return bool(AwesomeVersion(version) < AwesomeVersion(than))
+    except AwesomeVersionException:
+        return False  # Core compares neither: ROM_VERSION_UNKNOWN
 
 
 def _published(stage: Path, previous: Path, items: list[dict[str, Any]]) -> bool:
@@ -469,7 +558,8 @@ class FirmwareStore:
         self.signal = f"{DOMAIN}_firmware_{channel}_{self.source}"
         self.repo = PRIVATE_REPO if self.source == "private" else MIRROR_REPO
         self.base = API / "repos" / self.repo / "releases"
-        self.root = Path(hass.config.path(FIRMWARE_DIR))
+        self.roots = store_roots(hass, channel)
+        self.root = self.roots[0]  # where downloads go
         # HassDict stubs only type str/HassKey keys; this tuple key predates them.
         channels: dict[tuple[str, str], _Channel] = hass.data.setdefault(
             (DOMAIN, "firmware"),  # type: ignore[call-overload]
@@ -477,12 +567,39 @@ class FirmwareStore:
         )
         self.shared = channels.setdefault((channel, self.source), _Channel())
 
-    @property
-    def published(self) -> bool:
-        return self.channel not in UNPUBLISHED_CHANNELS
-
     def latest_manifest(self) -> dict[str, Any] | None:
         return self.shared.manifest
+
+    def _load(self) -> dict[str, Any] | None:
+        root = manifest_store.release_root(self.roots, self.channel, self.source)
+        return manifest_store.latest(root, self.channel, self.source)
+
+    def _tidy(self, keep_current: bool = True) -> None:
+        """Old ROMs go before the next one comes, else a full disk stays full.
+
+        Up to 0.5.16 they were downloaded into the configuration, so into every backup.
+        """
+        for root in self.roots:
+            channel = manifest_store.channel_path(root, self.channel)
+            _prune_releases(
+                manifest_store.child_path(channel, self.source),
+                keep_current=keep_current and root == self.root,
+            )
+
+    def _installed(self) -> tuple[tuple[str, str], ...]:
+        """The ROM and the Core of every panel with this channel's board."""
+        states = [
+            runtime.coordinator.data
+            for entry in self.hass.config_entries.async_entries(DOMAIN)
+            if (runtime := getattr(entry, "runtime_data", None)) is not None
+        ]
+        return tuple(
+            sorted(
+                (state.get("rom_version") or "", state.get("core_version") or "")
+                for state in states
+                if f"rom-{state.get('board')}" == self.channel
+            )
+        )
 
     async def _release(self, session: ClientSession) -> dict[str, Any]:
         manifest_name = f"manifest-{self.channel}.json"
@@ -521,7 +638,7 @@ class FirmwareStore:
             if len(releases) < RELEASES_PER_PAGE:
                 if best is not None:
                     return best[1]
-                raise ValueError("release_unavailable")
+                raise NotPublished("release_unavailable")
             page += 1
 
     def _asset_url(self, asset: dict[str, Any]) -> URL:
@@ -583,8 +700,23 @@ class FirmwareStore:
                 await job(partial.unlink, True)
             raise
 
+    async def _withdraw(self) -> None:
+        """GitHub has no ROM for this board, or no longer: a faulty one goes there."""
+        await self.hass.async_add_executor_job(self._tidy, False)
+        self.shared.identity = None
+        self._show(await self.hass.async_add_executor_job(self._load))
+
+    @callback
+    def _show(self, manifest: dict[str, Any] | None) -> None:
+        if manifest != self.shared.manifest:
+            self.shared.manifest = manifest
+            async_dispatcher_send(self.hass, self.signal)
+
     async def _fetch(
-        self, session: ClientSession, assets: dict[str, dict[str, Any]]
+        self,
+        session: ClientSession,
+        assets: dict[str, dict[str, Any]],
+        installed: tuple[tuple[str, str], ...] = (),
     ) -> dict[str, Any]:
         job = self.hass.async_add_executor_job
         stage = await job(_stage, self.root, self.channel, self.source)
@@ -594,8 +726,20 @@ class FirmwareStore:
             await self._download(session, assets[name], manifest_path)
             manifest: dict[str, Any] = json.loads(await job(manifest_path.read_bytes))
             items = await job(_artifacts, stage, manifest, self.channel)
-            # The file of a release that no panel may install yet stays on GitHub.
-            items = [item for item in items if not manifest_store.held_back(item)]
+            # A file that no panel can install, or none needs, stays on GitHub.
+            items = [
+                item
+                for item in items
+                if not manifest_store.held_back(item)
+                and (
+                    not installed
+                    or any(
+                        _older(rom, item["versionName"])
+                        and not manifest_store.needs_newer_core(item, core)
+                        for rom, core in installed
+                    )
+                )
+            ]
             await self._download(
                 session, assets[name + ".sig"], stage / "manifest.json.sig"
             )
@@ -610,6 +754,8 @@ class FirmwareStore:
                 await job(_discard_unpublished, stage)
                 return manifest
             await job(_prune_partials, stage, items)
+            if self.channel in ROM_CHANNELS and await job(_make_room, stage, items):
+                self._show(await job(self._load))
             for item in items:
                 await self._download_item(session, assets[item["file"]], stage, item)
             # Once the commit starts, finish it under the channel lock even on unload.
@@ -630,27 +776,39 @@ class FirmwareStore:
     async def refresh(self, _now: datetime | None = None) -> None:
         shared = self.shared
         revision = shared.revision
+        rom = self.channel in ROM_CHANNELS
         async with shared.lock:
-            if revision != shared.revision:
+            # Panels of one board may run different ROMs: each has a say.
+            if revision != shared.revision and not rom:
                 return
             try:
+                if rom:
+                    await self.hass.async_add_executor_job(self._tidy)
                 if shared.manifest is None:
-                    shared.manifest = await self.hass.async_add_executor_job(
-                        manifest_store.latest, self.root, self.channel, self.source
-                    )
-                    if shared.manifest:
-                        async_dispatcher_send(self.hass, self.signal)
+                    self._show(await self.hass.async_add_executor_job(self._load))
                 session = async_get_clientsession(self.hass)
-                release = await self._release(session)
-                assets = {asset["name"]: asset for asset in release["assets"]}
-                identity = tuple(
-                    (a["name"], a["id"], a.get("updated_at")) for a in assets.values()
-                )
-                if shared.identity != identity:
-                    shared.manifest = await self._fetch(session, assets)
-                    shared.identity = identity
-                    shared.revision += 1
-                    async_dispatcher_send(self.hass, self.signal)
+                try:
+                    release = await self._release(session)
+                except NotPublished:
+                    if not rom:
+                        raise
+                    _LOGGER.debug("No %s release published", self.channel)
+                    await self._withdraw()
+                else:
+                    assets = {asset["name"]: asset for asset in release["assets"]}
+                    installed = self._installed() if rom else ()
+                    identity = (
+                        *(
+                            (a["name"], a["id"], a.get("updated_at"))
+                            for a in assets.values()
+                        ),
+                        installed,
+                    )
+                    if shared.identity != identity:
+                        shared.manifest = await self._fetch(session, assets, installed)
+                        shared.identity = identity
+                        shared.revision += 1
+                        async_dispatcher_send(self.hass, self.signal)
             except (
                 ClientError,
                 OSError,
@@ -673,12 +831,11 @@ class FirmwareStore:
                 code: str | None = next(
                     (c for c in known if err.args == (c,)), "refresh_failed"
                 )
-                if not self.published and code == "release_unavailable":
-                    _LOGGER.debug("No %s release published yet", self.channel)
-                    code = None
+                if isinstance(err, NoSpace):
+                    self._report_space(err.missing)
                 # Log a new failure once, not every 6 h. No published manifest for
                 # the channel yet is normal (the public mirror may have none): INFO.
-                elif code != shared.last_error:
+                if code != shared.last_error:
                     _LOGGER.log(
                         logging.INFO
                         if code == "release_unavailable"
@@ -690,8 +847,27 @@ class FirmwareStore:
                 shared.last_error = code
             else:
                 shared.last_error = None
+                self._report_space(0)
             shared.last_refresh = dt_util.utcnow()
             self._report_token(shared.last_error == "token_rejected")
+
+    def _report_space(self, missing: int) -> None:
+        """One issue for each board: the ROM is the only download that is this big."""
+        if self.channel not in ROM_CHANNELS:
+            return
+        issue_id = ROM_SPACE_ISSUE.format(self.channel)
+        if missing <= 0:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="rom_no_space",
+            translation_placeholders={"missing": str(math.ceil(missing / 10**6))},
+        )
 
     def _report_token(self, rejected: bool) -> None:
         """One shared issue: every private channel uses the same token."""

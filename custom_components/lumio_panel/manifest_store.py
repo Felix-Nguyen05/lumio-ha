@@ -5,10 +5,11 @@
 import json
 import ntpath
 import re
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from .const import FIRMWARE_CHANNELS, ROM_CHANNELS
+from .const import CORE_CODES, FIRMWARE_CHANNELS, ROM_CHANNELS
 
 
 def channel_path(root: Path, channel: str) -> Path:
@@ -76,6 +77,17 @@ def file_path(root: Path, channel: str, name: str, source: str | None = None) ->
     return child_path(child_path(directory, generation), name)
 
 
+def release_root(roots: Sequence[Path], channel: str, source: str | None) -> Path:
+    """The first root with a release: a download hides what was copied in by hand.
+
+    Manifest, signature and files all come from that one root.
+    """
+    for root in roots:
+        if file_path(root, channel, "manifest.json", source).is_file():
+            return root
+    return roots[-1]
+
+
 def _reject_json_constant(_: str) -> None:
     """The JSON specification excludes NaN and infinities."""
     raise ValueError("invalid_json_number")
@@ -137,6 +149,14 @@ def package(manifest: dict[str, Any], pkg_id: str) -> dict[str, Any] | None:
 def held_back(item: dict[str, Any]) -> bool:
     """Rollout 0: Core refuses it on every panel. No rollout means 100, as in Core."""
     return bool(item.get("rollout", 100) == 0)
+
+
+def needs_newer_core(item: dict[str, Any], core_version: str | None) -> bool:
+    """Core refuses the file. A Core we do not know decides itself."""
+    needed = item.get("min_updater")
+    if type(needed) is not int:
+        needed = 0
+    return needed > CORE_CODES.get(core_version or "", needed)
 
 
 def valid_offline_voice(pack_id: object) -> bool:

@@ -52,6 +52,7 @@ CORE_CODES = {
     "0.5.6": 26122201,
     "0.6.0": 26122601,
     "1.0.0": 26122701,
+    "1.1.0": 26123113,
 }
 # PLAN-074 B4: one ROM channel per board (rom-<board> from the panel's "board"
 # state). The bare "rom" channel is never published: an old Core asking for it
@@ -62,22 +63,18 @@ ROM_CHANNELS = ("rom-j2", "rom-j3", "rom-e1", "rom-h1")
 # matches (test builds included) and takes the highest version, never a V1s
 # release. The other ROM channels keep plain releases and skip those tags.
 # A new board is one line here; group 1 is the dotted version.
+# rom-e1 has manifests of 0.5.4 and 0.5.5 on GitHub, whose packages no recovery
+# can install: updates work from ROM 1.0.0 on.
 ROM_RELEASE_TAGS = {
-    "rom-e1": r"v(\d+(?:\.\d+)*)-p1-e1",
+    "rom-e1": r"v([1-9]\d*(?:\.\d+)*)-p1-e1",
     "rom-h1": r"v(\d+(?:\.\d+)*)-p1-h1",
 }
 FIRMWARE_CHANNELS = ("stable", "beta", *ROM_CHANNELS, "voice")
-# Channels not published on purpose (0.5.0 ships no ROM OTA): a missing release
-# there is no fault, so it is neither logged nor shown in diagnostics (AUDIT B2).
-# Whatever is on the network there is neither downloaded nor offered.
-# Remove a ROM channel once its manifest-rom-<board>.json is published, and not
-# before these two are solved (review W15, 24/12/2026):
-# - no_space never ends: old releases go only after the next one is downloaded;
-# - the stored ROMs (about 1.4 GB a board) are part of every HA backup.
-# This list is not the gate of an update: Core also asks GitHub by itself, so the
-# one gate is publishing the manifest there, and http.py serves what was copied in
-# by hand for a trial (PLAN-088 section 9.6).
-UNPUBLISHED_CHANNELS = frozenset(ROM_CHANNELS)
+# The one gate of a ROM update is publishing its manifest-rom-<board>.json on
+# GitHub: Core asks there by itself too. Until then a ROM channel has nothing, which
+# is no fault (PLAN-088 section 9.6).
+# Repair of a ROM channel whose next release does not fit on the disk of HA.
+ROM_SPACE_ISSUE = "rom_no_space_{}"
 # Repair of a ROM the panel took back; its data names that ROM (coordinator.py).
 ROLLBACK_ISSUE = "rom_rolled_back_{}"
 # Repair of a panel that keeps another app channel than its entry (C-022a).
