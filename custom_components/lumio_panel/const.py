@@ -52,6 +52,7 @@ CORE_CODES = {
     "0.5.6": 26122201,
     "0.6.0": 26122601,
     "1.0.0": 26122701,
+    "1.1.0": 26123113,
 }
 # PLAN-074 B4: one ROM channel per board (rom-<board> from the panel's "board"
 # state). The bare "rom" channel is never published: an old Core asking for it
