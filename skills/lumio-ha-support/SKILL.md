@@ -155,7 +155,7 @@ Sau đó hỏi hai câu:
 | Tiền điện, bậc thang EVN | `references/tien-dien-evn.md` |
 | Trợ lý, Okay Nabu, giọng đọc, hẹn giờ | `references/tro-ly-giong-noi.md` |
 | Màn chờ, đồng hồ, ảnh gia đình | `references/man-cho.md` |
-| Thông báo lên màn, báo cả nhà, nhắn chữ, gọi giữa các màn, báo khói, gas, nước | `references/thong-bao-nhan-goi.md` |
+| Thông báo lên màn, báo cả nhà, nhắn chữ, gọi giữa các màn, loa Bluetooth, báo khói, gas, nước | `references/thong-bao-nhan-goi.md` |
 | Camera, chuông cửa | `references/camera.md` |
 | Tự động hóa, bản mẫu | `references/tu-dong-hoa.md` |
 | Thiết bị Tuya, Smart Life | `references/thiet-bi-tuya.md` |

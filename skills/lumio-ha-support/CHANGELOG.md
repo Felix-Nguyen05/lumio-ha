@@ -7,7 +7,7 @@ Trợ lý Lumio (`lumio-ha-support`). Bản mới nằm trên cùng. · Newest f
 Tiếng Việt
 
 - Gọi bằng `/lumio` rồi gõ việc cần làm, trợ lý làm luôn. Chỉ gõ `/lumio` thì trợ lý hỏi bạn muốn làm gì: chưa quét nhà thì mời quét toàn bộ trước, quét rồi thì gợi ý việc nên làm tiếp. Codex gõ `$lumio`; AI không có lệnh gạch chéo thì gõ `lumio`. Đang dùng bản 1.0.0 thì trợ lý hỏi để bật cách gọi này.
-- Kho kiến thức theo tiện ích 0.9.0: báo khói, gas, rò nước tới khi bấm Đã biết, hẹn giờ bằng giọng nói, thông báo cho cả nhà, một hay nhiều biến tần Luxpower, thẻ Điện mặt trời tự sắp, thiết bị Tuya trong mạng nhà, tự kiểm tra máy và chụp màn hình.
+- Kho kiến thức theo tiện ích 0.9.0: báo khói, gas, rò nước tới khi bấm Đã biết, hẹn giờ bằng giọng nói, thông báo cho cả nhà, một hay nhiều biến tần Luxpower, thẻ Điện mặt trời tự sắp, thiết bị Tuya trong mạng nhà, loa Bluetooth, tự kiểm tra máy và chụp màn hình.
 - Sắp giúp các ô số trên thẻ Điện mặt trời: xem ô nào thiếu cảm biến, vẽ phác thảo với số thật của nhà, khách bấm Đồng ý thì màn mới đổi, lùi lại được. Chọn luôn hình ngôi nhà giống nhà bạn: kiểu nhà, tấm pin, tủ pin, xe điện, ngày đêm, tông màu, màu tường và mái; đường điện chạy kiểu gì, nhanh chậm, dày mảnh, màu nào. Kèm trang hướng dẫn riêng.
 - Xem phác thảo và tổng kết ở nơi bạn chọn: ngay cạnh cuộc trò chuyện, trong trình duyệt của trợ lý AI, hoặc trong trình duyệt bạn hay dùng. AI không có Artifacts, như Codex, thì xem trong trình duyệt. Mới thử với Claude; các AI khác làm theo tài liệu của hãng, chưa thử.
 - Xếp thiết bị vào phòng và đặt lại tên khó hiểu trên một sơ đồ các phòng. Mã thực thể giữ nguyên nên tự động hóa cũ vẫn chạy.
@@ -18,7 +18,7 @@ Tiếng Việt
 English
 
 - Call it with `/lumio` and what you need, and it starts right away. `/lumio` alone asks what you would like to do: a look at the whole home first, and after that ideas from the last look. Type `$lumio` in Codex, or just `lumio` where there are no slash commands. Coming from 1.0.0, it asks before it turns this on.
-- Knows Lumio Panel 0.9.0: smoke, gas and water alerts until somebody presses I know, timers by voice, telling everybody at home, one or more Luxpower inverters, a Solar tile you arrange yourself, Tuya devices inside the home network, the self test and the picture of the screen.
+- Knows Lumio Panel 0.9.0: smoke, gas and water alerts until somebody presses I know, timers by voice, telling everybody at home, one or more Luxpower inverters, a Solar tile you arrange yourself, Tuya devices inside the home network, a Bluetooth speaker, the self test and the picture of the screen.
 - Arranges the numbers of the Solar tile for you: tells which ones lack a sensor, sketches the tile with the readings of your home, changes the panel only after you press Agree, and can take it back. You can also choose a house that looks like yours: its type, solar panels, battery box, electric car, day or night, tone, colours of walls and roof; and how the power lines move, their speed, thickness and colours. With its own guide.
 - Shows sketches and the summary where you choose: beside the chat, in the browser of the AI assistant, or in the browser you always use. Assistants without Artifacts, such as Codex, use a browser. Tried with Claude so far; the others follow their makers' documentation and are not tried yet.
 - Puts devices into rooms and replaces unclear names on a map of your rooms. Entity ids stay, so your automations keep working.

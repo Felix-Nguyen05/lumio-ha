@@ -1,6 +1,6 @@
-# Thông báo lên màn, nhắn chữ, gọi phòng, chuông cửa
+# Thông báo lên màn, nhắn chữ, gọi phòng, chuông cửa, loa Bluetooth
 
-Mở tệp này khi: khách muốn màn báo khi có chuyện, đọc thành tiếng, nhắn từ màn này sang màn kia, gọi giữa các phòng, chuông cửa hiện camera.
+Mở tệp này khi: khách muốn màn báo khi có chuyện, đọc thành tiếng, nhắn từ màn này sang màn kia, gọi giữa các phòng, chuông cửa hiện camera, nghe nhạc qua loa Bluetooth.
 
 ## Cách nào cho việc nào
 
@@ -40,6 +40,17 @@ Gọi không được: một màn chưa bật, ứng dụng cũ hơn 1.2.1, ho�
 - Âm lượng màn bằng 0.
 - "Không có bộ đọc giọng nào đọc được tin này": cài Piper hoặc Google Translate text-to-speech.
 - Báo lỗi "Panel chưa hỗ trợ thông báo khẩn": cập nhật màn.
+
+## Loa Bluetooth
+
+Từ ứng dụng 1.2.1, tắt sẵn. Trên màn: **Cài đặt › Âm thanh › Loa Bluetooth**, bật công tắc, để loa ở chế độ ghép, chạm **Tìm loa**, chọn loa, nhập mã PIN Cài đặt. Đã thử với loa thật trên V1s Ver 2; các máy khác chưa thử.
+
+- Chỉ nhạc phát từ Home Assistant ra loa Bluetooth. Chuông cửa, báo động, hẹn giờ, gọi phòng và tiếng bấm vẫn ở loa của màn. Đó là chủ ý: loa có thể đang tắt.
+- Muốn câu trả lời của trợ lý và lời thông báo cũng ra loa đó: bật **Lời nói cũng ra loa này** trong cùng trang. Loa Bluetooth phát trễ, có thể mất vài chữ đầu.
+- Tắt loa giữa bài thì nhạc về loa của màn. Bật lại thì loa tự nối và nhạc quay về loa.
+- Đã chạm **Ngắt** thì màn không tự tìm loa đó nữa. Chạm **Kết nối** để dùng lại.
+- **Màn chậm, mất Home Assistant, tải lâu từ khi nối loa**: loa dùng chung sóng với Wi-Fi 2,4 GHz. Loa nối mà không phát thì gần như không ảnh hưởng; lúc đang phát nhạc mà sóng Wi-Fi yếu thì mạng có thể chậm đi. Chạm **Ngắt** lúc không nghe để so, hoặc đặt bộ phát Wi-Fi gần màn hơn. Lúc tải bản cập nhật, màn tự ngắt loa.
+- Không tìm thấy loa: loa chưa ở chế độ ghép, hoặc đang nối với điện thoại. Bàn phím, tai nghe để gọi, nút bấm Bluetooth chưa dùng được.
 
 ## Chuông cửa
 
