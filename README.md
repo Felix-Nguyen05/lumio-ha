@@ -10,7 +10,7 @@ Lumio Panel brings the Lumio wall panels into Home Assistant over your local net
 
 Pictures show release 0.8.1 with a sample home.
 
-**On this page:** [Features](#features) · [What's new](#whats-new) · [Requirements](#requirements) · [Install](#install-from-marketplace) · [Pair](#pair-a-panel) · [Dashboard](#lumio-dashboard) · [Backup and moving](#backup-a-new-panel-another-home-assistant) · [Assistant](#voice-assistant) · [Updates](#updates) · [Troubleshooting](#troubleshooting)
+**On this page:** [Features](#features) · [What's new](#whats-new) · [Requirements](#requirements) · [Install](#install-from-marketplace) · [Pair](#pair-a-panel) · [Dashboard](#lumio-dashboard) · [Backup and moving](#backup-a-new-panel-another-home-assistant) · [Assistant](#voice-assistant) · [Updates](#updates) · [AI home helper](#ai-home-helper) · [Troubleshooting](#troubleshooting)
 
 ## Features
 
@@ -372,6 +372,41 @@ On the Windows private-network firewall profile, allow the simulator's inbound T
 1. Keep the panel online. In **Settings → Devices & services → Lumio Panel**, open the menu for the panel's configuration entry, choose **Delete**, and confirm. If the panel was offline, clear its old pairing on the panel before pairing it again.
 2. To remove the software, delete any remaining Lumio Panel entries and uninstall **Lumio Panel** from **Settings → Marketplace**. For a ZIP install, remove `/config/custom_components/lumio_panel/` instead. Restart Home Assistant Core after manual removal or when Marketplace prompts you.
 3. Delete the Lumio dashboard in **Settings → Dashboards**, including the one an earlier release created. Lumio leaves it to you, and without the integration it only shows an error.
+
+## AI home helper
+
+Paste one sentence into an AI assistant that runs on your own computer, such as Claude Code, Codex, Gemini CLI, Copilot CLI or Cursor. It checks Home Assistant, explains problems in plain words, and fixes only what you answer with **Agree**.
+
+**[Download the Lumio helper (.zip)](https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio-ha-support.zip)** · always the newest version
+
+The quickest way is to paste this into your assistant:
+
+```text
+Download https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio-ha-support.zip, unzip it into your skills folder on this computer, read the SKILL.md inside, then check my Home Assistant.
+```
+
+To install it yourself: unzip it, copy the folder `lumio-ha-support` into your assistant's skills folder, start the assistant again and say "check my Home Assistant".
+
+| Assistant | Skills folder, inside your user folder |
+| --- | --- |
+| Claude Code | `.claude/skills` |
+| Codex, Gemini CLI, Copilot CLI, Cursor | `.agents/skills` |
+
+What it does:
+
+- **Check and fix.** Every problem has an **Agree** and a **Decline** button. Changes that are hard to take back are preceded by a backup. Afterwards a notification in Home Assistant lists what was changed.
+- **Lumio Panel.** Install, update, pair a panel, and update at night at the hour you choose.
+- **Energy.** Choose the sensors for the Energy dashboard and the cards on the panel.
+- **Dashboards by room.** Sketches drawn from the devices you have; nothing is created until you pick one.
+- **Questions and reports.** Answers from the Lumio guides. For a hard problem it packs a report with private details masked, for you to read and send yourself.
+
+Good to know:
+
+- The computer has to be on your home network, with Python 3.9 or newer. An assistant that runs in the cloud cannot reach your home.
+- You type your password on Home Assistant's own page. The access is kept in a file on your computer and ends after 7 days; say "revoke access to Home Assistant" to end it at once.
+- Names of devices and the problems it reads pass through the AI service you use. It sends nothing to Lumio.
+- Once a day it looks in this repository for a newer version and asks whether to update. Say "stop asking about updates" to turn that off.
+- Tried with Claude on Home Assistant 2026.12.4 and a sample home. Not yet tried with other assistants, on Windows, on macOS, or with Home Assistant OS.
 
 ## Troubleshooting
 
