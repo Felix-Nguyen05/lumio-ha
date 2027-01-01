@@ -2,13 +2,89 @@
 
 [English](README.md) · [Nhật ký thay đổi](CHANGELOG.vi.md) · [Tham chiếu: thiết bị, chức năng, thông số, ví dụ, giới hạn, khắc phục sự cố](docs/reference.vi.md)
 
-Lumio Panel kết nối panel của bạn với Home Assistant qua mạng nội bộ. Mỗi panel xuất hiện dưới dạng một thiết bị để bạn điều khiển màn hình và đèn nền, gửi thông báo, xem trạng thái chuyển động, hoặc cập nhật panel.
+Lumio Panel đưa màn điều khiển gắn tường Lumio vào Home Assistant qua mạng nội bộ. Bạn xếp thiết bị lên màn, đổi giao diện, nói với trợ lý, sao lưu và cập nhật mọi màn ngay trong Home Assistant, không cần cài thêm thẻ của bên thứ ba.
 
-| Thẻ phòng trên dashboard Lumio | Mục Màn chờ trong card panel |
+| Trang Nhà: việc cần để ý, thứ hay dùng, các phòng | Trang riêng của từng màn: chọn giao diện bằng hình |
 | --- | --- |
-| ![Thẻ phòng Lumio với đèn, rèm, điều hòa và thời tiết](docs/img/room-card.png) | ![Các mẫu màn chờ kèm xem trước](docs/img/screensaver-presets.png)<br>![Hộp duyệt Media để chọn ảnh màn chờ](docs/img/screensaver-media.png) |
+| ![Trang Nhà trong dashboard Lumio](docs/img/home-vi.webp) | ![Trang của một màn, có hình của màn, sáu nhóm cài đặt và phần chọn chủ đề](docs/img/screen-vi.webp) |
 
-Ảnh chụp dùng dữ liệu mẫu.
+Ảnh chụp bản 0.8.1 với nhà mẫu.
+
+**Đọc nhanh:** [Tính năng](#tính-năng) · [Có gì mới](#có-gì-mới) · [Yêu cầu](#yêu-cầu) · [Cài đặt](#cài-từ-marketplace) · [Ghép nối](#ghép-nối-panel) · [Dashboard](#dashboard-lumio) · [Sao lưu, đổi máy](#sao-lưu-đổi-máy-đổi-home-assistant) · [Trợ lý](#trợ-lý-giọng-nói) · [Cập nhật](#cập-nhật) · [Khắc phục sự cố](#khắc-phục-sự-cố)
+
+## Tính năng
+
+Cột cuối là bản ứng dụng Lumio Panel thấp nhất trên màn; dấu – là không đòi bản riêng. Số bản đang chạy hiện ở trang **Màn Lumio**, dòng **Ứng dụng**; bản mới nhất có ở [trang phát hành](https://github.com/Felix-Nguyen05/lumio-releases/releases). Dòng ghi bản chưa có ở đó thì đợi bản đó ra.
+
+**Điều khiển nhà trong Home Assistant**
+
+| Tính năng | Dùng để làm gì | Ứng dụng |
+| --- | --- | --- |
+| [Trang Nhà](#dashboard-lumio) | Thấy ngay khói, gas, rò nước, cửa đang mở, khóa chưa khóa, pin yếu, thiết bị mất kết nối; tắt đèn cả phòng hay cả nhà, lỡ tay thì bấm **Bật lại**. | – |
+| Hay dùng | Những thứ cả nhà bấm nhiều nhất tự hiện đầu trang Nhà, theo buổi trong ngày. | – |
+| Trang Phòng | Đèn, rèm, điều hòa, quạt, khóa, cổng, cảm biến của từng phòng. Cổng và cửa phải giữ nút một giây mới mở. | – |
+
+**Quản lý các màn**
+
+| Tính năng | Dùng để làm gì | Ứng dụng |
+| --- | --- | --- |
+| [Trang Màn Lumio](#quản-lý-nhiều-màn) | Mọi màn ở một chỗ: màn nào mất kết nối, quá nóng, có bản mới; chỉnh độ sáng, âm lượng, chủ đề cho tất cả một lần. | – |
+| [Trang riêng của từng màn](#trang-của-từng-màn) | Mọi cài đặt của màn, cùng tên với Cài đặt trên máy, chọn bằng hình, có ô tìm. | – |
+| [Chép cài đặt](#quản-lý-nhiều-màn) | Chép bố cục, màu, màn chờ, hình nền của một màn sang màn khác, hoàn tác được trong 7 ngày. | – |
+| [Sao lưu, đổi máy](#sao-lưu-đổi-máy-đổi-home-assistant) | Home Assistant tự giữ bản lưu của từng màn. Máy hỏng hay đổi Home Assistant thì lấy lại được cài đặt và cách xếp thẻ. | 1.1.0 |
+| [Chế độ bảo trì](#chế-độ-bảo-trì) | Khóa màn trong lúc sửa chữa để không ai bấm nhầm. | 1.2.0 |
+| [Cập nhật từ Home Assistant](#cập-nhật) | Cập nhật ROM của màn và tiện ích này, có đường dẫn xem bản mới có gì. | – |
+| Cập nhật tiện ích từ màn | Cập nhật tiện ích và khởi động lại Home Assistant ngay trên màn, có hỏi mã PIN. | 1.2.1 |
+| Nhiệt độ của máy | Cảm biến cho chip xử lý, khoang máy, bo mạch, chip nguồn và chip Wi-Fi. | – |
+| Trang Hướng dẫn | Tám việc hay hỏi, mỗi việc có ảnh và nút mở đúng chỗ. Bấm dấu hỏi trên cùng dashboard Lumio. | – |
+
+**Giao diện trên màn**
+
+| Tính năng | Dùng để làm gì | Ứng dụng |
+| --- | --- | --- |
+| [Xếp thẻ](#xếp-thẻ-lên-màn) | Chọn thiết bị nào lên màn, ở trang nào, cỡ nào, xem trước ngay bên cạnh. | – |
+| Thẻ của Lumio | Cả nhà, mặt đồng hồ, lịch âm, đếm ngược tới Tết và các ngày lễ. | 1.2.0 |
+| Thêm loại thẻ | Máy cắt cỏ, còi, nút bấm, ô số, hẹn giờ, người trong nhà, lịch, việc cần làm, chuông cửa, mọi loại cảm biến. | 1.2.1 |
+| Chạm để mở toàn màn hình | Chọn nhóm thẻ hay từng thẻ không mở trang lớn khi chạm nhầm. | 1.2.1 |
+| [Kho giao diện](#kho-giao-diện) | Tải chủ đề và bộ tiếng; từ bản 1.2.0 có thêm bộ thẻ, bộ cho dịp lễ và cảnh màn chờ. | 1.0.0 |
+| [Màn chờ](#màn-chờ), hình nền, [màu](#màu-chủ-đề) | Năm mẫu màn chờ, ảnh của bạn, 16 màu nhấn. | – |
+
+**Trợ lý và liên lạc trong nhà**
+
+| Tính năng | Dùng để làm gì | Ứng dụng |
+| --- | --- | --- |
+| [Trợ lý giọng nói](#trợ-lý-giọng-nói) | Hỏi và ra lệnh bằng tiếng Việt hoặc tiếng Anh; Lumio tự cài khi bạn dán khóa Google miễn phí. | – |
+| Chọn giọng đọc | Một danh sách mọi giọng đang có, nghe thử rồi mới chọn. | – |
+| Câu gọi | Gọi "Okay Nabu" hoặc câu có sẵn khác thay cho bấm nút. Tắt cho tới khi bạn bật. | – |
+| [Nhắn chữ](#nhắn-chữ-và-gọi-phòng) | Chữ hiện lớn giữa màn khác tới khi có người chạm **Đã xem**. | 1.2.0 |
+| [Gọi phòng](#nhắn-chữ-và-gọi-phòng) | Nói chuyện giữa hai màn, tiếng không ra khỏi nhà. | 1.2.1 |
+| Đọc thông báo | Hành động `lumio_panel.speak` đọc một câu trên màn. | – |
+
+**Tự động hóa.** Có sẵn chín blueprint (báo động, cửa mở, vắng nhà, chào buổi sáng, giờ đêm, đánh thức màn khi có người, màn chờ theo ngữ cảnh, kết thúc trò chuyện, tự cập nhật tiện ích) và các hành động liệt kê ở [trang tham chiếu](docs/reference.vi.md#hành-động).
+
+## Có gì mới
+
+### 0.8.1
+
+- Nhà có nhiều màn: màn không còn bị đòi ghép lại khi router đưa địa chỉ của nó cho màn khác.
+- Mục Sao lưu gọi tên hai màn trùng tên bằng phòng, và cho biết khi nào có bản lưu đầu tiên.
+
+### 0.8.0
+
+- **Sao lưu từng màn.** Home Assistant tự giữ bản lưu mỗi ngày và sau mỗi lần sửa. [Cách dùng](#sao-lưu-đổi-máy-đổi-home-assistant)
+- **Chuyển sang Home Assistant khác** bằng một tệp; Lumio tìm lại thiết bị kể cả khi mã thực thể đã khác.
+- **Thêm nhiều loại thẻ cho màn:** lịch, hẹn giờ, việc cần làm, chuông cửa và mọi loại cảm biến (ứng dụng 1.2.1).
+- **Chọn giọng trợ lý trong một danh sách, nghe thử trước.** [Cách chọn](#trợ-lý-giọng-nói)
+- **Chọn thẻ nào chạm vào thì mở toàn màn hình** (ứng dụng 1.2.1).
+- **Cập nhật tiện ích và khởi động lại Home Assistant ngay trên màn** (ứng dụng 1.2.1).
+- **Gọi sang phòng khác từ màn Lumio** (ứng dụng 1.2.1). [Cách bật](#nhắn-chữ-và-gọi-phòng)
+- **Xem bản ROM mới có gì trước khi cập nhật,** từ mục cập nhật ROM.
+
+### 0.7.0
+
+Trang quản lý riêng cho từng màn, chép cài đặt và nhắn chữ giữa các màn, chế độ bảo trì, trợ lý tự cài sau khi ghép, mục Hay dùng, trang Hướng dẫn, thẻ Cả nhà, lịch âm và đếm ngược, bộ giao diện cho dịp lễ.
+
+Mọi thay đổi và phần đã sửa: [nhật ký thay đổi](CHANGELOG.vi.md).
 
 ## Yêu cầu
 
@@ -30,7 +106,7 @@ Thiếu các phần dưới đây Lumio Panel vẫn chạy; chỉ mất đúng t
 |---|---|---|
 | Báo có bản mới, cập nhật một chạm, blueprint **tự cập nhật** | Cài Lumio Panel qua **Marketplace** (không phải tệp ZIP) | Không có thực thể `update.lumio_panel`: Home Assistant không báo bản mới, blueprint tự cập nhật không dùng được; phải cập nhật tay bằng ZIP. |
 | Trợ lý giọng nói trên panel | Tích hợp **Google Generative AI** (Gemini) và khóa API Google AI Studio; Lumio tự tạo trợ lý và pipeline Assist. Nếu khóa đã có mục Gemini của bạn, Lumio chỉ dùng trợ lý sẵn ở đó và không sửa mục ấy | Panel báo giọng nói chưa thiết lập. Mọi phần khác vẫn chạy. |
-| Giọng đọc nhanh (0,2–0,8 giây mỗi câu) | Tích hợp **Google Translate text-to-speech** | Tự chuyển sang giọng Gemini, chậm hơn (khoảng 3,5–4,6 giây mỗi câu). |
+| Giọng đọc nhanh (0,2–0,8 giây mỗi câu) | Tích hợp **Google Translate text-to-speech**; có **Piper** (dòng dưới) thì không cần. [Chọn giọng](#trợ-lý-giọng-nói) trong một danh sách | Tự chuyển sang giọng Gemini, chậm hơn (khoảng 3,5–4,6 giây mỗi câu). |
 | Câu đánh thức | Bộ câu đánh thức, ví dụ ứng dụng **openWakeWord** qua tích hợp **Wyoming**; trên Home Assistant OS, phần hỏi sau khi ghép tự cài. Lumio chưa có câu gọi riêng nên nói "Okay Lumio" chưa có tác dụng: hãy chọn câu có sẵn của bộ đó, ví dụ "Okay Nabu". | Câu đánh thức tự tắt; vẫn bấm nút micro để nói. |
 | Giọng đọc chạy trong nhà, không qua đám mây | Ứng dụng **Piper** qua **Wyoming** ([hướng dẫn](docs/voice-local.vi.md)); trên Home Assistant OS, phần hỏi sau khi ghép tự cài | Home Assistant hiện một cảnh báo; giọng nói vẫn chạy qua Google. |
 | `lumio_panel.speak` trên panel không tự đọc được | Một bộ đọc (TTS) bất kỳ trong Home Assistant | Hành động báo lỗi `tts_unavailable`. |
@@ -49,7 +125,7 @@ Thiếu các phần dưới đây Lumio Panel vẫn chạy; chỉ mất đúng t
 
 ## Cài từ Marketplace
 
-Khi có bản phát hành công khai, bấm nút My Home Assistant để mở Lumio Panel trong Marketplace. Nếu cần thêm kho thủ công, dùng [Add from link](#cài-trước-khi-vào-danh-mục). Để thử bản đóng gói cục bộ, xem [cách cài từ tệp ZIP](#cài-từ-tệp-zip).
+Bấm nút dưới đây để mở Lumio Panel trong Marketplace. Chưa thấy Lumio Panel ở đó thì thêm kho bằng [Add from link](#cài-trước-khi-vào-danh-mục). Không dùng Marketplace thì [cài từ tệp ZIP](#cài-từ-tệp-zip).
 
 [![Mở Lumio Panel trong Marketplace của Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Felix-Nguyen05&repository=lumio-ha&category=integration)
 
@@ -96,7 +172,7 @@ Lumio Link vẫn là kết nối chính. Một panel có thể dùng cả hai k�
 
 ## Cài trước khi vào danh mục
 
-Cách này dùng được sau khi kho mã và một bản phát hành đã được công khai.
+Lumio Panel chưa có trong danh mục mặc định của Marketplace, nên cần thêm kho một lần.
 
 1. Mở **Cài đặt → Marketplace → Add from link** rồi nhập địa chỉ đầy đủ `https://github.com/Felix-Nguyen05/lumio-ha`. Xác nhận cảnh báo của Marketplace nếu có và chọn loại kho **Integration** nếu được hỏi.
 2. Nếu Marketplace yêu cầu kết nối GitHub, làm theo hướng dẫn nhập mã thiết bị trên màn hình để cấp quyền thêm kho.
@@ -136,10 +212,12 @@ strategy:
 
 Dashboard có các trang:
 
-- **Nhà**: việc cần để ý, ngữ cảnh, các phòng và những gì đang bật.
+- **Nhà**: việc cần để ý, thứ hay dùng, ngữ cảnh, các phòng và những gì đang bật.
 - **Phòng**: điều khiển thiết bị của từng phòng.
-- **Màn Lumio**: mọi panel ở một chỗ. Xem màn nào cần cập nhật hay mất kết nối, chỉnh, đổi theme, bộ tiếng và nhắn lên mọi màn một lần, chép cài đặt của một màn sang các màn khác, mở cài đặt của từng màn.
-- **Thiết bị**: chọn thẻ nào hiện trên panel. Chỉ quản trị viên thấy trang này.
+- **Màn Lumio**: [quản lý mọi màn ở một chỗ](#quản-lý-nhiều-màn), kể cả sao lưu và bảo trì.
+- **Thiết bị**: [chọn thẻ nào hiện trên màn](#xếp-thẻ-lên-màn). Chỉ quản trị viên thấy trang này.
+- **Kho giao diện** (biểu tượng bảng màu): [chủ đề, bộ tiếng, bộ thẻ, màn chờ](#kho-giao-diện). Chỉ quản trị viên mở được.
+- **Hướng dẫn** (dấu hỏi): các bước có ảnh cho những việc hay hỏi.
 
 **Thiết bị nào tự lên màn chính.** Mặc định chỉ thiết bị đã gán phòng trong Home Assistant tự lên màn chính của panel và trang Nhà; báo khói, gas, rò nước và báo động luôn hiện. Muốn mọi thiết bị tự lên thì bật **Cho phép tất cả** ở trang Màn Lumio. Màn chính bạn đã tự xếp thẻ thì giữ nguyên.
 
@@ -152,36 +230,100 @@ frontend:
 
 **Nâng cấp từ 0.5.16 trở về trước.** Dashboard mà bản cũ đã tạo ở `/lumio` cùng mục **Lumio** trên thanh bên được giữ nguyên và vẫn chạy. Tùy chọn **Dashboard Lumio** không còn: sửa hoặc xóa dashboard đó trong **Cài đặt → Dashboard**; muốn ẩn mục ở thanh bên thì chỉnh thanh bên của Home Assistant. Xóa xong, khởi động lại Home Assistant thì mục ở thanh bên cũng mất.
 
+## Quản lý nhiều màn
+
+Mở dashboard **Lumio**, trang **Màn Lumio**.
+
+![Trang Màn Lumio: việc cần làm, chỉnh độ sáng, âm lượng, màn chờ, tiếng chạm, chủ đề và nhắn lên mọi màn](docs/img/panels-vi.webp)
+
+- **Việc cần làm** cho biết màn nào mất kết nối, quá nóng, Wi-Fi yếu hay có bản mới.
+- **Áp dụng cho mọi màn** chỉnh tất cả một lần: độ sáng, âm lượng, màn chờ, tiếng chạm, chủ đề, bộ tiếng, bật tắt màn hình, nhắn một câu.
+- **Từng màn** ở cuối trang có nút **Cài đặt**, **Xếp thẻ**, **Chép sang…** và **Bảo trì**.
+
+**Chép cài đặt của một màn sang màn khác.** Bấm **Chép sang…**, chọn màn nhận và phần cần chép: bố cục, màu chủ đề, màn chờ, hình nền. Bước xem trước cho biết phần nào sẽ đổi. Tên, phòng, âm lượng, mã PIN, Wi-Fi và ngôn ngữ của màn nhận giữ nguyên. Bấm **Hoàn tác** để đưa màn về như cũ trong 7 ngày; ảnh thêm ngay trên màn đã đồng ý xóa thì không lấy lại được.
+
+## Trang của từng màn
+
+Bấm **Truy cập** ở trang thiết bị, hoặc chọn màn trong dashboard **Lumio**, để mở trang riêng của màn đó: hình của màn đổi theo ngay, sáu nhóm cùng tên với Cài đặt trên máy, chọn kiểu màn chính, chủ đề, hình nền và màn chờ bằng hình. Ô tìm nhận cả chữ không dấu. Người không phải quản trị viên chỉ thấy phần họ đổi được.
+
+## Xếp thẻ lên màn
+
+Trang **Thiết bị** của dashboard Lumio liệt kê mọi thiết bị trong nhà, cho biết thứ nào đang có trên màn và ở trang nào. Bấm **Thêm** hoặc **Bỏ**, xem hình màn ngay bên cạnh rồi lưu. Nhà có nhiều màn thì chọn màn ở đầu trang. Chỉ quản trị viên đổi được.
+
+Xếp ngay trên màn cũng được: chạm bánh răng, chọn **Giao diện** (số 1), rồi chạm **Mở** (số 2). Kéo thẻ để đổi chỗ, chạm thẻ để đổi cỡ hoặc bỏ đi.
+
+![Trang Giao diện trong Cài đặt của màn, số 1 là mục Giao diện, số 2 là nút Mở của Chỉnh sửa giao diện](custom_components/lumio_panel/frontend/help/arrange-vi.webp)
+
+## Sao lưu, đổi máy, đổi Home Assistant
+
+Home Assistant tự giữ bản lưu cài đặt và cách xếp thẻ của từng màn, mỗi ngày và sau mỗi lần sửa. Bản đầu tiên có khoảng 10 phút sau khi màn kết nối. Phần này dành cho quản trị viên, ở trang **Màn Lumio**, mục **Sao lưu**.
+
+![Mục Sao lưu: mỗi màn có nút Lưu ngay và Khôi phục, bên dưới là Tải tệp về và Mở tệp đã tải](docs/img/backup-vi.webp)
+
+- **Máy hỏng, thay máy mới.** Ghép máy mới, chọn máy cũ trong danh sách máy được thay. Máy mới nhận lại cài đặt và cách xếp thẻ trong khoảng một phút.
+- **Chuyển sang Home Assistant khác.** Bấm **Tải tệp về**, rồi bấm **Mở tệp đã tải** ở cùng trang bên Home Assistant kia. Lumio tìm lại thiết bị theo chính thiết bị, rồi theo tên và phòng. Bước xem trước cho biết thứ nào nhận ra, thứ nào chưa thấy để bạn chọn lại trước khi khôi phục.
+- **Đổi ý.** Bấm **Hoàn tác** để đưa màn về như trước khi khôi phục.
+
+Trong tệp có tên thiết bị và tên phòng. Không có mã PIN, mật khẩu Wi-Fi, mã truy cập hay khóa của trợ lý, và không có ảnh thêm ngay trên màn. Những mục cần bạn đồng ý, như câu gọi trợ lý, không tự bật khi khôi phục.
+
+## Trợ lý giọng nói
+
+1. Mở **Cấu hình** của màn, chọn **Cài nhanh và kiểm tra**, dán khóa Google AI Studio miễn phí. Lumio tự tạo trợ lý; trên Home Assistant OS còn tự cài openWakeWord và Piper.
+2. Chạm nút micro trên màn rồi nói, ví dụ "tắt hết đèn".
+
+   ![Màn chính của Lumio, số 1 là nút micro ở cột trái](custom_components/lumio_panel/frontend/help/talk-vi.webp)
+
+3. Muốn đổi giọng thì mở trang của màn, mục **Âm thanh**, **Giọng trợ lý**. Bấm **Nghe** để nghe thử ngay trên điện thoại hay máy tính, chạm để chọn. **Tự động** dùng giọng nhanh nhất đang có. Giọng Gemini tự nhiên hơn nhưng trả lời chậm thêm vài giây và tính vào hạn mức của khóa Google.
+4. Muốn gọi bằng lời thì bật câu gọi và chọn một câu có sẵn như "Okay Nabu". Khi bật, micro của màn luôn mở lúc màn hình sáng.
+
+Mở khóa, mở cửa, mở cổng bằng giọng nói tắt sẵn. Quản trị viên bật cho từng màn và chọn từng thiết bị. Chi tiết: [trợ lý giọng nói](docs/automation-voice.md) · [giọng đọc trong nhà](docs/voice-local.vi.md).
+
+## Nhắn chữ và gọi phòng
+
+**Nhắn chữ.** Gõ một câu trên màn, hoặc ở trang Màn Lumio. Chữ hiện lớn giữa màn nhận tới khi có người chạm **Đã xem** hoặc **Trả lời**. Giờ yên lặng thì tin chờ, không kêu. Lumio không lưu nội dung tin. Màn nhận cần ứng dụng 1.2.0 trở lên; màn cũ hơn nhận như thông báo thường.
+
+**Gọi phòng.** Bật ở **Cài đặt › Kết nối** trên cả hai màn, mặc định tắt. Gọi từ bảng kéo xuống, từ thẻ **Gọi phòng**, hoặc nói với trợ lý "gọi phòng bếp". Micro bên kia chỉ mở sau khi có người bấm **Nghe**. Tiếng đi qua chính Home Assistant của bạn, không lưu lại và không ra khỏi nhà. Cả hai màn cần ứng dụng 1.2.1 trở lên.
+
+## Kho giao diện
+
+Mở bằng biểu tượng bảng màu trên cùng dashboard Lumio. Kho có chủ đề, bộ biểu tượng và bộ tiếng; với ứng dụng 1.2.0 trở lên có thêm bộ thẻ, màn chờ và mục **Theo dịp** cho ngày lễ. Xem thử rồi áp dụng cho một màn hay cả nhà, không ưng thì bấm **Hoàn tác**. Nội dung lấy từ kho công khai [lumio-themes](https://github.com/Felix-Nguyen05/lumio-themes). Khóa cửa, báo động, báo khói, gas và rò nước luôn giữ hình của máy. Chỉ quản trị viên mở được.
+
+## Chế độ bảo trì
+
+Ở trang **Màn Lumio**, bấm **Bảo trì** tại màn cần khóa, ghi lý do và dự kiến bao lâu. Màn chỉ còn hiện trang Đang bảo trì; báo khói, gas, rò nước, báo động và chuông cửa vẫn hiện. Tắt ngay tại đó, hoặc chạm **Tắt bảo trì** (số 1) trên màn rồi nhập mã PIN Cài đặt, kể cả khi mất Home Assistant. Cần ứng dụng 1.2.0 trở lên.
+
+![Trang Đang bảo trì trên màn, số 1 là nút Tắt bảo trì](custom_components/lumio_panel/frontend/help/maintenance-vi.webp)
+
+Tự động hóa dùng công tắc **Chế độ bảo trì** hoặc hành động `lumio_panel.set_maintenance`.
+
 ## Thực thể
 
 | Thực thể | Chức năng |
 | --- | --- |
 | Đèn | Bật, tắt và chỉnh độ sáng đèn nền. |
-| Cảm biến | Trạng thái màn hình và lần khởi động gần nhất. Cảm biến chẩn đoán tín hiệu Wi-Fi mặc định bị tắt. |
+| Cảm biến | Trạng thái màn hình, lần khởi động gần nhất, nguồn điện, năm nhiệt độ của máy. Cảm biến chẩn đoán tín hiệu Wi-Fi mặc định bị tắt. |
 | Cảm biến nhị phân | Phát hiện chuyển động trên panel. |
 | Nút | Đánh thức màn hình, khởi động lại ứng dụng và khởi động lại panel. |
 | Thông báo | Gửi nội dung và tiêu đề tùy chọn tới panel. |
 | Cập nhật | Thực thể cập nhật cho ứng dụng Lumio và ROM. Thực thể Lumio Core chỉ hiện bản đang cài: Core được cập nhật cùng ROM. |
-| Danh sách chọn | Chủ đề panel, bố cục và chủ đề màn chờ. Panel có màn chờ tùy biến có thêm kiểu và nền màn chờ. |
-| Công tắc và giá trị số | Màn chờ, hiệu ứng âm thanh, thời gian chờ, âm lượng và thời gian đổi ảnh màn chờ. |
+| Danh sách chọn | Chủ đề, màu nhấn, hình nền, bố cục và cảnh màn chờ. Panel có màn chờ tùy biến có thêm mẫu, nền và đồng hồ của màn chờ. |
+| Công tắc và giá trị số | Màn chờ, tiếng chạm, chế độ bảo trì, chế độ đơn giản, nút micro trên màn; âm lượng, thời gian chờ, thời gian đổi ảnh, độ mờ và độ tối của hình nền. |
 | Camera | Ảnh chụp từ camera panel, kèm công tắc camera, chọn chế độ và số khung hình/giây. |
 | Trình phát media | Loa panel để đọc TTS và phát âm thanh. |
 | Sự kiện | Chạm trên panel: chạm thẻ, bật cảnh, giữ để mở khóa hoặc đổi trang (panel có báo chạm). |
 | Chẩn đoán | Mạng Wi-Fi, hiển thị Cài đặt, trạng thái PIN và khóa kiosk. |
 
-Các mục cài đặt và chẩn đoán phụ thuộc vào khả năng của firmware trên panel. Tên hiển thị theo ngôn ngữ trong Home Assistant. Các thực thể báo không khả dụng khi panel mất kết nối và hoạt động lại khi panel kết nối trở lại.
+Các mục cài đặt và chẩn đoán phụ thuộc vào khả năng của firmware trên panel. Tên hiển thị theo ngôn ngữ trong Home Assistant và mở đầu bằng nhóm, như "Màn chờ · Đồng hồ". [Danh sách đầy đủ](docs/reference.vi.md#chức-năng-hỗ-trợ). Các thực thể báo không khả dụng khi panel mất kết nối và hoạt động lại khi panel kết nối trở lại.
 
 ## Màn chờ
 
-Với panel hỗ trợ, mục **Màn chờ** trong card panel sửa màn chờ: 5 mẫu có xem trước, nền cảnh động chọn trong lưới ảnh xem trước, 5 kiểu đồng hồ trên panel hỗ trợ, màu hoặc ảnh (tải lên hoặc chọn trong Media, tối đa 24 ảnh), khối hiện và vị trí, kiểu ban ngày và ban đêm. Chi tiết: [tham chiếu](docs/reference.vi.md#màn-chờ).
+Với panel hỗ trợ, mục **Màn chờ** ở [trang của màn](#trang-của-từng-màn) sửa màn chờ: 5 mẫu có xem trước, nền cảnh động chọn trong lưới ảnh xem trước, 5 kiểu đồng hồ trên panel hỗ trợ, màu hoặc ảnh (tải lên hoặc chọn trong Media, tối đa 24 ảnh), khối hiện và vị trí, kiểu ban ngày và ban đêm. Chi tiết: [tham chiếu](docs/reference.vi.md#màn-chờ).
+
+![Các mẫu màn chờ kèm xem trước](docs/img/screensaver-presets.png)
 
 ## Màu chủ đề
 
 Panel có app Lumio hỗ trợ sẽ có thêm **Chủ đề · Màu nhấn** (16 màu), **Sắc độ** và **Đậm nhạt** (−100 đến 100). Chọn màu mới thì hai giá trị số về 0. Panel giữ màu dễ đọc nên giá trị số có thể dừng gần mức bạn đặt. Card phòng Lumio theo màu của panel; panel cũ giữ màu hổ phách.
-
-## Trang của từng màn
-
-Bấm **Truy cập** ở trang thiết bị, hoặc chọn màn trong dashboard **Lumio**, để mở trang riêng của màn đó: hình của màn đổi theo ngay, sáu nhóm cùng tên với Cài đặt trên máy, chọn kiểu màn chính, chủ đề, hình nền và màn chờ bằng hình. Ô tìm nhận cả chữ không dấu. Người không phải quản trị viên chỉ thấy phần họ đổi được.
 
 ## Hành động trên panel
 
@@ -239,7 +381,7 @@ Trong hồ sơ mạng riêng tư của tường lửa Windows, cho phép kết n
 
 ## Quyền riêng tư và phản hồi
 
-Panel có app Lumio hỗ trợ sẽ hỏi lúc thiết lập có chia sẻ dữ liệu phân tích ẩn danh không; không thu gì cho tới khi bạn đồng ý trên panel. Mỗi panel có hai công tắc trên Home Assistant để tắt từng lựa chọn: *Gửi số liệu sử dụng định kỳ* và, với panel mới, *Gửi báo cáo lỗi từng lần*. Khi panel dừng đột ngột, cập nhật lỗi hoặc mất kết nối 30 phút, một mục Sửa chữa (Repairs) mời bạn gửi báo cáo sự cố; bảng điều khiển Lumio có tab Phản hồi và các action `send_feedback`, `delete_analytics_data`. Integration không giữ bí mật nào: báo cáo đi tới relay của tác giả, relay ghi vào kho riêng. Đọc [chính sách quyền riêng tư](docs/PRIVACY.vi.md).
+Panel có app Lumio hỗ trợ sẽ hỏi lúc thiết lập có chia sẻ dữ liệu phân tích ẩn danh không; không thu gì cho tới khi bạn đồng ý trên panel. Mỗi panel có hai công tắc trên Home Assistant để tắt từng lựa chọn: *Gửi số liệu sử dụng định kỳ* và, với panel mới, *Gửi báo cáo lỗi từng lần*. Khi panel dừng đột ngột, cập nhật lỗi hoặc mất kết nối 30 phút, một mục Sửa chữa (Repairs) mời bạn gửi báo cáo sự cố; trang của từng màn có mục Phản hồi, và có các hành động `send_feedback`, `delete_analytics_data`. Integration không giữ bí mật nào: báo cáo đi tới relay của tác giả, relay ghi vào kho riêng. Đọc [chính sách quyền riêng tư](docs/PRIVACY.vi.md).
 
 ## Bảo mật và giấy phép
 
