@@ -3,6 +3,7 @@
 """Panel actions. Credentials enter only via the administrative options flow."""
 
 import logging
+from datetime import datetime
 from importlib import import_module
 from typing import TYPE_CHECKING, Any
 
@@ -18,10 +19,12 @@ from homeassistant.core import (
     SupportsResponse,
 )
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.service import async_register_admin_service
+from homeassistant.util import dt as dt_util
 
 from . import screensaver, wallpaper
 from .analytics import DATA_KEY as ANALYTICS
@@ -33,6 +36,7 @@ from .protocol import (
     CAP_SAVER,
     CAP_SAVER_CLOCK,
     LAYOUT_V3,
+    MAX_REASON,
     TTS_MODES,
     VOICE_SESSION,
 )
@@ -44,9 +48,15 @@ if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
-_MAX_LOG_BYTES = 64 * 1024
 _MAX_IGNORED = 32  # layout-v3.md §4
 EVENT_LAYOUT_IGNORED = f"{DOMAIN}_layout_ignored"
+
+
+def _epoch(value: datetime) -> int:
+    """Seconds since 1970; without a zone it is the time of the house."""
+    return int(dt_util.as_utc(value).timestamp())
+
+
 ACTIONS: dict[str, tuple[str, dict[vol.Marker, Any]]] = {
     "speak": (
         "speak",
@@ -70,17 +80,19 @@ ACTIONS: dict[str, tuple[str, dict[vol.Marker, Any]]] = {
         "simple_mode",
         {vol.Required("enabled"): bool, vol.Optional("tiles"): [str]},
     ),
-    "set_layout": ("set_layout", {vol.Required("layout"): dict}),
-    "reboot": ("reboot", {}),
-    "set_dev_mode": (
-        "set_dev_mode",
+    # C-046: a page on the panel that takes no touches while somebody works.
+    "set_maintenance": (
+        "maintenance",
         {
             vol.Required("enabled"): bool,
-            vol.Optional("minutes", default=60): vol.All(int, vol.Range(min=1, max=60)),
+            vol.Optional("reason"): vol.All(
+                str, vol.Strip, vol.Length(min=1, max=MAX_REASON)
+            ),
+            vol.Optional("until"): vol.All(cv.datetime, _epoch),
         },
     ),
-    "collect_logs": ("collect_logs", {}),
-    "rollback": ("rollback", {vol.Required("kind"): vol.In(("app", "rom"))}),
+    "set_layout": ("set_layout", {vol.Required("layout"): dict}),
+    "reboot": ("reboot", {}),
     "set_channel": (
         "set_channel",
         {vol.Required("channel"): vol.In(("stable", "beta"))},
@@ -256,23 +268,6 @@ async def _speak_via_tts(
     return True
 
 
-def _format_logs(result: object) -> dict[str, Any]:
-    text = ""
-    if isinstance(result, str):
-        text = result
-    elif isinstance(result, dict):
-        for key in ("logs", "content", "text", "data"):
-            value = result.get(key)
-            if isinstance(value, str):
-                text = value
-                break
-    raw = text.encode("utf-8")
-    truncated = len(raw) > _MAX_LOG_BYTES
-    if truncated:
-        text = raw[:_MAX_LOG_BYTES].decode("utf-8", errors="ignore")
-    return {"logs": text, "truncated": truncated}
-
-
 def entry_for_device(hass: HomeAssistant, device_id: str) -> LumioConfigEntry:
     """Loaded or not, the Lumio config entry behind a device-registry id."""
     device = dr.async_get(hass).async_get(device_id)
@@ -351,7 +346,7 @@ async def configure_voice(call: ServiceCall) -> ServiceResponse:
         result = voice.async_status(hass, entry)
     else:
         result = await voice.async_configure(hass, entry, **fields)
-    return result
+    return {**result, "wake_words": await voice.async_wake_list(hass)}
 
 
 async def alarm_disarm(call: ServiceCall) -> None:
@@ -730,8 +725,6 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             async_dispatcher_send(
                 hass, simple_mode_signal(entry.entry_id), args["enabled"]
             )
-        if call.service == "collect_logs":
-            return _format_logs(result)
         return _layout_ignored(call, result) if call.service == "set_layout" else None
 
     async_register_admin_service(
@@ -745,15 +738,6 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         schema = vol.Schema({vol.Required("device_id"): str, **fields})
         if action == "speak":
             hass.services.async_register(DOMAIN, action, handle, schema)
-        elif action == "collect_logs":
-            async_register_admin_service(
-                hass,
-                DOMAIN,
-                action,
-                handle,
-                schema,
-                supports_response=SupportsResponse.ONLY,
-            )
         else:
             # set_layout answers with the keys a v3 panel ignored (layout-v3.md §4).
             async_register_admin_service(

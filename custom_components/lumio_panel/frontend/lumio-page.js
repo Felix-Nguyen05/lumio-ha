@@ -3,10 +3,10 @@
 // What the Home and the Lumio panels page have in common. A page says in view() how it looks now; draw() moves only the differences
 // into the one on screen (morph), so a press, the focus and an open list survive the next state. Presses go by data-a: the name of
 // a method in `acts`, with the pressed element.
-import {h, icon, morph, openHa} from "./lumio-dom.js?v=2";
-import {textsFor} from "./lumio-pages-text.js?v=4";
+import {h, icon, morph, openHa} from "./lumio-dom.js?v=4";
+import {textsFor} from "./lumio-pages-text.js?v=6";
 
-const CSS = new URL("./lumio-pages.css?v=3", import.meta.url).href;
+const CSS = new URL("./lumio-pages.css?v=5", import.meta.url).href;
 const QUIET = 150;  // ms between two drawings: a busy house reports many states a second
 const NEWS = 5000, NEWS_BACK = 9000;
 
@@ -111,12 +111,12 @@ export class Page {
     this.news.replaceChildren(h("span", {}, text), action ? h("button", {onclick: action.run}, action.label) : "");
     this.quiet = setTimeout(() => this.news.replaceChildren(), action ? NEWS_BACK : NEWS);
   }
-  /** Asks before something that cannot be taken back. @returns {Promise<boolean>} */
-  ask(text, yes) {
+  /** Asks before something that cannot be taken back, or with fields in `more`. @returns {Promise<boolean>} */
+  ask(text, yes, more = []) {
     this.dialog?.close();
     return new Promise(answer => {
       const close = value => () => { answer(value); dialog.close(); dialog.remove(); };
-      const dialog = this.dialog = h("dialog", {"aria-label": text}, h("p", {}, text), h("div.line", {},
+      const dialog = this.dialog = h("dialog", {"aria-label": text}, h("p", {}, text), ...more, h("div.line", {},
         h("button.btn", {onclick: close(false)}, this.t("cancel")), h("button.btn.main", {onclick: close(true)}, yes)));
       dialog.onclose = () => { answer(false); dialog.remove(); };
       this.el.append(dialog);

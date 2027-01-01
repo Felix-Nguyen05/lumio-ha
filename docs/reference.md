@@ -12,20 +12,21 @@ Other Android tablets, phones or kiosk browsers are not supported.
 
 ## Supported functions
 
-| Platform | Entities | Notes |
+Entity names start with the name of their group, so on the device page of Home Assistant the settings that belong together stand together. **Visit** on that page opens the Lumio page of the panel: the same settings in the six groups of Settings on the panel, chosen by picture.
+
+| Group | Entities | Notes |
 | --- | --- | --- |
-| Light | Backlight | On, off, brightness. |
-| Sensor | Screen, Wi-Fi signal (disabled by default), Wi-Fi network, boot time, zone temperature, power source, supply voltage, last update check | The last three when the panel reports them. |
-| Binary sensor | Motion, overheated, Settings visible, Settings escape, PIN set, PIN reset pending, kiosk locked | Diagnostics are in the diagnostic category. |
-| Button | Wake, restart app, reboot | |
-| Notify | Panel notification | Title and message. |
-| Media player | Panel speaker | TTS and audio URLs from Home Assistant media sources. |
-| Camera | Panel camera | Snapshots over Lumio Link; switch, mode select and frame-rate number control it. |
-| Select | Theme, screensaver theme, layout, layout style, density, default page, camera mode, screensaver preset, screensaver background | The last two only on panels with a customizable screensaver ([Screensaver](#screensaver)). |
-| Switch | Screensaver, sound effects, camera, periodic usage stats, each crash report | |
-| Number | Volume, screensaver delay, camera frame rate, screensaver photo interval | |
-| Update | Lumio app, Lumio Core, Lumio ROM | Stable or beta channel, public mirror or private repository. |
-| Event | Panel touch | Card tapped, scene activated, unlock held, page changed. |
+| Everyday use | Screen brightness, Speaker, Wake screen, Message on the panel, Panel touch, Motion, Camera picture, Screen state | The speaker plays TTS and audio from Home Assistant media sources. Panel touch reports a tapped card, an activated scene, an unlock held and a page change. |
+| Home screen | Layout, Simple mode, Microphone button, Motion icon, Allow editing on the panel, Layout style, Spacing, First page | Layout style is a diagnostic. The last two are disabled by default: the app stores them but draws nothing by them. |
+| Theme, Wallpaper | Theme, Colour, Hue shift, Lightness; Wallpaper, Blur, Dim | |
+| Screensaver | Screensaver, Scene, Preset, Background, Clock, Starts after, Photo interval | Preset, background and clock only on panels with a customizable screensaver ([Screensaver](#screensaver)). |
+| Screen, Sound, Camera | Rotate 180°; Volume, Touch sounds; Camera, Mode, Frame rate | |
+| Update | App, Updater, System, Last check | Stable or beta channel, public mirror or private repository. |
+| Admin | Maintenance mode, Show Settings on the panel, Restart app, Reboot panel, Revoke panel access; PIN set, PIN reset pending, App lock, Settings shown, Emergency gesture | The last five are diagnostics. |
+| Privacy | Send usage stats, Send crash reports | |
+| Network, Device | Wi-Fi, Wi-Fi signal (disabled by default); Temperature, five detailed temperatures, Power source, Supply voltage, Last boot | Which ones exist depends on what the panel reports. The temperature inside the case comes from the NTC sensor on the battery pads: with a battery fitted it is that of the battery, without a sensor it is missing. |
+
+Panels paired with 0.6.0 or earlier keep their entity IDs, only the displayed names change. Names you gave yourself stay.
 
 Actions, device triggers, conditions and device actions are listed in [automation.en.md](automation.en.md). Voice assistant settings are in [automation-voice.en.md](automation-voice.en.md).
 
@@ -50,8 +51,7 @@ Open **Settings › Devices & services › Lumio Panel › Configure**.
 | Firmware source | Release channel (stable or beta). Read-only GitHub token for the private repository; empty uses the public mirror. |
 | Set panel PIN | Four to eight digits that unlock Settings on the panel. |
 | Configure Wi-Fi | Network name, security (WPA, open, WEP), password, hidden network. The panel asks for confirmation and restores the old network if the new one fails. |
-| Lumio voice assistant | Google API key, assistant name, rules, language (vi or en), fast or natural voice. |
-| Advanced voice assistant | Natural voice name, offline voice pack, follow-up conversation and window, end-of-speech silence, maximum turns, session memory, chime, wake word. |
+| Lumio voice assistant | Google API key, wake phrase (off by default, ready-made phrases of your engine), continuous conversation, fast or natural voice, assistant name, language (vi or en). Under **More settings**: rules, Gemini voice, offline voice pack, Google Cloud speech-to-text, end-of-speech silence, chime. The follow-up window, questions per conversation and conversation memory only show there once `lumio_panel.configure_voice` has changed them. The panel's own page in **Settings › Sound › Voice assistant** shows the same settings; change either one and the other follows. |
 | Security · alarm | Stored alarm code for `alarm_disarm`, or clear it so the panel always asks. |
 | Electricity cost (EVN) | Energy sensor (Wh, kWh or MWh), EVN residential tiers as `limit:price` pairs (VND/kWh before VAT), VAT %. Panels that support it get 24 h / 30 day use and this month's cost. |
 | Energy sensors | Sensors for the energy tiles: follow the Energy dashboard, or choose your own for solar (up to 32 arrays), grid, home battery and home use. Power in W, kW or MW; energy in Wh, kWh or MWh. One setting for the whole house. If the home sends power to the grid but is not set to sell, today's home use in kWh is higher than it really is; Home Assistant shows a repair when that lasts 10 minutes. Shown for panels that support it. |
@@ -108,9 +108,6 @@ All Lumio actions, as listed in **Developer tools → Actions**. Each takes the 
 | `lumio_panel.set_kiosk` | Set kiosk mode | Lock the panel or temporarily unlock it. |
 | `lumio_panel.reset_pin` | Request PIN reset | Require a new PIN the next time settings open. |
 | `lumio_panel.reboot` | Reboot panel | Restart the selected panel device. |
-| `lumio_panel.set_dev_mode` | Set developer mode | Not supported yet: no Lumio Panel version accepts this action, so it always ends with an error. Enable or disable developer mode on the selected panel. |
-| `lumio_panel.collect_logs` | Collect panel logs | Not supported yet: no Lumio Panel version accepts this action, so it always ends with an error. Retrieve recent diagnostic logs from the selected panel (truncated to 64 KB). |
-| `lumio_panel.rollback` | Roll back panel software | Not supported yet: no Lumio Panel version accepts this action, so it always ends with an error. Roll back the application or ROM on the selected panel. |
 | `lumio_panel.set_channel` | Set update channel | Set the update channel of the selected panel until it connects to Home Assistant again. To change it for good, choose the channel in **Configure › Firmware source**. The panel app must support this action. |
 | `lumio_panel.send_notification` | Send notification to panel | Show a notification on the selected panel. |
 | `lumio_panel.backup_config` | Back up panel settings | Save the panel settings to Home Assistant. |
@@ -122,6 +119,9 @@ All Lumio actions, as listed in **Developer tools → Actions**. Each takes the 
 | `lumio_panel.send_feedback` | Send feedback | Send your feedback to the Lumio author. Only what you write, the app/HA versions and, if chosen, filtered logs are sent. If the author's relay cannot be reached, the report waits in the outbox under `/config/lumio_panel/feedback/outbox` and can be downloaded from the Lumio dashboard. |
 | `lumio_panel.delete_analytics_data` | Delete analytics data | Delete analytics collected for one panel, here and on the panel. With no panel chosen, delete everything for every panel, ask the author's relay to delete this home's data and start a new anonymous ID. |
 | `lumio_panel.set_simple_mode` | Set simple mode | Turn the panel's simple (guest) screen on or off and choose its 4–6 tiles. |
+| `lumio_panel.set_maintenance` | Set maintenance mode | Lock the panel behind a page that says Under maintenance, with a reason and an expected end, or end that. Warnings and the doorbell still show; the Settings PIN of the panel ends it, too. |
+| `lumio_panel.copy_settings` | Copy settings to other panels | Copy the layout, theme colour, screensaver and wallpaper of one panel to up to 8 others. Only a preview unless `dry_run` is `false`. Returns what became of each part. |
+| `lumio_panel.undo_copy` | Undo copied settings | Return one panel to its settings from before the last copy, within 7 days. |
 
 ## Data updates
 
@@ -209,7 +209,7 @@ More examples and the bundled blueprints are in [automation.en.md](automation.en
 | Symptom | What to do |
 | --- | --- |
 | Panel not discovered | Add it by address. Check multicast on the router or VM bridge ([troubleshooting.md](troubleshooting.md)). |
-| "A different panel answers" repair | The router gave the panel a new address. Read it on the panel under Settings › Device info and use **Reconfigure**. |
+| "A different panel answers" repair | The router gave the panel a new address. Read it on the panel under Settings › Panel and updates › Device info and use **Reconfigure**. |
 | Pairing code rejected | Codes expire quickly. Open the pairing screen again on the panel and enter the new code. |
 | Entities unavailable | The panel is off, asleep without Wi-Fi or on another network. They recover by themselves when it reconnects. A repair offers to send a report after 30 minutes. |
 | "Panel app is too old" repair | Install the Lumio app update from the panel's update entity. |

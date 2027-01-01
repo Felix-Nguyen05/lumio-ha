@@ -14,7 +14,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from . import LumioData, voice
+from . import LumioData, panel_room, voice
 from .client import (
     FingerprintMismatch,
     LinkAuthError,
@@ -32,6 +32,7 @@ from .const import (
     EVENT_UNLOCK_HELD,
     EVENT_UPDATE_INSTALLED,
     EVENT_UPDATE_ROLLED_BACK,
+    HELP,
     ROLLBACK_ISSUE,
     ROM_NOTICE,
     ROMS_TOLD,
@@ -134,6 +135,7 @@ class LumioCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             translation_placeholders={
                 "name": self.config_entry.title,
                 "host": self.config_entry.data["host"],
+                **HELP,
             },
         )
 
@@ -214,6 +216,7 @@ class LumioCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if known and self._runs_another(data, known["from"]):
             ir.async_delete_issue(self.hass, DOMAIN, self._rollback_id)
         self.async_set_updated_data(data)
+        panel_room.async_take(self.hass, self.config_entry, data)
         found = data.get("update_found")
         if found and found["kind"] == "rom":
             self.async_tell_rom(found["version"])

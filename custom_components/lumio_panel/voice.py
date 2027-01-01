@@ -10,15 +10,18 @@ A Gemini entry the user made is only ever read; Lumio changes the one it created
 import asyncio
 import logging
 import math
+import re
+import secrets
 import time
 from collections import deque
 from collections.abc import AsyncIterable, AsyncIterator, Callable, Coroutine, Mapping
+from contextlib import suppress
 from contextvars import ContextVar
-from functools import partial
+from functools import partial, wraps
 from http import HTTPStatus
 from importlib import import_module
 from types import MappingProxyType, ModuleType
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Concatenate
 
 import voluptuous as vol
 from homeassistant.auth.models import User
@@ -53,7 +56,14 @@ from . import voice_guard
 from .client import LinkCommandError
 from .const import DOMAIN
 from .manifest_store import valid_offline_voice
-from .protocol import VOICE_SESSION, valid_voice_session, valid_wake_word
+from .protocol import (
+    CAP_VOICE_TURN_ON,
+    MAX_WAKE_WORDS,
+    VOICE_SESSION,
+    valid_voice_session,
+    valid_wake_word,
+)
+from .voice_pause import open_pause
 
 if TYPE_CHECKING:
     from homeassistant.components.assist_pipeline.pipeline import (
@@ -66,11 +76,18 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 GEMINI = "google_generative_ai_conversation"
+_ASSIST = "assist_pipeline"
+_SAVING: HassKey[dict[str, asyncio.Lock]] = HassKey(f"{DOMAIN}_voice_saving")
 VOICE = "voice"  # Lumio entry data: name, rules, language, ids created by Lumio.
 _USERS_AGENT = "users_agent"  # in VOICE: the agent is the user's, never changed
 # Every agent Lumio writes has these; HA's own page drops the second one on Save.
 _LUMIOS = {"recommended": True, "thinking_level": "minimal"}
+TURN_ON = "turn_on"  # in VOICE: the last yes to the assistant on this panel, C-045
 _TTS_WRITTEN = "tts_written"  # in VOICE: the pipeline's voice as Lumio last set it
+_STT_WRITTEN = "stt_written"  # and its listener
+_TTS_FIELDS = ("tts_engine", "tts_language", "tts_voice")
+_STT_FIELDS = ("stt_engine", "stt_language")
+_PIPELINE_NAME = "Lumio · "  # how the name of every pipeline Lumio makes begins
 LANGUAGES = {"vi": "vi-VN", "en": "en-US"}
 TTS_CHOICES = ("fast", "natural")
 # Measured on HA 2026.11.3 (Leader, 29/11): Gemini TTS 3.5-4.6 s per sentence,
@@ -79,6 +96,8 @@ _FAST_TTS = "google_translate"
 # PLAN-075 b3: a local Wyoming TTS (Piper) speaks first when it has the language;
 # wyoming-piper >= 2.0.0 (or 1.6.0 with --streaming) streams sentence by sentence.
 _WYOMING = "wyoming"
+# Named by its id, see local_tts. Another voice can be picked in the Assist pipeline.
+_LOCAL_VOICES = {"vi": "vi_VN-vais1000-medium", "en": "en_US-lessac-medium"}
 # PLAN-075 b7: optional streaming STT from HA's google_cloud integration, off by
 # default; its model (latest_short) is set in that integration's options.
 _CLOUD_STT = "google_cloud"
@@ -137,7 +156,7 @@ def _pipeline(hass: HomeAssistant, pipeline_id: str | None) -> Pipeline | None:
     return next((p for p in pipelines if p.id == pipeline_id), None)
 
 
-def _key_hint(gemini: ConfigEntry | None) -> str | None:
+def key_hint(gemini: ConfigEntry | None) -> str | None:
     key = gemini.data.get("api_key") if gemini else None
     return f"…{key[-4:]}" if isinstance(key, str) and len(key) >= 8 else None  # noqa: PLR2004
 
@@ -145,6 +164,16 @@ def _key_hint(gemini: ConfigEntry | None) -> str | None:
 def _gemini(hass: HomeAssistant, voice: dict[str, Any]) -> ConfigEntry | None:
     entry = hass.config_entries.async_get_entry(voice.get("gemini_entry_id") or "")
     return entry if entry and entry.domain == GEMINI else None
+
+
+@callback
+def known_gemini(hass: HomeAssistant, entry: LumioConfigEntry) -> ConfigEntry | None:
+    """The key a new panel can use without asking again: its own, another panel's, or
+    one the user has set up in the Google Gemini integration."""
+    panels = [entry, *hass.config_entries.async_entries(DOMAIN, include_ignore=False)]
+    found = [_gemini(hass, panel.data.get(VOICE, {})) for panel in panels]
+    found += hass.config_entries.async_entries(GEMINI, False, False)
+    return next((item for item in found if item and item.data.get("api_key")), None)
 
 
 def _created(hass: HomeAssistant) -> Store[list[str]]:
@@ -269,20 +298,28 @@ def _registered(hass: HomeAssistant, domain: str, platform: str) -> list[str]:
     ]
 
 
-def _local_tts(hass: HomeAssistant, language: str) -> tuple[str, str] | None:
-    """A Wyoming TTS with a voice for the language, streaming ones first."""
-    best: tuple[bool, str, str] | None = None
+def local_tts(hass: HomeAssistant, language: str) -> tuple[str, str, str | None] | None:
+    """A Wyoming TTS with a voice for the language, streaming ones first.
+
+    The voice is named: Piper offers every language and, unless asked for a voice, reads
+    all of them with the one in its own options, which is English when just installed.
+    """
+    best: tuple[bool, str, str, str | None] | None = None
     for entity_id in _registered(hass, "tts", _WYOMING):
         try:
             helper = import_module("homeassistant.components.tts.helper")
             engine = helper.get_engine_instance(hass, entity_id)
             tags = language_util.matches(language, engine.supported_languages)
             streams = bool(engine.async_supports_streaming_input())
+            offered = engine.async_get_supported_voices(tags[0]) if tags else None
         except Exception:  # noqa: BLE001 -- an engine not loaded yet is skipped
             continue
         if tags and (best is None or streams > best[0]):
-            best = (streams, entity_id, tags[0])
-    return (best[1], best[2]) if best else None
+            names = [item.voice_id for item in offered or ()]
+            liked = _LOCAL_VOICES.get(language)
+            name = liked if liked in names else next(iter(names), None)
+            best = (streams, entity_id, tags[0], name)
+    return best[1:] if best else None
 
 
 def cloud_stt_entity(hass: HomeAssistant) -> str | None:
@@ -292,10 +329,10 @@ def cloud_stt_entity(hass: HomeAssistant) -> str | None:
 
 def _tts(
     hass: HomeAssistant, gemini: ConfigEntry, choice: str, language: str
-) -> tuple[str | None, str]:
-    """Engine and language for the voice choice: Piper, then Translate, then Gemini."""
+) -> tuple[str | None, str, str | None]:
+    """Engine, language and voice of the choice: Piper, then Translate, then Gemini."""
     if choice == "fast":
-        if local := _local_tts(hass, language):
+        if local := local_tts(hass, language):
             return local
         fast = next(
             (
@@ -306,8 +343,8 @@ def _tts(
             None,
         )
         if fast:
-            return fast, language  # Google Translate takes "vi"/"en".
-    return _entity(hass, "tts", _subentry(gemini, "tts")), LANGUAGES[language]
+            return fast, language, None  # Google Translate takes "vi"/"en".
+    return _entity(hass, "tts", _subentry(gemini, "tts")), LANGUAGES[language], None
 
 
 async def async_warmup(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
@@ -356,30 +393,21 @@ async def async_refresh_tts(hass: HomeAssistant, entry: LumioConfigEntry) -> Non
     choice = voice.get("tts_mode") or voice.get("tts", "fast")
     if gemini is None or pipeline is None or choice != "fast":
         return
-    engine = er.async_get(hass).async_get(pipeline.tts_engine or "")
-    if (written := voice.get(_TTS_WRITTEN)) is None:
-        # Up to 0.5.19 nothing was noted: only the two fallbacks can be Lumio's.
-        ours = (
-            engine is not None
-            and engine.platform in (_FAST_TTS, GEMINI)
-            and not pipeline.tts_voice
-        )
-    else:
-        ours = written == _pipeline_tts(pipeline)
-    if not ours:
+    if not _lumios_tts(hass, voice, pipeline):
         return
+    engine = er.async_get(hass).async_get(pipeline.tts_engine or "")
     language = voice["language"]
-    found: tuple[str | None, str] | None = None
+    found: tuple[str | None, str, str | None] | None = None
     if engine is None:  # its integration was removed; one still loading is known
         found = _tts(hass, gemini, choice, language)
     elif engine.platform != _WYOMING:
-        found = _local_tts(hass, language)
+        found = local_tts(hass, language)
     if found is None or found[0] is None:
         return
     settings: dict[str, Any] = {
         "tts_engine": found[0],
         "tts_language": found[1],
-        "tts_voice": None,
+        "tts_voice": found[2],
     }
     await _assist().async_update_pipeline(hass, pipeline, **settings)
     voice = {**entry.data[VOICE], _TTS_WRITTEN: list(settings.values())}
@@ -400,8 +428,142 @@ async def async_refresh_wake(hass: HomeAssistant, entry: LumioConfigEntry) -> No
     await async_push(hass, entry)
 
 
+async def async_refresh_engines(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
+    """Use a voice and a wake word engine that came after the assistant was saved."""
+    await async_refresh_tts(hass, entry)
+    await async_refresh_wake(hass, entry)
+
+
+_TRY_TIMEOUT = 25
+_TRY = {
+    "vi": "Chào bạn. Hãy giới thiệu mình bằng một câu ngắn.",
+    "en": "Hello. Introduce yourself in one short sentence.",
+}
+
+
+async def async_try(hass: HomeAssistant, entry: LumioConfigEntry) -> str:
+    """One question to the assistant, its answer from the panel's own speaker."""
+    status = async_status(hass, entry)
+    pipeline = _pipeline(hass, status["pipeline_id"])
+    speaker = er.async_get(hass).async_get_entity_id(
+        "media_player", DOMAIN, f"{entry.unique_id}_speaker"
+    )
+    if pipeline is None or not status["conversation_agent"]:
+        raise _fail("voice_test_no_answer")
+    try:
+        conversation = import_module("homeassistant.components.conversation")
+        async with asyncio.timeout(_TRY_TIMEOUT):
+            result = await conversation.async_converse(
+                hass,
+                _TRY[status["language"]],
+                None,
+                Context(),
+                language=status["language"],
+                agent_id=status["conversation_agent"],
+            )
+        answer = result.response.speech["plain"]["speech"].strip()
+        failed = result.response.error_code is not None
+    except Exception:  # noqa: BLE001 -- whatever Google or the agent answers
+        _LOGGER.debug("The assistant did not answer the test", exc_info=True)
+        raise _fail("voice_test_no_answer") from None
+    if failed or not answer:
+        raise _fail("voice_test_no_answer")
+    try:
+        tts = import_module("homeassistant.components.tts")
+        media_id = tts.generate_media_source_id(
+            hass,
+            answer,
+            engine=pipeline.tts_engine,
+            language=pipeline.tts_language,
+            options={"voice": pipeline.tts_voice} if pipeline.tts_voice else None,
+        )
+        async with asyncio.timeout(_TRY_TIMEOUT):
+            await hass.services.async_call(
+                "media_player",
+                "play_media",
+                {
+                    "entity_id": speaker,
+                    "media_content_id": media_id,
+                    "media_content_type": "music",
+                    "announce": True,
+                },
+                blocking=True,
+            )
+    except Exception:  # noqa: BLE001 -- the engine, the panel or its speaker
+        _LOGGER.debug("The panel did not play the test", exc_info=True)
+        raise _fail("voice_test_no_sound") from None
+    return answer
+
+
 def _pipeline_tts(pipeline: Pipeline) -> list[str | None]:
-    return [pipeline.tts_engine, pipeline.tts_language, pipeline.tts_voice]
+    return [getattr(pipeline, key) for key in _TTS_FIELDS]
+
+
+def _lumios_tts(
+    hass: HomeAssistant, voice: Mapping[str, Any], pipeline: Pipeline
+) -> bool:
+    """Whether the pipeline still has the reading voice Lumio wrote last."""
+    if (written := voice.get(_TTS_WRITTEN)) is not None:
+        return bool(written == _pipeline_tts(pipeline))
+    # Up to 0.5.19 nothing was noted: only the two fallbacks can be Lumio's.
+    engine = er.async_get(hass).async_get(pipeline.tts_engine or "")
+    return (
+        engine is not None
+        and engine.platform in (_FAST_TTS, GEMINI)
+        and not pipeline.tts_voice
+    )
+
+
+def _lumios_stt(
+    hass: HomeAssistant, voice: Mapping[str, Any], pipeline: Pipeline
+) -> bool:
+    if (written := voice.get(_STT_WRITTEN)) is not None:
+        return bool(written == [getattr(pipeline, key) for key in _STT_FIELDS])
+    # Up to 0.6.0 nothing was noted: Lumio only ever wrote one of these two.
+    engine = er.async_get(hass).async_get(pipeline.stt_engine or "")
+    return engine is None or engine.platform in (GEMINI, _CLOUD_STT)
+
+
+def _users_engines(
+    hass: HomeAssistant,
+    pipeline: Pipeline,
+    stored: Mapping[str, Any],
+    voice: Mapping[str, Any],
+) -> dict[str, Any]:
+    """What the user picked for this pipeline on Home Assistant's own Assist page.
+
+    It stays when Lumio saves something else. Changing the setting in Lumio that picks
+    the same thing, or removing the engine, puts Lumio's choice back.
+    """
+
+    stored = {**stored, "tts_mode": stored.get("tts_mode") or stored.get("tts", "fast")}
+
+    def same(*keys: str) -> bool:
+        return all(
+            (stored.get(key) or None) == (voice.get(key) or None) for key in keys
+        )
+
+    def there(engine: str | None) -> bool:
+        return engine is not None and (
+            "." not in engine  # a provider that is no entity
+            or er.async_get(hass).async_get(engine) is not None
+            or hass.states.get(engine) is not None
+        )
+
+    kept: dict[str, Any] = {"prefer_local_intents": pipeline.prefer_local_intents}
+    if (
+        same("language", "cloud_stt")
+        and there(pipeline.stt_engine)
+        and not _lumios_stt(hass, stored, pipeline)
+    ):
+        kept |= {key: getattr(pipeline, key) for key in _STT_FIELDS}
+    if (
+        same("language", "tts_mode", "tts_voice")
+        and there(pipeline.tts_engine)
+        and not _lumios_tts(hass, stored, pipeline)
+    ):
+        kept |= {key: getattr(pipeline, key) for key in _TTS_FIELDS}
+    return kept
 
 
 @callback
@@ -410,8 +572,7 @@ def async_track_engines(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
     (Piper, openWakeWord) loads and when a voice is removed."""
 
     async def check() -> None:
-        await async_refresh_tts(hass, entry)
-        await async_refresh_wake(hass, entry)
+        await async_refresh_engines(hass, entry)
 
     @callback
     def refresh(_reason: HomeAssistant | Event[Any] | None = None) -> None:
@@ -456,6 +617,30 @@ def _entity(
     return er.async_get(hass).async_get_entity_id(domain, GEMINI, subentry.subentry_id)
 
 
+def _one_at_a_time[**P, R](
+    save: Callable[
+        Concatenate[HomeAssistant, LumioConfigEntry, P], Coroutine[Any, Any, R]
+    ],
+) -> Callable[Concatenate[HomeAssistant, LumioConfigEntry, P], Coroutine[Any, Any, R]]:
+    """A save reads what is stored, waits, then writes all of it back: two at once for a
+    panel, such as two switches tapped there in a row, would lose the first one."""
+
+    @wraps(save)
+    async def wait(
+        hass: HomeAssistant,
+        entry: LumioConfigEntry,
+        /,
+        *args: P.args,
+        **kwargs: P.kwargs,
+    ) -> R:
+        locks = hass.data.setdefault(_SAVING, {})
+        async with locks.setdefault(entry.entry_id, asyncio.Lock()):
+            return await save(hass, entry, *args, **kwargs)
+
+    return wait
+
+
+@_one_at_a_time
 async def async_configure(  # noqa: PLR0912, PLR0913, PLR0915 -- every panel field
     hass: HomeAssistant,
     entry: LumioConfigEntry,
@@ -472,11 +657,14 @@ async def async_configure(  # noqa: PLR0912, PLR0913, PLR0915 -- every panel fie
     wake_word: dict[str, Any] | None = None,
     offline_voice: str | None = None,
     cloud_stt: bool | None = None,
+    turn_on: bool = False,
 ) -> dict[str, Any]:
     """Apply panel or options-flow settings and return `async_status`.
 
     `tts` is the PLAN-038 name of `tts_mode`. An empty `tts_voice` or
-    `offline_voice` clears it.
+    `offline_voice` clears it. `turn_on`: the user has just asked, in this very step,
+    for the assistant on this panel; its own switches follow (C-045). So they do when a
+    key is entered, on whichever page.
     """
     stored = entry.data.get(VOICE, {})
     voice = dict(stored)
@@ -501,7 +689,10 @@ async def async_configure(  # noqa: PLR0912, PLR0913, PLR0915 -- every panel fie
         voice["tts_voice"] = tts_voice or None
     if cloud_stt is not None:
         voice["cloud_stt"] = cloud_stt
-    voice["session"] = merged
+    # Only what differs, so that a later, better default reaches this panel too.
+    voice["session"] = {
+        key: value for key, value in merged.items() if value != VOICE_SESSION[key][3]
+    }
     wake = voice["wake_word"] = _merged_wake(voice, wake_word)
     if offline_voice is not None:
         if offline_voice and not valid_offline_voice(offline_voice):
@@ -537,13 +728,15 @@ async def async_configure(  # noqa: PLR0912, PLR0913, PLR0915 -- every panel fie
     if conversation is None:
         raise _fail("voice_not_ready")
     tag = LANGUAGES[language]
-    tts_engine, tts_language = _tts(hass, gemini, voice["tts_mode"], language)
+    tts_engine, tts_language, local_voice = _tts(
+        hass, gemini, voice["tts_mode"], language
+    )
     natural = tts_engine == _entity(hass, "tts", _subentry(gemini, "tts"))
     settings: dict[str, Any] = {
         "conversation_engine": conversation,
         "conversation_language": language,
         "language": language,
-        "name": f"Lumio · {voice['name']}",
+        "name": f"{_PIPELINE_NAME}{voice['name']}",
         # Google Cloud STT only when chosen and still set up; else Gemini's.
         "stt_engine": (voice.get("cloud_stt") and cloud_stt_entity(hass))
         or _entity(hass, "stt", _subentry(gemini, "stt")),
@@ -551,11 +744,16 @@ async def async_configure(  # noqa: PLR0912, PLR0913, PLR0915 -- every panel fie
         "tts_engine": tts_engine,
         "tts_language": tts_language,
         # A Gemini voice only means something to the Gemini engine.
-        "tts_voice": voice.get("tts_voice") if natural else None,
+        "tts_voice": voice.get("tts_voice") if natural else local_voice,
         **_wake_pipeline(hass, wake),
         "prefer_local_intents": True,
     }
+    written = {key: settings[key] for key in (*_STT_FIELDS, *_TTS_FIELDS)}
     pipeline = _pipeline(hass, voice.get("pipeline_id"))
+    if pipeline is not None:
+        settings |= _users_engines(hass, pipeline, stored, voice)
+    else:
+        pipeline = _left_pipeline(hass, entry, conversation)
     try:
         assist = _assist()
         if pipeline is None:
@@ -575,12 +773,68 @@ async def async_configure(  # noqa: PLR0912, PLR0913, PLR0915 -- every panel fie
         _LOGGER.exception("Could not create or update the Lumio Assist pipeline")
         raise _fail("voice_not_ready") from None
     voice["pipeline_id"] = pipeline.id
-    voice[_TTS_WRITTEN] = [
-        settings[key] for key in ("tts_engine", "tts_language", "tts_voice")
-    ]
+    if turn_on or api_key:
+        # A new id each time: the panel acts on it once, so what is switched off on the
+        # panel afterwards stays off.
+        voice[TURN_ON] = {"id": secrets.token_hex(8), "listen": wake["enabled"]}
+    # What Lumio would have it, also where the user's own choice was kept.
+    voice[_STT_WRITTEN] = [written[key] for key in _STT_FIELDS]
+    voice[_TTS_WRITTEN] = [written[key] for key in _TTS_FIELDS]
     hass.config_entries.async_update_entry(entry, data={**entry.data, VOICE: voice})
     await async_push(hass, entry)
     return async_status(hass, entry)
+
+
+def _other_pipelines(hass: HomeAssistant, entry: LumioConfigEntry) -> set[str | None]:
+    return {
+        other.data.get(VOICE, {}).get("pipeline_id")
+        for other in hass.config_entries.async_entries(DOMAIN)
+        if other.entry_id != entry.entry_id
+    }
+
+
+def _left_pipeline(
+    hass: HomeAssistant, entry: LumioConfigEntry, conversation: str
+) -> Pipeline | None:
+    """The pipeline of a panel that is gone, for the same agent: paired again, a panel
+    goes on with it and the list on Home Assistant's Assist page does not grow."""
+    used = _other_pipelines(hass, entry)
+    try:
+        pipelines = _assist().async_get_pipelines(hass)
+    except Exception:  # noqa: BLE001 -- Assist API drift: a new one is made then
+        return None
+    return next(
+        (
+            pipeline
+            for pipeline in pipelines
+            if pipeline.name.startswith(_PIPELINE_NAME)
+            and pipeline.conversation_engine == conversation
+            and pipeline.id not in used
+        ),
+        None,
+    )
+
+
+async def async_remove_pipeline(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
+    """The panel is removed: so is the pipeline Lumio made for it.
+
+    Not one that is Home Assistant's preferred pipeline, that another panel uses or that
+    was renamed. The agent stays: it holds the rules for when the panel is paired again.
+    """
+    pipeline = _pipeline(hass, entry.data.get(VOICE, {}).get("pipeline_id"))
+    if (
+        pipeline is None
+        or not pipeline.name.startswith(_PIPELINE_NAME)
+        or pipeline.id in _other_pipelines(hass, entry)
+    ):
+        return
+    try:
+        # There is no public function for this. The same in HA 2026.9.4 and 2026.11.3.
+        store = hass.data[_ASSIST].pipeline_store
+        if store.async_get_preferred_item() != pipeline.id:
+            await store.async_delete_item(pipeline.id)
+    except Exception:  # noqa: BLE001 -- it then stays in the list, as it used to
+        _LOGGER.debug("Could not remove a Lumio Assist pipeline", exc_info=True)
 
 
 def _prompt(voice: Mapping[str, Any]) -> str:
@@ -665,19 +919,23 @@ def wake_word_settings(voice: dict[str, Any]) -> dict[str, Any]:
     return {"enabled": False, "id": None, **(voice.get("wake_word") or {})}
 
 
+@callback
+def wake_engine(hass: HomeAssistant) -> str | None:
+    """The engine Assist uses for wake words, None when there is none."""
+    try:
+        module = import_module("homeassistant.components.wake_word")
+        engine: str | None = module.async_default_entity(hass)
+    except Exception:  # noqa: BLE001 -- no engine installed
+        return None
+    return engine
+
+
 def _wake_pipeline(hass: HomeAssistant, wake: dict[str, Any]) -> dict[str, Any]:
     """Pipeline wake word fields: the default wake_word engine (openWakeWord).
 
     Without a chosen word the id stays None: HA then uses the engine's own default.
     """
-    entity: str | None = None
-    if wake["enabled"]:
-        try:
-            entity = import_module(
-                "homeassistant.components.wake_word"
-            ).async_default_entity(hass)
-        except Exception:  # noqa: BLE001 -- no engine installed
-            entity = None
+    entity = wake_engine(hass) if wake["enabled"] else None
     return {
         "wake_word_entity": entity,
         "wake_word_id": wake["id"] if entity else None,
@@ -695,12 +953,32 @@ async def async_wake_words(hass: HomeAssistant) -> list[tuple[str, str]]:
         words = await entity.get_supported_wake_words() if entity else []
     except Exception:  # noqa: BLE001 -- the selector falls back to free text
         return []
-    return [(w.id, w.name) for w in words]
+    return [(w.id, phrase(w.name)) for w in words]
+
+
+async def async_wake_list(hass: HomeAssistant) -> list[dict[str, str]]:
+    """The ready-made phrases, as the panel gets them."""
+    return [{"id": word, "name": name} for word, name in await async_wake_words(hass)][
+        :MAX_WAKE_WORDS
+    ]
+
+
+def phrase(name: str) -> str:
+    """What to say for a wake word: "Okay Nabu" for `okay_nabu` or `ok_nabu_v0.1`."""
+    said = re.sub(r"[ _]v\d[\d.]*$", "", name).replace("_", " ").strip().title()
+    return re.sub("^Ok ", "Okay ", said)
+
+
+# Defaults up to 0.6.0, changed since.
+_OLD_SESSION = {"follow_up_window_s": 6, "max_turns": 5}
 
 
 def session_settings(voice: dict[str, Any]) -> dict[str, Any]:
     """Stored session settings over the PLAN-039 defaults."""
     stored = voice.get("session") or {}
+    if stored.keys() == VOICE_SESSION.keys():
+        # Up to 0.6.0 every key was stored, chosen by the user or not.
+        stored = {k: v for k, v in stored.items() if _OLD_SESSION.get(k) != v}
     return {key: stored.get(key, spec[3]) for key, spec in VOICE_SESSION.items()}
 
 
@@ -722,7 +1000,13 @@ async def async_push(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
         "session": status["session"],
         "wake_word": status["wake_word"],
         "offline_voice": status["offline_voice"],
+        # The panel's page shows and edits these same values (C-006).
+        **{key: status[key] for key in ("name", "rules", "language") if status[key]},
+        "wake_words": await async_wake_list(hass),
     }
+    asked = entry.data.get(VOICE, {}).get(TURN_ON)
+    if asked and status["configured"] and CAP_VOICE_TURN_ON in client.hello.caps:
+        args[TURN_ON] = asked
     try:
         await client.command("voice_config", args)
     except LinkCommandError as err:
@@ -798,7 +1082,7 @@ def _status(hass: HomeAssistant, entry: LumioConfigEntry) -> dict[str, Any]:
             **wake_word_settings(voice),
             "entity": getattr(pipeline, "wake_word_entity", None),
         },
-        "key_hint": _key_hint(gemini),
+        "key_hint": key_hint(gemini),
         "pipeline_id": pipeline_id,
         "conversation_agent": _entity(hass, "conversation", agent),
     }
@@ -807,6 +1091,8 @@ def _status(hass: HomeAssistant, entry: LumioConfigEntry) -> dict[str, Any]:
 _RUN_TIMEOUT = 300
 # H-353: Google sometimes never answers a listening request; a second one does.
 _STT_AGAIN = 3.0
+_ANY_MODEL = "models/gemini-flash-latest"  # only asked for, to reach Google
+_EARLY_TRIES = 3  # requests before the end of one sentence, for one with many pauses
 # From the end of listening to the answer. Must stay under the panel's
 # PROCESS_TIMEOUT_MS (10 s), so that our error is there first.
 _ANSWER_LIMIT = 9.0
@@ -857,25 +1143,28 @@ class _QuotaWatch(logging.Handler):
 _QUOTA_WATCH = _QuotaWatch(logging.ERROR)
 
 
-async def _transcribe(
+async def _transcribe(  # noqa: PLR0912, PLR0915 -- one sentence, all its requests
     process: Callable[..., Coroutine[Any, Any, SpeechResult]],
     metadata: SpeechMetadata,
     stream: AsyncIterable[bytes],
 ) -> SpeechResult:
-    """Send the sentence to Gemini a second time when it is slow; the first text wins.
+    """Send the sentence to Gemini as soon as it seems over, and again when it is slow.
 
-    HA sees one call and one result, so what was said is carried out once.
+    The first text of the whole sentence wins. HA sees one call and one result, so what
+    was said is carried out once.
     """
     run = voice_guard.current_run()
     if run is None or not run.active:
         return await process(metadata, stream)
     stt = import_module("homeassistant.components.stt")
-    audio = b"".join([chunk async for chunk in stream])
+    audio = bytearray()
+    every: list[asyncio.Task[SpeechResult | None]] = []
+    sent: dict[int, asyncio.Task[SpeechResult | None]] = {}  # with the whole sentence
 
-    async def whole() -> AsyncIterator[bytes]:
-        yield audio
+    async def attempt(number: int, sound: bytes) -> SpeechResult | None:
+        async def whole() -> AsyncIterator[bytes]:
+            yield sound
 
-    async def attempt(number: int) -> SpeechResult | None:
         _ATTEMPT.set(number)
         try:
             return await process(metadata, whole())
@@ -883,44 +1172,91 @@ async def _transcribe(
             _LOGGER.warning("Gemini speech-to-text failed: %s", type(err).__name__)
             return None
 
-    tasks = [asyncio.create_task(attempt(1))]
-    run.stt_tries = 1
+    def send() -> float:
+        run.stt_tries += 1
+        task = asyncio.create_task(attempt(run.stt_tries, bytes(audio)))
+        sent[run.stt_tries] = task
+        every.append(task)
+        return time.monotonic()
+
+    def drop() -> None:
+        for task in sent.values():
+            task.cancel()
+        sent.clear()
+
+    def text(number: int) -> SpeechResult | None:
+        task = sent[number]
+        result = task.result() if task.done() and not task.cancelled() else None
+        if result is None or result.result != stt.SpeechResultState.SUCCESS:
+            return None
+        return result if (result.text or "").strip() else None
+
+    def quota_left() -> bool:
+        return time.monotonic() - _QUOTA_WATCH.refused_at >= _QUOTA_PAUSE
+
     try:
+        listener = open_pause()
+        pause, begin = 0, 0.0
+        async for chunk in stream:
+            audio += chunk
+            heard = listener.hear(chunk) if listener else 0
+            if heard == pause:
+                continue
+            drop()  # The sentence goes on, or it went on and stopped again.
+            pause = heard
+            if 0 < pause <= _EARLY_TRIES and quota_left():
+                begin = send()
+        end = time.monotonic()
+        early = next(iter(sent), 0)
+        failed = early and sent[early].done() and not text(early)
+        if failed and early not in run.stt_refused:  # a 429 would come again
+            drop()
+        if not sent:
+            early, begin = 0, send()
+
         # The first one stays: a slow but working network needs its answer.
-        _, pending = await asyncio.wait(tasks, timeout=_STT_AGAIN)
-        if pending and time.monotonic() - _QUOTA_WATCH.refused_at >= _QUOTA_PAUSE:
+        _, pending = await asyncio.wait(
+            sent.values(), timeout=max(0, begin + _STT_AGAIN - time.monotonic())
+        )
+        if pending and quota_left():
             _LOGGER.warning(
                 "No text from Gemini after %s s, sending the %s bytes once more",
                 _STT_AGAIN,
                 len(audio),
             )
-            tasks.append(asyncio.create_task(attempt(2)))
-            run.stt_tries = 2
-            pending.add(tasks[1])
+            send()
+            pending.add(every[-1])
         while True:
-            results = [
-                task.result() if task.done() and not task.cancelled() else None
-                for task in tasks
-            ]
-            for number, result in enumerate(results, 1):
-                if (
-                    result
-                    and result.result == stt.SpeechResultState.SUCCESS
-                    and (result.text or "").strip()
-                ):
+            for number in sent:
+                if result := text(number):
                     run.stt_winner = number
+                    run.stt_early = end - begin if number == early else 0
                     run.quota = False  # only the other request was refused
                     return result
             if not pending:
-                failed = stt.SpeechResult(None, stt.SpeechResultState.ERROR)
-                return next(filter(None, results), failed)
+                nothing = stt.SpeechResult(None, stt.SpeechResultState.ERROR)
+                results = [task.result() for task in sent.values()]
+                return next(filter(None, results), nothing)
             _, pending = await asyncio.wait(
                 pending, return_when=asyncio.FIRST_COMPLETED
             )
     finally:
-        for task in tasks:
+        for task in every:
             task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        await asyncio.gather(*every, return_exceptions=True)
+
+
+async def _reach_google(hass: HomeAssistant, voice: dict[str, Any]) -> None:
+    """Open the connection to Google while the user still speaks.
+
+    Its client closes it 15 s after a turn, so without this every first sentence waits
+    for a new one.
+    """
+    client: Any = getattr(_gemini(hass, voice), "runtime_data", None)
+    with suppress(Exception):  # the connection counts, not what it answers
+        await client.aio.models.get(
+            model=_ANY_MODEL, config={"http_options": {"timeout": 5000}}
+        )
 
 
 @callback
@@ -981,7 +1317,7 @@ def _failed_answer(kind: str, data: Any) -> bool:
     }
 )
 @async_response
-async def websocket_voice_run(  # noqa: PLR0915 -- one turn, its events and its end
+async def websocket_voice_run(  # noqa: PLR0912, PLR0915 -- one turn, start to end
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """`assist_pipeline/run` (stt → tts) on the Lumio pipeline with its own
@@ -1053,6 +1389,12 @@ async def websocket_voice_run(  # noqa: PLR0915 -- one turn, its events and its 
         connection.send_event(msg["id"], {"type": "error", "data": error})
 
     @callback
+    def reach_google() -> None:
+        entry.async_create_background_task(
+            hass, _reach_google(hass, voice), "Lumio voice connection"
+        )
+
+    @callback
     def on_event(event: PipelineEvent) -> None:
         if limit.expired():
             return  # HA's run-end would look like a finished turn to the panel.
@@ -1063,6 +1405,8 @@ async def websocket_voice_run(  # noqa: PLR0915 -- one turn, its events and its 
             kind == "intent-progress" and (event.data or {}).get("tts_start_streaming")
         ):
             limit.reschedule(end)  # The answer is there: never cut it while it speaks.
+        elif kind == "wake_word-end":
+            reach_google()
         if kind in _TIMED:
             turn[kind] = round(hass.loop.time() - begin, 2)
         elif kind == "error":
@@ -1097,7 +1441,11 @@ async def websocket_voice_run(  # noqa: PLR0915 -- one turn, its events and its 
     run = voice_guard.async_start_run(hass, entry, context)
     connection.send_result(msg["id"])
     _hedge_stt(hass, getattr(pipeline, "stt_engine", None))
-    task = hass.async_create_task(
+    if not wake:
+        reach_google()
+    # In the background: a panel waits for its wake word without end, and Home Assistant
+    # ends its own start only when every other task is done.
+    task = hass.async_create_background_task(
         assist.async_pipeline_from_audio_stream(
             hass,
             context=context,
@@ -1119,6 +1467,7 @@ async def websocket_voice_run(  # noqa: PLR0915 -- one turn, its events and its 
             # Listen until the wake word; the panel restarts after each run.
             wake_word_settings=assist.WakeWordSettings(timeout=None) if wake else None,
         ),
+        "Lumio voice run",
         eager_start=False,  # its events need `limit` to be running
     )
     connection.subscriptions[msg["id"]] = task.cancel
@@ -1144,6 +1493,8 @@ async def websocket_voice_run(  # noqa: PLR0915 -- one turn, its events and its 
                 turn["stt_tries"] = run.stt_tries
             if run.stt_winner:
                 turn["stt_winner"] = run.stt_winner
+            if run.stt_early:
+                turn["stt_early"] = round(run.stt_early, 2)
             if run.stt_refused:
                 turn["stt_refused"] = sorted(run.stt_refused)
             async_turns(hass, entry.entry_id).append({"result": "ok"} | turn)

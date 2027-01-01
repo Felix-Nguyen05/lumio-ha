@@ -6,7 +6,7 @@ The default "brain" for the Gemini assistant (Google AI Studio key). Source: `cu
 
 - **Name:** `Lumio` (vi and en). The rules contain `{name}`, replaced by the guest-chosen name.
 - **Rules (prompt):** only control shared devices; at most 2 sentences, no markdown; never invent states, ask when unsure; ask which room when ambiguous; confirm before unlocking or turning everything off; never reveal passwords, PINs or API keys.
-- **Restore defaults:** `default_profile(lang)` returns the factory `{name, language, prompt}`; HA calls it via `lumio_panel.configure_voice` with `reset: true` or the `assistant_reset` options step.
+- **Restore defaults:** `default_profile(lang)` returns the factory `{name, language, prompt}`; HA calls it via `lumio_panel.configure_voice` with `reset: true` or the **Put the Lumio rules back** switch on the assistant page, under **More settings**.
 
 ## Entities shared with Assist
 

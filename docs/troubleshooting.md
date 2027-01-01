@@ -46,7 +46,7 @@ Sau khi sửa, kiểm lại bước 1–2. HA sẽ hiện "Đã phát hiện: Lu
 
 ### Không chờ được phát hiện tự động
 
-Panel vẫn ghép được thủ công. Trong wizard (bước Home Assistant) hoặc Cài đặt → Hệ thống → Ghép nối với Home Assistant, panel hiện:
+Panel vẫn ghép được thủ công. Trong wizard (bước Home Assistant) hoặc Cài đặt → Kết nối → Ghép nối với Home Assistant, panel hiện:
 
 - QR "Thêm vào Home Assistant": điện thoại có app HA quét QR, mở thẳng màn thêm tích hợp `lumio_panel`.
 - Mã 6 số và địa chỉ `IP:8766` của panel: trong HA chọn Thêm tích hợp → Lumio Panel, rồi nhập địa chỉ và mã.

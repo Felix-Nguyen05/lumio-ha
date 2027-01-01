@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // What the Lumio panels page knows about all panels of the house, as pure functions without DOM. A `say` is a key of lumio-pages-text.js.
-import {panelNames} from "./lumio-room-core.js?v=10";
+import {panelNames} from "./lumio-room-core.js?v=12";
 
 const DOMAIN = "lumio_panel";
 const known = state => !!state && !["unknown", "unavailable"].includes(state.state);
@@ -30,6 +30,14 @@ function startOf(hass) {
   return first;
 }
 
+const timeOf = value => value ? new Date(value).getTime() || null : null;
+/** What a panel under maintenance says about it (C-046), null when it is not. until: when it should be done, null when nobody said. */
+function workOf(state) {
+  if (state?.state !== "on") return null;
+  const {reason, until, since} = state.attributes || {}, end = timeOf(until);
+  return {reason: reason || "", until: end, since: timeOf(since), late: end !== null && end <= Date.now()};
+}
+
 /**
  * Every panel, by name; twin: others had the same name. states: by translation key ("backlight", "volume", "app"...), only what is there.
  * since: when it was last heard, null when nobody knows. status: "on", "updating", "off", or "wait" for a panel Home Assistant has paired but not loaded.
@@ -48,7 +56,7 @@ export function panels(hass) {
     return {id, name: names.get(id) || "Lumio", twin: names.twins.has(id), area: hass.areas?.[device.area_id]?.name || "", states, online,
       status: !all.length ? "wait" : busy ? "updating" : online ? "on" : "off", percent: Number.isFinite(percent) ? Math.round(percent) : null,
       since: left && left - (start ??= startOf(hass)) > SETTLE ? left : null,
-      dark: online && states.backlight?.state === "off",
+      dark: online && states.backlight?.state === "off", work: online ? workOf(states.maintenance) : null,
       version: key => states[key]?.attributes?.installed_version || (key === "app" ? device.sw_version : null) || null,
       // The offer for `key`, null without one. While it installs the state stays "on".
       offer: key => states[key]?.state === "on" && !states[key].attributes.in_progress ? states[key].attributes.latest_version : null};
@@ -63,8 +71,8 @@ const signal = panel => known(panel.states.wifi_signal) ? Number(panel.states.wi
 
 /**
  * The to-do list, most pressing first. addon: the update entity of the integration itself, repairs: how many issues Home Assistant has.
- * @returns {{key, say, args, more?, moreArgs?, icon, level, act}[]} act: {to: "entity" | "panel" | "updates" | "repairs" | "list" | "names", ...};
- * "list" and "names" open to one line for each of act.panels: its page, or where Home Assistant names it.
+ * @returns {{key, say, args, more?, moreArgs?, icon, level, act}[]} act: {to: "entity" | "panel" | "updates" | "work" | "repairs" | "list" | "names", ...};
+ * "list" and "names" open to one line for each of act.panels: its page, or where Home Assistant names it. "work" ends maintenance.
  */
 export function todo(list, {addon = null, repairs = 0} = {}) {
   const items = [], add = (key, say, args, icon, level, act, more, moreArgs = []) => items.push({key, say, args, icon, level, act, more, moreArgs});
@@ -72,6 +80,12 @@ export function todo(list, {addon = null, repairs = 0} = {}) {
   const gone = list.filter(panel => panel.status === "off"), twins = list.filter(panel => panel.twin);
   if (gone.length === 1) add("gone", "gone", [1, gone[0].name], "sys_link_off", "warn", {to: "panel", id: gone[0].id}, gone[0].since ? "gone_since" : "gone_d", [gone[0].since]);
   else if (gone.length) add("gone", "gone", [gone.length], "sys_link_off", "warn", {to: "list", panels: gone}, "gone_all_d");
+  // Nothing ends it but a person, so it stays on the list until then; who is late first.
+  const work = list.filter(panel => panel.work).sort((a, b) => (a.work.until ?? Infinity) - (b.work.until ?? Infinity));
+  if (work.length) {
+    const {late, until, since} = work[0].work;
+    add("work", "working", [work.length, work[0].name], "sys_settings", late ? "warn" : "note", {to: "work"}, late ? "work_late" : until ? "work_until" : since ? "work_since" : undefined, [until || since]);
+  }
   if (addon?.state === "on") add("addon", "addon_new", [addon.attributes?.latest_version || ""], "sys_update", "warn", {to: "entity", id: addon.entity_id}, list.length ? "addon_new_d" : undefined);
   const updates = updatesOf(list), waiting = [...new Set(updates.map(({panel}) => panel))];
   if (waiting.length) add("apps", "apps_new", [waiting.length, waiting[0].name], "sys_update", "note", {to: "updates"});
@@ -82,10 +96,11 @@ export function todo(list, {addon = null, repairs = 0} = {}) {
   return items;
 }
 
-/** What the Home page says about the panels: who is gone, and for administrators who has an update. */
+/** What the Home page says about the panels: who is gone or under maintenance, and for administrators who has an update. */
 export function news(list, admin) {
-  const gone = list.filter(panel => panel.status === "off"), fresh = admin ? list.filter(panel => panel.online && ["app", "core", "rom"].some(key => panel.offer(key))) : [];
+  const gone = list.filter(panel => panel.status === "off"), work = list.filter(panel => panel.work), fresh = admin ? list.filter(panel => panel.online && ["app", "core", "rom"].some(key => panel.offer(key))) : [];
   return [gone.length && {say: "panels_off", args: [gone.length, gone[0].name], level: "warn", icon: "sys_link_off"},
+    work.length && {say: "panels_work", args: [work.length, work[0].name], level: work.some(panel => panel.work.late) ? "warn" : "note", icon: "sys_settings"},
     fresh.length && {say: "panels_new", args: [fresh.length, fresh[0].name], level: "note", icon: "sys_update"}].filter(Boolean);
 }
 

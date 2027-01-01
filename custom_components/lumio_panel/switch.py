@@ -13,6 +13,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.util import dt as dt_util
 
 from .analytics import CRASH, DATA_KEY, USAGE
 from .const import CAP_ANALYTICS, DOMAIN, POLICY_VERSION
@@ -60,6 +61,12 @@ async def async_setup_entry(
             "show_settings": ("settings_visible", "settings_visible"),
             "allow_edit": ("edit_visible", "edit_visible"),
         },
+    )
+    discover_controls(
+        entry,
+        async_add_entities,
+        LumioMaintenanceSwitch,
+        {"maintenance": ("maintenance", "maintenance")},
     )
     coordinator = entry.runtime_data.coordinator
     if CAP_SIMPLE_MODE in coordinator.hello.caps:
@@ -121,6 +128,38 @@ class LumioVisibilitySwitch(LumioControlEntity, SwitchEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.async_command(self.state_key, {"visible": False})
+
+
+class LumioMaintenanceSwitch(LumioControlEntity, SwitchEntity):
+    """C-046: the panel shows "Under maintenance" and takes no other touches.
+
+    Its PIN ends it too, so what counts is what the panel reports. The action
+    lumio_panel.set_maintenance also gives a reason and an expected end.
+    """
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    @property
+    def is_on(self) -> bool:
+        return (self.panel_value or {}).get("on") is True
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        state = self.panel_value or {}
+        return {
+            "reason": state.get("reason"),
+            **{
+                key: dt_util.utc_from_timestamp(state[key]) if state.get(key) else None
+                for key in ("until", "since")
+            },
+        }
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        if not self.is_on:  # sent again it would drop the reason
+            await self.async_command("maintenance", {"enabled": True})
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.async_command("maintenance", {"enabled": False})
 
 
 class LumioSwitch(LumioControlEntity, SwitchEntity):

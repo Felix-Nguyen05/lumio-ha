@@ -11,8 +11,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig
 
-from . import energy
+from . import energy, voice_apps
 from .analytics import DATA_KEY
+from .const import DOMAIN
+from .voice_defaults import LOCAL_VOICE_ISSUE
 
 _MAX_TEXT = 2000
 type _IssueData = dict[str, str | int | float | None]
@@ -101,9 +103,38 @@ class VatRepairFlow(RepairsFlow):
         return self.async_create_entry(data={})
 
 
+class VoiceAppRepairFlow(RepairsFlow):
+    """Install the app the assistant misses; it goes on after the dialog (C-045)."""
+
+    def __init__(self, app: voice_apps.App) -> None:
+        self._app = app
+
+    async def async_step_init(
+        self, user_input: dict[str, str] | None = None
+    ) -> FlowResult:
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(
+        self, user_input: dict[str, str] | None = None
+    ) -> FlowResult:
+        if user_input is None:
+            return self.async_show_form(step_id="confirm", data_schema=vol.Schema({}))
+        panels = self.hass.config_entries.async_entries(DOMAIN)
+        languages = {panel.data.get("voice", {}).get("language") for panel in panels}
+        # A failure brings the repair back.
+        voice_apps.async_install(
+            self.hass, self._app, "vi" if "vi" in languages else "en"
+        )
+        return self.async_create_entry(data={})
+
+
 async def async_create_fix_flow(
     hass: HomeAssistant, issue_id: str, data: _IssueData | None
 ) -> RepairsFlow:
     if issue_id == energy.VAT_ISSUE:
         return VatRepairFlow()
+    if issue_id == voice_apps.WAKE_ISSUE:
+        return VoiceAppRepairFlow(voice_apps.WAKE)
+    if issue_id == LOCAL_VOICE_ISSUE:
+        return VoiceAppRepairFlow(voice_apps.SPEECH)
     return FeedbackRepairFlow(data)

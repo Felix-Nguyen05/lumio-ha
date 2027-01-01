@@ -3,6 +3,7 @@
 """Issue revocable HA API access for one authenticated panel."""
 
 import asyncio
+import hashlib
 import logging
 import socket
 from contextlib import suppress
@@ -18,6 +19,7 @@ from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady, Unauthorized
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import instance_id
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from yarl import URL
 
@@ -33,6 +35,10 @@ _USER_ID = "panel_user_id"
 _DELIVERED = "panel_api_token_id"
 _DELIVERED_URL = "panel_api_url"
 REVOKED = "panel_revoked"  # set by the revoke button; cleared by a new pairing
+# Lumio Panel 1.2.0 keeps the home's id next to the devices its owner picked, so the
+# same home paired again from another address keeps that list (C-018).
+_HOME_CAP = "ha_home"  # in hello: ha_credentials may carry "home"
+_HOME_TOLD = "panel_home_told"  # this panel has the id; cleared by a new pairing
 _LIFETIME = timedelta(days=3650)
 _CLIENT_NAME = f"{DOMAIN}/"  # + entry id: the refresh token of a panel's account
 
@@ -49,6 +55,7 @@ ACCESS = {
             "accent_shade",
             "accent_tone",
             "backlight",
+            "message",  # C-050, says who it is from
             "notify",  # shown on the screen, never read aloud
             "screen_off",
             "screensaver",
@@ -100,6 +107,7 @@ ACCESS = {
         (
             "app",
             "core",
+            "maintenance",  # locks a panel, or unlocks it without its PIN
             "reboot",
             "restart_app",
             "revoke_access",
@@ -306,19 +314,8 @@ async def async_revoke(
             await hass.auth.async_remove_user(user)
 
 
-async def async_provision(
-    hass: HomeAssistant, entry: LumioConfigEntry, client: LumioLinkClient
-) -> None:
-    """Run after Link authentication and only for an advertised capability."""
-    if client.hello is None or "ha_credentials" not in client.hello.caps:
-        return
-    try:
-        url = await _async_panel_url(hass, entry.data.get(_DELIVERED_URL))
-    except NoURLAvailableError:
-        raise ConfigEntryNotReady(
-            translation_domain=DOMAIN, translation_key="ha_url_unavailable"
-        ) from None
-
+async def _async_panel_user(hass: HomeAssistant, entry: LumioConfigEntry) -> User:
+    """The panel's own account, made on first use and never an administrator."""
     user = await _entry_user(hass, entry)
     name = _user_name(hass, entry)
     if user is None:
@@ -335,6 +332,23 @@ async def async_provision(
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN, translation_key="panel_user_invalid"
         )
+    return user
+
+
+async def async_provision(
+    hass: HomeAssistant, entry: LumioConfigEntry, client: LumioLinkClient
+) -> None:
+    """Run after Link authentication and only for an advertised capability."""
+    if client.hello is None or "ha_credentials" not in client.hello.caps:
+        return
+    try:
+        url = await _async_panel_url(hass, entry.data.get(_DELIVERED_URL))
+    except NoURLAvailableError:
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN, translation_key="ha_url_unavailable"
+        ) from None
+
+    user = await _async_panel_user(hass, entry)
 
     # HA requires system-type refresh tokens for system users. Only the signed,
     # long-lived access token leaves HA. Record its ID after the panel's ACK.
@@ -342,6 +356,8 @@ async def async_provision(
     refresh = next(
         (t for t in user.refresh_tokens.values() if t.client_name == name), None
     )
+    tells_home = _HOME_CAP in client.hello.caps
+    only_home = False
     if refresh is None:
         refresh = await hass.auth.async_create_refresh_token(
             user, client_name=name, access_token_expiration=_LIFETIME
@@ -350,21 +366,33 @@ async def async_provision(
         entry.data.get(_DELIVERED) == refresh.id
         and entry.data.get(_DELIVERED_URL) == url
     ):
-        # Resend only when HA's own URL moved (for example a new HTTP port).
-        return
+        # Resend only when HA's own URL moved (for example a new HTTP port), and
+        # once to a panel that took its token before it could keep the home's id.
+        if not tells_home or entry.data.get(_HOME_TOLD):
+            return
+        only_home = True
     try:
-        await client.command(
-            "ha_credentials",
-            {"url": url, "token": hass.auth.async_create_access_token(refresh)},
-        )
+        args = {"url": url, "token": hass.auth.async_create_access_token(refresh)}
+        if tells_home:
+            args["home"] = await _async_home_id(hass)
+        await client.command("ha_credentials", args)
     except BaseException as err:
         if entry.data.get(_DELIVERED) != refresh.id:  # else the panel still uses it
             hass.auth.async_remove_refresh_token(refresh)
         if isinstance(err, LinkCommandError):
+            if only_home:
+                return  # its token is good as it is; the id waits for the next start
             raise ConfigEntryNotReady(
                 translation_domain=DOMAIN, translation_key="credentials_rejected"
             ) from None
         raise
-    hass.config_entries.async_update_entry(
-        entry, data={**entry.data, _DELIVERED: refresh.id, _DELIVERED_URL: url}
-    )
+    data = {**entry.data, _DELIVERED: refresh.id, _DELIVERED_URL: url}
+    if tells_home:
+        data[_HOME_TOLD] = True
+    hass.config_entries.async_update_entry(entry, data=data)
+
+
+async def _async_home_id(hass: HomeAssistant) -> str:
+    """Name this Home Assistant to its panels without handing out its own id."""
+    own = await instance_id.async_get(hass)
+    return hashlib.sha256(f"{DOMAIN}:{own}".encode()).hexdigest()[:32]

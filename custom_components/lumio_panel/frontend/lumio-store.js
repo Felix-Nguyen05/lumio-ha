@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-097 G9: the store of the Lumio dashboard (D-029 part B). Home Assistant loads this on every page, so it only brings the
 // element; the page itself comes with its first view.
-const PAGE = "lumio-store-page.js?v=7";
+const PAGE = "lumio-store-page.js?v=9";
 
 export class LumioStoreCard extends HTMLElement {
   #hass; #page; #Page; #failed = false;
@@ -58,3 +58,8 @@ export class LumioStoreCard extends HTMLElement {
   }
 }
 if (!customElements.get("lumio-store-card")) customElements.define("lumio-store-card", LumioStoreCard);
+// Home Assistant replaces window.customElements while it starts and never asks the one before. This file is often there first,
+// so what it registered is registered again.
+(first => first.whenDefined?.("home-assistant").then(() => {
+  if (!customElements.get("lumio-store-card")) customElements.define("lumio-store-card", first.get("lumio-store-card"));
+}))(customElements);

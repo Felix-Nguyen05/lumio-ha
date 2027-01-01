@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q4a: what every part of the Devices page shares: one App with the state of the page, and small DOM helpers.
-import {boards, defaultGroup, deviceTree, filterTree, onScreen, placement, rowNow, rowStatus} from "./lumio-manage-data.js?v=7";
-import {draftFor} from "./lumio-manage-draft.js?v=7";
-import {CARDS, PAGES, textsFor} from "./lumio-manage-text.js?v=3";
+import {boards, defaultGroup, deviceTree, filterTree, onScreen, placement, rowNow, rowStatus} from "./lumio-manage-data.js?v=9";
+import {draftFor} from "./lumio-manage-draft.js?v=9";
+import {CARDS, PAGES, textsFor} from "./lumio-manage-text.js?v=4";
 import {VoiceDoors} from "./lumio-manage-voice-data.js?v=1";
-import {panelNames, panelSelects, widgetNames} from "./lumio-room-core.js?v=10";
-import {iconFor, isOn as stateIsOn, kindOf, statusText} from "./lumio-room-tiles.js?v=16";
-import {areaIcon, h, setAttr, setText} from "./lumio-dom.js?v=2";
+import {panelNames, panelSelects, widgetTitle} from "./lumio-room-core.js?v=12";
+import {iconFor, isOn as stateIsOn, kindOf, statusText} from "./lumio-room-tiles.js?v=18";
+import {areaIcon, h, setAttr, setText} from "./lumio-dom.js?v=4";
 
-export {h, setAttr, setText, sync, icon, notice, openHa, setTone, fold, areaIcon} from "./lumio-dom.js?v=2";
+export {h, setAttr, setText, sync, icon, notice, openHa, setTone, fold, areaIcon} from "./lumio-dom.js?v=4";
 
 // ---- names ----
 
@@ -19,8 +19,8 @@ export const pageIcon = (app, page) => boardOf(app, page)?.icon || {home: "ui_ho
   || areaIcon(pageName(app, page));
 
 /** Name of a tile or an item: Lumio's own cards, else the item's label. */
-export const tileName = (app, id) => Object.hasOwn(CARDS, id) ? CARDS[id][app.lang] : widgetNames(id, app.lang)?.form
-  ?? app.tree.byEntity.get(id)?.item.label ?? app.t("missing_card");
+export const tileName = (app, id) => Object.hasOwn(CARDS, id) ? CARDS[id][app.lang] : widgetTitle(id, app.lang)
+  || (app.tree.byEntity.get(id)?.item.label ?? app.t("missing_card"));
 export const rowName = (app, row) => row.kind === "lumio" ? tileName(app, row.id) : row.name;
 
 // ---- what boxes and lines show of an entity ----
@@ -46,7 +46,7 @@ function timeNow({locale, config}) {
 }
 
 const tidy = text => text.replace(/(\d) (?=[%°WkKM])/g, "$1\u00a0");
-/** The value of one item, "" for what has none: scenes, scripts, energy cards. */
+/** The value of one item, "" for what has none: scenes, scripts, cards the panel draws by itself. */
 export function valueOf(app, id) {
   const kind = kindOf(id), {hass, lang} = app, state = stateOf(app, id);
   if (kind === "clock") return timeNow(hass);

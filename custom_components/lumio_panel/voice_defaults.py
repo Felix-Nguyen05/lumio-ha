@@ -10,6 +10,7 @@ voice.py (HA-Core) calls default_profile(lang) for the factory name and rules an
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.hassio import is_hassio
 from homeassistant.helpers.start import async_at_started
 
 from .const import DOMAIN
@@ -93,14 +94,15 @@ def suggest_local_voice(hass: HomeAssistant) -> None:
     if local_voice_ready(hass):
         ir.async_delete_issue(hass, DOMAIN, LOCAL_VOICE_ISSUE)
         return
+    store = is_hassio(hass)  # there Lumio can install Piper when asked, repairs.py
     ir.async_create_issue(
         hass,
         DOMAIN,
         LOCAL_VOICE_ISSUE,
-        is_fixable=False,
+        is_fixable=store,
         is_persistent=False,
         severity=ir.IssueSeverity.WARNING,
-        translation_key=LOCAL_VOICE_ISSUE,
+        translation_key="local_voice_install" if store else LOCAL_VOICE_ISSUE,
         translation_placeholders={
             "stt_model": LOCAL_STT_MODEL,
             "tts_voice": LOCAL_TTS_VOICE,

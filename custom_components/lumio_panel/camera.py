@@ -13,6 +13,7 @@ from typing import Any
 from homeassistant.components.camera import Camera
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import slugify
 
 from .client import LinkCommandError
 from .coordinator import LumioConfigEntry, LumioCoordinator
@@ -64,12 +65,12 @@ async def async_setup_entry(
 class LumioPanelCamera(LumioEntity, Camera):
     """The panel's main camera entity: camera.<panel name>."""
 
-    _attr_name = None
-
     def __init__(self, coordinator: LumioCoordinator) -> None:
         LumioEntity.__init__(self, coordinator, "camera")
         Camera.__init__(self)
-        self._attr_translation_key = None
+        self._attr_translation_key = "picture"
+        # The device page needs a name for its line; the id stays the documented one.
+        self.entity_id = f"camera.{slugify(coordinator.hello.name)}"
 
     @property
     def available(self) -> bool:

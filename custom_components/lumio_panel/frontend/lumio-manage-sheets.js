@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q4c: what lies over the Devices page or under it (D-028 §4–§6): one dialog frame, the five sheets, the toast and the bar.
 // Names come from the house: h() makes text of them, never markup.
-import {boards, canPlace, onScreen, ownPage, pagesFor, rowStatus} from "./lumio-manage-data.js?v=7";
-import {h, icon, pageIcon, pageName, rowName, setAttr, setText, tileName, valueOf} from "./lumio-manage-ui.js?v=7";
-import {parseWidget} from "./lumio-room-core.js?v=10";
+import {boards, canPlace, onScreen, ownPage, pagesFor, rowStatus} from "./lumio-manage-data.js?v=9";
+import {h, icon, pageIcon, pageName, rowName, setAttr, setText, tileName, valueOf} from "./lumio-manage-ui.js?v=9";
+import {parseWidget} from "./lumio-room-core.js?v=12";
 
 const TOAST_MS = 6000;
 const OWN = "*";  // "Each to its own room" among the pages of the Add sheet

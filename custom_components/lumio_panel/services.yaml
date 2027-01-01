@@ -194,44 +194,6 @@ reboot:
       selector:
         device:
           integration: lumio_panel
-set_dev_mode:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          integration: lumio_panel
-    enabled:
-      required: true
-      selector:
-        boolean: {}
-    minutes:
-      required: false
-      default: 60
-      selector:
-        number:
-          min: 1
-          max: 60
-          mode: box
-collect_logs:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          integration: lumio_panel
-rollback:
-  fields:
-    device_id:
-      required: true
-      selector:
-        device:
-          integration: lumio_panel
-    kind:
-      required: true
-      selector:
-        select:
-          options: ["app", "rom"]
 set_channel:
   fields:
     device_id:
@@ -357,7 +319,7 @@ configure_voice:
         object: {}
     session:
       required: false
-      example: '{"follow_up": true, "follow_up_window_s": 6, "end_silence_ms": 700, "max_turns": 5, "session_idle_s": 60, "chime": true}'
+      example: '{"follow_up": true, "follow_up_window_s": 8, "end_silence_ms": 700, "max_turns": 10, "session_idle_s": 60, "chime": true}'
       selector:
         object: {}
 end_voice_session:
@@ -458,6 +420,26 @@ set_simple_mode:
               - media_player
               - scene
               - script
+# C-046: "Under maintenance" on the panel, with a reason and an expected end.
+set_maintenance:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    enabled:
+      required: true
+      selector:
+        boolean:
+    reason:
+      required: false
+      selector:
+        text:
+    until:
+      required: false
+      selector:
+        datetime:
 set_wallpaper:
   fields:
     device_id:
@@ -539,3 +521,49 @@ remove_wallpaper_image:
       example: h-0123456789abcdef.jpg
       selector:
         text:
+copy_settings:
+  fields:
+    source_device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    target_device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+          multiple: true
+    parts:
+      required: false
+      selector:
+        select:
+          multiple: true
+          translation_key: copy_parts
+          options:
+            - layout
+            - accent
+            - screensaver
+            - wallpaper
+    dry_run:
+      required: false
+      default: true
+      selector:
+        boolean:
+    allow_device_image_loss:
+      required: false
+      default: false
+      selector:
+        boolean:
+undo_copy:
+  fields:
+    target_device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    force:
+      required: false
+      default: false
+      selector:
+        boolean:

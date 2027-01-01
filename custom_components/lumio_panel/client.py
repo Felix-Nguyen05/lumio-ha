@@ -25,7 +25,7 @@ from yarl import URL
 from . import protocol
 from .const import BACKOFF, COMMAND_TIMEOUT, PING_INTERVAL, PONG_TIMEOUT
 
-_FRAME_LIMIT = 64 * 1024
+FRAME_LIMIT = 64 * 1024  # a panel closes the Link at a longer one
 _MAX_INCOMING_FRAME = 512 * 1024
 _WS_CLOCK_SKEW = 30
 _KEY_BYTES = 32
@@ -190,10 +190,13 @@ class _Socket:
                 raise LinkAuthError("invalid_auth") from None
             raise LinkConnectionError("cannot_connect") from None
 
-    async def send(self, msg: dict[str, Any]) -> None:
+    def frame(self, msg: dict[str, Any]) -> str:
         envelope = self.signed.wrap(msg) if self.signed else msg
-        frame = json.dumps(envelope, separators=(",", ":"))
-        if len(frame) > _FRAME_LIMIT:  # json.dumps emits ASCII.
+        return json.dumps(envelope, separators=(",", ":"))  # emits ASCII
+
+    async def send(self, msg: dict[str, Any]) -> None:
+        frame = self.frame(msg)
+        if len(frame) > FRAME_LIMIT:
             raise LinkCommandError("frame_too_large")
         if self.signed:
             self.signed.sent += 1
@@ -498,6 +501,11 @@ class LumioLinkClient:
                 _LOGGER.exception("Unexpected Lumio Link error, reconnecting")
             finally:
                 await self._disconnect()
+
+    def frame_size(self, cmd: str, args: dict[str, Any]) -> int:
+        """Bytes this command takes on the present connection, 0 without one."""
+        msg = {"type": "command", "id": self._sequence + 1, "cmd": cmd, "args": args}
+        return len(self._socket.frame(msg)) if self._socket else 0
 
     async def command(
         self,

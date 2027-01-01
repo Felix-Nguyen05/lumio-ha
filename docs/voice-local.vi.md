@@ -27,6 +27,8 @@ Chỉ dùng nhận giọng cục bộ khi máy chủ đọc xong câu 2 giây tr
 
 ## Các bước
 
+Trên Home Assistant OS, phần hỏi sau khi ghép (**Cài nhanh và kiểm tra** trong cấu hình của panel) tự làm bước 1, bước 2 và cài câu gọi. Tự làm bằng tay thì:
+
 1. **Piper**: cài add-on Piper (hoặc container `wyoming-piper`), chọn giọng `vi_VN-vais1000-medium`, khởi động. Home Assistant tự phát hiện qua tích hợp Wyoming. Dùng wyoming-piper 2.0.0 trở lên (hoặc 1.6.0 chạy với `--streaming`): Piper đọc câu đầu trong lúc phần sau còn đang được viết, nên panel trả lời sớm hơn.
 2. **Nhận giọng**: cài nhận giọng Google AI. Máy CPU mạnh có thể thay bằng add-on Whisper với:
 
@@ -35,8 +37,17 @@ Chỉ dùng nhận giọng cục bộ khi máy chủ đọc xong câu 2 giây tr
    language: vi
    ```
 
-3. Với giọng **Nhanh** (mặc định), Lumio tự chọn Piper khi Piper có giọng cho ngôn ngữ của trợ lý; không có thì dùng Google Translate, rồi Gemini. Piper sẵn sàng muộn hơn, hoặc bị gỡ, thì Lumio tự đổi giọng, không cần lưu lại cài đặt. Giọng bạn tự chọn trong pipeline Assist được giữ nguyên.
-4. Tùy chọn, nhận giọng nhanh hơn: cài tích hợp **Google Cloud** có nhận giọng, chọn mô hình `latest_short` trong tùy chọn của nó, rồi bật **Nhận giọng Google Cloud** trong cài đặt giọng nói nâng cao của Lumio. Công tắc này chỉ hiện khi đã có tích hợp đó; mặc định tắt.
+3. Với giọng **Nhanh** (mặc định), Lumio tự chọn Piper khi Piper có giọng cho ngôn ngữ của trợ lý (`vi_VN-vais1000-medium` hoặc `en_US-lessac-medium` nếu Piper có); không có thì dùng Google Translate, rồi Gemini. Piper sẵn sàng muộn hơn, hoặc bị gỡ, thì Lumio tự đổi giọng, không cần lưu lại cài đặt. Giọng bạn tự chọn trong pipeline Assist được giữ nguyên.
+4. Tùy chọn, nhận giọng nhanh hơn: cài tích hợp **Google Cloud** có nhận giọng, chọn mô hình `latest_short` trong tùy chọn của nó, rồi bật **Nhận giọng Google Cloud** ở trang trợ lý của Lumio, phần **Cài đặt thêm**. Công tắc này chỉ hiện khi đã có tích hợp đó; mặc định tắt.
+
+## Câu gọi
+
+Bộ nghe "Okay Nabu" là **openWakeWord**, chạy trên Home Assistant của bạn, không chạy trên panel. Khi bật câu gọi, panel gửi tiếng từ micro tới Home Assistant lúc màn hình sáng và không phát gì. Tắt trong cấu hình của panel trên Home Assistant, hoặc trên panel ở **Cài đặt › Âm thanh › Trợ lý giọng nói**. Mỗi panel đang nghe tốn khoảng một phần ba nhân CPU của máy chủ.
+
+- **Home Assistant OS**: bật **Trả lời khi tôi gọi “Okay Nabu”** trong **Cài nhanh và kiểm tra**, Lumio tự cài openWakeWord.
+- **Home Assistant Container**: không có kho ứng dụng. Chạy [wyoming-openwakeword](https://github.com/rhasspy/wyoming-openwakeword) bằng container, rồi thêm **Wyoming Protocol** ở **Cài đặt › Thiết bị & dịch vụ** với địa chỉ và cổng của nó (mặc định `10400`). Có là Lumio dùng ngay.
+
+Mô hình câu gọi đi kèm openWakeWord theo giấy phép CC BY-NC-SA 4.0 (không dùng cho mục đích thương mại). Lumio không kèm openWakeWord hay mô hình của nó.
 
 ## Giấy phép
 

@@ -3,16 +3,17 @@
 // PLAN-097 G9: the store page on screen (D-029 part B). Every change builds the page again and moves only the differences into the
 // one on screen, so a press, the focus and an open dialog survive a panel that reports its progress.
 // Names of packs and panels only ever become text nodes and attributes (h() of lumio-dom.js).
-import {attr, h, icon, morph, openHa, setAttr, setText, setTone} from "./lumio-dom.js?v=2";
-import {panelNames} from "./lumio-room-core.js?v=10";
-import {Store} from "./lumio-store-data.js?v=3";
+import {attr, h, icon, morph, openHa, setAttr, setText, setTone} from "./lumio-dom.js?v=4";
+import {panelNames} from "./lumio-room-core.js?v=12";
+import {Store} from "./lumio-store-data.js?v=5";
 
 const file = path => new URL(path, import.meta.url).href;
 const SHEETS = [file("./lumio-manage.css?v=2"), file("./lumio-store.css?v=1")];
-const SAMPLES = {theme: [file("./store/default-1.jpg"), file("./store/default-2.jpg")], sfx: [file("./store/default-sfx.jpg")]};
+const SAMPLES = {theme: [file("./store/default-1.jpg"), file("./store/default-2.jpg")], sfx: [file("./store/default-sfx.jpg")],
+  tiles: [file("./store/default-tiles-1.jpg"), file("./store/default-tiles-2.jpg")], scene: [file("./store/default-scene.jpg")]};
 // The samples of an icon set; the first four stand for devices that are on.
 const EIGHT = ["dev_bulb_on", "dev_fan", "dev_ac_on", "dev_tv_on", "dev_bulb_off", "dev_curtain_open", "room_living", "room_bedroom"];
-const FILTERS = [["all", "all"], ["theme", "themes"], ["icons", "icon_sets"], ["sfx", "sounds"]];
+const FILTERS = [["all", "all"], ["set", "seasons"], ["theme", "themes"], ["icons", "icon_sets"], ["tiles", "card_sets"], ["scene", "scenes"], ["sfx", "sounds"]];
 const DROPPED = {withdrawn: "p_revoked", unstable: "p_dropped", needs_app: "p_need"};
 const SEEN = "lumio-store";  // this browser remembers which packs it has shown, for the "New" label
 const WIDE = 900;
@@ -34,6 +35,11 @@ export class StorePage {
     Promise.all(sheets.map(link => new Promise(done => { link.onload = link.onerror = done; }))).then(() => { this.root.style.visibility = ""; });
     host.shadowRoot.replaceChildren(...sheets, this.root);
     this.store = new Store({call: message => this.hass.callWS(message), seen: this.#remembered(), onChange: () => this.draw()});
+    const go = globalThis.lumioGo;
+    if (go?.to === "store") {  // from "For all panels" of the Lumio panels page
+      globalThis.lumioGo = null;
+      Object.assign(this.store, {filter: go.filter, everyone: true});
+    }
     this.pictures = new Map();  // hash -> URL of the picture, "" while it is on its way, null when it did not come
     this.scrolled = {};
     this.steps = 0;  // how many entries of the browser's history are ours
@@ -156,14 +162,16 @@ export class StorePage {
 
   // the packs
 
+  /** No tab for the sets while the store has none: every other type has its default. */
+  get #filters() { return FILTERS.filter(([key]) => key !== "set" || this.store.list(key).length); }
   #library() {
     const {store, store: {t, empty}} = this;
     return h("div.scroll", {"data-k": "library", "data-scroll": "library"}, this.#strip(),
-      h("div.filter", {role: "radiogroup", "aria-label": t("pack_type")}, FILTERS.map(([key, text]) =>
+      h("div.filter", {role: "radiogroup", "aria-label": t("pack_type")}, this.#filters.map(([key, text]) =>
         h("button", {role: "radio", "aria-checked": String(store.filter === key), tabindex: store.filter === key ? 0 : -1, "data-a": "filter:" + key}, t(text)))),
       empty && h("div.notice", {role: "status", "data-k": "empty"}, icon(empty === "x_empty" ? "sys_info" : "ui_warning"),
         h("p", {}, h("b", {}, t(empty)), h("span", {}, t(empty + "_d"))), empty !== "x_empty" && btn("reload", t("retry"), "", {disabled: this.loading})),
-      FILTERS.slice(1).filter(([key]) => store.filter === "all" || store.filter === key).map(([key, text]) =>
+      this.#filters.slice(1).filter(([key]) => store.filter === "all" || store.filter === key).map(([key, text]) =>
         h("section", {"data-k": key}, h("h2", {}, t(text)), h("ul.packs", {}, store.list(key).map(pack => this.#tile(pack))))));
   }
   #tile(pack) {
@@ -197,7 +205,7 @@ export class StorePage {
   #title(pack) { return h("div.name", {}, h("h2", {id: "pack-name", tabindex: -1}, pack.name), h("p", {}, this.store.t("type_" + pack.type))); }
   #details(pack) {
     const {store, store: {t, panels, single}} = this, can = store.changeable(pack), ticked = store.chosen(pack).length;
-    const facts = pack.base ? [] : [t("size", store.mb(pack.size)), pack.license && t("license", pack.license), ...pack.icons ? [t("replaces", pack.icons), t("still")] : []].filter(Boolean);
+    const facts = pack.base ? [] : [pack.type !== "set" && t("size", store.mb(pack.size)), pack.license && t("license", pack.license), ...pack.icons ? [t("replaces", pack.icons), t("still")] : []].filter(Boolean);
     return h("div.details", {}, pack.type === "icons" ? this.#compare(pack) : this.#pictures(pack),
       pack.text && h("p", {}, pack.text), facts.length > 0 && h("p.facts", {}, facts.join(" · ")),
       h("h3", {}, t(single ? "where_one" : "where")),
@@ -209,7 +217,7 @@ export class StorePage {
     const {store, store: {t, picture}} = this, all = pack.base ? SAMPLES[pack.type] : pack.pictures?.slice(0, 2) || [];
     const shown = pack.base ? h("img", {src: all[picture], alt: ""}) : this.#picture(all[picture] ?? pack.thumb);
     return h("div.big", {}, h("span.look", {}, shown), h("div.dots", {}, all.length > 1 && all.map((_, i) =>
-      h("button", {"data-a": "picture:" + i, "aria-label": t(i ? "pic_light" : "pic_home"), "aria-pressed": String(picture === i)}, h("i"))), h("small", {}, t(pack.type === "sfx" ? "sample_sfx" : "sample_home"))));
+      h("button", {"data-a": "picture:" + i, "aria-label": t(i ? "pic_light" : "pic_home"), "aria-pressed": String(picture === i)}, h("i"))), h("small", {}, t(["sfx", "scene"].includes(pack.type) ? "sample_" + pack.type : "sample_home"))));
   }
   /** Beside the set that is on the panel of a home with one, else beside Lumio's own. */
   #compare(pack) {
@@ -254,9 +262,9 @@ export class StorePage {
       h("div.head", {}, h("span.look", {}, this.#thumb(store.pack(store.current(panel, "theme")))),
         h("span.words", {}, h("b", {id: at, tabindex: -1}, name), h("small", {}, !available ? t("s_offline") : old ? t("p_old") : work ? doing() : t("ver", panel.version)))),
       ...old ? [available && btn("updates:" + id, t("open_updates"), "", {"aria-describedby": at})] : [
-        h("dl", {}, ["theme", "icons", "sfx"].filter(type => store.knows(panel, type)).flatMap(type => [h("dt", {}, t("p_" + type)), h("dd", {}, store.pack(store.current(panel, type)).name)])),
+        h("dl", {}, ["set", "theme", "icons", "tiles", "scene", "sfx"].filter(type => store.knows(panel, type) && store.current(panel, type)).flatMap(type => [h("dt", {}, t("p_" + type)), h("dd", {}, store.pack(store.current(panel, type)).name)])),
         ...(packs?.dropped || []).map(({id: gone, type, reason}) => h("div.notice.edge", {"data-k": "dropped:" + gone}, icon("sys_info"),
-          h("p", {}, `${t(DROPPED[reason] || "p_dropped", store.pack(gone).name)} ${t({icons: "p_def_icons", sfx: "p_def_sfx"}[type] || "p_def_theme")}`))),
+          h("p", {}, `${t(DROPPED[reason] || "p_dropped", store.pack(gone).name)} ${type === "set" ? "" : t(["icons", "tiles", "scene", "sfx"].includes(type) ? "p_def_" + type : "p_def_theme")}`.trim()))),
         installed.length ? h("button.fold", {"aria-expanded": String(open), "aria-describedby": at, "data-a": "fold:" + id},
           h("span", {}, h("span", {}, t("mine")), h("small", {}, t("mine_d", installed.length, kb(installed)))), icon("ui_chevron_down")) : h("p.facts", {}, t("mine_none")),
         open && installed.length > 0 && h("ul.mine", {}, installed.map(kept => {
@@ -283,7 +291,7 @@ export class StorePage {
     if (!panel) { store.asking = null; return []; }
     const using = store.uses(panel, pack), kept = store.installed(panel, pack.id);
     const gone = (!pack.listed && catalog.packs.length > 0) || (!!kept && store.withdrawn(pack.id, kept.v));
-    const text = [using && t("remove_using_" + pack.type[0]), gone ? t("remove_gone") : !using && t("remove_d")].filter(Boolean).join(" ");
+    const text = [using && t("remove_using_" + pack.type), gone ? t("remove_gone") : !using && t("remove_d")].filter(Boolean).join(" ");
     return [h("div.veil", {"data-a": "veil"}), h("div.sheet", {role: "alertdialog", "aria-modal": "true", "aria-labelledby": "ask", "aria-describedby": "why"},
       h("header", {}, h("h2", {id: "ask"}, t("remove_q", pack.name, panel.name))), h("div.inside", {}, h("p", {id: "why"}, text)),
       h("footer", {}, btn("no", t("cancel")), btn("yes", t("remove"), ".main")))];
@@ -350,8 +358,8 @@ export class StorePage {
     if (key === "Escape" && (store.asking || store.open)) { event.stopPropagation(); return this.#act(store.asking ? "no" : "close"); }
     if (radio && key.startsWith("Arrow")) {
       event.preventDefault();
-      const at = FILTERS.findIndex(([name]) => name === store.filter) + (["ArrowRight", "ArrowDown"].includes(key) ? 1 : -1);
-      return this.#act("filter", FILTERS[(at + FILTERS.length) % FILTERS.length][0]);
+      const tabs = this.#filters, at = tabs.findIndex(([name]) => name === store.filter) + (["ArrowRight", "ArrowDown"].includes(key) ? 1 : -1);
+      return this.#act("filter", tabs[(at + tabs.length) % tabs.length][0]);
     }
     if (store.asking && key === "Tab") {  // two buttons: either direction leads to the other one
       event.preventDefault();

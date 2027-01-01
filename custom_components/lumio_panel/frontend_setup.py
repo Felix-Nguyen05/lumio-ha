@@ -18,19 +18,27 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 from homeassistant.util.file import write_utf8_file_atomic
+from homeassistant.util.hass_dict import HassKey
 
-from .const import DASHBOARD_HINT, DOMAIN
+from .const import (
+    ADD_DASHBOARD,
+    DASHBOARD_HINT,
+    DOMAIN,
+    SCREEN_PAGE,
+    STATIC_URL,
+)
 
 _LOGGER = logging.getLogger(__name__)
-_URL = "/lumio_panel_static"
+_URL = STATIC_URL
+_SERVED: HassKey[bool] = HassKey(f"{DOMAIN}_static")
 # Bump ?v= when a module or anything it imports changes; tests read this tuple.
 # PLAN-084: the small strategy module comes first, so HA finds its element within its 5
 # s wait.
 MODULE_URLS = (
-    f"{_URL}/lumio-strategy.js?v=13",
-    f"{_URL}/lumio-panel.js?v=39",
-    f"{_URL}/lumio-room-card.js?v=28",
-    f"{_URL}/lumio-store.js?v=8",
+    f"{_URL}/lumio-strategy.js?v=15",
+    f"{_URL}/lumio-panel.js?v=41",
+    f"{_URL}/lumio-room-card.js?v=30",
+    f"{_URL}/lumio-store.js?v=10",
 )
 _ASSETS = Path(__file__).with_name("frontend")
 
@@ -39,23 +47,52 @@ _ASSETS = Path(__file__).with_name("frontend")
 _DASHBOARD_STORE = f"{DOMAIN}.dashboard"
 _PATH = "lumio"
 _HOME = "lumio-home"
-_HOME_MODULE = f"{_URL}/lumio-home.js?v=14"
+_HOME_MODULE = f"{_URL}/lumio-home.js?v=16"
+_ADD_MODULE = f"{_URL}/lumio-add.js?v=2"
+_SCREEN_MODULE = f"{_URL}/lumio-screen-page.js?v=1"
 
 THEME_FILE = "lumio_panel.yaml"
 _THEME_MARK = "# Written by the Lumio Panel integration"
 _USER_THEME = re.compile(r"""^["']?Lumio["']?\s*:""", re.MULTILINE)
 
 
-async def async_register(hass: HomeAssistant) -> None:
+async def async_serve(hass: HomeAssistant) -> None:
+    """Serve frontend/. A first pairing shows its pictures before Lumio is set up."""
+    if hass.data.get(_SERVED):
+        return
+    hass.data[_SERVED] = True
     # BUG-1206-198: no month-long Cache-Control. HA puts it on every response of a
     # caching path, a 404 included (http/static.py CachingStaticResource), so a browser
     # kept a missing module after it came back; ?v= renames.
     await hass.http.async_register_static_paths(
         [StaticPathConfig(_URL, str(_ASSETS), cache_headers=False)]
     )
+
+
+async def async_register(hass: HomeAssistant) -> None:
+    await async_serve(hass)
     # The panel_custom dependency sets up the frontend before Lumio.
     for url in MODULE_URLS:
         frontend.add_extra_js_url(hass, url)
+    # C-045: no title, so no sidebar entry; only the links Lumio shows open it.
+    await panel_custom.async_register_panel(
+        hass,
+        frontend_url_path=ADD_DASHBOARD,
+        webcomponent_name="lumio-add",
+        module_url=_ADD_MODULE,
+        config={"modules": list(MODULE_URLS)},
+        require_admin=True,
+    )
+    # The device page of a panel links here (entity.py): its page on Lumio's dashboard,
+    # or the same page by itself in a home without one. Hidden like the one above.
+    await panel_custom.async_register_panel(
+        hass,
+        frontend_url_path=SCREEN_PAGE,
+        webcomponent_name="lumio-screen-page",
+        module_url=_SCREEN_MODULE,
+        config={"modules": list(MODULE_URLS)},
+        require_admin=True,
+    )
     await _async_restore_home(hass)
 
 

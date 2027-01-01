@@ -15,7 +15,7 @@ import struct
 import tempfile
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from collections.abc import Set as AbstractSet
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -186,16 +186,40 @@ def save(
             return name
         if sum(p.name not in spare for p in _library(path.parent)) >= MAX_IMAGES:
             raise ImageError("library_full")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".up-", suffix=".tmp")
-        try:
-            with os.fdopen(fd, "wb") as out:
-                out.write(jpeg)
-            os.replace(tmp, path)
-        except BaseException:
-            Path(tmp).unlink(missing_ok=True)
-            raise
+        _store(path, jpeg)
     return name
+
+
+def _store(path: Path, jpeg: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".up-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(jpeg)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
+def sizes(folder: Path) -> dict[str, int]:
+    """The pictures in a folder and their bytes."""
+    return {path.name: path.stat().st_size for path in _library(folder)}
+
+
+def adopt(root: Path, panel_id: str, source: Path, names: Iterable[str]) -> None:
+    """Give a panel the pictures of another folder, and each the upload grace again.
+
+    One full library may take the place of another (C-031), so nothing is counted here:
+    the old files go at the next cleanup.
+    """
+    for name in names:
+        path = image_path(root, panel_id, name)
+        with _SAVE_LOCK:
+            if path.is_file():
+                path.touch()
+            elif (source / name).is_file():
+                _store(path, (source / name).read_bytes())
 
 
 def _make_room(hass: HomeAssistant, entry: LumioConfigEntry, kind: str) -> set[str]:

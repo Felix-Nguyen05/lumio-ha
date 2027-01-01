@@ -92,6 +92,8 @@ section { min-width: 0; }
 .room > :not(.hit, .lamp) { pointer-events: none; }
 .room .name { align-self: end; margin-top: 12px; font-size: 16px; overflow-wrap: anywhere; }
 .room.on .what { display: block; color: color-mix(in srgb, var(--amber) 45%, var(--text)); }
+.often .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.thing { min-height: 126px; }
 .lamp { position: absolute; right: 10px; top: 10px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: color-mix(in srgb, var(--text) 8%, #0000); color: var(--dim); }
 .lamp[aria-pressed=true] { background: var(--grad); color: var(--on-grad); }
 .none { grid-column: 1 / -1; display: grid; justify-items: center; gap: 8px; padding: 34px 20px; text-align: center; border: 1.5px dashed var(--line); border-radius: 22px; }
@@ -145,16 +147,77 @@ dialog { max-width: min(460px, calc(100vw - 32px)); margin: auto; padding: 24px;
 dialog::backdrop { background: rgba(0, 0, 0, .6); }
 dialog .line { justify-content: end; margin-top: 22px; }
 dialog .btn { flex: none; }
+dialog > p:has(+ small) { font-size: 18px; font-weight: 600; }
+dialog > small { display: block; margin-top: 8px; }
+.field { display: grid; gap: 8px; margin-top: 18px; padding: 0; border: 0; }
+.field > b, .field > legend { padding: 0; font-weight: 600; }
+.field input[type=text] { width: 100%; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--ctl); }
+.field input[type=text]::placeholder { color: var(--dim); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip { position: relative; }
+.chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chip span { display: grid; place-items: center; min-height: 44px; padding: 0 13px; border-radius: 14px; border: 1px solid var(--line); background: var(--ctl); }
+.chip input:checked + span { background: var(--grad); color: var(--on-grad); border-color: transparent; font-weight: 600; }
+.chip input:focus-visible + span { outline: 2px solid var(--amber); outline-offset: 2px; }
+.tick { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 12px; cursor: pointer; }
+.tick input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--amber); }
+.tick .what { display: grid; }
+.tick[aria-disabled=true] { cursor: default; }
+.copy { width: min(460px, calc(100vw - 32px)); }
+.copy h2 { margin: 0; font-size: 18px; outline: none; }
+.copy progress { display: block; margin-top: 18px; }
+.copy > p { margin-top: 12px; }
+.got { margin-top: 18px; }
+.got > .line { justify-content: space-between; margin: 0 0 8px; }
+.got > .line .btn { flex: none; }
+.got dl { display: grid; }
+.got dl > div { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.got dd { max-width: 150px; text-align: end; font-weight: 600; }
+.got small { grid-column: 1 / -1; }
+.got .same dd, .got .skipped dd { color: var(--dim); font-weight: 400; }
+.got .ok dd { color: color-mix(in srgb, var(--green) 55%, var(--text)); }
+.got .blocked dd, .got .failed dd { color: color-mix(in srgb, var(--amber) 55%, var(--text)); }
+.panel > .foot { padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* pictures of the panel, and the Guide page */
+.shot { display: block; width: 100%; border-radius: 18px; cursor: zoom-in; }
+.shot img, .zoom img { display: block; width: 100%; height: auto; }
+dialog > .shot { width: min(100%, 300px); margin: 16px auto 0; }
+.zoom { width: min(1100px, calc(100vw - 24px)); max-width: none; padding: 16px; }
+.zoom .scroll { overflow-x: auto; }
+.zoom img { min-width: 640px; }
+.zoom .line { margin-top: 14px; }
+.topic { padding: 20px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); scroll-margin-top: 72px; }
+.topic > .sub { margin: -4px 0 14px; }
+.how { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 24px; }
+.how + .how { margin-top: 22px; }
+.how ol { display: grid; gap: 16px; padding: 0; list-style: none; font-size: 16px; }
+.how li { display: flex; gap: 12px; }
+.n { display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin-top: -2px; border-radius: 50%; background: var(--amber); color: #17120a; font-style: normal; font-weight: 600; }
+.topic > .foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.soon { margin-top: 14px; opacity: .55; }
+.soon .room { border-style: dashed; }
+.soon .bar { display: block; align-self: end; width: 72%; height: 11px; border-radius: 6px; background: color-mix(in srgb, var(--text) 26%, #0000); }
+.soon .bar.short { width: 44%; height: 8px; margin-top: 8px; opacity: .7; }
 
 @container (max-width: 859px) {
   .two { grid-template-columns: minmax(0, 1fr); }
+  .often .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .thing:nth-child(n + 7) { display: none; }
 }
 @container (max-width: 599px) {
+  .topic { padding: 16px 14px; }
+  .how { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .topic > .foot { flex-wrap: wrap; }
+  .topic > .foot .btn { width: 100%; }
   .page { padding: 16px 14px calc(96px + env(safe-area-inset-bottom, 0px)); }
   .body { gap: 22px; }
   h1 { font-size: 25px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .often .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .thing:nth-child(n + 5) { display: none; }
   .room { padding: 12px 14px; min-height: 140px; }
+  .thing { min-height: 118px; }
   .sky { padding: 6px 12px; column-gap: 8px; }
   .sky small { max-width: 84px; }
   .pills { gap: 8px; }

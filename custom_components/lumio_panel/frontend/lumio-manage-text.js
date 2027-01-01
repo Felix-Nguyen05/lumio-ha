@@ -233,6 +233,7 @@ export const PAGES = {home: TEXT.home, scenes: TEXT.page_scenes, security: TEXT.
 export const CARDS = {
   clock: ["Đồng hồ", "Clock"],
   weather: ["Thời tiết", "Weather"],
+  lumio_house: ["Cả nhà", "Whole home"],
 };
 // Opening doors by voice: the page's half of design/orders/D-037-mo-cua-giong-noi/CHUOI.md. Change it there first.
 export const DOORS = {

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // What the Home page of the dashboard knows, as pure functions without DOM. Names in the results come from the house: put them on
 // the page as text, never as HTML. A `say` is a key of lumio-pages-text.js.
-import {ON_DOMAINS, groupByArea, isRunning, isThing, roomReading} from "./lumio-room-core.js?v=10";
+import {ON_DOMAINS, groupByArea, isRunning, isThing, roomReading} from "./lumio-room-core.js?v=12";
 
 const domainOf = id => id.split(".")[0];
 const number = state => {

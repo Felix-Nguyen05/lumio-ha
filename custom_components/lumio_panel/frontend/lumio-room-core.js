@@ -3,17 +3,21 @@
 // Pure helpers shared by the room card and the panel layout editor (no DOM, unit-tested).
 export const DOMAINS = ["light", "cover", "climate", "fan", "humidifier", "media_player", "lock", "switch", "sensor",
   "binary_sensor", "weather", "scene", "camera", "vacuum", "alarm_control_panel"];
+/** The panel's card "Whole home": only panels that announce it draw it (C-048). */
+export const HOUSE = "lumio_house";
 // Panel blocks that the HA card can draw without an entity of the same id (C-001).
-export const WIDGETS = ["clock", "weather"];
+export const WIDGETS = ["clock", "weather", HOUSE];
 
 // C-034: `<form>[@<style>[.<variant>]]`, split at the first "@", then at the first ".". The id itself is never rewritten:
-// a missing or malformed style reads as minimal, and forms and styles newer than this file still parse. Same vectors as
-// the panel's EnergyTile (fixtures/layout_v3.json, energy_ids).
+// a missing or malformed style reads as the default, and forms and styles newer than this file still parse. Same vectors as
+// the panel's EnergyTile (fixtures/layout_v3.json, energy_ids). C-049, its cards of time and date, are written the same way.
+const STANDARD = {day_clock: "hands", day_lunar: "leaf", day_count: "number"};
 export function parseWidget(id) {
-  const [, form, tail = ""] = /^(energy_[a-z0-9_]+)(?:@([^]*))?$/.exec(id) || [];
+  const [, form, tail = ""] = /^((?:energy|day)_[a-z0-9_]+)(?:@([^]*))?$/.exec(id) || [];
   if (!form) return null;
+  const standard = STANDARD[form] || "minimal";
   const [, style, variant = ""] = /^([^.]*)(?:\.([^]*))?$/.exec(tail);
-  if (!/^[a-z0-9_]+$/.test(style)) return {form, style: "minimal", variant: ""};
+  if (!/^[a-z0-9_]+$/.test(style)) return {form, style: standard, variant: ""};
   return {form, style, variant: /^[a-z0-9-]+$/.test(variant) ? variant : ""};
 }
 const WIDGET_NAMES = {
@@ -30,19 +34,46 @@ const WIDGET_NAMES = {
   "nha-mai-doc": ["Nhà mái dốc", "Sloped-roof house"], "nha-mot-tang": ["Nhà một tầng", "Single-storey house"],
   "can-ho": ["Căn hộ", "Apartment"], "nha-cua-hang": ["Nhà có cửa hàng", "Shophouse"],
   "nha-container": ["Nhà container", "Container house"], "nha-pho-2-tang": ["Nhà phố 2 tầng", "2-storey townhouse"],
+  day_clock: ["Mặt đồng hồ", "Clock face"], day_lunar: ["Lịch âm", "Lunar calendar"], day_count: ["Đếm ngược", "Countdown"],
+  hands: ["Kim", "Hands"], lines: ["Hai dòng", "Two lines"], "day_clock@ring": ["Vòng phút", "Minute ring"],
+  leaf: ["Tờ lịch", "Day leaf"], month: ["Cả tháng", "Whole month"], moon: ["Trăng", "Moon"],
+  number: ["Số lớn", "Large number"], round: ["Vòng tròn", "Round"], "day_count.": ["Ngày lễ kế tiếp", "Next holiday"],
+  tet: ["Tết Nguyên Đán", "Lunar New Year"], "gio-to": ["Giỗ Tổ Hùng Vương", "Hung Kings Day"], "giai-phong": ["Ngày Thống nhất", "Reunification Day"],
+  "quoc-khanh": ["Quốc khánh", "National Day"], "trung-thu": ["Trung thu", "Mid-Autumn Festival"], "giang-sinh": ["Giáng sinh", "Christmas"],
+  "nam-moi": ["Năm mới", "New Year"], "phu-nu": ["Quốc tế Phụ nữ", "Women's Day"], "vu-lan": ["Lễ Vu Lan", "Vu Lan Festival"],
+  "phu-nu-vn": ["Phụ nữ Việt Nam", "Vietnamese Women's Day"], "nha-giao": ["Nhà giáo Việt Nam", "Teachers' Day"], "ong-tao": ["Tiễn ông Táo", "Kitchen Gods Day"],
 };
 // A code this file has no name for is spelled out: energy_ev_charge → "Ev charge".
 const codeName = (code, lang) => {
   if (Object.hasOwn(WIDGET_NAMES, code)) return WIDGET_NAMES[code][lang];
-  const words = code.replace(/^energy_/, "").replace(/[_-]+/g, " ").trim() || code;
+  const words = code.replace(/^(energy|day)_/, "").replace(/[_-]+/g, " ").trim() || code;
   return words[0].toUpperCase() + words.slice(1);
 };
+// A day someone chose on the panel, written out in its code as in the panel's DayEvent: s20270305 once, y0305 every year,
+// l0310 every lunar year; then "-" and its name, the UTF-8 in hex. Without a name it is called by its date.
+function ownDay(code, lang) {
+  const [, year, yearly, month, day, hex] = /^(?:s(\d{4})|([yl]))(\d\d)(\d\d)(?:-((?:[0-9a-f]{2})+))?$/.exec(code) || [];
+  if (!day) return "";
+  if (hex) return new TextDecoder().decode(Uint8Array.from(hex.match(/../g), byte => parseInt(byte, 16)));
+  if (yearly === "l") return lang ? `Lunar ${+month}/${+day}` : `${+day}/${+month} âm`;
+  return new Date(Date.UTC(year || 2000, month - 1, day)).toLocaleDateString(lang ? "en" : "vi",
+    {timeZone: "UTC", day: "numeric", month: "short", ...year && {year: "numeric"}});
+}
 // lang: 0 = vi, 1 = en, like the tiles.
 export function widgetNames(id, lang) {
   const own = parseWidget(id);
   if (!own) return null;
-  const variant = own.variant || (own.style === "house" ? "nha-pho-3-tang" : "");
-  return {form: codeName(own.form, lang), style: codeName(own.style, lang), variant: variant && codeName(variant, lang)};
+  const {form, style} = own, exact = form + "@" + style;
+  const variant = own.variant || (style === "house" ? "nha-pho-3-tang" : form === "day_count" ? "day_count." : "");
+  return {form: codeName(form, lang), style: codeName(Object.hasOwn(WIDGET_NAMES, exact) ? exact : style, lang),
+    variant: variant && (form === "day_count" && ownDay(variant, lang) || codeName(variant, lang))};
+}
+// One line for a list. full: with what was chosen for it, else only what tells two of them on one page apart.
+export function widgetTitle(id, lang, full) {
+  const own = parseWidget(id), names = widgetNames(id, lang);
+  if (!own) return "";
+  return [names.form, full && own.style !== parseWidget(own.form).style && names.style, (full || own.form === "day_count" && own.variant) && names.variant]
+    .filter(Boolean).join(" · ");
 }
 // C-034 size step the panel draws an energy tile with. grid: {cols, rows} of a layout v3 page, whose tiles are sized in cells.
 export function widgetSize({w, h}, grid) {
@@ -53,22 +84,32 @@ export function widgetSize({w, h}, grid) {
   if (w >= 2) return h >= 2 ? "2x2" : "2x1";
   return "1x1";
 }
-// `announced`: the panel's energy_tiles, {id: [size steps, empty = all]}; missing on panels that cannot draw these tiles.
-// One id per form that `ids` (the page) does not have yet: a page takes one tile of each form.
+// The size a new one gets on the 4×3 board, null for an entity.
+export const widgetStart = id => parseWidget(id) && {w: 2, h: id.startsWith("day_") ? 1 : 2};
+// `announced` below: what the panel says it draws by itself, {id: [size steps, empty = all]}, from the attributes of its layout
+// entity; missing on panels that cannot draw these tiles.
+export const ownTiles = ({energy_tiles, day_tiles}) => energy_tiles || day_tiles ? {...energy_tiles, ...day_tiles} : null;
+// One id per form that `ids` (the page) does not have yet: a page takes one tile of each form, and a countdown for each day.
 export function widgetForms(announced, ids) {
-  const present = new Set(ids.map(id => parseWidget(id)?.form));
+  const key = id => { const own = parseWidget(id); return own?.form === "day_count" ? own.form + "." + own.variant : own?.form; };
+  const present = new Set(ids.map(key));
   const forms = new Map();
   for (const id of Object.keys(announced || {})) {
     const form = parseWidget(id)?.form;
-    if (form && !present.has(form) && (!forms.has(form) || id === form)) forms.set(form, id);
+    if (form && !present.has(key(id)) && (!forms.has(form) || id === form)) forms.set(form, id);
   }
   return [...forms.values()];
 }
 // What tile `id` can turn into. used: that id is already on the page, and the panel refuses a page with two equal ids.
 export function widgetChoices(announced, id, ids, size) {
-  const form = parseWidget(id)?.form;
+  const {form, variant} = parseWidget(id) || {};
   if (!form) return [];
-  return Object.entries(announced || {}).map(([key, sizes]) => ({id: key, ...parseWidget(key), sizes}))
+  const rows = Object.entries(announced || {});
+  // A day of one's own is chosen on the panel, which cannot announce it: it stays when only the style changes.
+  if (form === "day_count" && variant && !rows.some(([key]) => parseWidget(key)?.variant === variant)) {
+    for (const [key, sizes] of [...rows]) if (parseWidget(key)?.form === form && !parseWidget(key).variant) rows.push([`${form}@${parseWidget(key).style}.${variant}`, sizes]);
+  }
+  return rows.map(([key, sizes]) => ({id: key, ...parseWidget(key), sizes}))
     .filter(choice => choice.form === form && Array.isArray(choice.sizes))
     .map(choice => ({...choice, used: choice.id !== id && ids.includes(choice.id),
       fits: !choice.sizes.length || choice.sizes.includes(size)}));
@@ -149,6 +190,12 @@ export const backCalls = states => calls(states.filter(isRunning), (state, domai
   if (domain === "media_player") return can(state, 256) ? can(state, 128) && [domain, "turn_on"] : state.state === "playing" && can(state, 1) && [domain, "media_play"];
   if (domain === "light" && Number.isFinite(a.brightness)) return [domain, "turn_on", {brightness: a.brightness}];
   return (domain !== "fan" || can(state, 32)) && [domain, "turn_on"];
+});
+
+/** Turns on what is off, where Home Assistant can. */
+export const onCalls = states => calls(states.filter(({state}) => state === "off"), (state, domain) => {
+  const needs = {climate: 256, fan: 32, media_player: 128}[domain];
+  return ON_DOMAINS.includes(domain) && (!needs || can(state, needs)) && [domain, "turn_on"];
 });
 
 export function dimOpacity(lights) {

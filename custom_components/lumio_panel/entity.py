@@ -15,7 +15,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .client import LinkCommandError
-from .const import AUTHOR_URL, DOMAIN, MANUFACTURER
+from .const import DOMAIN, MANUFACTURER, SCREEN_PAGE
 from .coordinator import LumioConfigEntry, LumioCoordinator
 from .credentials import async_check_caller
 
@@ -44,7 +44,7 @@ class LumioEntity(CoordinatorEntity[LumioCoordinator]):
             manufacturer=MANUFACTURER,
             model=hello.model,
             sw_version=hello.sw_version,
-            configuration_url=AUTHOR_URL,
+            configuration_url=f"homeassistant://{SCREEN_PAGE}/{hello.id}",
         )
 
     @callback

@@ -2,7 +2,56 @@
 
 This file records user-facing changes to Lumio Panel for Home Assistant. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lumio Panel uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.7.0] - 2027-01-01
+
+### Added
+
+- **Each panel has a page of its own.** The panel's screen on the left, and six groups with the names and the order of Settings on the panel: Appearance, Display, Sound, Connection, System, Device and updates. The kind of main screen, theme, colour, wallpaper, screensaver, camera mode and which way up are chosen by picture. A search box finds a setting, and four tiles tell Wi-Fi, power, temperature and new versions at a glance. It works on a phone. Open it from the Lumio panels page, or press **Visit** on the device page of Home Assistant, even without a Lumio dashboard.
+- **Add a wallpaper right on that page,** from your phone or computer.
+- **Copy the look of one panel to the others.** On the Lumio panels page, press **Copy to…**, choose the panels and what to copy: layout, theme colour, screensaver, wallpaper. A preview says what will change before anything does. Name, room, volume, PIN, Wi-Fi and language of the other panels stay. **Undo** brings a panel back within 7 days; photos added directly on a panel are only deleted if you agree, and do not come back. Also as the actions `lumio_panel.copy_settings` and `lumio_panel.undo_copy`. Works with the Lumio Panel app you already have.
+- **Messages between the panels.** Type a line on one panel and it shows large in the middle of another until somebody taps **Got it** or **Reply**. Write to one panel, some, or the whole home; the Lumio panels page does the same. Whoever gets it sees the name of the panel or the person it came from. In quiet hours it waits without a sound. Lumio does not store what is written and sends none of it out of your home. The panel that gets it needs Lumio Panel 1.2.0 or later; an older one shows an ordinary notice.
+- **One theme and one sound set for the whole home, from the Lumio panels page.** Its section for all panels says which theme and sound set they use; **Change** opens the store at that shelf with every panel already ticked. For administrators.
+- **Maintenance mode for a panel.** Press **Maintenance** on the Lumio panels page, say why and how long, and the panel only shows that it is under maintenance, so nobody switches anything while somebody works. Smoke, gas, water leak and alarm warnings and the doorbell still show. End it here, or with the Settings PIN on the panel, which also works without Home Assistant. Turning it on or off sends nothing to your devices. For automations there are a **Maintenance mode** switch and the action `lumio_panel.set_maintenance`. For administrators. Needs Lumio Panel 1.2.0 or later.
+- **Two questions after pairing, and everything is set up.** The dialog goes on with the room the panel hangs in and the voice assistant, then lists what works and what is missing, with a button to try the assistant. Open it again at any time with **Quick setup and check** in the panel's options.
+- **The voice assistant sets itself up.** Paste a Google AI Studio key and say whether the panel should answer to "Okay Nabu". On Home Assistant OS, Lumio installs openWakeWord and Piper from the official app store and connects them; elsewhere it says what to run. With Lumio Panel 1.2.0 or later, there is no switch left to turn on at the panel. The microphone only stays open if you turn that on.
+- **The voice assistant answers sooner.** What you say goes to Google at the pause that ends your sentence instead of after the full silence. If you go on, Lumio sends the whole sentence again, so nothing is cut off. A sentence with many pauses uses a few more requests of your key.
+- **One set of assistant settings for the panel and Home Assistant.** Change the name, rules, language, wake phrase or continuous conversation in either place and the other follows at once. On the panel this needs Lumio Panel 1.2.0 or later.
+- **Turn the wake phrase on or off and pick a ready-made one,** such as "Okay Nabu", with no training. It stays off until you turn it on; then the panel's microphone is open while its screen is on.
+- **Pictures where you need them.** Pairing, choosing the room, changing Wi-Fi, the electricity price, a new address, starting maintenance and the assistant pages all have a picture; the ones of the panel are its real screens with a number where to touch. The assistant pages also show how to get the Google key, step by step.
+- **A Guide page on the Lumio dashboard.** Eight things people ask most, from arranging the main screen to a panel that is offline, each with pictures, the steps and a button that opens the right place. People who are no administrator see the four they can do.
+- **Add the Lumio page to the sidebar with one click**, from the end of that dialog, the notification after pairing, or the panel's options.
+- **Name and room are chosen only once.** What you pick while setting up the panel goes to Home Assistant, and a room picked in Home Assistant is already selected on the panel. A name or room you set in Home Assistant always stays, and entity IDs do not change. Needs Lumio Panel 1.2.0 or later.
+- A repair says when "Okay Nabu" is on but nothing on Home Assistant can hear it, and installs openWakeWord where that is possible.
+- **The cards of a panel can be changed.** The store has a Card sets section: change the frames, pictures, buttons and lettering of the cards on one panel or in the whole home, try them first, and press Undo if you do not like them. Needs Lumio Panel 1.2.0 or later. Locks, the alarm, smoke, gas and water leaks always keep the pictures of the panel.
+- **Whole sets for the holidays, and new standby screens.** The store has a Seasons section: one set changes the colours, wallpaper, cards, sounds and standby screen of a panel in one go, and the old look comes back when you remove it. A panel can put the set of the season on by itself; you can turn that off on the panel. The Standby screens section has each moving scene on its own. Needs Lumio Panel 1.2.0 or later.
+- **Often used, on the Home page.** What your home switches most, on a Lumio panel or in Home Assistant, shows up near the top by itself, starting with what you use at this time of day. Lights, switches, fans and air conditioners turn on or off with one touch; locks, doors and gates only open their dialog. It starts empty: switch something twice and it appears. The counts are for the whole home, do not say who pressed, and are not sent anywhere.
+- **A Whole home card for the panel.** It counts the lights, air conditioners, locks, cameras, gates, covers and fans of your home. Where nobody has arranged the Home page it appears under the clock by itself; elsewhere add it on the Devices page. Needs Lumio Panel 1.2.0 or later.
+- **Three new cards: a clock face, the lunar calendar and a countdown.** The countdown runs to Lunar New Year, Mid-Autumn, Christmas and nine other holidays, or to a day of your own that you set on the panel. Add them and change their style in the layout editor. Needs Lumio Panel 1.2.0 or later.
+- **Temperatures of the panel.** The processor (SoC), the inside of the case, the circuit board, the power chip and the Wi-Fi chip each have a sensor now, under Diagnostics on the device page. The Lumio panels page shows the first two. The panel already measures them to protect itself, so this adds no work and no new service there. Works with the Lumio Panel app you already have. A zone sensor you had turned on keeps its entity ID and history.
+
+### Changed
+
+- **The device page of Home Assistant is in groups.** Names of entities now start with their group, such as "Screensaver · Clock" or "Camera · Mode", so what belongs together stands together and no two have the same name. Entity IDs of paired panels stay, automations need no change, and names you gave stay too. Panels paired from now on get entity IDs from the new names.
+- The layout selects **Spacing** and **First page** are turned off because panels no longer use them. Turn them on again on the entity page if an automation needs them. **Layout style** is now under Diagnostics.
+- **The assistant settings fit on one page.** What few people need is under **More settings**. Everything you chose is kept.
+- **Conversations last longer.** The panel waits 8 seconds for your next question instead of 6, and a conversation takes up to 10 questions instead of 5. A value you chose yourself is kept.
+- Removed the actions `lumio_panel.collect_logs`, `lumio_panel.rollback` and `lumio_panel.set_dev_mode`: no version of the app ever carried them out. If an automation still calls one, delete that step.
+
+### Fixed
+
+- Tiles of switches and helpers named like "Ceiling fan", "Door lock" or "Living room curtain" show the right picture in Home Assistant, as they do on the panel, instead of an "i".
+- **The Lumio dashboard no longer fails to open now and then.** When the browser loaded Lumio's files before Home Assistant's own, the page showed "Timeout waiting for strategy element" instead. Releases up to 0.6.0 have this too.
+- **Home Assistant finishes starting sooner when a panel listens for its wake phrase.** It used to say it was starting for more than 5 minutes after every restart, and automations that run at start waited as long. 0.6.0 has this too.
+- Kiosk lock and Share analytics (when off) show an icon again.
+- A speech-to-text engine or voice you picked on Home Assistant's own Assist page is no longer changed back when you save another Lumio setting.
+- Removing a panel and pairing it again no longer leaves one more "Lumio" assistant in the Assist list.
+- **Piper no longer reads Vietnamese with an English voice.** Lumio now names the voice when it chooses Piper. An assistant that already uses Piper gets the right voice the next time you save its settings.
+- Two assistant settings changed right after each other are both kept. The second one could undo the first.
+- A panel that was off when the voice assistant was set up now gets the settings as soon as Home Assistant connects to it after a restart.
+
+### Upgrade notes
+
+- **Restart Home Assistant after the update.**
 
 ## [0.6.0] - 2026-12-31
 

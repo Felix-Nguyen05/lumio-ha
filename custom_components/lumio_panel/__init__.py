@@ -23,7 +23,13 @@ if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry, LumioCoordinator
     from .firmware import FirmwareStore
 
-from .const import DOMAIN, ROLLBACK_ISSUE, ROM_CHANNELS, ROM_SPACE_ISSUE
+from .const import (
+    DOMAIN,
+    ROLLBACK_ISSUE,
+    ROM_CHANNELS,
+    ROM_SPACE_ISSUE,
+    UNUSED_LAYOUT,
+)
 
 # Standalone protocol consumers import this package without Home Assistant.
 try:
@@ -210,6 +216,18 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         import_module, ".home_rule", __package__
     )
     await home_rule.async_setup(hass)
+    often_used = await hass.async_add_import_executor_job(
+        import_module, ".often_used", __package__
+    )
+    await often_used.async_setup(hass)
+    copy_settings = await hass.async_add_import_executor_job(
+        import_module, ".copy_settings", __package__
+    )
+    await copy_settings.async_setup(hass)
+    house_message = await hass.async_add_import_executor_job(
+        import_module, ".house_message", __package__
+    )
+    await house_message.async_setup(hass)
     return True
 
 
@@ -221,7 +239,10 @@ async def _runtime(hass: HomeAssistant) -> ModuleType:
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> bool:
-    """1.2: electricity options still on the old default tiers get the new ones."""
+    """1.2: electricity options still on the old default tiers get the new ones.
+
+    1.3: the layout selects no panel draws by leave the device page, as on new installs.
+    """
     if entry.version > 1:
         return False
     if entry.minor_version == 1:
@@ -231,6 +252,16 @@ async def async_migrate_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> b
         hass.config_entries.async_update_entry(
             entry, options=energy.migrate_options(entry.options), minor_version=2
         )
+    if entry.minor_version == 2:  # noqa: PLR2004
+        from homeassistant.helpers import entity_registry as er  # noqa: PLC0415
+
+        registry = er.async_get(hass)
+        for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+            if entity.translation_key in UNUSED_LAYOUT and not entity.disabled:
+                registry.async_update_entity(
+                    entity.entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
+                )
+        hass.config_entries.async_update_entry(entry, minor_version=3)
     return True
 
 
@@ -292,6 +323,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
             import_module, ".home_rule", __package__
         )
         home_rule.attach(hass, entry)
+        panel_room = await hass.async_add_import_executor_job(
+            import_module, ".panel_room", __package__
+        )
+        panel_room.async_take(hass, entry, coordinator.data)  # C-045
         ota.watch_voice_packs(hass, entry)
         ota.watch_rom(hass, entry)
         ota.watch_channel(hass, entry)
@@ -303,8 +338,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
             import_module, ".voice", __package__
         )
         voice.async_track_engines(hass, entry)
+        voice_apps = await hass.async_add_import_executor_job(
+            import_module, ".voice_apps", __package__
+        )
+        voice_apps.async_track_issue(hass, entry)
         if "voice" in entry.data:
             voice.async_schedule_warmup(hass, entry)
+            # The first connection came before `runtime_data`, so nothing was sent then.
+            entry.async_create_background_task(
+                hass, voice.async_push(hass, entry), "Lumio voice_config"
+            )
             voice_defaults = await hass.async_add_import_executor_job(
                 import_module, ".voice_defaults", __package__
             )
@@ -334,6 +377,10 @@ async def async_remove_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> No
         import_module, ".energy", __package__
     )
     energy.check_vat(hass)  # this home may have been the only one asked
+    voice = await hass.async_add_import_executor_job(
+        import_module, ".voice", __package__
+    )
+    await voice.async_remove_pipeline(hass, entry)
     if entry.unique_id:
         screensaver = await hass.async_add_import_executor_job(
             import_module, ".screensaver", __package__
@@ -346,6 +393,12 @@ async def async_remove_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> No
         )
         await hass.async_add_executor_job(
             screensaver.remove_panel, wallpaper.store_root(hass), entry.unique_id
+        )
+        copy_undo = await hass.async_add_import_executor_job(
+            import_module, ".copy_undo", __package__
+        )
+        await hass.async_add_executor_job(
+            copy_undo.drop, copy_undo.store_root(hass), entry.unique_id
         )
     if not any(
         other.entry_id != entry.entry_id
