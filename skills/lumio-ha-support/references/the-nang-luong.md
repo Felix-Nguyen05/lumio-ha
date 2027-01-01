@@ -1,0 +1,103 @@
+# Thẻ năng lượng: nối cảm biến, số sai, thẻ trống
+
+Mở tệp này khi: thẻ Điện mặt trời hoặc Điện nhà dùng trống, số âm dương ngược, kWh sai, khách hỏi cần cảm biến nào, muốn nối biến tần, đồng hồ điện, pin lưu trữ. Tiền điện xem `tien-dien-evn.md`.
+
+## Màn Lumio lấy số từ đâu
+
+Màn đọc từ **Home Assistant**, không đọc thẳng biến tần. Hai nguồn, chọn ở Cấu hình của màn › **Cảm biến năng lượng**:
+1. **Theo bảng Năng lượng** (nên dùng): sửa bảng Năng lượng của Home Assistant là màn đổi theo.
+2. **Tự chọn cảm biến**: dùng khi bảng Năng lượng không hợp.
+
+Một cài đặt cho cả nhà. Mục này chỉ hiện khi màn có ứng dụng hỗ trợ (1.0.0 trở lên).
+
+Lumio **chưa có** đường nối thẳng tới biến tần mà không qua Home Assistant. Khách hỏi thì nói rõ như vậy và nối biến tần vào Home Assistant trước.
+
+## Nối nhanh bằng công cụ
+
+`energy` mở trang đã chọn sẵn cảm biến hợp nhất cho lưới, mặt trời, pin, thiết bị lẻ. Khách xem số đang chạy, sửa nếu sai, bấm lưu. Thiếu bộ đếm kWh thì công cụ tạo giúp từ cảm biến công suất. `undo` trả bảng Năng lượng như cũ và gỡ bộ đếm đã tạo. `energy --status` chỉ xem, không sửa gì.
+
+## Hai thẻ và các kiểu hiển thị
+
+Từ ứng dụng 1.0.0 có thẻ **Điện mặt trời** (9 kiểu) và **Điện nhà dùng** (6 kiểu). Thêm thẻ ở trang Thiết bị hoặc ngay trên màn, đổi kiểu trong trình sửa bố cục. Đổi kiểu không đổi số liệu.
+
+## Hai loại số, đừng nhầm
+
+| | Công suất | Điện năng |
+|---|---|---|
+| Đơn vị | W, kW, MW | Wh, kWh, MWh |
+| Nghĩa | Ngay lúc này | Cộng dồn |
+| `device_class` | `power` | `energy` |
+| `state_class` | `measurement` | `total_increasing` hoặc `total` |
+| Dùng cho | Số đang chạy trên thẻ | kWh hôm nay, biểu đồ, tiền điện |
+
+Cần cả hai thì thẻ mới đầy đủ. Chỉ có công suất thì tạo bộ đếm kWh (mục dưới).
+
+## Cần cảm biến nào cho từng phần
+
+| Phần của thẻ | Công suất | Điện năng |
+|---|---|---|
+| Mặt trời | Tổng công suất các dàn, tối đa 32 dàn | kWh sản xuất |
+| Lưới | Một cảm biến hai chiều | kWh mua; kWh bán nếu có bán |
+| Pin lưu trữ | Một cảm biến sạc/xả, và **% pin** | kWh sạc vào, kWh xả ra |
+| Nhà dùng | Không bắt buộc, Lumio tự tính từ ba phần trên | Không bắt buộc |
+
+Nhiều dàn thì chọn từng dàn, **đừng** chọn thêm cảm biến tổng: sẽ cộng hai lần.
+
+## Dấu âm dương
+
+Lumio và Home Assistant hiểu: **lưới dương = đang mua**, âm = đang bán. **Pin dương = đang xả**, âm = đang sạc.
+
+Cách kiểm trong một phút: buổi tối, không có nắng, nhà đang dùng điện thì số lưới phải dương. Ngược lại thì chọn kiểu **Đảo ngược** (Inverted) ở mục đo công suất trong bảng Năng lượng, hoặc bật **Đảo chiều công suất lưới/pin** khi tự chọn cảm biến.
+
+## Thẻ trống, "chưa có dữ liệu"
+
+1. `energy --status` hoặc mở Cài đặt › Bảng điều khiển › Năng lượng: đã khai nguồn chưa.
+2. Nguồn phải có **cảm biến công suất**, không chỉ kWh. Thiếu công suất thì biểu đồ Home Assistant vẫn có số nhưng thẻ trên màn không có số đang chạy.
+3. Cảm biến đang "Không khả dụng": sửa thiết bị trước.
+4. Recorder đang bật không: thiếu thì không có kWh hôm nay.
+5. Màn ngoại tuyến hoặc ứng dụng cũ hơn 1.0.0.
+6. Vừa nối xong: chờ tới 2 giờ cho thống kê đầu tiên. Home Assistant tính theo giờ.
+
+## Cảm biến không hiện trong danh sách chọn
+
+Bảng Năng lượng chỉ nhận cảm biến có đủ `device_class`, `state_class` và đơn vị đúng. Xem ở Công cụ › Trạng thái. Sửa:
+- Thiết bị MQTT hoặc ESPHome: thêm `device_class`, `state_class` vào cấu hình.
+- Cảm biến khác: tạo biến trợ giúp Template trỏ tới cảm biến cũ, chọn đúng Loại thiết bị, Lớp trạng thái, đơn vị.
+- Công cụ › Thống kê có nút Sửa lỗi khi đơn vị từng bị đổi.
+
+## Tạo bộ đếm kWh từ công suất
+
+Công cụ làm giúp trong `energy`. Bằng tay: Cài đặt › Thiết bị & dịch vụ › Biến trợ giúp › Tạo › **Integral (Riemann)**: chọn cảm biến công suất, cách tính **Left**, tiền tố **k**, đơn vị thời gian **Giờ**, khoảng tối đa 1 phút. Cảm biến hai chiều thì tạo hai cảm biến template trước: một giữ phần dương, một giữ phần âm đã đổi dấu, rồi mỗi cái một bộ đếm.
+
+Bộ đếm bắt đầu từ 0, không có số của quá khứ.
+
+## kWh nhà dùng cao hơn thật, mục sửa chữa "Lumio chưa biết nhà có bán điện"
+
+Nhà đang đẩy điện lên lưới trên 10 phút mà chưa khai bán. Chọn một cách:
+- Nhà không có mặt trời hay pin: cảm biến bị ngược chiều, đảo lại.
+- Có bán điện: khai kWh bán ở bảng Năng lượng, hoặc chọn ô điện năng bán / bật **Nhà có bán điện lên lưới** khi tự chọn.
+
+## Số gấp đôi hoặc gấp nghìn
+
+Gấp đôi: chọn cả cảm biến tổng lẫn cảm biến từng phần, hoặc đồng hồ tổng đã gồm ổ cắm con. Gấp nghìn: sai W và kW. Xem đơn vị ở Công cụ › Trạng thái.
+
+## Số về 0 mỗi đêm
+
+Bình thường với cảm biến kWh trong ngày. Cần `state_class: total_increasing` để Home Assistant hiểu việc về 0.
+
+## Nối biến tần, đồng hồ điện vào Home Assistant
+
+Tìm đúng hãng trong Cài đặt › Thiết bị & dịch vụ › Thêm bộ tích hợp trước, rồi mới tới cộng đồng.
+
+| Loại | Đường nên thử |
+|---|---|
+| Có sẵn trong Home Assistant 2026.12: SolarEdge, Fronius, Enphase, SMA, Growatt, GoodWe, Solax, Solarman, Victron, Kaco, Zeversolar | Thêm bộ tích hợp, chọn đúng tên hãng |
+| Huawei, Deye, Luxpower, Sungrow và hãng khác | Tìm tích hợp cộng đồng trong Marketplace, hoặc đọc qua Modbus. Xem kho còn được cập nhật và đúng model rồi mới cài |
+| Biến tần có cổng RS485/Modbus | Bộ chuyển RS485 sang Wi-Fi hoặc USB, tích hợp Modbus hoặc ESPHome. Cần đúng bảng thanh ghi của model |
+| Kẹp dòng, ổ cắm đo điện (Shelly, Tuya, ESPHome) | Tích hợp của hãng hoặc Zigbee2MQTT |
+| Công tơ EVN | Chưa có đường chính thức đọc thẳng. Dùng kẹp dòng ở tủ điện |
+
+- Hãng nào có khóa API thì khách tự lấy ở trang của hãng và dán vào ô của Home Assistant, không dán vào chat. Mở giúp trang Thêm bộ tích hợp: `/config/integrations/dashboard/add?domain=<tên>`.
+- **Lắp kẹp dòng, mở tủ điện, đấu dây 220 V là việc của thợ điện.** Trợ lý chỉ làm phần mềm.
+- Không đoán thanh ghi Modbus. Sai thanh ghi ghi có thể đổi cài đặt biến tần: chỉ **đọc**, không ghi.
+- Model không có đường nào: gợi ý làm báo cáo, ghi rõ hãng, model, phiên bản.

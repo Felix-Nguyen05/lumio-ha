@@ -10,7 +10,7 @@ Lumio Panel đưa màn điều khiển gắn tường Lumio vào Home Assistant 
 
 Ảnh chụp bản 0.8.1 với nhà mẫu.
 
-**Đọc nhanh:** [Tính năng](#tính-năng) · [Có gì mới](#có-gì-mới) · [Yêu cầu](#yêu-cầu) · [Cài đặt](#cài-từ-marketplace) · [Ghép nối](#ghép-nối-panel) · [Dashboard](#dashboard-lumio) · [Sao lưu, đổi máy](#sao-lưu-đổi-máy-đổi-home-assistant) · [Trợ lý](#trợ-lý-giọng-nói) · [Cập nhật](#cập-nhật) · [Khắc phục sự cố](#khắc-phục-sự-cố)
+**Đọc nhanh:** [Tính năng](#tính-năng) · [Có gì mới](#có-gì-mới) · [Yêu cầu](#yêu-cầu) · [Cài đặt](#cài-từ-marketplace) · [Ghép nối](#ghép-nối-panel) · [Dashboard](#dashboard-lumio) · [Sao lưu, đổi máy](#sao-lưu-đổi-máy-đổi-home-assistant) · [Trợ lý](#trợ-lý-giọng-nói) · [Cập nhật](#cập-nhật) · [Trợ lý AI chăm nhà](#trợ-lý-ai-chăm-nhà) · [Khắc phục sự cố](#khắc-phục-sự-cố)
 
 ## Tính năng
 
@@ -372,6 +372,41 @@ Trong hồ sơ mạng riêng tư của tường lửa Windows, cho phép kết n
 1. Giữ panel trực tuyến. Trong **Cài đặt → Thiết bị & dịch vụ → Lumio Panel**, mở menu của mục cấu hình panel, chọn **Xóa** rồi xác nhận. Nếu panel ngoại tuyến lúc xóa, hãy xóa ghép nối cũ trên panel trước khi ghép lại.
 2. Để gỡ phần mềm, xóa các mục Lumio Panel còn lại rồi gỡ **Lumio Panel** trong **Cài đặt → Marketplace**. Nếu cài bằng ZIP, xóa thư mục `/config/custom_components/lumio_panel/`. Khởi động lại Home Assistant Core sau khi gỡ thủ công hoặc khi Marketplace yêu cầu.
 3. Xóa dashboard Lumio trong **Cài đặt → Dashboard**, kể cả dashboard do bản cũ tạo. Lumio không tự xóa; khi không còn tích hợp, dashboard đó chỉ hiện lỗi.
+
+## Trợ lý AI chăm nhà
+
+Dán một câu vào trợ lý AI chạy trên máy tính nhà bạn, như Claude Code, Codex, Gemini CLI, Copilot CLI hay Cursor. Trợ lý sẽ kiểm Home Assistant, nói lỗi bằng lời thường, và chỉ sửa mục bạn bấm **Đồng ý**.
+
+**[Tải trợ lý Lumio (.zip)](https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio-ha-support.zip)** · luôn là bản mới nhất
+
+Cách nhanh nhất, dán câu này vào trợ lý AI:
+
+```text
+Tải https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio-ha-support.zip, giải nén vào thư mục skill của bạn trên máy này, đọc SKILL.md trong đó rồi kiểm tra Home Assistant nhà tôi.
+```
+
+Muốn tự cài: giải nén, chép thư mục `lumio-ha-support` vào thư mục skill của trợ lý, mở lại trợ lý rồi nói "kiểm tra Home Assistant nhà tôi".
+
+| Trợ lý | Thư mục skill, tính từ thư mục người dùng |
+| --- | --- |
+| Claude Code | `.claude/skills` |
+| Codex, Gemini CLI, Copilot CLI, Cursor | `.agents/skills` |
+
+Trợ lý làm được:
+
+- **Kiểm và sửa.** Mỗi lỗi có nút **Đồng ý** và **Từ chối**. Việc khó lùi lại thì sao lưu trước. Sửa xong, Home Assistant có một thông báo ghi việc đã làm.
+- **Lumio Panel.** Cài, cập nhật, ghép màn, và tự cập nhật ban đêm vào giờ bạn chọn.
+- **Năng lượng.** Chọn cảm biến cho bảng Năng lượng và thẻ trên màn.
+- **Giao diện từng phòng.** Vẽ phác thảo từ thiết bị thật của nhà, bạn chọn rồi mới tạo.
+- **Hỏi đáp và báo cáo.** Tra hướng dẫn Lumio; lỗi khó thì gói một báo cáo đã che thông tin riêng để bạn xem và tự gửi.
+
+Cần biết trước:
+
+- Máy tính phải ở trong mạng nhà và có Python 3.9 trở lên. Trợ lý chạy trên đám mây không vào được nhà bạn.
+- Bạn tự gõ mật khẩu trên trang của Home Assistant. Quyền truy cập nằm trong một tệp trên máy bạn và hết hạn sau 7 ngày; nói "thu hồi quyền truy cập Home Assistant" để xóa ngay.
+- Tên thiết bị và lỗi mà trợ lý đọc sẽ đi qua dịch vụ AI bạn đang dùng. Trợ lý không gửi gì về Lumio.
+- Mỗi ngày một lần, trợ lý xem kho này có bản mới không và hỏi bạn có cho cập nhật không. Nói "đừng hỏi cập nhật nữa" để tắt.
+- Đã thử với Claude trên Home Assistant 2026.12.4 và một nhà mẫu. Chưa thử các trợ lý khác, Windows, macOS và Home Assistant OS.
 
 ## Khắc phục sự cố
 

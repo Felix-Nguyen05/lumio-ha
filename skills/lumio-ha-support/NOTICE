@@ -1,0 +1,13 @@
+Lumio Home Assistant support skill
+Copyright 2026 Felix Nguyễn (Nguyễn Tiến Thành)
+https://felixnguyen.tech · https://github.com/Felix-Nguyen05
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+Redistributions, including modified versions and forks, must keep this NOTICE
+file and the author attribution, as required by section 4(d) of the license.
+
+scripts/lha/icons.json holds icon shapes from Material Design Icons
+(https://pictogrammers.com/library/mdi/), Apache License 2.0.
+
+Home Assistant is a trademark of its owner. This skill is not made by the
+Home Assistant project.

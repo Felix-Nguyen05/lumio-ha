@@ -1,0 +1,265 @@
+"""The commands. Each prints one JSON object: `say` is for the customer, the rest for the agent."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import socket
+import sys
+import traceback
+from pathlib import Path
+
+from . import VERSION, checks, consent, design, energy, fixes, login, pages, report, update, web
+from .ask import ask
+from .core import Problem, connection, hide, load, running, save, set_lang, t
+from .find import find
+from .house import House
+
+
+def _review_job(job):
+    """The list with Agree and Decline on every line."""
+    report = load("report.json")
+
+    def answer(data):
+        told = fixes.decide(data["report"], data["picks"], "page")
+        return pages.message(told["say"] + " " + t("Bạn có thể đóng trang này.", "You can close this page."), good=True), told
+
+    page = web.Page(lambda _: pages.review(report), answer)
+    told = page.run(job, t("Đã mở danh sách. Hãy bấm Đồng ý hoặc Từ chối ở từng mục rồi gửi.", "The list is open. Press Agree or Decline on each line, then send."))
+    if told:
+        job.set(state="done", result=told, say=told["say"])
+
+
+JOBS = {"login": login.job, "review": _review_job, "fix": fixes.job, "energy": energy.job, "design": design.job, "report": report.job}
+
+
+def _find(a):
+    homes = find(a.scan)
+    if homes:
+        say = t("Tìm thấy Home Assistant: ", "Found Home Assistant: ") + ", ".join(row["url"] for row in homes)
+    elif a.scan:
+        say = t("Không thấy Home Assistant nào. Bạn cho tôi địa chỉ nhé, ví dụ http://192.168.1.10:8123.", "No Home Assistant found. Please give me its address, for example http://192.168.1.10:8123.")
+    else:
+        say = t("Chưa thấy. Bạn muốn tôi quét mạng nhà, hay bạn cho tôi địa chỉ?", "Not found yet. Shall I scan your home network, or will you give me the address?")
+    return {"homes": homes, "say": say}
+
+
+def _connect(a):
+    if a.finish:
+        return login.finish(a.finish)
+    login.prepare(a.url, a.days, a.trust_cert)
+    return login.elsewhere() if a.elsewhere else web.start("login", a.stay)
+
+
+def _check(a):
+    ha = running()
+    try:
+        return checks.short(checks.run(ha, a.devices, a.this_machine, a.only))
+    finally:
+        ha.close()
+
+
+def _show(a):
+    """One item in full, to explain it or to guide the customer."""
+    report = load("report.json") or {"items": []}
+    rows = [i for i in report["items"] if i["id"] in a.ids]
+    if not rows:
+        raise Problem("unknown_item", t("Không có mục này. Hãy chạy check trước.", "No such item. Run check first."))
+    return {"items": [{k: i[k] for k in ("id", "title", "why", "evidence", "link", "fix")} for i in rows]}
+
+
+def _review(a):
+    if not load("report.json"):
+        raise Problem("no_report", t("Chưa kiểm tra lần nào.", "Nothing was checked yet."), next="check")
+    return web.start("review", a.stay)
+
+
+def _decide(a):
+    """The customer said yes or no in the chat: the same record as the page makes."""
+    if a.code:
+        ha = connection()
+        try:
+            return consent.confirm(ha, a.code)
+        finally:
+            ha.close()
+    if not a.report:
+        raise Problem("no_report_id", t("Cần --report: mã của danh sách vừa đọc cho khách.", "--report is needed: the id of the list the customer heard."))
+    picks = {key: {"agree": True, "options": {}} for key in a.agree}
+    for row in a.set:
+        place, _, value = row.partition("=")
+        key, _, option = place.rpartition(".")
+        if key not in picks:
+            raise Problem("unknown_item", t(f"Chưa đồng ý mục {key}.", f"{key} was not agreed to."))
+        picks[key]["options"][option] = {"true": True, "false": False}.get(value, value)
+    return consent.chat(a.report, picks)
+
+
+def _energy(a):
+    if not a.status:
+        return web.start("energy", a.stay)
+    ha = running()
+    try:
+        return energy.status(House(ha))
+    finally:
+        ha.close()
+
+
+def _design(a):
+    """Sketches for the rooms. --plan: ideas the assistant made with the customer, as JSON."""
+    only = [r.strip() for r in (a.rooms or "").split(",") if r.strip()]
+    if a.look:
+        ha = running()
+        try:
+            return design.short(design.look(ha, only))
+        finally:
+            ha.close()
+    plan = json.loads(sys.stdin.read() if a.plan == "-" else Path(a.plan).read_text(encoding="utf-8")) if a.plan else {}
+    save("design-ask.json", {"rooms": only, "plan": plan})
+    return web.start("design", a.stay)
+
+
+def _report(a):
+    """A file for the makers of Lumio, about a problem that could not be fixed here."""
+    ask = json.loads(sys.stdin.read() if a.ask == "-" else Path(a.ask).read_text(encoding="utf-8"))
+    if not str(ask.get("title") or "").strip() or not str(ask.get("problem") or "").strip():
+        raise Problem("no_problem", t("Báo cáo cần title và problem.", "The report needs title and problem."))
+    save("report-ask.json", ask)
+    return web.start("report", a.stay)
+
+
+def _summary(a):
+    ha = running()
+    try:
+        return report.summary(ha)
+    finally:
+        ha.close()
+
+
+def _undo(a):
+    ha = connection()
+    try:
+        return fixes.undo(ha)
+    finally:
+        ha.close()
+
+
+def _update(a):
+    """The skill itself, not Home Assistant."""
+    if a.yes:
+        return update.install()
+    if a.back:
+        return update.back()
+    if a.skip or a.off or a.on:
+        return update.remember(a.skip, a.off, a.on)
+    return update.look()
+
+
+def _wait(a):
+    return web.wait(a.job, a.seconds)
+
+
+def main() -> int:
+    if len(sys.argv) == 3 and sys.argv[1] == "_job":
+        return _run_job(sys.argv[2])
+    p = argparse.ArgumentParser(prog="lumio_ha.py", description=__doc__)
+    p.add_argument("--lang", choices=("vi", "en"), help="language of `say` and of the pages; remembered")
+    p.add_argument("--version", action="version", version=VERSION)
+    sub = p.add_subparsers(dest="command", required=True)
+
+    def add(name, run, text):
+        q = sub.add_parser(name, help=text)
+        q.set_defaults(run=run)
+        return q
+
+    q = add("find", _find, "look for Home Assistant")
+    q.add_argument("--scan", action="store_true", help="try every address of the home network; only after the customer agreed")
+    q = add("connect", _connect, "the customer signs in, a token goes into a file")
+    q.add_argument("--url", help="address of Home Assistant")
+    q.add_argument("--days", type=int, default=7, choices=range(1, 366), metavar="1-365", help="how long the access lasts (7)")
+    q.add_argument("--trust-cert", metavar="FINGERPRINT", help="the self-signed certificate the customer confirmed; home addresses only")
+    q.add_argument("--elsewhere", action="store_true", help="the customer's browser is on another device")
+    q.add_argument("--finish", metavar="LINK", help="the address the browser ended at, after --elsewhere")
+    q.add_argument("--stay", action="store_true", help="do not go to the background")
+    add("status", lambda a: login.status(), "is it still connected")
+    q = add("wait", _wait, "state of a background job")
+    q.add_argument("job", choices=JOBS)
+    q.add_argument("--seconds", type=float, default=60)
+    q = add("check", _check, "look for problems; changes nothing")
+    q.add_argument("--devices", action="store_true", help="also knock on device addresses in the home; only after the customer agreed")
+    q.add_argument("--this-machine", action="store_true", help="also check this computer and its containers")
+    q.add_argument("--only", help="parts, comma separated: " + ",".join(part.__name__.strip("_") for part in checks.PARTS))
+    q = add("show", _show, "items of the last check in full")
+    q.add_argument("ids", nargs="+")
+    q = add("review", _review, "open the list with Agree and Decline buttons")
+    q.add_argument("--stay", action="store_true")
+    q = add("decide", _decide, "when no page can open: record what the customer answered in the chat")
+    q.add_argument("--report", metavar="ID", help="`report` in the answer of check")
+    q.add_argument("--agree", nargs="*", default=[], metavar="ID")
+    q.add_argument("--code", help="the six digits the customer read in Home Assistant")
+    q.add_argument("--set", nargs="*", default=[], metavar="ID.OPTION=VALUE")
+    q = add("fix", lambda a: web.start("fix", a.stay), "do what was agreed to, then check again")
+    q.add_argument("--stay", action="store_true")
+    q = add("energy", _energy, "connect the energy cards: a page with the best sensors chosen already")
+    q.add_argument("--status", action="store_true", help="only tell what is connected and which sensors there are")
+    q.add_argument("--stay", action="store_true")
+    q = add("design", _design, "sketch the dashboard room by room and let the customer choose")
+    q.add_argument("--look", action="store_true", help="only tell the rooms, devices and how each room is used")
+    q.add_argument("--rooms", help="only these, comma separated")
+    q.add_argument("--plan", help="JSON file (or - for stdin) with extra ideas")
+    q.add_argument("--stay", action="store_true")
+    q = add("ask", lambda a: ask(" ".join(a.question), a.limit), "find the part of references/ that answers a question; works without Home Assistant")
+    q.add_argument("question", nargs="+")
+    q.add_argument("--limit", type=int, default=4)
+    add("summary", _summary, "a page for the customer: how the home is, what was done, what is left")
+    q = add("report", _report, "pack a report the customer can send to the makers of Lumio")
+    q.add_argument("--ask", required=True, help="JSON file (or -): title, problem, expected, since, steps[], tried[], thinks, about[]")
+    q.add_argument("--stay", action="store_true")
+    add("undo", _undo, "take back the newest change that has a way back")
+    add("forget", lambda a: login.forget(), "revoke the token and delete it")
+
+    q = add("update", _update, "is there a newer version of this skill; changes nothing without --yes")
+    how = q.add_mutually_exclusive_group()
+    how.add_argument("--yes", action="store_true", help="the customer agreed: update now")
+    how.add_argument("--skip", action="store_true", help="do not ask about this version again")
+    how.add_argument("--off", action="store_true", help="never ask")
+    how.add_argument("--on", action="store_true", help="ask again")
+    how.add_argument("--back", action="store_true", help="return to the version before the last update")
+
+    a = p.parse_args()
+    if a.command == "connect" and not (a.url or a.finish):
+        p.error("connect needs --url or --finish")
+    set_lang(a.lang)
+    return _print(lambda: a.run(a), a.command in ("status", "find", "check", "ask"))
+
+
+def _guard(run):
+    try:
+        return {"ok": True, **run()}
+    except Problem as err:
+        return {"ok": False, "error": err.code, "say": err.text, **err.more}
+    except (socket.timeout, TimeoutError):
+        return {"ok": False, "error": "timeout", "say": t("Home Assistant không trả lời kịp. Hãy kiểm mạng rồi thử lại.", "Home Assistant did not answer in time. Check the network and try again.")}
+    except (OSError, ConnectionError) as err:
+        return {"ok": False, "error": "network", "say": t("Không nối được tới Home Assistant. Hãy kiểm máy đang bật và chung mạng.", "Cannot reach Home Assistant. Check that it is on and on the same network."), "detail": hide(err)}
+    except Exception as err:  # noqa: BLE001 - the agent must get JSON, whatever happened
+        where = traceback.extract_tb(err.__traceback__)[-1]
+        return {"ok": False, "error": "crash", "say": t("Công cụ gặp lỗi ngoài dự kiến ở bước này. Các bước khác vẫn dùng được.", "The tool hit an unexpected error here. Other steps still work."), "detail": hide(f"{type(err).__name__}: {err} ({Path(where.filename).name}:{where.lineno})")}
+
+
+def _print(run, offer=False) -> int:
+    answer = _guard(run)
+    if offer:
+        new = _guard(lambda: {"new": update.offer()}).get("new")
+        if new:
+            answer["skill_update"] = new
+    sys.stdout.reconfigure(encoding="utf-8")
+    print(json.dumps(answer, ensure_ascii=False, indent=1))
+    return 0 if answer["ok"] else 1
+
+
+def _run_job(name: str) -> int:
+    job = web.Job(name)
+    answer = _guard(lambda: JOBS[name](job) or {})
+    if not answer["ok"]:
+        job.set(state="failed", **{k: v for k, v in answer.items() if k != "ok"})
+    return 0 if answer["ok"] else 1
