@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // What is on the page of one panel and where, as data: six groups with the names and the order of Settings on the panel (1.2.0),
 // each with pages, cards and rows. No DOM. lumio-screen.js draws it, lumio-screen-text.js has the words ("t_" + page, card, row).
-// `c` is what a row may look at: {panel, states, admin, alone, heats, is(key, ...values), has(action)}.
-import {WEAK, levelOf} from "./lumio-panels-data.js?v=4";
+// `c` is what a row may look at: {panel, states, admin, alone, heats, voices, is(key, ...values), has(action)}.
+import {tapCall} from "./lumio-card-tap.js?v=1";
+import {WEAK, levelOf} from "./lumio-panels-data.js?v=5";
 
 export const known = state => !!state && !["unknown", "unavailable"].includes(state.state);
 
@@ -17,6 +18,10 @@ const PHOTO = c => c.is("wallpaper", "image", "album");
 const row = kind => (key, more = {}) => ({kind, key, ...more});
 const toggle = row("switch"), range = row("range"), pics = row("pics"), fact = row("fact"), act = row("act"), embed = row("embed");
 const admin = {admin: true};
+// C-053: the kinds of card we have words for, each there when the panel has it.
+const TAPS = ["switch", "light", "cover", "climate", "media", "watch", "sensor", "info", "other"];
+export const tapOf = panel => panel.states.layout_style?.attributes?.card_tap;
+const tapKind = (key, panel) => key.startsWith("tap_") ? tapOf(panel)?.groups.find(({id}) => "tap_" + id === key) : undefined;
 const press = (key, more) => act(key, {entity: key, danger: true, admin: true, ...more});
 
 /** entity: the row is there when the panel has it (default: the key itself). admin: only for administrators, like the services behind it (C-018). */
@@ -25,7 +30,8 @@ export const GROUPS = [
     {id: "home", show: "home", cards: [
       {id: "simple_mode", rows: [pics("simple_mode", {options: ["off", "on"], bare: true})]},
       {id: "rail", when: c => !c.is("simple_mode", "on"), rows: [toggle("rail_mic"), toggle("rail_motion"), toggle("show_settings", admin)]},
-      {id: "edits", rows: [toggle("allow_edit", admin)]}]},
+      {id: "edits", rows: [toggle("allow_edit", admin)]},
+      {id: "card_tap", rows: TAPS.map(id => toggle("tap_" + id, {entity: "layout_style", admin: true, when: c => !!tapKind("tap_" + id, c.panel)}))}]},
     {id: "theme", show: "home", cards: [
       {id: "theme", rows: [pics("theme", {bare: true})]},
       {id: "accent", rows: [{kind: "colors", key: "accent", bare: true}, range("accent_shade", {signed: true}), range("accent_tone", {signed: true})]},
@@ -53,6 +59,7 @@ export const GROUPS = [
   {id: "sound", icon: "dev_speaker_on", pages: [
     {id: "volume", cards: [{id: "speaker", rows: [range("volume", {unit: "%"}), toggle("sfx")]}]},
     {id: "voice", cards: [
+      {id: "reader", rows: [{kind: "reader", key: "reader", own: true, admin: true, bare: true, when: c => c.voices}]},
       {id: "speak", rows: [{kind: "speak", key: "speak", own: true, admin: true, bare: true, when: c => c.has("speak") || !!c.states.speaker}]},
       {id: "voice", rows: [act("voice_open", {own: true, admin: true, always: true, button: "open"})]}]}]},
   {id: "link", icon: "sys_network", pages: [
@@ -80,10 +87,10 @@ export const GROUPS = [
       {id: "heat", rows: [fact("overheated"), {kind: "heat", key: "heat", own: true, bare: true, when: c => c.heats.length > 0}]}]}]},
 ];
 
-/** What a row may look at. addon: the update entity of the integration itself; alone: outside the Lumio dashboard. */
-export function contextOf(panel, {admin = false, alone = false, addon = null, heats = []} = {}) {
+/** What a row may look at. addon: the update entity of the integration itself; alone: outside the Lumio dashboard; voices: there is a list of voices. */
+export function contextOf(panel, {admin = false, alone = false, addon = null, heats = [], voices = false} = {}) {
   const states = addon ? {...panel.states, addon} : panel.states, actions = states.screen?.attributes?.panel_actions || [];
-  return {panel, states, admin, alone, heats, is: (key, ...values) => values.includes(states[key]?.state), has: action => actions.includes(action)};
+  return {panel, states, admin, alone, heats, voices, is: (key, ...values) => values.includes(states[key]?.state), has: action => actions.includes(action)};
 }
 
 const there = (item, c) => (!item.admin || c.admin) && (item.own || !!c.states[item.entity || item.key]) && (!item.needs || !!c.states[item.needs]) && (!item.when || item.when(c));
@@ -136,6 +143,8 @@ export function health(c) {
 export function valueOf(key, panel) {
   if (key === "power") return panel.dark ? "off" : "on";
   if (key === "level") return levelOf(panel, "backlight");
+  const kind = tapKind(key, panel);
+  if (kind) return kind.open ? "on" : "off";
   const state = panel.states[key];
   if (!known(state)) return null;
   return state.entity_id.startsWith("number.") ? Number(state.state) : state.state;
@@ -143,6 +152,7 @@ export function valueOf(key, panel) {
 
 /** The service call that sets it. */
 export function callFor(key, value, panel) {
+  if (tapKind(key, panel)) return tapCall(panel.id, {groups: {[key.slice(4)]: value === "on"}});
   const state = panel.states[key === "power" || key === "level" ? "backlight" : key], ids = {entity_id: [state.entity_id]};
   if (key === "power") return ["light", "turn_" + value, ids];
   if (key === "level") return ["light", "turn_on", {brightness_pct: value, ...ids}];

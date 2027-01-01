@@ -73,6 +73,9 @@ section { min-width: 0; }
 .foot > span { flex: 1; min-width: 0; }
 .foot b { display: block; color: var(--text); font-weight: 600; }
 .foot > svg { flex: none; }
+.everyone > .files { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.files .btn { flex: none; }
+.everyone > .foot.lost { border-top: 0; padding-top: 0; margin-top: 0; }
 .everyone > .foot { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
 .calm svg { color: color-mix(in srgb, var(--green) 60%, var(--text)); }
 
@@ -159,6 +162,12 @@ dialog > small { display: block; margin-top: 8px; }
 .chip span { display: grid; place-items: center; min-height: 44px; padding: 0 13px; border-radius: 14px; border: 1px solid var(--line); background: var(--ctl); }
 .chip input:checked + span { background: var(--grad); color: var(--on-grad); border-color: transparent; font-weight: 600; }
 .chip input:focus-visible + span { outline: 2px solid var(--amber); outline-offset: 2px; }
+.field select, .pairs select { width: 100%; min-width: 0; min-height: 48px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--ctl); color: var(--text); font: inherit; text-overflow: ellipsis; }
+.field option, .field optgroup, .pairs option, .pairs optgroup { background: var(--card); color: var(--text); }
+.got > b { display: block; }
+.pairs { display: grid; gap: 14px; margin-top: 12px; }
+.pairs label { display: grid; gap: 6px; }
+.pairs label > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
 .tick { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 12px; cursor: pointer; }
 .tick input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--amber); }
 .tick .what { display: grid; }
@@ -210,6 +219,9 @@ dialog > .shot { width: min(100%, 300px); margin: 16px auto 0; }
   .how { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .topic > .foot { flex-wrap: wrap; }
   .topic > .foot .btn { width: 100%; }
+  .keep { flex-wrap: wrap; }
+  .keep > span { flex-basis: calc(100% - 34px); }
+  .keep .btn, .files .btn { flex: 1 0 auto; }
   .page { padding: 16px 14px calc(96px + env(safe-area-inset-bottom, 0px)); }
   .body { gap: 22px; }
   h1 { font-size: 25px; }

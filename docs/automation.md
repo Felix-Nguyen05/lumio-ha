@@ -70,5 +70,6 @@ Trang **Ngữ cảnh** của panel lấy `scene.*` và `script.*` từ HA.
 - `lumio_panel.backup_config`: yêu cầu panel sao lưu ngay, trả `saved_at`.
 - `lumio_panel.restore_config`: panel tải bản sao lưu từ HA và áp dụng, trả `restored` (số mục). Chưa có bản sao lưu → lỗi `backup_missing`.
 - HA giữ hai bản sao lưu gần nhất có nội dung khác nhau. Lỡ sao lưu nhầm thì gọi `lumio_panel.restore_config` với `previous: true` để khôi phục bản ngay trước bản mới nhất. Hai bản sẽ đổi chỗ: gọi lại với `previous: true` thì về bản vừa thay. Đang chạy mà gọi thêm → lỗi `busy`. Chỉ có một bản → lỗi `backup_previous_missing`, bản đó giữ nguyên.
+- Ngoài hai bản này, HA còn tự giữ bản lưu theo ngày, có tệp tải về và khớp lại thiết bị khi đổi máy hoặc đổi Home Assistant: trang Màn Lumio, mục Sao lưu (C-060).
 - Panel khôi phục xong thì HA hiện một thông báo có giờ sao lưu của bản vừa khôi phục. Bản lưu từ trước khi HA ghi giờ thì thông báo không có giờ.
 - Cả hai cần quyền quản trị và panel hỗ trợ (`backup_now`/`restore_backup`).

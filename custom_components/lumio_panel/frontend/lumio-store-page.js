@@ -3,12 +3,12 @@
 // PLAN-097 G9: the store page on screen (D-029 part B). Every change builds the page again and moves only the differences into the
 // one on screen, so a press, the focus and an open dialog survive a panel that reports its progress.
 // Names of packs and panels only ever become text nodes and attributes (h() of lumio-dom.js).
-import {attr, h, icon, morph, openHa, setAttr, setText, setTone} from "./lumio-dom.js?v=4";
-import {panelNames} from "./lumio-room-core.js?v=12";
+import {attr, h, icon, morph, openHa, setAttr, setText, setTone} from "./lumio-dom.js?v=5";
+import {panelNames} from "./lumio-room-core.js?v=13";
 import {Store} from "./lumio-store-data.js?v=5";
 
 const file = path => new URL(path, import.meta.url).href;
-const SHEETS = [file("./lumio-manage.css?v=2"), file("./lumio-store.css?v=1")];
+const SHEETS = [file("./lumio-manage.css?v=3"), file("./lumio-store.css?v=1")];
 const SAMPLES = {theme: [file("./store/default-1.jpg"), file("./store/default-2.jpg")], sfx: [file("./store/default-sfx.jpg")],
   tiles: [file("./store/default-tiles-1.jpg"), file("./store/default-tiles-2.jpg")], scene: [file("./store/default-scene.jpg")]};
 // The samples of an icon set; the first four stand for devices that are on.

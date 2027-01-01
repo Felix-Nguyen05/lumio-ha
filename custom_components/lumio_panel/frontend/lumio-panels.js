@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // The Lumio panels page of the dashboard: every panel of the house at a glance, what there is to do about them, and one setting
 // for all of them. Loaded by lumio-panels-card in lumio-panel.js. Who is no administrator sees no updates and no setup.
-import {h, icon, openHa} from "./lumio-dom.js?v=4";
-import {anyRoom, lastRule, leftovers, ownHomes, readRule, review, writeRule} from "./lumio-home-rule.js?v=4";
-import {Page, fold, line} from "./lumio-page.js?v=6";
-import {levelOf, panels, reach, setting, shared, todo, updatesOf} from "./lumio-panels-data.js?v=4";
-import {endWork, startWork} from "./lumio-work.js?v=1";
+import {h, icon, openHa} from "./lumio-dom.js?v=5";
+import {anyRoom, lastRule, leftovers, ownHomes, readRule, review, writeRule} from "./lumio-home-rule.js?v=5";
+import {Page, fold, line} from "./lumio-page.js?v=7";
+import {levelOf, panels, reach, setting, shared, todo, updatesOf} from "./lumio-panels-data.js?v=5";
+import {endWork, startWork} from "./lumio-work.js?v=2";
 
 const ADD_PANEL = "/config/integrations/dashboard/add?domain=lumio_panel";
 const BACK_MS = 180000;   // a panel that got a new app is given this long to come back
@@ -14,7 +14,8 @@ const LOOK_MS = 1000;
 const HOLD_MS = 2500;     // a slider keeps the user's value until the panel has reported it
 const SLIDERS = ["backlight", "volume"];
 
-const COPY = "./lumio-copy.js?v=1", STORE = "./lumio-store-data.js?v=5";
+const COPY = "./lumio-copy.js?v=2", STORE = "./lumio-store-data.js?v=5";
+const BACKUP = "./lumio-backup.js?v=1";
 const LOOKS = [["theme", "house_theme"], ["sfx", "house_sounds"]];  // types of packs that make the panels of a house look and sound alike
 const away = panel => panel.status === "off" || panel.status === "wait";
 
@@ -32,19 +33,25 @@ class Panels extends Page {
     this.el.oninput = event => this.#slide(event.target, false);
     this.el.onchange = event => this.#slide(event.target, true);
     this.el.onsubmit = event => { event.preventDefault(); this.#message(); };
-    if (this.admin) this.hass.callWS?.({type: "repairs/list_issues"}).then(({issues}) => {
-      this.repairs = issues.filter(issue => issue.domain === "lumio_panel" && !issue.ignored).length;
-      this.redraw();
-    }, () => {});
+    this.read();
     if (this.admin) {
       readRule(this.hass).then(all => { this.all = all; this.redraw(); });
-      this.#readCopies();
       this.#readLooks();
-      import("./lumio-manage-data.js?v=9").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
+      import(BACKUP).then(({Backup}) => { if (!this.gone) Object.assign(this.acts, (this.backup = new Backup(this)).acts); }, () => {});
+      import("./lumio-manage-data.js?v=11").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
     }
     this.draw();
   }
 
+  read() {
+    if (!this.admin) return;
+    this.hass.callWS?.({type: "repairs/list_issues"}).then(({issues}) => {
+      this.repairs = issues.filter(issue => issue.domain === "lumio_panel" && !issue.ignored).length;
+      this.redraw();
+    }, () => {});
+    this.#readCopies();
+    this.backup?.read();
+  }
   destroy() {
     super.destroy();
     this.unlisten?.();
@@ -190,7 +197,7 @@ class Panels extends Page {
     const sum = !off ? t("all_ok", list.length) : list.length === 1 ? t("one_off") : t("some_off", list.length, off);
     return [h("header.heading", {"data-k": "top"}, h("div", {}, h("h1", {}, t("panels")), h("p.sub", {}, list.length ? sum : t("no_panel"))),
       this.admin && h("button.btn", {"data-a": "add"}, icon("ui_add"), t("add_panel"))),
-      this.admin && this.#todo(list), list.length > 1 && this.#all(list), this.admin && list.length > 0 && this.#main(list),
+      this.admin && this.#todo(list), list.length > 1 && this.#all(list), this.admin && list.length > 0 && this.#main(list), list.length > 0 && this.backup?.section(),
       h("section", {"data-k": "list"}, list.length > 1 && h("h2", {}, t("each")), h("div.panels", {}, [...list].sort((a, b) => away(a) - away(b)).map(panel => this.#panel(panel))))].filter(Boolean);
   }
 

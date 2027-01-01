@@ -5,8 +5,8 @@
 //
 // A page is {tiles, grid}: tiles null = the panel arranges it; grid null = the ordinary board, else a fine grid (layout v3)
 // whose tiles have x and y. The draft holds the edited pages only, each as a whole; everything else is the panel's.
-import {PAGE_TILES, autoTiles, boards, canPlace, defaultSize, onScreen, ownPage} from "./lumio-manage-data.js?v=9";
-import {parseWidget} from "./lumio-room-core.js?v=12";
+import {PAGE_TILES, autoTiles, boards, canPlace, defaultSize, onScreen, ownPage} from "./lumio-manage-data.js?v=11";
+import {parseWidget} from "./lumio-room-core.js?v=13";
 
 // LayoutConfig 25: MAX_TOTAL_TILES, MAX_PAGES. The panel counts every saved page, also those that are not on its rail.
 export const ALL_TILES = 512, ALL_PAGES = 64;

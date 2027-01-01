@@ -5,6 +5,7 @@
 import logging
 import re
 from collections.abc import Mapping
+from functools import partial
 from time import monotonic
 from types import ModuleType
 from typing import Any, cast
@@ -42,11 +43,13 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.helpers.translation import async_get_translations
 
 from . import (
+    backup_store,
     camera_stills,
     camera_stream,
     camera_transcode,
     energy,
     energy_roles,
+    panel_room,
     screensaver,
     wallpaper,
 )
@@ -68,6 +71,7 @@ from .const import (
     PICTURES_SEEN,
     PICTURES_URL,
     PICTURES_WAITING,
+    RESTORE_WAITING,
     ROLLBACK_ISSUE,
     ROMS_TOLD,
 )
@@ -80,6 +84,8 @@ from .protocol import ENERGY_GROUPS, VOICE_SESSION
 from .services import SECURITY, send_control
 from .setup_flow import START, VOICE_ERRORS, WAKE_WORD, SetupSteps
 from .voice_guard import VOICE_UNLOCK
+from .voice_readers import AUTO
+from .voice_readers import options as voice_options
 
 _LOGGER = logging.getLogger(__name__)
 _ENDPOINT = vol.Schema(
@@ -396,12 +402,21 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     await self.hass.async_add_executor_job(
                         screensaver.move_panel, root, old_id, self.unique_id
                     )
+                await self.hass.async_add_executor_job(
+                    backup_store.move,
+                    backup_store.store_root(self.hass),
+                    old_id,
+                    self.unique_id,
+                )
             # The re-flashed panel lost its HA token: revoke it and send a new one.
             await async_revoke(self.hass, entry)
             # The new panel has not heard of any ROM either.
             gone = (*_DELIVERY_KEYS, ROMS_TOLD, PICTURES_SEEN)
             kept = {k: v for k, v in entry.data.items() if k not in gone}
             kept[PICTURES_WAITING] = screensaver.waiting(entry.data)
+            kept.pop(RESTORE_WAITING, None)
+            if user_input["restore"] and (ref := await self._last_copy()):
+                kept[RESTORE_WAITING] = ref  # C-060
             if voice := kept.get("voice"):
                 # A yes to the microphone was for the panel that is gone (C-045).
                 kept["voice"] = {k: v for k, v in voice.items() if k != "turn_on"}
@@ -424,9 +439,11 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self.hass, self.hass.config.language, "selector", {DOMAIN}
         )
         new = labels[f"component.{DOMAIN}.selector.replace.options.new"]
+        # As the owner named it: the one that broke may be one of several.
+        names = panel_room.full_names(self.hass)
         options = [SelectOptionDict(value="new", label=new.format(name=name))] + [
             SelectOptionDict(
-                value=e.entry_id, label=f"{e.title} ({e.data.get('host')})"
+                value=e.entry_id, label=f"{names[e.entry_id]} ({e.data.get('host')})"
             )
             for e in ordered
         ]
@@ -445,11 +462,25 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         SelectSelectorConfig(
                             options=options, mode=SelectSelectorMode.LIST
                         )
-                    )
+                    ),
+                    vol.Required("restore", default=True): BooleanSelector(),
                 }
             ),
             description_placeholders={"name": name},
         )
+
+    async def _last_copy(self) -> dict[str, str] | None:
+        """Names the newest copy of the panel that was paired."""
+        assert self.unique_id is not None  # set while pairing
+        found = await self.hass.async_add_executor_job(
+            partial(
+                backup_store.newest,
+                backup_store.store_root(self.hass),
+                self.unique_id,
+                settled=True,
+            )
+        )
+        return found[0]._asdict() if found else None
 
     async def async_step_pair(
         self, user_input: dict[str, Any] | None = None
@@ -578,11 +609,11 @@ class LumioOptionsFlow(SetupSteps):
                     rules=None if fields.get("restore_rules") else fields.get("rules"),
                     reset=fields.get("restore_rules", False),
                     language=fields.get("language"),
-                    tts_mode=fields.get("tts"),
-                    # A field that was shown and is now empty clears the setting.
-                    tts_voice=fields.get("tts_voice", "")
-                    if "tts_voice" in more
+                    # Left alone, a voice picked on HA's own Assist page stays.
+                    reader=fields["reader"]
+                    if fields["reader"] != shown["reader"]
                     else None,
+                    # A field that was shown and is now empty clears the setting.
                     offline_voice=fields.get("offline_voice", "")
                     if "offline_voice" in more
                     else None,
@@ -634,12 +665,12 @@ class LumioOptionsFlow(SetupSteps):
             **session,
             "wake_word": wake["enabled"],
             "wake_word_id": word,
-            "tts": status["tts_mode"] or "fast",
+            "reader": (status["reader"] or {}).get("id") or AUTO,
             "language": status["language"] or self._language,
             "cloud_stt": status.get("cloud_stt", False),
             **{
                 key: status[key]
-                for key in ("name", "rules", "tts_voice", "offline_voice")
+                for key in ("name", "rules", "offline_voice")
                 if status.get(key)
             },
         }
@@ -652,13 +683,16 @@ class LumioOptionsFlow(SetupSteps):
             words.setdefault(word, voice.phrase(word))  # chosen on another engine
             first[vol.Required("wake_word_id")] = _dropdown(words)
         first[vol.Required("follow_up")] = BooleanSelector()
-        first[vol.Required("tts")] = SelectSelector(
-            SelectSelectorConfig(
-                options=["fast", "natural"],
-                translation_key="voice_tts",
-                mode=SelectSelectorMode.LIST,
-            )
+        readers = voice_options(
+            self.hass,
+            voice.spoken(self.hass, self.config_entry),
+            int(self._language == "en"),
+            voice.quickest(self.hass, self.config_entry)[1],
+            voice.engines(self.hass, self.config_entry),
         )
+        # One whose engine is still loading, or gone, is there by its name alone.
+        readers.setdefault(shown["reader"], (status["reader"] or {}).get("name", ""))
+        first[vol.Required("reader")] = _dropdown(readers)
         first[vol.Optional("name")] = vol.All(str, vol.Length(min=1, max=40))
         first[vol.Required("language")] = SelectSelector(
             SelectSelectorConfig(
@@ -669,10 +703,6 @@ class LumioOptionsFlow(SetupSteps):
         )
         more[vol.Optional("rules")] = TextSelector(TextSelectorConfig(multiline=True))
         more[vol.Optional("restore_rules", default=False)] = BooleanSelector()
-        if shown["tts"] == "natural" or "tts_voice" in shown:
-            more[vol.Optional("tts_voice")] = _dropdown(
-                dict(voice.tts_voices(self.hass, self.config_entry)), custom=True
-            )
         runtime = getattr(self.config_entry, "runtime_data", None)
         store = getattr(runtime, "voice_firmware", None)
         packs = {

@@ -1,0 +1,31 @@
+# Lumio · gọi thoại giữa các màn bằng giọng nói (C-059).
+# Chép vào /config/custom_sentences/vi/ rồi tải lại "Conversation" (hoặc khởi động lại HA).
+# Câu này chỉ có tác dụng khi nói với màn Lumio đã bật gọi thoại. Trong lúc đang nói
+# chuyện, Lumio tự nghe câu "kết thúc cuộc gọi", không qua tệp này.
+language: vi
+intents:
+  LumioCallRoom:
+    data:
+      - sentences:
+          - "<goi> [<toi>] [phòng] {area} <cuoi>"
+          - "<goi> [<toi>] (phòng|màn [hình] [ở] [phòng]) {lumio_room:room}"
+          - "<goi> <toi> {lumio_room:room}"
+          - "nói chuyện với [phòng] {area} <cuoi>"
+          - "nói chuyện với (phòng|màn [hình] [ở] [phòng]) {lumio_room:room}"
+  LumioAnswerCall:
+    data:
+      - sentences:
+          - "(nghe|nhận|bắt|trả lời) (máy|cuộc gọi|điện thoại) <cuoi>"
+  LumioEndCall:
+    data:
+      - sentences:
+          - "(tắt|kết thúc|dừng|ngắt|từ chối|hủy|huỷ) [cái] cuộc gọi <cuoi>"
+          - "(cúp|ngắt|gác) máy <cuoi>"
+lists:
+  lumio_room:
+    wildcard: true
+expansion_rules:
+  goi: "(gọi [điện] [thoại]|kết nối thoại)"
+  # Nhà nhiều tầng: "gọi xuống bếp", "gọi lên phòng ngủ".
+  toi: "(cho|tới|đến|sang|qua|xuống|lên|vào|ra|về)"
+  cuoi: "[nhé|nha|đi|với|giùm|dùm|hộ|giúp tôi|giùm tôi|hộ tôi]"

@@ -19,7 +19,7 @@ from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, RESTORED, RESTORED_FROM, RESTORED_TITLE
-from .http import backup_path, backup_time, swap_backup
+from .http import backup_time, has_backup, swap_backup
 from .services import (
     check_control,
     entry_for_device,
@@ -65,7 +65,7 @@ async def async_send_notification(
 
 def _backup_exists(hass: HomeAssistant, entry: LumioConfigEntry) -> bool:
     panel_id = entry.data.get("device_id")
-    return isinstance(panel_id, str) and backup_path(hass, panel_id).is_file()
+    return isinstance(panel_id, str) and has_backup(hass, panel_id)
 
 
 async def _swap_backup(hass: HomeAssistant, entry: LumioConfigEntry) -> None:

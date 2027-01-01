@@ -89,10 +89,13 @@ _RELEASED_SHA256 = frozenset(
         "cfdef6ebeee54c5ca92572291bc7ad36b8425c976ebc6f91f21240f9ad788347",
         "6922047bb9947f5d25488b7abf428d9aedea58f03a19141e5632baf4f473ed9e",
         "444d86132a40662b46675051628b10df4f02f936e51172dc2360371d12038530",
+        "8b31798fea1cdde53fa42e185912738ad97e069c4b4672240a7e0a149de6282e",
+        "e5b5388498f7e5b5e942549a545e88bc54ad9d9ecc39ede03b80b41c4b11d34c",
     }
 )
-# B19 Vietnamese Assist sentences; HA reads them from /config/custom_sentences/vi.
-_BUNDLED_SENTENCES = Path(__file__).parent / "custom_sentences" / "vi"
+# B19 Assist sentences; HA reads them from /config/custom_sentences/<language>.
+_BUNDLED_SENTENCES = Path(__file__).parent / "custom_sentences"
+_SENTENCES = ("vi", "en")
 
 
 def _sha256(path: Path) -> str:
@@ -141,15 +144,21 @@ async def _async_install_yaml(hass: HomeAssistant) -> None:
     from homeassistant.loader import async_get_integration  # noqa: PLC0415
 
     blueprints = Path(hass.config.path("blueprints/automation", DOMAIN))
-    sentences = Path(hass.config.path("custom_sentences", "vi"))
+    sentences = Path(hass.config.path("custom_sentences"))
     done = {
         target: await hass.async_add_executor_job(_install_blueprints, target, source)
         for target, source in (
             (blueprints, _BUNDLED_BLUEPRINTS),
-            # A first copy takes effect after the next HA restart (Assist).
-            (sentences, _BUNDLED_SENTENCES),
+            *((sentences / code, _BUNDLED_SENTENCES / code) for code in _SENTENCES),
         )
     }
+    # Assist may have read its sentences before us.
+    if any(
+        action != "edited"
+        for code in _SENTENCES
+        for action in done[sentences / code].values()
+    ) and hass.services.has_service("conversation", "reload"):
+        await hass.services.async_call("conversation", "reload")
     # Automations loaded before us still run the old blueprint until reloaded.
     # shortcut: one loading its first time right now may miss the reload.
     if "replaced" in done[blueprints].values() and hass.services.has_service(
@@ -224,10 +233,26 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         import_module, ".copy_settings", __package__
     )
     await copy_settings.async_setup(hass)
+    backup_panel = await hass.async_add_import_executor_job(
+        import_module, ".backup_panel", __package__
+    )
+    await backup_panel.async_setup(hass)
     house_message = await hass.async_add_import_executor_job(
         import_module, ".house_message", __package__
     )
     await house_message.async_setup(hass)
+    house_call = await hass.async_add_import_executor_job(
+        import_module, ".house_call", __package__
+    )
+    await house_call.async_setup(hass)
+    call_intents = await hass.async_add_import_executor_job(
+        import_module, ".call_intents", __package__
+    )
+    call_intents.async_setup(hass)
+    own_update = await hass.async_add_import_executor_job(
+        import_module, ".own_update", __package__
+    )
+    own_update.async_setup(hass)
     return True
 
 
@@ -323,6 +348,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
             import_module, ".home_rule", __package__
         )
         home_rule.attach(hass, entry)
+        backup_panel = await hass.async_add_import_executor_job(
+            import_module, ".backup_panel", __package__
+        )
+        backup_panel.attach(hass, entry)
         panel_room = await hass.async_add_import_executor_job(
             import_module, ".panel_room", __package__
         )
@@ -362,6 +391,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
 async def async_unload_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> bool:
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
+    house_call = await hass.async_add_import_executor_job(
+        import_module, ".house_call", __package__
+    )
+    house_call.async_forget(hass, entry)
     await entry.runtime_data.client.close()
     return True
 

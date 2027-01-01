@@ -2,12 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Tile markup per kind × size, ported from the PLAN-033 panel design (design/ha-ui/TILES-SPEC.md).
 // Controls carry data-* attributes; the card turns them into service calls.
-import {ICONS} from "./lumio-room-icons.js?v=3";
-import {HOUSE, bucket, lunar, lunarYearName, parseWidget, widgetNames} from "./lumio-room-core.js?v=12";
+import {ICONS} from "./lumio-room-icons.js?v=4";
+import {CALL, HOUSE, bucket, lunar, lunarYearName, parseWidget, widgetNames} from "./lumio-room-core.js?v=13";
 
 export const WORDS = {
   on: ["Bật", "On"], onNow: ["Đang bật", "On"], off: ["Tắt", "Off"], unavailable: ["Mất kết nối", "Offline"], unknown: ["Chưa có dữ liệu", "Unknown"],
   weather: ["Thời tiết", "Weather"], house: ["Cả nhà", "Whole home"], house_d: ["Đèn, khóa, camera… trên máy", "Lights, locks, cameras… on the panel"],
+  call: ["Gọi phòng", "Call a room"], call_d: ["Nói chuyện với phòng khác, trên máy", "Talk to another room, on the panel"],
   open: ["Mở", "Open"], close: ["Đóng", "Close"], stop: ["Dừng", "Stop"], opening: ["Đang mở…", "Opening…"],
   closing: ["Đang đóng…", "Closing…"], closed: ["Đã đóng", "Closed"], openAll: ["Mở hết", "Fully open"],
   partly: ["Mở một phần", "Partly open"], openPct: ["Mở {0}%", "Open {0}%"],
@@ -37,17 +38,23 @@ export const WORDS = {
   power: ["Công suất", "Power"], today: ["Hôm nay", "Today"], week: ["7 ngày · kWh", "7 days · kWh"],
   low: ["Thấp", "Low"], high: ["Cao", "High"], avg: ["TB", "Avg"], hours24: ["24 giờ", "24 h"],
   run: ["Chạm để chạy", "Tap to run"], devices: ["{0} thiết bị", "{0} devices"], activate: ["Chạy", "Run"],
-  start: ["Chạy", "Start"], dock: ["Về dock", "Dock"], cleaning: ["Đang dọn", "Cleaning"], docked: ["Tại dock", "Docked"],
-  returning: ["Đang về dock", "Returning"], expand: ["Phóng to", "Expand"], refresh: ["Làm mới ảnh", "Refresh snapshot"],
+  start: ["Chạy", "Start"], dock: ["Về trạm", "Dock"], cleaning: ["Đang dọn", "Cleaning"], docked: ["Ở trạm", "Docked"],
+  returning: ["Đang về trạm", "Returning"], expand: ["Phóng to", "Expand"], refresh: ["Làm mới ảnh", "Refresh snapshot"],
   more: ["Chi tiết", "More info"], lunar: ["Âm lịch {0}/{1} · {2}", "Lunar {0}/{1} · {2}"],
   weekdays: [["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"],
     ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]],
   detected: ["Phát hiện", "Detected"], clear: ["Bình thường", "Clear"],
+  mowing: ["Đang cắt cỏ", "Mowing"], trouble: ["Gặp lỗi", "Error"], sounding: ["Đang hú", "Sounding"], silent: ["Đang tắt", "Silent"],
+  counting: ["Đang chạy", "Running"], not_set: ["Chưa chạy", "Not running"], at_home: ["Ở nhà", "Home"], out: ["Đi vắng", "Away"],
+  now_on: ["Đang diễn ra", "Happening now"], no_event: ["Chưa có lịch", "No events"], all_done: ["Xong hết", "All done"], tasks: ["Còn {0} việc", "{0} to do"], never: ["Chưa có lần nào", "Not yet"],
 };
 // Home Assistant's Vietnamese calls a smoke detector at rest "Trống" (empty). These are the panel's words (strings_object.xml).
 const SENSED = {smoke: ["Bình thường", "Có khói"], gas: ["Bình thường", "Rò khí gas"], carbon_monoxide: ["Bình thường", "Có khí CO"],
   moisture: ["Khô", "Có nước"], motion: ["Không có chuyển động", "Có chuyển động"], occupancy: ["Vắng", "Có người"],
-  sound: ["Yên tĩnh", "Có tiếng động"], vibration: ["Đứng yên", "Có rung"], tamper: ["Bình thường", "Bị cạy phá"]};
+  sound: ["Yên tĩnh", "Có tiếng động"], vibration: ["Không rung", "Có rung"], tamper: ["Bình thường", "Bị tác động"], moving: ["Đứng yên", "Đang di chuyển"],
+  running: ["Không chạy", "Đang chạy"], power: ["Mất điện", "Có điện"], plug: ["Chưa cắm", "Đã cắm"], connectivity: ["Mất kết nối", "Có kết nối"], update: ["Đã mới nhất", "Có bản mới"],
+  battery: ["Còn pin", "Sắp hết pin"], battery_charging: ["Không sạc", "Đang sạc"], problem: ["Bình thường", "Có sự cố"], safety: ["An toàn", "Không an toàn"],
+  heat: ["Bình thường", "Nóng"], cold: ["Bình thường", "Lạnh"], light: ["Tối", "Có ánh sáng"], lock: ["Đã khóa", "Chưa khóa"]};
 export const word = (key, lang, ...args) =>
   String(WORDS[key]?.[lang] ?? key).replace(/\{(\d)\}/g, (_, i) => args[i] ?? "");
 
@@ -70,16 +77,24 @@ const fmt = (n, digits = 1) => Number.isFinite(n) ? (Math.round(n * 10 ** digits
 
 export const ACCENT = {light: "amber", cover: "blue", climate: "teal", fan: "teal", humidifier: "teal", media_player: "violet",
   lock: "green", switch: "green", sensor: "teal", binary_sensor: "teal", weather: "blue", scene: "amber",
-  camera: "amber", vacuum: "teal", valve: "blue", water_heater: "amber", clock: "amber", energy: "amber", house: "amber", alarm_control_panel: "red"};
+  camera: "amber", vacuum: "teal", valve: "blue", water_heater: "amber", clock: "amber", energy: "amber", house: "amber", call: "green", alarm_control_panel: "red",
+  lawn_mower: "green", siren: "red", button: "teal", input_button: "teal", select: "violet", input_select: "violet", number: "teal", input_number: "teal",
+  timer: "amber", person: "green", calendar: "blue", todo: "teal", event: "teal"};
+// What these hold is a choice or a moment: a choice that is called "on" does not make them on.
+const STILL = new Set(["button", "input_button", "select", "input_select", "number", "input_number", "todo", "event"]);
 const RGB_MODES = ["hs", "rgb", "rgbw", "rgbww", "xy"];
 
 // "energy": every tile the panel draws by itself but the clock and the weather, those of time and date too (C-034, C-049).
 export function kindOf(id) {
-  return id === "clock" ? "clock" : id === "weather" ? "weather" : id === HOUSE ? "house" : parseWidget(id) ? "energy" : id.split(".")[0];
+  return id === "clock" ? "clock" : id === "weather" ? "weather" : id === HOUSE ? "house" : id === CALL ? "call" : parseWidget(id) ? "energy" : id.split(".")[0];
 }
 export function isOn(kind, state) {
   if (!state) return false;
   const s = state.state;
+  if (STILL.has(kind)) return false;
+  if (kind === "lawn_mower") return s === "mowing";
+  if (kind === "timer") return s === "active";
+  if (kind === "person") return s === "home";
   if (kind === "cover") return s === "open" || s === "opening" || (state.attributes.current_position ?? 0) > 0;
   if (kind === "valve") return s === "open" || s === "opening";
   if (kind === "climate" || kind === "water_heater") return s !== "off" && s !== "unavailable" && s !== "unknown";
@@ -138,6 +153,12 @@ function iconByName(name, on) {
   return NAMED.find(([say]) => say.test(words))?.[1](on);
 }
 
+// The panel's own (IconMap.sensor), as far as the set here has them.
+const SENSOR_ICONS = {temperature: "sensor_temperature", humidity: "sensor_humidity", water: "sensor_humidity", moisture: "sensor_humidity", illuminance: "sensor_illuminance", carbon_dioxide: "sensor_co2",
+  power: "energy_home", energy: "energy_home", voltage: "sys_power", current: "sys_power", signal_strength: "sys_wifi_3", sound_pressure: "sys_sound", gas: "sensor_gas_clear",
+  precipitation: "weather_rain", precipitation_intensity: "weather_rain", wind_speed: "weather_fog"};
+for (const dust of ["aqi", "pm1", "pm25", "pm4", "pm10", "carbon_monoxide", "ozone", "nitrogen_dioxide", "volatile_organic_compounds", "volatile_organic_compounds_parts"]) SENSOR_ICONS[dust] = "sensor_aqi";
+
 export function iconFor(kind, state, id) {
   const on = isOn(kind, state), a = state?.attributes || {};
   const named = GENERIC.includes(kind) && !a.device_class && iconByName(a.friendly_name, on);
@@ -152,9 +173,8 @@ export function iconFor(kind, state, id) {
     case "lock": return on ? "dev_lock_locked" : "dev_lock_unlocked";
     case "switch": return a.device_class === "outlet" || /plug|socket|outlet|o_cam/.test(id) ? (on ? "dev_socket_on" : "dev_socket_off") : (on ? "dev_switch_on" : "dev_switch_off");
     case "input_boolean": return on ? "dev_switch_on" : "dev_switch_off";
-    case "input_number": case "number": return "sys_settings";
-    case "sensor": return {humidity: "sensor_humidity", illuminance: "sensor_illuminance", carbon_dioxide: "sensor_co2",
-      aqi: "sensor_aqi", pm25: "sensor_aqi", power: "energy_home", energy: "energy_home"}[a.device_class] || "sensor_temperature";
+    case "input_number": case "number": case "input_select": case "select": return "sys_settings";
+    case "sensor": return SENSOR_ICONS[a.device_class] || "ui_chart";
     case "binary_sensor": {
       const c = a.device_class, x = on;
       if (c === "door" || c === "garage_door" || c === "opening") return x ? "sensor_door_open" : "sensor_door_closed";
@@ -164,6 +184,14 @@ export function iconFor(kind, state, id) {
       if (c === "smoke") return x ? "sensor_smoke_alarm" : "sensor_smoke_clear";
       if (c === "gas" || c === "carbon_monoxide") return x ? "sensor_gas_alarm" : "sensor_gas_clear";
       if (c === "moisture") return x ? "sensor_leak_alarm" : "sensor_leak_clear";
+      if (c === "lock") return x ? "dev_lock_unlocked" : "dev_lock_locked";
+      if (c === "plug" || c === "power") return x ? "dev_socket_on" : "dev_socket_off";
+      if (c === "connectivity") return x ? "sys_wifi_3" : "sys_wifi_off";
+      if (c === "problem" || c === "safety" || c === "tamper") return x ? "ui_warning" : "ui_success";
+      if (c === "heat" || c === "cold") return "sensor_temperature";
+      if (c === "light") return "sensor_illuminance";
+      if (c === "sound") return "sys_sound";
+      if (c === "update") return "sys_update";
       return x ? "sensor_presence_detected" : "sensor_presence_clear";
     }
     case "weather": return weatherIcon(state?.state);
@@ -173,9 +201,18 @@ export function iconFor(kind, state, id) {
     case "vacuum": return "dev_vacuum";
     case "water_heater": return on ? "dev_water_heater_on" : "dev_water_heater_off";
     case "valve": return "sensor_humidity";
+    case "lawn_mower": return "room_yard";
+    case "siren": return "sys_volume_high";
+    case "button": case "input_button": return a.device_class === "restart" ? "ui_refresh" : "media_play";
+    case "timer": return "sys_clock";
+    case "person": return "sys_user";
+    case "calendar": return "ui_grid";
+    case "todo": return "ui_check";
+    case "event": return {doorbell: "dev_doorbell_off", motion: "sensor_motion_detected"}[a.device_class] || "sys_bell";
     case "alarm_control_panel": return state?.state === "triggered" ? "alarm_home" : on ? "sys_lock" : "sys_unlock";
     case "clock": return "sys_clock";
     case "house": return "ui_home";
+    case "call": return "ui_call";
     case "energy": return {energy_solar: "weather_sunny", day_clock: "sys_clock", day_lunar: "weather_night", day_count: "scene_party"}[parseWidget(id)?.form]
       || (id.startsWith("day_") ? "sys_clock" : "energy_home");
   }
@@ -235,6 +272,14 @@ export function statusText(kind, state, lang, hass) {
       return hass?.formatEntityState?.(state) || t(state.state === "on" ? "detected" : "clear");
     }
     case "scene": return t("run");
+    case "lawn_mower": return {mowing: t("mowing"), docked: t("docked"), returning: t("returning"), paused: t("paused"), error: t("trouble")}[state.state] || hass?.formatEntityState?.(state) || state.state;
+    case "siren": return ["on", "off"].includes(state.state) ? t(state.state === "on" ? "sounding" : "silent") : t("unknown");
+    case "timer": return {active: t("counting"), paused: t("paused"), idle: t("not_set")}[state.state] || state.state;
+    case "person": return state.state === "home" ? t("at_home") : state.state === "not_home" ? t("out") : state.state === "unknown" ? t("unknown") : state.state;  // else the name of a zone
+    case "calendar": return a.message || t(state.state === "on" ? "now_on" : "no_event");
+    case "todo": return Number.isFinite(parseInt(state.state, 10)) ? parseInt(state.state, 10) > 0 ? t("tasks", parseInt(state.state, 10)) : t("all_done") : t("unknown");
+    case "button": case "input_button": case "event": return state.state === "unknown" ? t("never") : hass?.formatEntityState?.(state) || state.state;
+    case "select": case "input_select": case "number": case "input_number": return state.state === "unknown" ? t("unknown") : hass?.formatEntityState?.(state) || state.state;
     case "vacuum": return WORDS[state.state] ? t(state.state) : (hass?.formatEntityState?.(state) || state.state);
     case "weather": return hass?.formatEntityState?.(state) || state.state;
   }
@@ -480,7 +525,7 @@ K.weather = (c, size) => {
 
 // The panel draws the figures; here the tile names its form and style. No "more info": the id is not an entity.
 K.energy = c => ic(c.icon, "ic soft") + foot(c);
-K.house = K.energy;
+K.house = K.call = K.energy;
 
 // ctx: {id, state, lang, hass, size, name, …extra}; returns {html, kind, size, on, offline}
 export function renderTile(ctx) {
@@ -488,12 +533,12 @@ export function renderTile(ctx) {
   const widget = widgetNames(ctx.id, ctx.lang);
   const state = ctx.state, gone = offline(kind, state), on = isOn(kind, state);
   const c = {...ctx, kind, size, on, disabled: gone || ctx.editing,
-    name: ctx.name || state?.attributes?.friendly_name || widget?.form || (kind === "weather" || kind === "house" ? word(kind, ctx.lang) : ctx.id),
-    status: widget ? [widget.style, widget.variant].filter(Boolean).join(" · ") : kind === "clock" ? "" : kind === "house" ? word("house_d", ctx.lang) : statusText(kind, state, ctx.lang, ctx.hass), icon: iconFor(kind, state, ctx.id)};
+    name: ctx.name || state?.attributes?.friendly_name || widget?.form || (["weather", "house", "call"].includes(kind) ? word(kind, ctx.lang) : ctx.id),
+    status: widget ? [widget.style, widget.variant].filter(Boolean).join(" · ") : kind === "clock" ? "" : kind === "house" || kind === "call" ? word(`${kind}_d`, ctx.lang) : statusText(kind, state, ctx.lang, ctx.hass), icon: iconFor(kind, state, ctx.id)};
   const draw = K[kind];
   let html;
   // No state: the entity was deleted, or HA has no weather entity. The renderers below all read it.
-  if (!draw || (!state && !["clock", "energy", "house"].includes(kind)) || (size === "s" && !["fan", "media_player", "sensor", "clock", "weather", "scene", "binary_sensor", "camera", "energy", "house"].includes(kind))) {
+  if (!draw || (!state && !["clock", "energy", "house", "call"].includes(kind)) || (size === "s" && !["fan", "media_player", "sensor", "clock", "weather", "scene", "binary_sensor", "camera", "energy", "house", "call"].includes(kind))) {
     html = ic(c.icon) + more(c.lang, c.id) + foot(c);
   } else html = draw(c, size);
   if (gone) html += `<span class="badge">${esc(word("unavailable", ctx.lang))}</span>`;

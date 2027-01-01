@@ -234,6 +234,14 @@ export const CARDS = {
   clock: ["Đồng hồ", "Clock"],
   weather: ["Thời tiết", "Weather"],
   lumio_house: ["Cả nhà", "Whole home"],
+  lumio_call: ["Gọi phòng", "Call a room"],
+};
+// C-053, the words of the panel's own editor. Not in D-028.
+export const TAP = {
+  tap: ["Chạm để mở toàn màn hình", "Tap to open full screen"],
+  tap_on: ["Tắt thì chỉ các nút trên thẻ nhận chạm. Áp dụng ngay, ở mọi trang.", "Off: only the buttons on the card take a tap. Applies at once, on every page."],
+  tap_off: ["Chỉ các nút trên thẻ nhận chạm. Áp dụng ngay, ở mọi trang.", "Only the buttons on the card take a tap. Applies at once, on every page."],
+  tap_fail: ["Chưa đổi được cho thẻ này. Hãy thử lại.", "This card could not be changed. Try again."],
 };
 // Opening doors by voice: the page's half of design/orders/D-037-mo-cua-giong-noi/CHUOI.md. Change it there first.
 export const DOORS = {
@@ -311,7 +319,7 @@ export const VIA_WORDS = {zha: ["zigbee"], zwave_js: ["z-wave", "zwave"]};
 
 // lang: 0 = vi, 1 = en, like the tiles. The result is plain text that may hold names from the house: never HTML.
 export const textsFor = lang => (key, ...args) => {
-  const row = args[0] === 1 && Object.hasOwn(TEXT, key + "1") ? TEXT[key + "1"] : TEXT[key] ?? DOORS[key] ?? OLD[key];
+  const row = args[0] === 1 && Object.hasOwn(TEXT, key + "1") ? TEXT[key + "1"] : TEXT[key] ?? DOORS[key] ?? TAP[key] ?? OLD[key];
   if (!row) throw new Error("no text " + key);
   return row[lang].replace(/\{(\d)\}/g, (hole, n) => args[n] ?? hole);
 };

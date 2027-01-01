@@ -37,8 +37,21 @@ Trên Home Assistant OS, phần hỏi sau khi ghép (**Cài nhanh và kiểm tra
    language: vi
    ```
 
-3. Với giọng **Nhanh** (mặc định), Lumio tự chọn Piper khi Piper có giọng cho ngôn ngữ của trợ lý (`vi_VN-vais1000-medium` hoặc `en_US-lessac-medium` nếu Piper có); không có thì dùng Google Translate, rồi Gemini. Piper sẵn sàng muộn hơn, hoặc bị gỡ, thì Lumio tự đổi giọng, không cần lưu lại cài đặt. Giọng bạn tự chọn trong pipeline Assist được giữ nguyên.
+3. Để giọng ở **Tự động** (mặc định), Lumio tự chọn Piper khi Piper có giọng cho ngôn ngữ của trợ lý (`vi_VN-vais1000-medium` hoặc `en_US-lessac-medium` nếu Piper có); không có thì dùng Google Translate, rồi Gemini. Piper sẵn sàng muộn hơn, hoặc bị gỡ, thì Lumio tự đổi giọng, không cần lưu lại cài đặt. Giọng bạn tự chọn được giữ nguyên.
 4. Tùy chọn, nhận giọng nhanh hơn: cài tích hợp **Google Cloud** có nhận giọng, chọn mô hình `latest_short` trong tùy chọn của nó, rồi bật **Nhận giọng Google Cloud** ở trang trợ lý của Lumio, phần **Cài đặt thêm**. Công tắc này chỉ hiện khi đã có tích hợp đó; mặc định tắt.
+
+## Chọn giọng
+
+Mở trang của màn (**Lumio** trên thanh bên, hoặc **Truy cập** ở trang thiết bị) › **Âm thanh** › **Giọng đọc và trợ lý**. Danh sách có mọi giọng mà các bộ đọc giọng của bạn có cho ngôn ngữ của trợ lý. **Nghe** đọc một câu ngay trên thiết bị bạn đang cầm và không lưu gì; chạm vào giọng để chọn.
+
+| Bộ đọc giọng | Giọng | Tốc độ |
+| --- | --- | --- |
+| Piper | Ít giọng tiếng Việt, nhiều giọng tiếng Anh. Chạy ngay trong nhà | Nhanh nhất |
+| Gemini | 30 giọng nói được mọi ngôn ngữ; Home Assistant 2026.11.3 trở lên có thêm giọng bản xứ (40 giọng tiếng Việt ở bản 2026.12.4) | Khoảng 2,9 tới 4,6 giây mỗi câu ngắn, đo ba giọng, mỗi giọng một lần, trên bản 2026.12.4 |
+| Google Cloud | Các giọng của tích hợp Google Cloud, nếu bạn đã cài | Chưa đo |
+| Google Dịch | Một | 0,2 tới 0,8 giây mỗi câu |
+
+Giọng Piper dùng lần đầu phải tải về, nên lần nghe đầu có thể chưa có tiếng; đợi một phút rồi bấm **Nghe** lại. Gỡ bộ đọc giọng của giọng đang chọn thì trợ lý quay về **Tự động**.
 
 ## Câu gọi
 

@@ -2,6 +2,33 @@
 
 Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home Assistant. Bản tiếng Anh: [CHANGELOG.md](CHANGELOG.md).
 
+## [Chưa phát hành]
+
+## [0.8.0] - 2027-01-01
+
+### Thêm mới
+
+- **Sao lưu từng màn, để đổi máy hoặc đổi Home Assistant.** Home Assistant nay tự giữ bản lưu cài đặt và cách xếp thẻ của mỗi màn, mỗi ngày và sau mỗi lần sửa. Khi máy hỏng, ghép máy mới rồi chọn máy cũ trong danh sách, máy mới nhận lại cài đặt và cách xếp thẻ của máy cũ trong khoảng một phút.
+- **Chuyển sang Home Assistant khác:** ở trang Màn Lumio, mục **Sao lưu**, bấm **Tải tệp về**, rồi mở tệp đó ở cùng trang bên Home Assistant kia. Lumio tìm lại thiết bị của bạn kể cả khi mã thực thể đã khác: dò theo chính thiết bị trước, rồi tới tên và phòng. Bước xem trước cho biết thiết bị nào nhận ra, thiết bị nào cần xem lại, thiết bị nào chưa thấy; bạn chọn thiết bị khác hoặc bỏ thẻ rồi mới khôi phục. Thiết bị chưa thấy vẫn được giữ chỗ. Bấm **Hoàn tác** để đưa màn về như cũ.
+- Trong tệp có tên thiết bị và tên phòng. Không có mã PIN, mật khẩu Wi-Fi, mã truy cập hay khóa của trợ lý. Ảnh thêm ngay trên màn không kèm theo. Những mục cần bạn đồng ý, như câu gọi trợ lý, không tự bật khi khôi phục. Dành cho quản trị viên. Dùng được với Lumio Panel 1.1 trở lên; bản 1.2.1 lưu thêm vài cài đặt.
+- **Thêm được nhiều loại thẻ hơn cho màn Lumio.** Máy cắt cỏ, còi, nút bấm, danh sách lựa chọn, ô số, hẹn giờ, người trong nhà, lịch, việc cần làm, chuông cửa và cảm biến loại nào cũng được, từ trang Thiết bị. Chỉ máy cắt cỏ và còi tự lên màn; các loại còn lại hiện ở chỗ bạn đặt. Cần Lumio Panel 1.2.1 trở lên.
+- **Chọn giọng trợ lý trong một danh sách, nghe thử rồi mới chọn.** Trang của từng màn, mục Âm thanh, có mọi giọng mà Home Assistant đọc được bằng ngôn ngữ của trợ lý: Piper, các giọng Gemini, Google Cloud, Google Dịch và bộ đọc giọng khác bạn đã cài. Bấm **Nghe** để nghe ngay trên điện thoại hay máy tính, lọc giọng nữ hoặc giọng nam, chạm để chọn. **Tự động** vẫn là mặc định và dùng giọng nhanh nhất đang có; giọng Gemini tự nhiên hơn nhưng mỗi câu trả lời chậm thêm vài giây và tính vào hạn mức của khóa Google.
+- Danh sách này cũng có trong phần cấu hình của màn, và ngay trên màn từ Lumio Panel 1.2.1. Đổi giọng ở nơi nào, kể cả trang Assist của Home Assistant, thì các nơi kia đổi theo. Tự động hóa dùng trường `reader` của `lumio_panel.configure_voice`; các trường cũ vẫn dùng được.
+- **Chọn thẻ nào chạm vào thì mở toàn màn hình.** Tắt cho cả nhóm Ổ cắm, công tắc hay nhóm khác ở trang của màn, mục Giao diện › Màn chính; hoặc chọn từng thẻ ở trang Thiết bị và mục Thẻ thiết bị, cùng chỗ đổi cỡ và sắp xếp. Thẻ đã tắt thì chạm nhầm không mở gì và không bật tắt thiết bị, các nút trên thẻ vẫn dùng được. Đổi trên máy hay trong Home Assistant thì bên kia theo ngay. Mặc định mọi thẻ vẫn mở như cũ. Có thêm hành động `lumio_panel.set_card_tap`. Dành cho quản trị viên. Cần Lumio Panel 1.2.1 trở lên.
+- **Cập nhật tiện ích và khởi động lại Home Assistant ngay trên màn.** Cài đặt › Máy và cập nhật › Cập nhật hiện phiên bản tiện ích đang chạy và bản mới nhất. Cả hai nút đều hỏi mã PIN và hỏi lại trước khi làm; cập nhật xong màn không tự khởi động lại Home Assistant. Cần Lumio Panel 1.2.1 trở lên, và tiện ích phải được cài từ Marketplace hoặc HACS.
+- **Gọi sang phòng khác từ màn Lumio.** Nói chuyện giữa hai màn qua chính Home Assistant của bạn: tiếng chỉ được chuyển đi, không lưu lại và không ra khỏi nhà. Gọi từ bảng kéo xuống của màn, từ thẻ mới **Gọi phòng**, hoặc nói với trợ lý "gọi phòng bếp". Màn bên kia đổ chuông và micro của nó chỉ mở sau khi có người bấm **Nghe**. Mỗi lúc một bên nói để hai màn gần nhau không hú; giữ nút để được nói trước. Muốn tắt bằng giọng nói thì đọc câu gọi trợ lý rồi nói "tắt cuộc gọi". Mặc định tắt, bật ở Cài đặt › Kết nối trên cả hai màn. Cả hai màn cần Lumio Panel 1.2.1 trở lên.
+- **Xem bản ROM mới có gì trước khi cập nhật.** Mục cập nhật ROM trong Home Assistant nay có đường dẫn tới trang của bản đó.
+
+### Thay đổi
+
+- Trong phần cấu hình của màn, một ô **Giọng trợ lý** thay cho hai ô **Giọng đọc** (nhanh hay tự nhiên) và **Giọng Gemini**. Lựa chọn cũ của bạn được giữ.
+- Cảm biến, người, lịch và hẹn giờ trên các trang của Lumio có biểu tượng và chữ giống thẻ trên màn.
+
+### Đã sửa
+
+- **Màn chính tự xếp không còn thẻ bị cắt ở mép màn.** Thẻ rộng như đèn, rèm, camera nay đứng trước thẻ nhỏ. Màn chính bạn tự xếp giữ nguyên.
+- **Hộp thoại trong bảng Lumio không còn tự đóng** khi có phòng, thiết bị hay thực thể thay đổi trong Home Assistant. Trước đây cả bảng tải lại sau mỗi thay đổi như vậy, nên việc chép cài đặt hoặc cập nhật lần lượt nhiều màn có thể dừng giữa chừng.
+
 ## [0.7.0] - 2027-01-01
 
 ### Thêm mới

@@ -113,7 +113,7 @@ Marketplace replaced HACS in Home Assistant 2026.11. **Add from link** is the fo
 For a local build, run these commands from the directory containing `hacs.json` to create `lumio_panel.zip`.
 
 ```text
-python -I scripts/check_version.py v0.7.0
+python -I scripts/check_version.py v0.8.0
 python -I scripts/package_release.py
 ```
 
@@ -198,12 +198,12 @@ In the Lumio Panel entry's **Configure** options, **stable** is for normal use. 
 
 ## Roadmap
 
-Current version: **0.7.0** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
+Current version: **0.8.0** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
 
 | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|
 | Default Marketplace (HACS) catalog listing | Previews read the panel's own sensors | Doorbell and gate pop-up |
-| Updating the integration on the Lumio panel | | Time-of-day backgrounds |
+| Smoke, gas and water leak alerts that repeat until somebody answers | Timers by voice | Time-of-day backgrounds |
 | | | Album management, QR pairing |
 
 Each fix ships as its own version as soon as it passes its tests. Recent releases, a timeline and how we ship are in the [roadmap](docs/roadmap.md).

@@ -67,6 +67,7 @@ CORE_CODES = {
     "1.1.0": 26123113,
     "1.1.1": 27010101,
     "1.2.0": 27010105,
+    "1.2.1": 27010106,
 }
 # PLAN-074 B4: one ROM channel per board (rom-<board> from the panel's "board"
 # state). The bare "rom" channel is never published: an old Core asking for it
@@ -145,6 +146,22 @@ RESTORED = {
 RESTORED_FROM = {
     "vi": "{name} đã khôi phục bản sao lưu lúc {time:%H:%M} ngày {time:%d/%m/%Y}.",
     "en": "{name} restored the backup from {time.day} {time:%b %Y, %H:%M}.",
+}
+# C-060: in entry data, the copy a new panel gets once it can take it.
+RESTORE_WAITING = "restore_waiting"
+RESTORE_LOST = {
+    "vi": "{name} đã nhận lại cài đặt và cách sắp xếp thẻ. Còn {count} thiết bị chưa"
+    " tìm thấy trong Home Assistant này. Để chọn lại: bảng điều khiển Lumio, trang Màn"
+    " Lumio, mục Sao lưu.",
+    "en": "{name} has its settings and its cards back. {count} devices were not found"
+    " in this Home Assistant. To choose them again: Lumio dashboard, Lumio panels page,"
+    " Backup.",
+}
+RESTORE_FAILED = {
+    "vi": "{name} chưa nhận được bản sao lưu. Hãy mở bảng điều khiển Lumio, trang Màn"
+    " Lumio, mục Sao lưu, rồi bấm Khôi phục.",
+    "en": "{name} did not take the backup. Open the Lumio dashboard, the Lumio panels"
+    " page, Backup, and choose Restore.",
 }
 
 # PLAN-048 analytics/feedback. The relay holds the only write key (GitHub App);

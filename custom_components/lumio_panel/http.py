@@ -22,7 +22,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
 
-from . import manifest_store, packs, screensaver, wallpaper
+from . import backup_store, manifest_store, packs, screensaver, wallpaper
 from .const import CONF_CHANNEL, CONF_GITHUB_TOKEN, DOMAIN, ROM_CHANNELS
 from .firmware import source_name, store_roots
 from .fleet import FleetRelayView
@@ -265,6 +265,28 @@ def _write_backup(path: Path, body: bytes) -> None:
             _write_files(*files, _times_file(path, times))
 
 
+def _from_copy(hass: HomeAssistant, panel_id: str) -> bytes | None:
+    """The settings in the newest copy of this panel, with their pictures at hand."""
+    root = backup_store.store_root(hass)
+    found = backup_store.newest(root, panel_id, settled=True)
+    if found is None:
+        return None
+    for kind, library in screensaver.LIBRARIES.items():
+        if state := found[1]["states"].get(kind):
+            names = [name for name in library.ids(state) if name.startswith("h-")]
+            shelf = backup_store.pictures_dir(root)
+            screensaver.adopt(library.root(hass), panel_id, shelf, names)
+    return json.dumps(found[1]["backup"], ensure_ascii=False).encode()
+
+
+def has_backup(hass: HomeAssistant, panel_id: str) -> bool:
+    """Is there anything to restore, saved by somebody or a copy?"""
+    root = backup_store.store_root(hass)
+    return backup_path(hass, panel_id).is_file() or bool(
+        backup_store.refs(root, panel_id)
+    )
+
+
 def swap_backup(hass: HomeAssistant, panel_id: str) -> bool:
     """Trade the last backup with the one before it; False if there is none."""
     path = backup_path(hass, panel_id)
@@ -300,7 +322,12 @@ class BackupView(HomeAssistantView):
 
     async def get(self, request: web.Request, panel_id: str) -> web.Response:
         hass, path = self._path(request, panel_id)
-        body = await hass.async_add_executor_job(_read_backup, path)
+        exchange = hass.data.get(backup_store.EXCHANGE)
+        body = exchange.served.get(panel_id) if exchange else None
+        if body is None:
+            body = await hass.async_add_executor_job(_read_backup, path)
+        if body is None:  # nobody ever saved one, but copies are made all the same
+            body = await hass.async_add_executor_job(_from_copy, hass, panel_id)
         if body is None:
             raise web.HTTPNotFound
         return web.Response(
@@ -328,7 +355,18 @@ class BackupView(HomeAssistantView):
             data = None
         if not isinstance(data, dict):
             raise web.HTTPBadRequest(reason="Backup must be a JSON object")
-        await hass.async_add_executor_job(_write_backup, path, body)
+        exchange = hass.data.get(backup_store.EXCHANGE)
+        kind = exchange.asked.get(panel_id) if exchange else None
+        if kind is None or kind == backup_store.MANUAL:
+            # What "Restore" on the panel brings back: only what somebody saved.
+            await hass.async_add_executor_job(_write_backup, path, body)
+        if exchange:
+            try:
+                await exchange.taken(panel_id, kind or backup_store.MANUAL, data)
+            except OSError as err:
+                _LOGGER.warning("Could not keep a copy of a panel: %s", err)
+                if kind:  # Home Assistant wanted nothing but this copy
+                    raise web.HTTPInsufficientStorage from None
         return web.Response(status=204)
 
 
@@ -360,9 +398,11 @@ def _screensaver_entry(hass: HomeAssistant, panel_id: str) -> Any:
     )
 
 
-async def _read_upload(request: web.Request) -> bytes:
-    """Exactly one multipart file, at most MAX_UPLOAD bytes."""
-    if (request.content_length or 0) > screensaver.MAX_UPLOAD + 64 * 1024:
+async def read_upload(
+    request: web.Request, limit: int = screensaver.MAX_UPLOAD
+) -> bytes:
+    """Exactly one multipart file, at most `limit` bytes."""
+    if (request.content_length or 0) > limit + 64 * 1024:
         raise screensaver.ImageError("too_large")
     data: bytes | None = None
     # A bad Content-Type, boundary or part header must be 400, never 500.
@@ -378,7 +418,7 @@ async def _read_upload(request: web.Request) -> bytes:
             body = bytearray()
             while chunk := await part.read_chunk(256 * 1024):
                 body += chunk
-                if len(body) > screensaver.MAX_UPLOAD:
+                if len(body) > limit:
                     raise screensaver.ImageError("too_large")
             data = bytes(body)
     # HttpProcessingError: InvalidHeader, LineTooLong in a part (BUG-1202-45).
@@ -404,7 +444,7 @@ class ScreensaverUploadView(HomeAssistantView):
         if (entry := _screensaver_entry(hass, panel_id)) is None:
             return _error("not_found")
         try:
-            data = await _read_upload(request)
+            data = await read_upload(request)
             image = await hass.async_add_executor_job(
                 screensaver.add, hass, entry, self.kind, data
             )

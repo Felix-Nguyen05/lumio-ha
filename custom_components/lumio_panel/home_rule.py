@@ -194,7 +194,7 @@ def _drawn(
 
 @callback
 def home_page(hass: HomeAssistant, hello: Hello) -> Page:
-    """The clock and what has a room, in the panel's own order and sizes.
+    """The clock and what has a room, in the panel's own sizes, wide cards first.
 
     Empty while nothing has a room: the panel then shows everything rather than an
     empty wall.
@@ -211,7 +211,9 @@ def home_page(hass: HomeAssistant, hello: Hello) -> Page:
         found.append((_late(row.domain, kind), row.entity_id))
     if not placed:
         return []
-    found.sort(key=lambda item: item[0])
+    # The app fills columns from the top, four to a screen. A narrow card among the wide
+    # ones moves those by one column, and the edge of the screen then cuts them.
+    found.sort(key=lambda item: (item[0], _tile(item[1])["w"] == 1))
     page = [{"id": "clock", "w": 2, "h": 2}]
     if HOUSE in (hello.widgets or ()) and any(
         name.split(".", 1)[0] in _COUNTED for _, name in found

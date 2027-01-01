@@ -3,7 +3,7 @@
 // C-044: only devices that are set up come to the main screen by themselves: the Home page of the panels, which home_rule.py keeps, and
 // the Home page of the dashboard. Set up: it has a room in Home Assistant, or somebody put it on a page of a panel. Pure functions but for
 // the rule itself, one for the whole house, which the backend stores.
-import {isThing, panelSelects} from "./lumio-room-core.js?v=12";
+import {isThing, panelSelects} from "./lumio-room-core.js?v=13";
 
 const COMMAND = "lumio_panel/home_rule/";
 let last = false;  // of this page load: a page starts with it instead of changing in front of the user

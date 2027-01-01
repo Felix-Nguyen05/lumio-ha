@@ -355,6 +355,9 @@
     "delete_analytics_data": {
       "service": "mdi:delete-sweep-outline"
     },
+    "set_card_tap": {
+      "service": "mdi:gesture-tap"
+    },
     "set_maintenance": {
       "service": "mdi:wrench-clock"
     },

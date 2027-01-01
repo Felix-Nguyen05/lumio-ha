@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // The Home page of the dashboard, the first one a customer sees: what needs a look, the scenes, the rooms and what runs.
 // Loaded by lumio-house-card in lumio-panel.js.
-import {areaIcon, h, icon} from "./lumio-dom.js?v=4";
-import {areaOf, attention, greeting, hourAt, indoor, nameOf, rooms, running, scenes, weather} from "./lumio-house-data.js?v=5";
-import {lastRule, onMain, readRule, review} from "./lumio-home-rule.js?v=4";
-import {Page, fold, line} from "./lumio-page.js?v=6";
-import {news, panels} from "./lumio-panels-data.js?v=4";
-import {backCalls, isRunning, offCalls, onCalls} from "./lumio-room-core.js?v=12";
-import {iconFor, kindOf, statusText, weatherIcon} from "./lumio-room-tiles.js?v=18";
+import {areaIcon, h, icon} from "./lumio-dom.js?v=5";
+import {areaOf, attention, greeting, hourAt, indoor, nameOf, rooms, running, scenes, weather} from "./lumio-house-data.js?v=6";
+import {lastRule, onMain, readRule, review} from "./lumio-home-rule.js?v=5";
+import {Page, fold, line} from "./lumio-page.js?v=7";
+import {news, panels} from "./lumio-panels-data.js?v=5";
+import {backCalls, isRunning, offCalls, onCalls} from "./lumio-room-core.js?v=13";
+import {iconFor, kindOf, statusText, weatherIcon} from "./lumio-room-tiles.js?v=19";
 
 const FEW = {scenes: 8, running: 6, look: 5, often: 8};  // often: the styles show fewer on a narrow page
 const ASK_AGAIN = 600000;  // ms: other hours, other habits
@@ -26,11 +26,12 @@ class House extends Page {
   constructor(root, options) {
     super(root, options, "house");
     readRule(this.hass).then(all => { this.all = all; this.redraw(); });
-    if (this.admin) import("./lumio-manage-data.js?v=9").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
+    if (this.admin) import("./lumio-manage-data.js?v=11").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
     this.#ask();
-    this.hass.callWS?.({type: "config/label_registry/list"}).then(labels => { this.labels = labels; this.redraw(); }, () => {});
+    this.read();
     this.draw();
   }
+  read() { this.hass.callWS?.({type: "config/label_registry/list"}).then(labels => { this.labels = labels; this.redraw(); }, () => {}); }
 
   acts = {
     info: el => this.info(el.dataset.id),

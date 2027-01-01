@@ -54,9 +54,13 @@
       },
       "replace": {
         "title": "Panel mới hay thay cho panel cũ?",
-        "description": "Đã ghép {name}. Nếu panel này từng được ghép ở đây rồi nạp lại hoặc đặt lại, hãy chọn panel cũ: dòng có địa chỉ trong ngoặc. Panel sẽ dùng lại entity ID cũ, và bạn khôi phục được cài đặt đã sao lưu. Chọn **Panel mới** thì **không khôi phục được cài đặt cũ**.",
+        "description": "Đã ghép {name}. Nếu panel này từng được ghép ở đây rồi nạp lại hoặc đặt lại, hãy chọn panel cũ: dòng có địa chỉ trong ngoặc. Panel sẽ dùng lại entity ID cũ và nhận lại cài đặt. Chỉ chọn **Panel mới** khi panel này chưa từng ghép ở đây.",
         "data": {
-          "replace": "Panel này là"
+          "replace": "Panel này là",
+          "restore": "Khôi phục cài đặt và cách sắp xếp thẻ của máy cũ"
+        },
+        "data_description": {
+          "restore": "Dùng khi chọn một máy cũ ở trên. Home Assistant giữ sẵn bản lưu của từng máy và đưa bản mới nhất sang máy này trong khoảng một phút."
         }
       }
     },
@@ -150,7 +154,7 @@
           "wake_word": "Gọi bằng câu đánh thức",
           "wake_word_id": "Câu gọi",
           "follow_up": "Hội thoại liên tục",
-          "tts": "Giọng đọc",
+          "reader": "Giọng trợ lý",
           "name": "Tên trợ lý",
           "language": "Ngôn ngữ"
         },
@@ -159,7 +163,7 @@
           "wake_word": "Màn luôn mở micro và gửi tiếng về Home Assistant này, chỉ để nghe câu gọi. Chưa nghe thấy câu gọi thì không có gì gửi tới Google.",
           "wake_word_id": "Câu có sẵn, dùng được ngay, không cần huấn luyện.",
           "follow_up": "Trả lời xong, màn nghe tiếp để bạn hỏi câu sau mà không cần gọi lại.",
-          "tts": "Nhanh trả lời dưới 1 giây bằng giọng Piper cục bộ khi đã cài, không có thì giọng Google Translate. Tự nhiên dùng giọng Gemini, nghe giống người hơn nhưng chậm thêm khoảng 4 giây.",
+          "reader": "**Tự động** dùng giọng nhanh nhất đang có. Giọng chạy trong nhà trả lời sớm nhất; giọng Gemini nghe giống người hơn nhưng mỗi câu chậm thêm vài giây. Muốn nghe thử trước, mở trang của màn này trong bảng Lumio: **Âm thanh › Giọng đọc và trợ lý**.",
           "name": "Tên màn dùng để gọi trợ lý, 1–40 ký tự. Ví dụ: Lumio.",
           "language": "Ngôn ngữ nghe và nói."
         },
@@ -171,7 +175,6 @@
               "api_key": "Khóa API Google AI Studio mới",
               "rules": "Quy tắc",
               "restore_rules": "Lấy lại quy tắc mẫu của Lumio",
-              "tts_voice": "Giọng Gemini",
               "offline_voice": "Gói giọng offline",
               "cloud_stt": "Nhận giọng Google Cloud",
               "end_silence_ms": "Im lặng để kết thúc câu (ms)",
@@ -184,7 +187,6 @@
               "api_key": "Để trống để giữ khóa đang lưu. Khóa mới được kiểm với Google khi bấm Gửi.",
               "rules": "Cách trợ lý trả lời và hành xử. Hãy giữ dấu ở chỗ chèn tên trợ lý.",
               "restore_rules": "Khi bấm Gửi, quy tắc ở trên được thay bằng mẫu của Lumio.",
-              "tts_voice": "Chỉ dùng khi giọng đọc là Tự nhiên. Chọn trong danh sách hoặc gõ tên giọng Gemini, ví dụ Zephyr. Để trống để dùng giọng mặc định.",
               "offline_voice": "Giọng màn dùng để đọc câu trả lời khi mất Internet. Để trống để màn tự chọn.",
               "cloud_stt": "Dùng nhận giọng của tích hợp Google Cloud (đặt mô hình latest_short) thay cho Gemini.",
               "end_silence_ms": "Tăng lên nếu trợ lý ngắt lời bạn, 300–2000 ms. Càng cao thì trả lời càng chậm.",
@@ -294,6 +296,16 @@
         "data_description": {
           "area": "Nói “tắt hết đèn” với máy là tắt đèn phòng này. Chưa có trong danh sách thì gõ tên phòng để thêm.",
           "everything": "{placed} thiết bị đã có phòng, {waiting} thiết bị chưa có. Khi tắt, màn chính chỉ có thiết bị đã gán phòng. Thiết bị còn lại tự hiện khi bạn gán phòng cho nó."
+        }
+      },
+      "setup_restore": {
+        "title": "Dùng lại cài đặt của máy khác?",
+        "description": "Home Assistant có bản lưu của những máy hiện không có ở đây, hoặc của tệp vừa tải lên. Máy này có thể nhận lại cài đặt và cách sắp xếp thẻ của một trong số đó.",
+        "data": {
+          "copy": "Máy này"
+        },
+        "data_description": {
+          "copy": "Thiết bị được tìm lại theo mã nhận dạng, hoặc theo tên và phòng. Thiết bị nào chưa tìm thấy thì chọn lại sau ở bảng điều khiển Lumio, trang Màn Lumio, mục Sao lưu."
         }
       },
       "setup_assistant": {
@@ -890,6 +902,9 @@
     "backup_missing": {
       "message": "Chưa có bản sao lưu của panel này."
     },
+    "backup_copy_missing": {
+      "message": "Bản lưu này không còn nữa. Hãy tải lại trang rồi chọn bản khác."
+    },
     "backup_previous_missing": {
       "message": "Panel này chỉ có một bản sao lưu, chưa có bản trước đó. Tắt ô \"Dùng bản sao lưu trước đó\" để khôi phục bản đang có."
     },
@@ -910,6 +925,9 @@
     },
     "voice_not_ready": {
       "message": "Trợ lý giọng nói chưa sẵn sàng. Chờ giây lát rồi thử lại."
+    },
+    "voice_reader_gone": {
+      "message": "Home Assistant không còn giọng này. Mở lại danh sách rồi chọn giọng khác."
     },
     "voice_gemini_read_only": {
       "message": "Mục Google Gemini này là của bạn nên Lumio không sửa. Hãy đổi hướng dẫn của trợ lý ở Cài đặt › Thiết bị & dịch vụ › Google Gemini, hoặc nhập khóa chưa có mục Gemini nào."
@@ -1268,6 +1286,10 @@
           "name": "Gói giọng offline",
           "description": "Mã gói giọng offline, ví dụ lumio-voice-vi-north. Chuỗi rỗng để panel tự chọn."
         },
+        "reader": {
+          "name": "Giọng trợ lý",
+          "description": "`auto` là giọng nhanh nhất, hoặc mã giọng như `lumio_panel/voice_readers` trả về, ví dụ tts.google_ai_tts|kore. Thay cho tts_mode và tts_voice."
+        },
         "tts_voice": {
           "name": "Giọng Gemini",
           "description": "Tên giọng Gemini dùng khi natural, ví dụ Zephyr. Chuỗi rỗng để xoá."
@@ -1352,6 +1374,24 @@
         "device_id": {
           "name": "Panel",
           "description": "Để trống để xóa tất cả."
+        }
+      }
+    },
+    "set_card_tap": {
+      "name": "Chọn thẻ nào mở khi chạm",
+      "description": "Chọn thẻ nào mở trang toàn màn hình khi có người chạm vào. Thẻ không mở thì giữ nguyên, các nút trên thẻ vẫn dùng như cũ. Chỉ đổi những mục ghi ở đây.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Panel Lumio cần đổi."
+        },
+        "groups": {
+          "name": "Nhóm thẻ",
+          "description": "Cho mọi thẻ cùng nhóm: bật thì mở, tắt thì không. Các nhóm: switch, light, cover, climate, media, watch, sensor, info, other."
+        },
+        "cards": {
+          "name": "Từng thẻ",
+          "description": "Cho riêng một thẻ, theo mã thực thể. Để trống thì thẻ đi theo nhóm."
         }
       }
     },
@@ -1698,7 +1738,10 @@
         "dashboard": "👉 [Thêm trang Lumio vào thanh bên]({url}) để quản lý máy và các phòng ngay tại đây.",
         "voice_test_ok": "🔊 Trợ lý trả lời: “{answer}” Nghe thấy câu này từ máy là mọi thứ đã chạy.",
         "voice_test_no_answer": "⚠️ Trợ lý chưa trả lời. Đợi một phút rồi thử lại. Vẫn vậy thì kiểm tra khóa và hạn mức trong Google AI Studio.",
-        "voice_test_no_sound": "⚠️ Trợ lý đã trả lời nhưng máy chưa phát được tiếng. Kiểm tra kết nối và âm lượng của máy."
+        "voice_test_no_sound": "⚠️ Trợ lý đã trả lời nhưng máy chưa phát được tiếng. Kiểm tra kết nối và âm lượng của máy.",
+        "start": "bắt đầu mới",
+        "copy": "thay cho {name} · bản lưu {time}, {cards} thẻ",
+        "restoring": "⏳ Cài đặt và các thẻ trong bản lưu sẽ sang máy trong khoảng một phút. Xong sẽ có thông báo."
       }
     },
     "copy_parts": {

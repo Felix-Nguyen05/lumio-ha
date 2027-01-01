@@ -642,7 +642,8 @@ class FirmwareStore:
                         if best is None or version > best[0]:
                             best = (version, release)
                 elif release["prerelease"] == (self.channel == "beta") and not (
-                    self.channel in ROM_CHANNELS and "-p1" in tag
+                    self.channel in ROM_CHANNELS
+                    and ("-p1" in tag or tag.startswith("beta-"))
                 ):
                     return release
             if len(releases) < RELEASES_PER_PAGE:
