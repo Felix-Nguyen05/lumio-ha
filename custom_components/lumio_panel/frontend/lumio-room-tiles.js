@@ -3,11 +3,11 @@
 // Tile markup per kind × size, ported from the PLAN-033 panel design (design/ha-ui/TILES-SPEC.md).
 // Controls carry data-* attributes; the card turns them into service calls.
 import {ICONS} from "./lumio-room-icons.js?v=3";
-import {bucket, lunar, lunarYearName, parseWidget, widgetNames} from "./lumio-room-core.js?v=10";
+import {HOUSE, bucket, lunar, lunarYearName, parseWidget, widgetNames} from "./lumio-room-core.js?v=12";
 
 export const WORDS = {
   on: ["Bật", "On"], onNow: ["Đang bật", "On"], off: ["Tắt", "Off"], unavailable: ["Mất kết nối", "Offline"], unknown: ["Chưa có dữ liệu", "Unknown"],
-  weather: ["Thời tiết", "Weather"],
+  weather: ["Thời tiết", "Weather"], house: ["Cả nhà", "Whole home"], house_d: ["Đèn, khóa, camera… trên máy", "Lights, locks, cameras… on the panel"],
   open: ["Mở", "Open"], close: ["Đóng", "Close"], stop: ["Dừng", "Stop"], opening: ["Đang mở…", "Opening…"],
   closing: ["Đang đóng…", "Closing…"], closed: ["Đã đóng", "Closed"], openAll: ["Mở hết", "Fully open"],
   partly: ["Mở một phần", "Partly open"], openPct: ["Mở {0}%", "Open {0}%"],
@@ -70,11 +70,12 @@ const fmt = (n, digits = 1) => Number.isFinite(n) ? (Math.round(n * 10 ** digits
 
 export const ACCENT = {light: "amber", cover: "blue", climate: "teal", fan: "teal", humidifier: "teal", media_player: "violet",
   lock: "green", switch: "green", sensor: "teal", binary_sensor: "teal", weather: "blue", scene: "amber",
-  camera: "amber", vacuum: "teal", valve: "blue", water_heater: "amber", clock: "amber", energy: "amber", alarm_control_panel: "red"};
+  camera: "amber", vacuum: "teal", valve: "blue", water_heater: "amber", clock: "amber", energy: "amber", house: "amber", alarm_control_panel: "red"};
 const RGB_MODES = ["hs", "rgb", "rgbw", "rgbww", "xy"];
 
+// "energy": every tile the panel draws by itself but the clock and the weather, those of time and date too (C-034, C-049).
 export function kindOf(id) {
-  return id === "clock" ? "clock" : id === "weather" ? "weather" : parseWidget(id) ? "energy" : id.split(".")[0];
+  return id === "clock" ? "clock" : id === "weather" ? "weather" : id === HOUSE ? "house" : parseWidget(id) ? "energy" : id.split(".")[0];
 }
 export function isOn(kind, state) {
   if (!state) return false;
@@ -120,8 +121,27 @@ function lightIcon(id, on) {
 export const isEntrance = (kind, state) => kind === "cover" && ["door", "garage", "gate"].includes(state?.attributes?.device_class);
 const COVER_ICONS = {door: "sensor_door_", gate: "sensor_door_", window: "sensor_window_", awning: "dev_blind_", blind: "dev_blind_", shade: "dev_blind_", shutter: "dev_blind_"};
 
+// Helpers and plain switches carry no class, so their name tells what they stand for: the words of the panel (IconMap.byName).
+const GENERIC = ["switch", "input_boolean", "input_number", "number", "input_select", "select"];
+const NAMED = [
+  [/ (nhiet do mau|color temp|kelvin) /, () => "sensor_temperature"],
+  [/ (do sang|brightness|dim) /, () => "sys_brightness"],
+  [/ (rem|curtain|blind|man cua) /, on => "dev_curtain_" + (on ? "open" : "closed")],
+  [/ (khoa|lock) /, on => "dev_lock_" + (on ? "locked" : "unlocked")],
+  [/ (dieu hoa|may lanh|ac|air con|aircon) /, on => "dev_ac_" + (on ? "on" : "off")],
+  [/ (quat|fan) /, () => "dev_fan"],
+  [/ (den|light|lamp) /, on => "dev_bulb_" + (on ? "on" : "off")],
+  [/ (tivi|tv) /, on => "dev_tv_" + (on ? "on" : "off")],
+];
+function iconByName(name, on) {
+  const words = ` ${String(name || "").toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, " ").trim()} `;
+  return NAMED.find(([say]) => say.test(words))?.[1](on);
+}
+
 export function iconFor(kind, state, id) {
   const on = isOn(kind, state), a = state?.attributes || {};
+  const named = GENERIC.includes(kind) && !a.device_class && iconByName(a.friendly_name, on);
+  if (named) return named;
   switch (kind) {
     case "light": return lightIcon(id, on);
     case "cover": return a.device_class === "garage" ? "room_garage" : (COVER_ICONS[a.device_class] || "dev_curtain_") + (on ? "open" : "closed");
@@ -131,6 +151,8 @@ export function iconFor(kind, state, id) {
     case "media_player": return a.device_class === "speaker" ? (on ? "dev_speaker_on" : "dev_speaker_off") : (on ? "dev_tv_on" : "dev_tv_off");
     case "lock": return on ? "dev_lock_locked" : "dev_lock_unlocked";
     case "switch": return a.device_class === "outlet" || /plug|socket|outlet|o_cam/.test(id) ? (on ? "dev_socket_on" : "dev_socket_off") : (on ? "dev_switch_on" : "dev_switch_off");
+    case "input_boolean": return on ? "dev_switch_on" : "dev_switch_off";
+    case "input_number": case "number": return "sys_settings";
     case "sensor": return {humidity: "sensor_humidity", illuminance: "sensor_illuminance", carbon_dioxide: "sensor_co2",
       aqi: "sensor_aqi", pm25: "sensor_aqi", power: "energy_home", energy: "energy_home"}[a.device_class] || "sensor_temperature";
     case "binary_sensor": {
@@ -145,7 +167,7 @@ export function iconFor(kind, state, id) {
       return x ? "sensor_presence_detected" : "sensor_presence_clear";
     }
     case "weather": return weatherIcon(state?.state);
-    case "scene": return /sleep|ngu/.test(id) ? "scene_sleep" : /movie|phim/.test(id) ? "scene_movie" : /away|out|ngoai/.test(id) ? "scene_away" :
+    case "scene": case "script": return /sleep|ngu/.test(id) ? "scene_sleep" : /movie|phim/.test(id) ? "scene_movie" : /away|out|ngoai/.test(id) ? "scene_away" :
       /morning|sang/.test(id) ? "scene_morning" : /read|doc/.test(id) ? "scene_reading" : /dinner|toi/.test(id) ? "scene_dinner" : "scene_home";
     case "camera": return on ? "dev_camera_on" : "dev_camera_off";
     case "vacuum": return "dev_vacuum";
@@ -153,9 +175,11 @@ export function iconFor(kind, state, id) {
     case "valve": return "sensor_humidity";
     case "alarm_control_panel": return state?.state === "triggered" ? "alarm_home" : on ? "sys_lock" : "sys_unlock";
     case "clock": return "sys_clock";
-    case "energy": return parseWidget(id)?.form === "energy_solar" ? "weather_sunny" : "energy_home";
+    case "house": return "ui_home";
+    case "energy": return {energy_solar: "weather_sunny", day_clock: "sys_clock", day_lunar: "weather_night", day_count: "scene_party"}[parseWidget(id)?.form]
+      || (id.startsWith("day_") ? "sys_clock" : "energy_home");
   }
-  return "sys_info";
+  return "ui_devices";
 }
 export function weatherIcon(condition) {
   return {sunny: "weather_sunny", "clear-night": "weather_night", cloudy: "weather_cloudy", fog: "weather_fog",
@@ -456,6 +480,7 @@ K.weather = (c, size) => {
 
 // The panel draws the figures; here the tile names its form and style. No "more info": the id is not an entity.
 K.energy = c => ic(c.icon, "ic soft") + foot(c);
+K.house = K.energy;
 
 // ctx: {id, state, lang, hass, size, name, …extra}; returns {html, kind, size, on, offline}
 export function renderTile(ctx) {
@@ -463,12 +488,12 @@ export function renderTile(ctx) {
   const widget = widgetNames(ctx.id, ctx.lang);
   const state = ctx.state, gone = offline(kind, state), on = isOn(kind, state);
   const c = {...ctx, kind, size, on, disabled: gone || ctx.editing,
-    name: ctx.name || state?.attributes?.friendly_name || widget?.form || (kind === "weather" ? word("weather", ctx.lang) : ctx.id),
-    status: widget ? [widget.style, widget.variant].filter(Boolean).join(" · ") : kind === "clock" ? "" : statusText(kind, state, ctx.lang, ctx.hass), icon: iconFor(kind, state, ctx.id)};
+    name: ctx.name || state?.attributes?.friendly_name || widget?.form || (kind === "weather" || kind === "house" ? word(kind, ctx.lang) : ctx.id),
+    status: widget ? [widget.style, widget.variant].filter(Boolean).join(" · ") : kind === "clock" ? "" : kind === "house" ? word("house_d", ctx.lang) : statusText(kind, state, ctx.lang, ctx.hass), icon: iconFor(kind, state, ctx.id)};
   const draw = K[kind];
   let html;
   // No state: the entity was deleted, or HA has no weather entity. The renderers below all read it.
-  if (!draw || (!state && !["clock", "energy"].includes(kind)) || (size === "s" && !["fan", "media_player", "sensor", "clock", "weather", "scene", "binary_sensor", "camera", "energy"].includes(kind))) {
+  if (!draw || (!state && !["clock", "energy", "house"].includes(kind)) || (size === "s" && !["fan", "media_player", "sensor", "clock", "weather", "scene", "binary_sensor", "camera", "energy", "house"].includes(kind))) {
     html = ic(c.icon) + more(c.lang, c.id) + foot(c);
   } else html = draw(c, size);
   if (gone) html += `<span class="badge">${esc(word("unavailable", ctx.lang))}</span>`;

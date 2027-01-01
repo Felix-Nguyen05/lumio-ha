@@ -27,6 +27,8 @@ Use local STT only if your host reads a 2-second sentence in 5 seconds or less w
 
 ## Steps
 
+On Home Assistant OS the questions after pairing (**Quick setup and check** in the panel's options) do steps 1 and 2 for you and set up the wake word. By hand:
+
 1. **Piper**: install the Piper add-on (or a `wyoming-piper` container), choose voice `vi_VN-vais1000-medium`, start it. Home Assistant discovers it through the Wyoming integration. Use wyoming-piper 2.0.0 or newer (or 1.6.0 started with `--streaming`): Piper then speaks the first sentence while the rest is still being written, so the panel answers sooner.
 2. **STT**: set up Google AI speech-to-text. On a strong CPU you can instead set the Whisper add-on to:
 
@@ -35,8 +37,17 @@ Use local STT only if your host reads a 2-second sentence in 5 seconds or less w
    language: vi
    ```
 
-3. With the **Fast** voice (the default), Lumio picks Piper by itself when it has a voice for the assistant's language, and falls back to Google Translate, then Gemini, when it has none. When Piper becomes ready later, or is removed, Lumio changes the voice by itself; there is nothing to save again. A voice you picked yourself in the Assist pipeline is kept.
-4. Optional, faster speech-to-text: set up the **Google Cloud** integration with speech-to-text, choose the `latest_short` model in its options, then turn on **Google Cloud speech-to-text** in Lumio's advanced voice settings. The switch only appears once that integration is set up; it is off by default.
+3. With the **Fast** voice (the default), Lumio picks Piper by itself when it has a voice for the assistant's language (`vi_VN-vais1000-medium` or `en_US-lessac-medium` when Piper offers them), and falls back to Google Translate, then Gemini, when it has none. When Piper becomes ready later, or is removed, Lumio changes the voice by itself; there is nothing to save again. A voice you picked yourself in the Assist pipeline is kept.
+4. Optional, faster speech-to-text: set up the **Google Cloud** integration with speech-to-text, choose the `latest_short` model in its options, then turn on **Google Cloud speech-to-text** on Lumio's assistant page, under **More settings**. The switch only appears once that integration is set up; it is off by default.
+
+## Wake word
+
+"Okay Nabu" is heard by **openWakeWord** on your Home Assistant, not on the panel. With the wake word on, the panel sends its microphone to Home Assistant while its screen is on and nothing plays; turn it off in the panel's options in Home Assistant, or on the panel in **Settings › Sound › Voice assistant**. Each panel that listens takes about a third of one CPU core of the server.
+
+- **Home Assistant OS**: turn on **Answer when I say “Okay Nabu”** in **Quick setup and check**, and Lumio installs openWakeWord.
+- **Home Assistant Container**: there is no app store. Run [wyoming-openwakeword](https://github.com/rhasspy/wyoming-openwakeword) as a container, then add **Wyoming Protocol** in **Settings › Devices & services** with its address and port (default `10400`). Lumio uses it as soon as it is there.
+
+The wake word models that come with openWakeWord are licensed CC BY-NC-SA 4.0 (no commercial use). Lumio ships neither openWakeWord nor its models.
 
 ## Licenses
 

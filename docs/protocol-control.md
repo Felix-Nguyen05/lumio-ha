@@ -17,11 +17,14 @@ báo cả capability lẫn trạng thái cần thiết.
 | `theme`, `screensaver_theme`, `layout` | Chuỗi, chọn từ danh sách tương ứng. |
 | `themes`, `screensaver_themes`, `layouts` | Danh sách chuỗi. |
 | `screensaver`, `sfx` | Boolean, trạng thái màn chờ và hiệu ứng âm thanh. |
-| `rail_mic`, `rail_motion` | Boolean (Panel ≥ 0.5.6), hiện nút micro và trạng thái cảm biến chuyển động trên thanh bên. Panel cũ không gửi khóa này nên HA không tạo công tắc. |
+| `rail_mic`, `rail_motion` | Boolean (Panel ≥ 0.5.6), hiện nút micro và biểu tượng cảm biến chuyển động trên thanh bên. Khi chưa ai chọn: `rail_mic` là `true`; `rail_motion` là `false` từ Panel 1.2.0, trước đó là `true`. Panel cũ không gửi khóa này nên HA không tạo công tắc. |
+| `area_id` | Chuỗi hoặc null (C-045), khu vực khách chọn lúc cài đặt trên máy. HA dùng một lần khi thiết bị chưa có khu vực. Panel cũ không gửi. |
+| `panel_name` | Chuỗi 1–128 ký tự (C-045), tên khách gõ lúc cài đặt trên máy, `Lumio Panel` khi chưa đặt. HA dùng làm tên thiết bị. Panel cũ không gửi. |
 | `flip_180` | Boolean (Panel ≥ 0.5.6, C-027), màn đang lật 180° (hướng ngang ngược). Chỉ có khi ROM hỗ trợ (`ro.lumio.rotation_flip=1`); không có khóa thì HA không tạo công tắc. |
 | `idle_s`, `volume` | Số nguyên, lần lượt 15–3600 giây và 0–100 phần trăm. |
 | `settings_visible`, `settings_escape` | Boolean, mục Cài đặt hiện trên NavRail và khả năng mở bằng cử chỉ. |
 | `pin_set`, `pin_reset_pending` | Boolean, đã đặt PIN và đang chờ đặt lại PIN tại panel. |
+| `maintenance` | `{"on", "reason", "until", "since"}` (C-046), chế độ bảo trì; `until`, `since` là giây epoch hoặc null. Panel cũ không gửi nên HA không tạo công tắc. |
 | `kiosk` | `locked`, `temporary_exit` hoặc `unavailable`. |
 | `wifi_ssid` | Chuỗi hoặc `null`. |
 | `thermal_zones` | Danh sách vùng nhiệt. Mỗi phần tử có tên ổn định `name`, tên driver `type` và số nguyên `celsius` (°C). |
@@ -46,10 +49,12 @@ Các lệnh dùng khung `command` và `result` của giao thức gốc.
 | `set_pin` | `pin` là chuỗi 4–8 chữ số ASCII. | Panel băm bằng `PinHasher` và thay PIN hiện tại. |
 | `reset_pin` | `{}`. | Đặt `pin_reset_pending=true`. Lần mở Cài đặt tiếp theo, người dùng phải đặt PIN mới trên panel trước khi dùng các mục khác. PIN hiện tại được giữ đến khi có PIN mới. |
 | `kiosk` | `enabled` boolean, `minutes` tùy chọn (1–60, mặc định 10). | `true` khóa kiosk. `false` thoát tạm rồi tự khóa lại. Trả `unsupported` khi không có bộ điều khiển kiosk. |
+| `maintenance` | `enabled` boolean; khi `true` thêm được `reason` (một dòng, 1–120 ký tự) và `until` (giây epoch). | Khóa màn bằng trang Đang bảo trì hoặc mở lại (C-046). |
+| `message` | `text` một dòng 1–200 ký tự, `from` 1–80 ký tự, `from_device` tùy chọn (32 ký tự hex). | Hiện tin nhắn từ màn khác thành thẻ lớn giữa màn, tới khi có người chạm **Đã xem** hoặc **Trả lời** (C-050). |
 | `camera_stills` | `cameras`: `{"camera.<id>": "tap" hoặc "normal"}`, tối đa 200. | Thay toàn bộ lựa chọn trước; `tap` thì thẻ chỉ tải hình khi chạm (C-028). Panel ≥ 0.6.0. |
 | `camera_stream` | `version`: số nguyên, hiện là `1`; `video`: không bắt buộc, `false` là cả nhà chỉ xem ảnh. | Báo HA này có địa chỉ video `/api/lumio_panel/camera_stream/<entity_id>` (C-029). |
 | `energy_roles` | `v`: `1`; `solar`, `grid`, `battery`: danh sách cảm biến; `home`; `day`: kWh hôm nay theo giờ; `updated`. | Thay toàn bộ bộ cảm biến trước. Panel tự đọc số W từ các cảm biến này. Khóa vắng là nhà không có phần đó (C-033). |
-| `ha_credentials` | `url`, `token`. | Cấp quyền gọi API HA cho panel đã xác thực, qua WSS hoặc WS có mã hóa trường nhạy cảm. |
+| `ha_credentials` | `url`, `token`; thêm `home` khi panel có cap `ha_home` (C-018 1.2). | Cấp quyền gọi API HA cho panel đã xác thực, qua WSS hoặc WS có mã hóa trường nhạy cảm. `home` cho panel biết đây vẫn là nhà cũ khi ghép lại từ địa chỉ khác. |
 
 Mã lỗi bổ sung gồm `unknown_command`, `invalid_args`, `unsupported`,
 `insecure_transport`, `busy` và `not_authenticated`. Lệnh hoặc dữ liệu
@@ -70,10 +75,13 @@ sung xuất hiện theo capability và state của panel.
 | --- | --- | --- |
 | Chủ đề, kiểu màn chờ, bố cục | `select` | `config` với `theme`, `screensaver_theme`, `layout` |
 | Kiểu bố cục, mật độ, trang mặc định | Ba `select` | `set_layout` với `style`, `density`, `default_page` |
-| Nhiệt độ và cảnh báo | Một `sensor` chẩn đoán cho mỗi vùng, một `binary_sensor` quá nhiệt | `thermal_zones`, `overheated` |
+| Nhiệt độ và cảnh báo | Một `sensor` chẩn đoán cho mỗi loại `type` đã biết (C-013), vùng khác có `sensor` tắt sẵn; một `binary_sensor` quá nhiệt | `thermal_zones`, `overheated` |
 | Màn chờ, hiệu ứng âm thanh | `switch` | `config` với `screensaver`, `sfx` |
 | Nút micro, trạng thái chuyển động trên thanh bên | `switch` (cấu hình) | `config` với `rail_mic`, `rail_motion` |
 | Lật màn hình 180° | `switch` (cấu hình), chỉ khi ROM hỗ trợ | `config` với `flip_180` |
+| Chế độ bảo trì | `switch` (cấu hình) và hành động `set_maintenance`, dành cho quản trị viên | `maintenance` |
+| Chép cài đặt sang màn khác, hoàn tác | Hành động `copy_settings`, `undo_copy`, dành cho quản trị viên (C-031) | `set_layout`, `set_accent`, `set_saver_config`, `set_wallpaper` |
+| Nhắn chữ giữa các màn | Trang nhắn trên panel, ô nhắn ở trang Màn Lumio (C-050) | `message`; panel cũ nhận `notify` |
 | Thời gian chờ, âm lượng | `number` | `config` với `idle_s`, `volume` |
 | Độ sáng, OTA | `light` đèn nền, `update` ứng dụng và Core | Các lệnh v1 gốc |
 | Mạng Wi-Fi, trạng thái Cài đặt, PIN và kiosk | `sensor` hoặc `binary_sensor` chỉ đọc | `wifi_ssid`, `settings_visible`, `pin_set`, `kiosk` |

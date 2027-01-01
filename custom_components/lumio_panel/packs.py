@@ -53,7 +53,7 @@ from yarl import URL
 
 from .client import LinkCommandError
 from .const import DOMAIN, PACKS_DIR, THEMES_REPO
-from .firmware import API, INTERVAL, RELEASES_PER_PAGE, _chunks, _metadata, _response
+from .firmware import API, INTERVAL, _chunks, _metadata, _response
 from .protocol import CAP_PACKS, PACK_COMMANDS, PACK_DEFAULTS
 
 if TYPE_CHECKING:
@@ -67,13 +67,19 @@ KEYS = Path(__file__).with_name("pack_keys.json")
 MIN_REFRESH = timedelta(seconds=60)
 FRESH = INTERVAL - timedelta(minutes=5)  # the timer may fire a little early
 CATALOG_TIMEOUT, FILE_TIMEOUT = 30, 120
+# A release lists every file it carries: a hundred releases pass the size limit.
+RELEASES_PER_PAGE = 5
 _TAG = re.compile(r"packs-\d{8}")
 _SHA = re.compile(r"[0-9a-f]{64}")
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 _PREFIX = "lumio-pack-"
-_ID = re.compile(r"(theme|icons|sfx)-[a-z0-9-]{1,40}")
+_ID = re.compile(r"(theme|icons|sfx|tiles|scene|intro|set)-[a-z0-9-]{1,40}")
 # A theme of format 2 has a half for the day and one for the night.
-_FORMATS = {"theme": (1, 2), "icons": (1,), "sfx": (1,)}
+# A set only names packs of the other types; an intro comes along with its theme.
+_FORMATS = {
+    "theme": (1, 2),
+    **dict.fromkeys(("icons", "sfx", "tiles", "scene", "intro", "set"), (1,)),
+}
 _PLAIN = re.compile(r"-?[0-9]+\.[0-9]+")
 _ISO = re.compile(
     r"\d{4}-\d\d-\d\d([T ]([01]\d|2[0-3]):\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?",
@@ -497,8 +503,8 @@ class PackStore:
 
 
 def _device_id(hass: HomeAssistant, entry: ConfigEntry[Any]) -> str | None:
-    device = dr.async_get(hass).async_get_device(
-        identifiers={(DOMAIN, entry.data.get("device_id", ""))}
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.data.get("device_id", "")), entry.entry_id
     )
     return device.id if device else None
 
@@ -522,10 +528,20 @@ def panel_row(hass: HomeAssistant, entry: ConfigEntry[Any]) -> dict[str, Any] | 
         # Null: not connected since Home Assistant started, so nobody knows.
         "supported": None if hello is None else CAP_PACKS in hello.caps,
         "sw_version": hello.sw_version if hello else None,
-        # Without `sfx_set` the panel plays the sounds of its app and takes no others.
+        # A panel that leaves out one of the `…_set` keys has only what is in its app
+        # and takes no pack of that type. `look_set`: the set it wears as a whole.
         **{
             key: state.get(key)
-            for key in ("packs", "pack_job", "theme", "icon_set", "sfx_set")
+            for key in (
+                "packs",
+                "pack_job",
+                "theme",
+                "icon_set",
+                "sfx_set",
+                "tile_set",
+                "scene_set",
+                "look_set",
+            )
         },
     }
 

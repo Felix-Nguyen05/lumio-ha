@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Bước 1/2 · Chọn panel Lumio",
-        "description": "Chọn panel được tìm thấy trong mạng, hoặc để trống và nhập địa chỉ của panel. Địa chỉ IP nằm ở `Cài đặt › Thông tin máy` trên panel.",
+        "description": "Chọn panel được tìm thấy trong mạng, hoặc để trống và nhập địa chỉ của panel. Trên panel mở `Cài đặt › Kết nối › Ghép nối với Home Assistant`: địa chỉ và cổng nằm ở số **2** trong ảnh.\n\n![Trang ghép nối trên panel: số 1 là mã ghép nối, số 2 là địa chỉ và cổng]({help}pair-code-vi.webp)",
         "data": {
           "panel": "Panel đã phát hiện",
           "host": "Địa chỉ panel",
@@ -18,7 +18,7 @@
       },
       "pair": {
         "title": "Bước 2/2 · Nhập mã ghép nối",
-        "description": "Đã phát hiện {name}. Trên panel mở `Cài đặt › Kết nối › Ghép với Home Assistant` rồi nhập mã 6 số đang hiển thị.",
+        "description": "Đã phát hiện {name}. Nhập mã 6 số đang hiện trên panel, ở số **1** trong ảnh. Panel không hiện mã thì mở `Cài đặt › Kết nối › Ghép nối với Home Assistant` trên panel.\n\n![Trang ghép nối trên panel: số 1 là mã ghép nối]({help}pair-code-vi.webp)",
         "data": {
           "code": "Mã ghép nối 6 chữ số",
           "token": "Khóa panel được cấp ngoài băng"
@@ -30,7 +30,7 @@
       },
       "reauth_confirm": {
         "title": "Ghép nối lại",
-        "description": "Kiểm tra danh tính của {name}. Trên panel mở `Cài đặt › Kết nối › Ghép với Home Assistant` rồi nhập mã 6 số mới.",
+        "description": "Kiểm tra danh tính của {name}. Trên panel mở `Cài đặt › Kết nối › Ghép nối với Home Assistant` rồi nhập mã 6 số mới, ở số **1** trong ảnh.\n\n![Trang ghép nối trên panel: số 1 là mã ghép nối]({help}pair-code-vi.webp)",
         "data": {
           "code": "Mã ghép nối 6 chữ số",
           "token": "Khóa panel được cấp ngoài băng"
@@ -42,7 +42,7 @@
       },
       "reconfigure": {
         "title": "Đổi địa chỉ panel",
-        "description": "Nhập địa chỉ mới của {name}, xem trên panel ở `Cài đặt › Thông tin máy`. Chỉ nhận đúng panel đã ghép nối nên không cần mã ghép mới.",
+        "description": "Nhập địa chỉ mới của {name}. Trên panel mở `Cài đặt › Máy và cập nhật › Thông tin máy`; panel cũ hơn bản 1.2.0 thì mở `Cài đặt › Thông tin máy`. Chỉ nhận đúng panel đã ghép nối nên không cần mã ghép mới.\n\n![Trang Thông tin máy trên panel: số 3 là địa chỉ IP]({help}address-vi.webp)",
         "data": {
           "host": "Địa chỉ panel",
           "port": "Cổng"
@@ -65,11 +65,11 @@
       "cannot_connect": "Không thể kết nối đến panel. Kiểm tra địa chỉ và kết nối mạng.",
       "invalid_code": "Mã ghép nối sai. Nhập mã đang hiển thị trên panel.",
       "too_many_attempts": "Đã thử sai quá nhiều lần. Nhập mã mới trên panel.",
-      "pairing_closed": "Mở mục Ghép với Home Assistant trên panel rồi thử lại.",
+      "pairing_closed": "Mở mục Ghép nối với Home Assistant trên panel rồi thử lại.",
       "invalid_auth": "Panel không chấp nhận khóa. Kiểm tra khóa được cấp cho panel.",
       "unsupported_api": "Phiên bản Lumio Link của panel chưa được hỗ trợ.",
       "unknown": "Đã xảy ra lỗi khi kết nối với panel.",
-      "wrong_device": "Địa chỉ này là một panel khác. Nhập địa chỉ hiện trên panel đã ghép ở \"Cài đặt › Thông tin máy\".",
+      "wrong_device": "Địa chỉ này là một panel khác. Nhập địa chỉ hiện trên panel đã ghép ở \"Cài đặt › Máy và cập nhật › Thông tin máy\".",
       "panel_reflashed": "Panel ở địa chỉ này không còn khớp với mục đang ghép, thường vì panel vừa được cài lại. Hãy đóng ô này, bấm \"Thêm\" ở thẻ Lumio Panel vừa được phát hiện, rồi chọn panel cũ khi được hỏi."
     },
     "abort": {
@@ -84,7 +84,7 @@
       "panel_replaced_voice": "Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên. Mở cửa bằng giọng nói đã được tắt. Muốn dùng lại, mở **Lumio** ở thanh bên rồi bấm **Giọng nói**."
     },
     "create_entry": {
-      "default": "Đã ghép panel. Lumio không tự tạo dashboard. Để có dashboard Lumio:\n\n1. Mở [trang Dashboard]({dashboards_url}) và chọn **Thêm bảng điều khiển** (Add dashboard).\n2. Ở nhóm **Bảng điều khiển cộng đồng** (Community dashboards), chọn **Lumio**. Chưa thấy Lumio thì tải lại trang.\n3. Đặt tên rồi lưu.\n\nCách khác: chọn **Bảng điều khiển mới từ đầu** (New dashboard from scratch), mở **Trình soạn thảo cấu hình thô** (Raw configuration editor) và dán `strategy:` cùng dòng dưới thụt vào `type: custom:lumio`."
+      "default": "Đã ghép panel. [Thêm trang Lumio vào thanh bên]({dashboards_url}) để quản lý máy và các phòng ở đó.\n\nMuốn cài trợ lý giọng nói, mở phần cấu hình của panel này, chọn **Cài nhanh và kiểm tra**."
     }
   },
   "options": {
@@ -103,14 +103,13 @@
       },
       "init": {
         "title": "Tùy chọn panel",
-        "description": "Lumio không tự tạo dashboard. Muốn thêm: mở [trang Dashboard]({dashboards_url}), chọn **Thêm bảng điều khiển** (Add dashboard), rồi chọn **Lumio** ở nhóm **Bảng điều khiển cộng đồng** (Community dashboards). Chưa thấy Lumio thì tải lại trang.",
+        "description": "Lumio không tự tạo dashboard. [Thêm trang Lumio vào thanh bên]({dashboards_url}) để quản lý máy và các phòng ở đó.",
         "menu_options": {
+          "setup": "Cài nhanh và kiểm tra",
           "firmware": "Nguồn firmware",
           "set_wifi": "Cấu hình Wi-Fi",
           "set_pin": "Đặt PIN",
           "assistant": "Trợ lý giọng nói Lumio",
-          "assistant_reset": "Khôi phục mẫu trợ lý",
-          "assistant_advanced": "Trợ lý giọng nói nâng cao",
           "security": "Bảo mật",
           "electricity": "Tiền điện (EVN)",
           "energy_roles": "Cảm biến năng lượng",
@@ -129,7 +128,7 @@
       },
       "set_wifi": {
         "title": "Cấu hình Wi-Fi",
-        "description": "Xác nhận thay đổi trên panel trong 30 giây.",
+        "description": "Bấm **Đổi mạng** trên panel trong 30 giây.\n\n![Câu hỏi đổi mạng trên panel: số 1 là nút Đổi mạng]({help}wifi-vi.webp)",
         "data": {
           "ssid": "Tên mạng (SSID)",
           "security": "Bảo mật",
@@ -145,52 +144,56 @@
       },
       "assistant": {
         "title": "Trợ lý giọng nói Lumio",
-        "description": "Lumio trò chuyện qua Assist của Home Assistant với Google Gemini. Lấy khóa miễn phí ở aistudio.google.com › Get API key. **Riêng tư:** lời bạn nói với trợ lý, cùng tên và trạng thái các thiết bị chia sẻ với Assist, được gửi tới Google. Với khóa miễn phí, Google được dùng dữ liệu này để cải tiến sản phẩm và có thể có người đọc; khóa đã bật thanh toán thì không. Google yêu cầu người dùng khóa từ 18 tuổi trở lên. Khóa nằm trong tích hợp Google Gemini; Lumio chỉ hiện đuôi khóa: {key_hint}. Tác tử: {agent}. Pipeline giọng nói nên dùng: nhận giọng Google AI và đọc giọng Piper {local_tts} chạy ngay trên Home Assistant này (Wyoming). Máy chủ có CPU mạnh thì có thể nhận giọng cục bộ bằng add-on Whisper, model {local_stt}.",
+        "description": "Trợ lý trên màn Lumio này nghe và trả lời bằng Google Gemini. Thay đổi được gửi sang màn ngay sau khi bấm Gửi.\n\n![Hình minh họa ba bước]({picture}-vi.png)\n\n[Lấy khóa miễn phí ở đây]({key_url}). Khóa đang lưu: {key_hint}.\n\n**Riêng tư:** lời bạn nói với trợ lý, cùng tên và trạng thái các thiết bị chia sẻ với Assist, được gửi tới Google. Với khóa miễn phí, Google được dùng dữ liệu này để cải tiến sản phẩm và có thể có người đọc; khóa đã bật thanh toán thì không. Google yêu cầu người dùng khóa từ 18 tuổi trở lên.",
         "data": {
           "api_key": "Khóa API Google AI Studio",
+          "wake_word": "Gọi bằng câu đánh thức",
+          "wake_word_id": "Câu gọi",
+          "follow_up": "Hội thoại liên tục",
+          "tts": "Giọng đọc",
           "name": "Tên trợ lý",
-          "rules": "Quy tắc",
-          "language": "Ngôn ngữ",
-          "tts": "Giọng đọc"
+          "language": "Ngôn ngữ"
         },
         "data_description": {
-          "api_key": "Để trống để giữ khóa đã lưu. Khóa mới được kiểm với Google khi bấm Gửi. Nếu khóa đã có mục Google Gemini của bạn, Lumio dùng trợ lý hội thoại sẵn ở đó và không sửa gì trong đó.",
-          "name": "Tên panel dùng để gọi trợ lý, 1–40 ký tự. Ví dụ: Lumio.",
-          "rules": "Cách trợ lý trả lời và hành xử. Mẫu đã đánh dấu chỗ chèn tên trợ lý, hãy giữ dấu đó.",
-          "language": "vi hoặc en: ngôn ngữ nghe và nói.",
-          "tts": "Nhanh trả lời dưới 1 giây bằng giọng Piper cục bộ khi đã cài, không có thì giọng Google Translate. Tự nhiên dùng giọng Gemini, nghe giống người hơn nhưng chậm thêm khoảng 4 giây."
-        }
-      },
-      "assistant_reset": {
-        "title": "Khôi phục mẫu trợ lý",
-        "description": "Đưa tên và quy tắc của trợ lý về mẫu Lumio? Khóa API và ngôn ngữ giữ nguyên."
-      },
-      "assistant_advanced": {
-        "title": "Trợ lý giọng nói nâng cao",
-        "description": "Giọng Gemini và cách panel giữ cuộc trò chuyện. Thay đổi được gửi sang panel ngay sau khi bấm Gửi.",
-        "data": {
-          "tts_voice": "Giọng Gemini",
-          "offline_voice": "Gói giọng offline",
-          "follow_up": "Nghe tiếp sau khi trả lời",
-          "follow_up_window_s": "Chờ câu hỏi tiếp (giây)",
-          "end_silence_ms": "Im lặng để kết thúc câu (ms)",
-          "max_turns": "Số câu mỗi cuộc trò chuyện",
-          "session_idle_s": "Nhớ cuộc trò chuyện (giây)",
-          "chime": "Âm báo khi mở và đóng mic",
-          "cloud_stt": "Nhận giọng Google Cloud",
-          "wake_word_enabled": "Câu đánh thức",
-          "wake_word_id": "Mô hình câu đánh thức"
+          "api_key": "Khóa được kiểm với Google khi bấm Gửi. Nếu khóa đã có mục Google Gemini của bạn, Lumio dùng trợ lý hội thoại sẵn ở đó và không sửa gì trong đó.",
+          "wake_word": "Màn luôn mở micro và gửi tiếng về Home Assistant này, chỉ để nghe câu gọi. Chưa nghe thấy câu gọi thì không có gì gửi tới Google.",
+          "wake_word_id": "Câu có sẵn, dùng được ngay, không cần huấn luyện.",
+          "follow_up": "Trả lời xong, màn nghe tiếp để bạn hỏi câu sau mà không cần gọi lại.",
+          "tts": "Nhanh trả lời dưới 1 giây bằng giọng Piper cục bộ khi đã cài, không có thì giọng Google Translate. Tự nhiên dùng giọng Gemini, nghe giống người hơn nhưng chậm thêm khoảng 4 giây.",
+          "name": "Tên màn dùng để gọi trợ lý, 1–40 ký tự. Ví dụ: Lumio.",
+          "language": "Ngôn ngữ nghe và nói."
         },
-        "data_description": {
-          "cloud_stt": "Dùng nhận giọng của tích hợp Google Cloud (đặt mô hình latest_short) thay cho Gemini. Thường nhanh hơn với lệnh ngắn. Tắt: dùng nhận giọng Gemini.",
-          "tts_voice": "Chỉ dùng khi giọng đọc là Tự nhiên. Chọn trong danh sách hoặc gõ tên giọng Gemini, ví dụ Zephyr. Để trống để dùng giọng mặc định.",
-          "offline_voice": "Giọng panel dùng để đọc câu trả lời khi mất Internet. Chọn gói đã phát hành trên kênh voice hoặc gõ mã gói. Để trống để panel tự chọn.",
-          "follow_up": "Đọc xong câu trả lời, panel mở mic lại để bạn hỏi tiếp mà không cần gọi tên.",
-          "follow_up_window_s": "Panel chờ bạn bắt đầu câu hỏi tiếp trong bao lâu, 2–15 giây.",
-          "end_silence_ms": "Bạn im lặng bao lâu thì panel coi là đã hỏi xong, 300–2000 ms. Tăng lên nếu panel ngắt lời bạn.",
-          "max_turns": "Cuộc trò chuyện tự đóng sau từng này câu hỏi liên tiếp, 1–20.",
-          "session_idle_s": "Trợ lý nhớ nội dung đã nói trong bao lâu để câu hỏi tiếp vẫn hiểu ngữ cảnh, 10–600 giây.",
-          "chime": "Phát tiếng báo ngắn khi mic mở và đóng."
+        "sections": {
+          "more": {
+            "name": "Cài đặt thêm",
+            "description": "Phần lớn nhà không cần đụng tới.",
+            "data": {
+              "api_key": "Khóa API Google AI Studio mới",
+              "rules": "Quy tắc",
+              "restore_rules": "Lấy lại quy tắc mẫu của Lumio",
+              "tts_voice": "Giọng Gemini",
+              "offline_voice": "Gói giọng offline",
+              "cloud_stt": "Nhận giọng Google Cloud",
+              "end_silence_ms": "Im lặng để kết thúc câu (ms)",
+              "chime": "Âm báo khi mở và đóng micro",
+              "follow_up_window_s": "Chờ câu hỏi tiếp (giây)",
+              "max_turns": "Số câu mỗi cuộc trò chuyện",
+              "session_idle_s": "Nhớ cuộc trò chuyện (giây)"
+            },
+            "data_description": {
+              "api_key": "Để trống để giữ khóa đang lưu. Khóa mới được kiểm với Google khi bấm Gửi.",
+              "rules": "Cách trợ lý trả lời và hành xử. Hãy giữ dấu ở chỗ chèn tên trợ lý.",
+              "restore_rules": "Khi bấm Gửi, quy tắc ở trên được thay bằng mẫu của Lumio.",
+              "tts_voice": "Chỉ dùng khi giọng đọc là Tự nhiên. Chọn trong danh sách hoặc gõ tên giọng Gemini, ví dụ Zephyr. Để trống để dùng giọng mặc định.",
+              "offline_voice": "Giọng màn dùng để đọc câu trả lời khi mất Internet. Để trống để màn tự chọn.",
+              "cloud_stt": "Dùng nhận giọng của tích hợp Google Cloud (đặt mô hình latest_short) thay cho Gemini.",
+              "end_silence_ms": "Tăng lên nếu trợ lý ngắt lời bạn, 300–2000 ms. Càng cao thì trả lời càng chậm.",
+              "chime": "Phát tiếng báo ngắn khi micro mở và đóng.",
+              "follow_up_window_s": "Màn chờ bạn bắt đầu câu hỏi tiếp trong bao lâu, 2–15 giây. Mức của Lumio là 8.",
+              "max_turns": "Cuộc trò chuyện tự đóng sau từng này câu hỏi liên tiếp, 1–20. Mức của Lumio là 10.",
+              "session_idle_s": "Trợ lý nhớ nội dung đã nói trong bao lâu, 10–600 giây. Mức của Lumio là 60."
+            }
+          }
         }
       },
       "security": {
@@ -269,7 +272,7 @@
       },
       "electricity": {
         "title": "Tiền điện (EVN)",
-        "description": "Lumio gửi cho panel lượng điện đã dùng trong 24 giờ, 30 ngày qua và tiền điện tháng này. Giá là bậc thang sinh hoạt EVN, đồng/kWh chưa VAT (QĐ 2892/QĐ-BCT, từ 01/11/2026); đối chiếu hóa đơn và sửa khi EVN đổi giá.",
+        "description": "Lumio gửi cho panel lượng điện đã dùng trong 24 giờ, 30 ngày qua và tiền điện tháng này. Giá là bậc thang sinh hoạt EVN, đồng/kWh chưa VAT (QĐ 2892/QĐ-BCT, từ 01/11/2026); đối chiếu hóa đơn và sửa khi EVN đổi giá.\n\n![Trang Năng lượng trên máy: số 1 là tiền điện tháng này]({help}energy-vi.webp)",
         "data": {
           "entity_id": "Cảm biến điện năng",
           "tiers": "Bậc giá",
@@ -279,6 +282,53 @@
           "entity_id": "Tổng điện năng tính bằng Wh, kWh hoặc MWh, ví dụ từ bảng Năng lượng. Để trống để ngừng gửi.",
           "tiers": "Các cặp giới hạn trên:giá, cách nhau bằng dấu phẩy; bậc cuối để trống giới hạn. Ví dụ: 100:1901, 200:2289, 400:2894, 700:3456, :3844",
           "vat": "VAT cộng vào giá bậc thang, ví dụ 8 hoặc 10. Thuế suất có thể đổi theo quy định, hãy đối chiếu hóa đơn."
+        }
+      },
+      "setup": {
+        "title": "1/2 · Phòng đặt máy",
+        "description": "Đã ghép xong. Trả lời hai câu ngắn, phần còn lại Lumio tự làm.\n\n![Màn chính của máy: số 1 là các phòng, số 2 là thẻ thiết bị]({help}rooms-vi.webp)\n\n**1** Mỗi phòng trong Home Assistant là một trang trên máy. **2** Thiết bị đã gán phòng tự lên màn chính.",
+        "data": {
+          "area": "Máy “{name}” đặt ở phòng nào",
+          "everything": "Đưa cả thiết bị chưa có phòng lên màn chính"
+        },
+        "data_description": {
+          "area": "Nói “tắt hết đèn” với máy là tắt đèn phòng này. Chưa có trong danh sách thì gõ tên phòng để thêm.",
+          "everything": "{placed} thiết bị đã có phòng, {waiting} thiết bị chưa có. Khi tắt, màn chính chỉ có thiết bị đã gán phòng. Thiết bị còn lại tự hiện khi bạn gán phòng cho nó."
+        }
+      },
+      "setup_assistant": {
+        "title": "2/2 · Trợ lý giọng nói",
+        "description": "Nói với máy để điều khiển nhà và hỏi đáp.\n\n![Ba bước dùng trợ lý: chạm nút micro hoặc nói câu gọi, nói việc cần làm, nghe trả lời rồi hỏi tiếp]({picture}-vi.png)\n\nPhần này cần khóa Google AI Studio: miễn phí, lấy trong khoảng một phút, dành cho người từ 18 tuổi. [Lấy khóa]({key_url})\n\nKhông dùng trợ lý thì mọi phần khác vẫn chạy. Muốn bật sau, mở **Cài nhanh và kiểm tra**.",
+        "menu_options": {
+          "setup_voice": "Dùng trợ lý giọng nói",
+          "setup_done": "Để sau"
+        }
+      },
+      "setup_voice": {
+        "title": "2/2 · Trợ lý giọng nói",
+        "description": "[Lấy khóa miễn phí]({key_url}) rồi dán vào ô dưới. Khóa đang lưu: {key_hint}.\n\n![Ba bước lấy khóa: mở trang và đăng nhập, bấm Create API key, dán vào ô khóa]({picture}-vi.png)\n\n**Riêng tư:** lời bạn nói với trợ lý, cùng tên và trạng thái các thiết bị chia sẻ với Assist, được gửi tới Google. Với khóa miễn phí, Google được dùng dữ liệu này để cải tiến sản phẩm và có thể có người đọc; khóa đã bật thanh toán thì không.",
+        "data": {
+          "api_key": "Khóa API Google AI Studio",
+          "language": "Ngôn ngữ",
+          "wake_word": "Trả lời khi tôi gọi “Okay Nabu”",
+          "local_voice": "Đọc bằng giọng cài ngay trên Home Assistant (Piper)"
+        },
+        "data_description": {
+          "api_key": "Để trống để dùng khóa đang lưu. Khóa nằm trong Home Assistant, không nằm trên máy.",
+          "wake_word": "**Bật mục này thì micro của máy luôn mở** khi màn hình sáng. Tiếng chỉ gửi tới Home Assistant của bạn, tới khi nghe thấy “Okay Nabu”. Khi tắt, chạm nút micro để nói. Tắt được trên máy bất cứ lúc nào.",
+          "local_voice": "Trả lời nhanh hơn, giọng đọc không cần Internet. Giọng tiếng Việt nặng khoảng 60 MB.",
+          "language": "Dùng để nghe và để đọc câu trả lời."
+        }
+      },
+      "setup_done": {
+        "title": "Đã xong",
+        "description": "{report}{test}",
+        "menu_options": {
+          "setup_test": "Thử ngay: trợ lý nói một câu trên máy",
+          "setup_voice": "Cài trợ lý giọng nói",
+          "setup_retry": "Cài phần còn thiếu",
+          "setup_refresh": "Kiểm tra lại",
+          "setup_finish": "Xong"
         }
       }
     },
@@ -316,7 +366,6 @@
       "set_wifi_complete": "Panel đã xác nhận đổi mạng.",
       "set_pin_complete": "Đã đổi PIN trên panel.",
       "assistant_saved": "Đã lưu trợ lý giọng nói. Panel dùng cấu hình mới từ câu hỏi kế tiếp.",
-      "assistant_reset_done": "Đã khôi phục tên và quy tắc theo mẫu.",
       "api_key_required": "Hãy nhập khóa API Google AI Studio trước.",
       "invalid_api_key": "Google từ chối khóa API này. Chép lại khóa từ aistudio.google.com.",
       "cannot_connect_ai": "Không kết nối được Google AI. Kiểm tra mạng của Home Assistant hoặc hạn mức của khóa rồi thử lại.",
@@ -326,12 +375,15 @@
       "security_saved": "Đã lưu thiết lập bảo mật.",
       "camera_stream_saved": "Đã lưu cho mọi panel. Có hiệu lực ngay, kể cả với video đang chạy.",
       "energy_roles_saved": "Đã lưu cho mọi panel."
+    },
+    "progress": {
+      "setup_work": "Đang cài {apps} từ kho ứng dụng của Home Assistant và nối vào Lumio. Mất vài phút. Đóng cửa sổ này thì việc cài vẫn tiếp tục."
     }
   },
   "entity": {
     "update": {
       "rom": {
-        "name": "Bản ROM",
+        "name": "Cập nhật · Hệ thống",
         "state_attributes": {
           "last_result": {
             "name": "Kết quả gần nhất",
@@ -367,7 +419,7 @@
         }
       },
       "app": {
-        "name": "Ứng dụng",
+        "name": "Cập nhật · Ứng dụng",
         "state_attributes": {
           "last_result": {
             "name": "Kết quả gần nhất",
@@ -396,7 +448,7 @@
         }
       },
       "core": {
-        "name": "Lõi Lumio",
+        "name": "Cập nhật · Bộ cập nhật",
         "state_attributes": {
           "last_result": {
             "name": "Kết quả gần nhất",
@@ -418,15 +470,30 @@
     },
     "light": {
       "backlight": {
-        "name": "Đèn nền"
+        "name": "Độ sáng màn hình"
       }
     },
     "sensor": {
+      "temperature_soc": {
+        "name": "Máy · Nhiệt độ chip xử lý (SoC)"
+      },
+      "temperature_case": {
+        "name": "Máy · Nhiệt độ trong khoang máy"
+      },
+      "temperature_board": {
+        "name": "Máy · Nhiệt độ bo mạch"
+      },
+      "temperature_power_chip": {
+        "name": "Máy · Nhiệt độ chip nguồn"
+      },
+      "temperature_wifi_chip": {
+        "name": "Máy · Nhiệt độ chip Wi-Fi"
+      },
       "zone_temperature": {
         "name": "Nhiệt độ {type} ({zone})"
       },
       "screen": {
-        "name": "Màn hình",
+        "name": "Trạng thái màn",
         "state": {
           "on": "Bật",
           "screensaver": "Màn hình chờ",
@@ -434,48 +501,48 @@
         }
       },
       "wifi_signal": {
-        "name": "Tín hiệu Wi-Fi"
+        "name": "Mạng · Sóng Wi-Fi"
       },
       "boot_time": {
-        "name": "Thời điểm khởi động"
+        "name": "Máy · Khởi động lúc"
       },
       "update_checked_at": {
-        "name": "Lần kiểm tra cập nhật gần nhất"
+        "name": "Cập nhật · Lần dò gần nhất"
       },
       "wifi_ssid": {
-        "name": "Mạng Wi-Fi"
+        "name": "Mạng · Wi-Fi"
       },
       "power_mode": {
-        "name": "Nguồn điện",
+        "name": "Máy · Nguồn điện",
         "state": {
           "no_battery": "Nguồn trực tiếp"
         }
       },
       "voltage": {
-        "name": "Điện áp nguồn"
+        "name": "Máy · Điện áp"
       }
     },
     "binary_sensor": {
       "overheated": {
-        "name": "Quá nhiệt"
+        "name": "Máy · Nhiệt độ"
       },
       "motion": {
         "name": "Chuyển động"
       },
       "settings_visible": {
-        "name": "Hiện Cài đặt"
+        "name": "Quản trị · Cài đặt đang hiện"
       },
       "settings_escape": {
-        "name": "Cho phép mở Cài đặt bằng cử chỉ"
+        "name": "Quản trị · Mở khẩn cấp bằng cử chỉ"
       },
       "pin_set": {
-        "name": "Đã đặt PIN"
+        "name": "Quản trị · Đã đặt PIN"
       },
       "pin_reset_pending": {
-        "name": "Chờ đặt lại PIN"
+        "name": "Quản trị · Chờ đặt lại PIN"
       },
       "kiosk_locked": {
-        "name": "Khóa kiosk"
+        "name": "Quản trị · Khóa ứng dụng"
       }
     },
     "button": {
@@ -483,23 +550,23 @@
         "name": "Đánh thức màn hình"
       },
       "restart_app": {
-        "name": "Khởi động lại ứng dụng"
+        "name": "Quản trị · Khởi động lại ứng dụng"
       },
       "reboot": {
-        "name": "Khởi động lại panel"
+        "name": "Quản trị · Khởi động lại máy"
       },
       "revoke_access": {
-        "name": "Thu hồi quyền panel"
+        "name": "Quản trị · Thu hồi quyền truy cập"
       }
     },
     "notify": {
       "notify": {
-        "name": "Thông báo"
+        "name": "Nhắn lên màn"
       }
     },
     "select": {
       "layout_style": {
-        "name": "Kiểu bố cục",
+        "name": "Màn chính · Kiểu bố cục",
         "state": {
           "grid": "Lưới thẻ",
           "compact_list": "Danh sách gọn",
@@ -508,14 +575,14 @@
         }
       },
       "layout_density": {
-        "name": "Mật độ bố cục",
+        "name": "Màn chính · Độ thoáng",
         "state": {
           "comfortable": "Thoáng",
           "compact": "Gọn"
         }
       },
       "default_page": {
-        "name": "Trang mặc định",
+        "name": "Màn chính · Trang mở đầu",
         "state": {
           "home": "Trang chủ",
           "rooms": "Phòng",
@@ -523,10 +590,13 @@
         }
       },
       "theme": {
-        "name": "Chủ đề giao diện"
+        "name": "Chủ đề",
+        "state": {
+          "default": "Mặc định của Lumio"
+        }
       },
       "screensaver_theme": {
-        "name": "Kiểu màn chờ",
+        "name": "Màn chờ · Cảnh động",
         "state": {
           "flat": "Đồng hồ phẳng",
           "glass": "Kính & kim loại",
@@ -546,10 +616,10 @@
         }
       },
       "layout": {
-        "name": "Bố cục"
+        "name": "Màn chính · Bố cục"
       },
       "camera_mode": {
-        "name": "Chế độ camera",
+        "name": "Camera · Chế độ",
         "state": {
           "off": "Tắt",
           "motion": "Chỉ phát hiện chuyển động",
@@ -557,7 +627,7 @@
         }
       },
       "screensaver_preset": {
-        "name": "Kiểu màn chờ",
+        "name": "Màn chờ · Mẫu có sẵn",
         "state": {
           "scene": "Cảnh động",
           "classic": "Cổ điển",
@@ -568,7 +638,7 @@
         }
       },
       "screensaver_background": {
-        "name": "Nền màn chờ",
+        "name": "Màn chờ · Nền",
         "state": {
           "scene": "Cảnh động",
           "image": "Một ảnh",
@@ -577,7 +647,7 @@
         }
       },
       "screensaver_clock": {
-        "name": "Đồng hồ màn chờ",
+        "name": "Màn chờ · Đồng hồ",
         "state": {
           "digital": "Số",
           "analog": "Kim",
@@ -587,7 +657,7 @@
         }
       },
       "accent": {
-        "name": "Màu chủ đề",
+        "name": "Chủ đề · Màu nhấn",
         "state": {
           "red": "Đỏ",
           "coral": "San hô",
@@ -608,7 +678,7 @@
         }
       },
       "wallpaper": {
-        "name": "Hình nền màn chính",
+        "name": "Hình nền",
         "state": {
           "default": "Nền chuyển màu Lumio",
           "color": "Màu đơn",
@@ -628,25 +698,25 @@
         "name": "Âm lượng"
       },
       "screensaver_delay": {
-        "name": "Thời gian chờ"
+        "name": "Màn chờ · Hiện sau"
       },
       "camera_fps": {
-        "name": "Tốc độ khung hình camera"
+        "name": "Camera · Hình/giây"
       },
       "screensaver_photo_interval": {
-        "name": "Đổi ảnh sau"
+        "name": "Màn chờ · Đổi ảnh sau"
       },
       "accent_shade": {
-        "name": "Sắc độ"
+        "name": "Chủ đề · Sắc độ"
       },
       "accent_tone": {
-        "name": "Đậm nhạt"
+        "name": "Chủ đề · Đậm nhạt"
       },
       "wallpaper_blur": {
-        "name": "Độ mờ hình nền"
+        "name": "Hình nền · Độ mờ"
       },
       "wallpaper_dim": {
-        "name": "Độ tối hình nền"
+        "name": "Hình nền · Độ tối"
       }
     },
     "switch": {
@@ -654,39 +724,42 @@
         "name": "Màn chờ"
       },
       "sfx": {
-        "name": "Hiệu ứng âm thanh"
+        "name": "Âm thanh · Tiếng chạm"
       },
       "rail_mic": {
-        "name": "Hiện nút micro"
+        "name": "Màn chính · Nút micro"
       },
       "rail_motion": {
-        "name": "Hiện trạng thái cảm biến chuyển động"
+        "name": "Màn chính · Biểu tượng chuyển động"
       },
       "flip_180": {
-        "name": "Lật màn hình 180°"
+        "name": "Màn hình · Xoay 180°"
       },
       "camera": {
         "name": "Camera"
       },
       "share_analytics": {
-        "name": "Gửi số liệu sử dụng định kỳ"
+        "name": "Riêng tư · Gửi số liệu sử dụng"
       },
       "share_crash_reports": {
-        "name": "Gửi báo cáo lỗi từng lần"
+        "name": "Riêng tư · Gửi báo cáo lỗi"
+      },
+      "maintenance": {
+        "name": "Quản trị · Chế độ bảo trì"
       },
       "simple_mode": {
-        "name": "Chế độ đơn giản"
+        "name": "Màn chính · Chế độ đơn giản"
       },
       "show_settings": {
-        "name": "Hiện Cài đặt trên panel"
+        "name": "Quản trị · Hiện Cài đặt trên màn"
       },
       "allow_edit": {
-        "name": "Cho phép chỉnh sửa bố cục"
+        "name": "Màn chính · Cho sửa trên màn"
       }
     },
     "event": {
       "panel_event": {
-        "name": "Chạm trên panel",
+        "name": "Chạm trên màn",
         "state_attributes": {
           "event_type": {
             "state": {
@@ -697,6 +770,11 @@
             }
           }
         }
+      }
+    },
+    "camera": {
+      "picture": {
+        "name": "Hình camera"
       }
     }
   },
@@ -892,6 +970,75 @@
     },
     "layout_v3_unsupported": {
       "message": "Panel chưa hỗ trợ bố cục lưới mịn, hãy cập nhật Lumio Panel ≥ 0.5.6."
+    },
+    "voice_test_no_answer": {
+      "message": "Trợ lý chưa trả lời."
+    },
+    "voice_test_no_sound": {
+      "message": "Máy chưa phát được câu trả lời."
+    },
+    "copy_panel_offline": {
+      "message": "Panel đang tắt hoặc mất mạng nên phần này chưa đổi. Kiểm tra nguồn điện và mạng của panel rồi chạy lại."
+    },
+    "copy_unsupported": {
+      "message": "Panel chưa hỗ trợ phần này nên phần này được bỏ qua. Cập nhật app Lumio trên panel rồi chạy lại."
+    },
+    "copy_layout_v3_unsupported": {
+      "message": "Panel đích chưa hiện được bố cục lưới mịn của panel nguồn nên bố cục không được chép. Cập nhật Lumio Panel lên 0.5.6 trở lên rồi chạy lại."
+    },
+    "copy_stale_revision": {
+      "message": "Có người vừa sửa phần này trên panel nên phần này chưa đổi. Chờ sửa xong rồi chạy lại."
+    },
+    "copy_library_full": {
+      "message": "Mỗi panel chỉ giữ được 24 ảnh, chép thêm sẽ vượt mức này nên phần này chưa đổi. Xóa bớt ảnh rồi chạy lại."
+    },
+    "copy_storage_full": {
+      "message": "Panel đích không đủ chỗ chứa ảnh nên phần này chưa đổi. Xóa bớt ảnh trên panel đích rồi chạy lại."
+    },
+    "copy_not_found": {
+      "message": "Không tìm thấy panel hoặc ảnh cần dùng. Kiểm tra panel đã chọn; nếu ảnh đã bị xóa, chọn ảnh khác trên panel nguồn rồi chạy lại."
+    },
+    "copy_timeout": {
+      "message": "Panel không trả lời kịp nên chưa rõ phần này đã đổi hay chưa. Chạy xem trước: phần nào đã chép xong sẽ báo là giống nhau."
+    },
+    "copy_command_failed": {
+      "message": "Panel không áp dụng được phần này. Chạy lại; nếu vẫn lỗi, khởi động lại panel rồi thử tiếp."
+    },
+    "copy_layout_too_large": {
+      "message": "Bố cục của panel nguồn quá lớn nên không gửi được. Bớt thẻ hoặc trang trên panel nguồn rồi chạy lại."
+    },
+    "copy_device_images_skipped": {
+      "message": "Ảnh thêm ngay trên panel nguồn không chép được ({count} ảnh). Muốn dùng chúng ở panel khác, hãy thêm các ảnh đó từ Home Assistant."
+    },
+    "copy_target_device_images": {
+      "message": "Chép màn chờ sẽ xóa hẳn ảnh thêm ngay trên panel đích ({count} ảnh) nên màn chờ chưa được chép. Nếu đồng ý mất các ảnh này, bật “Cho phép mất ảnh trên panel đích” rồi chạy lại."
+    },
+    "copy_scene_missing": {
+      "message": "Panel đích không có cảnh màn chờ mà panel nguồn đang dùng nên màn chờ chưa được chép. Chọn cảnh khác trên panel nguồn, hoặc cập nhật panel đích, rồi chạy lại."
+    },
+    "copy_entities_other_area": {
+      "message": "Bố cục có thẻ của phòng khác với phòng của panel đích ({count} thẻ). Thẻ vẫn được chép; sau đó bạn có thể đổi thẻ trên panel đích."
+    },
+    "copy_undo_missing": {
+      "message": "Panel này không còn điểm hoàn tác: chưa chép lần nào, đã hoàn tác rồi, hoặc lần chép đã quá {days} ngày. Muốn đổi cấu hình, hãy chép từ một panel khác."
+    },
+    "copy_changed_since_copy": {
+      "message": "Panel đã được sửa sau lần chép nên chưa hoàn tác gì. Nếu đồng ý bỏ các sửa đổi đó, bật “Hoàn tác dù panel đã đổi” rồi chạy lại."
+    },
+    "copy_device_images_lost": {
+      "message": "Ảnh thêm ngay trên panel đích sẽ bị xóa hẳn ({count} ảnh). Hoàn tác không lấy lại được; hãy lưu các ảnh này ở nơi khác trước khi chép."
+    },
+    "copy_scene_kept": {
+      "message": "Panel đích không có cảnh màn chờ của panel nguồn nên giữ cảnh đang có. Phần còn lại của màn chờ vẫn được chép, bạn không cần làm gì thêm."
+    },
+    "copy_entities_missing": {
+      "message": "Bố cục có thẻ trỏ tới thiết bị không còn trong Home Assistant ({count} thẻ). Thẻ vẫn được chép; hãy gỡ hoặc đổi chúng trên panel."
+    },
+    "copy_model_differs": {
+      "message": "Hai panel khác đời máy hoặc khác phiên bản nên bố cục có thể trông hơi khác. Hãy xem lại trên panel đích sau khi chép."
+    },
+    "copy_disk_error": {
+      "message": "Home Assistant không ghi được tệp nên phần này chưa đổi. Kiểm tra dung lượng trống của Home Assistant rồi chạy lại."
     }
   },
   "services": {
@@ -1020,44 +1167,6 @@
       "fields": {
         "device_id": {
           "name": "Thiết bị Lumio"
-        }
-      }
-    },
-    "set_dev_mode": {
-      "name": "Đặt chế độ nhà phát triển",
-      "description": "Chưa hỗ trợ: chưa có bản Lumio Panel nào nhận thao tác này nên luôn báo lỗi. Bật hoặc tắt chế độ nhà phát triển trên panel đã chọn.",
-      "fields": {
-        "device_id": {
-          "name": "Thiết bị Lumio"
-        },
-        "enabled": {
-          "name": "Bật"
-        },
-        "minutes": {
-          "name": "Thời lượng (phút)",
-          "description": "Tự động tắt chế độ nhà phát triển sau khoảng thời gian này (1–60 phút, mặc định 60)."
-        }
-      }
-    },
-    "collect_logs": {
-      "name": "Thu thập nhật ký panel",
-      "description": "Chưa hỗ trợ: chưa có bản Lumio Panel nào nhận thao tác này nên luôn báo lỗi. Lấy nhật ký chẩn đoán gần đây từ panel đã chọn (cắt ở 64 KB).",
-      "fields": {
-        "device_id": {
-          "name": "Thiết bị Lumio"
-        }
-      }
-    },
-    "rollback": {
-      "name": "Khôi phục phiên bản trước",
-      "description": "Chưa hỗ trợ: chưa có bản Lumio Panel nào nhận thao tác này nên luôn báo lỗi. Hoàn tác bản cập nhật ứng dụng hoặc ROM trên panel đã chọn.",
-      "fields": {
-        "device_id": {
-          "name": "Thiết bị Lumio"
-        },
-        "kind": {
-          "name": "Thành phần",
-          "description": "Thành phần phần mềm cần hoàn tác (app hoặc rom)."
         }
       }
     },
@@ -1246,6 +1355,28 @@
         }
       }
     },
+    "set_maintenance": {
+      "name": "Đặt chế độ bảo trì",
+      "description": "Khóa màn bằng trang Đang bảo trì, hoặc mở lại. Báo khói, gas, rò nước, báo động và chuông cửa vẫn hiện. Mã PIN Cài đặt của màn cũng tắt được chế độ này.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Panel Lumio cần đổi."
+        },
+        "enabled": {
+          "name": "Chế độ bảo trì",
+          "description": "Bật thì khóa màn, tắt thì dùng lại bình thường."
+        },
+        "reason": {
+          "name": "Lý do",
+          "description": "Một dòng tối đa 120 ký tự để hiện trên màn, ví dụ Thay công tắc. Chỉ dùng khi bật."
+        },
+        "until": {
+          "name": "Dự kiến xong lúc",
+          "description": "Chỉ để hiện trên màn. Chế độ bảo trì không tự tắt. Chỉ dùng khi bật."
+        }
+      }
+    },
     "set_simple_mode": {
       "name": "Đặt chế độ đơn giản",
       "description": "Bật hoặc tắt màn hình đơn giản (khách) của panel và chọn 4–6 ô.",
@@ -1391,6 +1522,46 @@
           "description": "Mã ảnh đã lưu, ví dụ h-0123456789abcdef.jpg."
         }
       }
+    },
+    "copy_settings": {
+      "name": "Chép cấu hình sang panel khác",
+      "description": "Chép bố cục, màu chủ đề, màn chờ và hình nền từ một panel Lumio sang tối đa 8 panel khác. Mặc định chỉ xem trước, chưa đổi gì. Không chép tên, phòng, lật màn, âm lượng, camera, mã PIN, Wi-Fi, ngôn ngữ, giờ đêm và chế độ đơn giản. Hãy tự chạy khi cần, đừng đặt vào tự động hóa: tự động hóa có thể tự kích hoạt và ghi đè panel khi bạn không để ý.",
+      "fields": {
+        "source_device_id": {
+          "name": "Panel nguồn",
+          "description": "Panel có cấu hình bạn muốn chép. Panel này phải đang bật và có mạng."
+        },
+        "target_device_id": {
+          "name": "Panel đích",
+          "description": "Từ 1 đến 8 panel sẽ nhận cấu hình. Các phần bạn chọn sẽ được thay hẳn, không gộp với phần cũ."
+        },
+        "parts": {
+          "name": "Phần cần chép",
+          "description": "Để trống để chép cả bốn phần."
+        },
+        "dry_run": {
+          "name": "Chỉ xem trước",
+          "description": "Đang bật: cho biết sẽ đổi gì, chưa chép. Xem xong, tắt đi rồi chạy lại để chép thật."
+        },
+        "allow_device_image_loss": {
+          "name": "Cho phép mất ảnh trên panel đích",
+          "description": "Chỉ bật khi bạn đồng ý xóa hẳn những ảnh đã thêm ngay trên panel đích. Hoàn tác không lấy lại được các ảnh này."
+        }
+      }
+    },
+    "undo_copy": {
+      "name": "Hoàn tác lần chép cấu hình",
+      "description": "Đưa một panel về cấu hình trước lần chép gần nhất, trong vòng 7 ngày. Những ảnh đã thêm ngay trên panel và bị xóa khi chép sẽ không lấy lại được.",
+      "fields": {
+        "target_device_id": {
+          "name": "Panel",
+          "description": "Panel đã nhận cấu hình và cần đưa về như cũ."
+        },
+        "force": {
+          "name": "Hoàn tác dù panel đã đổi",
+          "description": "Bật để hoàn tác cả khi panel đã được sửa sau lần chép. Những sửa đổi đó sẽ mất."
+        }
+      }
     }
   },
   "device_automation": {
@@ -1492,12 +1663,57 @@
         "album": "Album ảnh",
         "saver": "Dùng chung màn chờ"
       }
+    },
+    "voice_language": {
+      "options": {
+        "vi": "Tiếng Việt",
+        "en": "English"
+      }
+    },
+    "setup_report": {
+      "options": {
+        "no_key": "chưa có",
+        "panel_on": "✅ Máy đang nối.",
+        "panel_off": "⚠️ Máy đang mất kết nối. Khi máy nối lại, các lựa chọn vừa rồi tự được gửi tới.",
+        "room": "✅ Phòng: {room}.",
+        "room_none": "➖ Chưa chọn phòng. Nói “tắt hết đèn” thì trợ lý chưa biết là phòng nào.",
+        "devices": "✅ {placed} thiết bị lên được màn chính.",
+        "devices_all": "✅ Cả {all} thiết bị lên được màn chính.",
+        "devices_wait": "➖ {placed} thiết bị lên được màn chính. Còn {waiting} thiết bị chờ gán phòng, làm ở [trang Thiết bị](/config/devices/dashboard).",
+        "assistant": "✅ Trợ lý đã bật. Chạm nút micro trên máy rồi nói.",
+        "assistant_by_hand": "👉 Còn một bước trên máy, vì app trên máy là bản cũ: mở Cài đặt › Tiện ích › Trợ lý giọng nói, bật “Bật trợ lý”.",
+        "assistant_none": "➖ Chưa cài trợ lý giọng nói.",
+        "exposed_none": "⚠️ Trợ lý chưa được phép điều khiển thiết bị nào. Chọn thiết bị ở [Trợ lý giọng nói](/config/voice-assistants/expose).",
+        "wake": "✅ Gọi “{phrase}” rồi nói câu của bạn.",
+        "wake_off": "➖ Đang tắt câu gọi, micro chỉ mở khi bạn chạm.",
+        "wake_busy": "⏳ Đang cài tiếp openWakeWord. Cài xong thì gọi “Okay Nabu” là được, bạn không phải làm gì thêm.",
+        "wake_manual": "⚠️ Gọi “Okay Nabu” cần openWakeWord. Home Assistant này không có kho ứng dụng, nên hãy chạy openWakeWord bằng container rồi thêm vào bằng tích hợp Wyoming Protocol. Lumio tự nhận ra. Nút micro vẫn dùng được.",
+        "wake_unavailable": "⚠️ openWakeWord không chạy được trên máy chủ này, nên chưa gọi “Okay Nabu” được. Nút micro vẫn dùng được.",
+        "wake_failed": "⚠️ openWakeWord chưa chạy. Kiểm tra Internet và chỗ trống của Home Assistant, rồi bấm “Cài phần còn thiếu”. Nút micro vẫn dùng được.",
+        "speech": "✅ Câu trả lời được đọc bằng giọng cài ngay trên Home Assistant.",
+        "speech_busy": "⏳ Đang cài tiếp Piper. Trong lúc chờ, máy đọc bằng giọng qua Internet.",
+        "speech_manual": "➖ Máy đọc bằng giọng qua Internet. Muốn có giọng trong nhà thì chạy Piper bằng container rồi thêm vào bằng tích hợp Wyoming Protocol.",
+        "speech_unavailable": "➖ Máy đọc bằng giọng qua Internet. Piper không chạy được trên máy chủ này.",
+        "speech_failed": "➖ Máy đọc bằng giọng qua Internet. Piper chưa cài hoặc chưa chạy.",
+        "dashboard": "👉 [Thêm trang Lumio vào thanh bên]({url}) để quản lý máy và các phòng ngay tại đây.",
+        "voice_test_ok": "🔊 Trợ lý trả lời: “{answer}” Nghe thấy câu này từ máy là mọi thứ đã chạy.",
+        "voice_test_no_answer": "⚠️ Trợ lý chưa trả lời. Đợi một phút rồi thử lại. Vẫn vậy thì kiểm tra khóa và hạn mức trong Google AI Studio.",
+        "voice_test_no_sound": "⚠️ Trợ lý đã trả lời nhưng máy chưa phát được tiếng. Kiểm tra kết nối và âm lượng của máy."
+      }
+    },
+    "copy_parts": {
+      "options": {
+        "layout": "Bố cục",
+        "accent": "Màu chủ đề",
+        "screensaver": "Màn chờ",
+        "wallpaper": "Hình nền"
+      }
     }
   },
   "issues": {
     "wrong_device": {
       "title": "{name}: một panel khác đang ở {host}",
-      "description": "Home Assistant kết nối được tới {host} nhưng panel ở đó không phải {name}. Thường do router cấp địa chỉ IP mới cho panel. Xem địa chỉ hiện tại trên panel ở `Cài đặt › Thông tin máy`, rồi mở tích hợp Lumio Panel, chọn **Cấu hình lại** và nhập địa chỉ đó."
+      "description": "Home Assistant kết nối được tới {host} nhưng panel ở đó không phải {name}. Thường do router cấp địa chỉ IP mới cho panel. Xem địa chỉ hiện tại trên panel ở `Cài đặt › Máy và cập nhật › Thông tin máy`, rồi mở tích hợp Lumio Panel, chọn **Cấu hình lại** và nhập địa chỉ đó.\n\n![Trang Thông tin máy trên panel: số 3 là địa chỉ IP]({help}address-vi.webp)"
     },
     "panel_problem_feedback": {
       "title": "{name} gặp sự cố ({problem})",
@@ -1576,6 +1792,32 @@
     "local_voice_suggested": {
       "title": "Cài nhận và đọc giọng cho Lumio",
       "description": "Trợ lý giọng nói Lumio chưa có bộ đọc giọng cục bộ hoặc chưa có bộ nhận giọng nào trên Home Assistant này. Thêm **Piper** (Wyoming) với giọng `{tts_voice}` để đọc. Để nhận giọng, bộ nhận giọng Google AI chạy được trên mọi máy chủ. Muốn nhận giọng cục bộ thì dùng add-on **Whisper** với `model: {stt_model}` và `language: vi`; cách này cần CPU mạnh (nên đọc xong câu 2 giây trong dưới 5 giây, máy ảo nhỏ quá chậm). Sau đó chọn cả hai trong pipeline Assist của Lumio. Piper dùng giấy phép GPL-3.0 và chạy thành dịch vụ riêng; Lumio không đóng gói Piper. Thông báo này tự biến mất khi đã có bộ đọc giọng cục bộ và một bộ nhận giọng bất kỳ."
+    },
+    "local_voice_install": {
+      "title": "Cài giọng đọc cho trợ lý Lumio",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Cài Piper",
+            "description": "Trợ lý đang đọc bằng giọng qua Internet. Piper là ứng dụng của chính Home Assistant, đọc bằng giọng chạy ngay trên máy chủ này: nhanh hơn và không cần Internet. Lumio sẽ cài Piper từ kho ứng dụng của Home Assistant rồi nối vào, mất vài phút. Piper dùng giấy phép GPL-3.0 và không nằm trong Lumio."
+          }
+        }
+      }
+    },
+    "wake_word_engine_missing": {
+      "title": "Gọi “Okay Nabu” cần openWakeWord",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Cài openWakeWord",
+            "description": "Đã bật câu gọi cho một máy Lumio, nhưng Home Assistant này chưa có gì để nghe câu gọi. Lumio sẽ cài openWakeWord từ kho ứng dụng của Home Assistant rồi nối vào, mất vài phút. Mô hình câu gọi của openWakeWord chỉ cho dùng phi thương mại (CC BY-NC-SA 4.0) và không nằm trong Lumio."
+          }
+        }
+      }
+    },
+    "wake_word_engine_missing_manual": {
+      "title": "Gọi “Okay Nabu” cần openWakeWord",
+      "description": "Đã bật câu gọi cho một máy Lumio, nhưng Home Assistant này chưa có gì để nghe câu gọi. Bản cài đặt này không có kho ứng dụng: hãy chạy openWakeWord bằng container rồi thêm vào bằng tích hợp **Wyoming Protocol**. Lumio tự dùng khi có. Trong lúc chờ, dùng nút micro trên máy."
     }
   },
   "system_health": {

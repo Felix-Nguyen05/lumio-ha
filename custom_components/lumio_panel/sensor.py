@@ -72,6 +72,16 @@ REPORTED = (
     ),
 )
 _STATE_KEY = {"voltage": "voltage_mv", "wifi_signal": "wifi_rssi"}
+# C-013: what a sensor of the panel measures, by driver type. The same names on all
+# four boards. Any other zone keeps its driver name and starts disabled.
+ZONES = {
+    "mtktscpu": "temperature_soc",
+    "mtktsbattery": "temperature_case",  # the NTC on the battery pads
+    "mtktsap": "temperature_board",
+    "mtktspmic": "temperature_power_chip",
+    "mtktswmt": "temperature_wifi_chip",
+}
+CASE_OPEN = -20  # what the kernel reads when no NTC is connected
 
 
 PARALLEL_UPDATES = 0
@@ -95,12 +105,34 @@ async def async_setup_entry(
     known_zones = {"battery"}  # sent by panels before 0.5.8, not wanted
 
     @callback
+    def adopt(zone: dict[str, Any], key: str) -> None:
+        """Up to 0.6.0 every zone was named after its driver and started disabled."""
+        unique_id = f"{coordinator.hello.id}_temperature_{zone['name']}"
+        old = registry.async_get_entity_id("sensor", DOMAIN, unique_id)
+        if old is None:
+            return
+        new_id = f"{coordinator.hello.id}_{key}"
+        if (
+            registry.entities[old].disabled_by is er.RegistryEntryDisabler.INTEGRATION
+            or registry.async_get_entity_id("sensor", DOMAIN, new_id)
+        ):
+            registry.async_remove(old)
+        else:  # somebody uses it: same entity, same history
+            registry.async_update_entity(old, new_unique_id=new_id)
+
+    @callback
     def discover_zones() -> None:
         entities: list[LumioTemperature] = []
         for zone in coordinator.data.get("thermal_zones", []):
-            if zone["name"] not in known_zones:
-                known_zones.add(zone["name"])
-                entities.append(LumioTemperature(coordinator, zone))
+            key = ZONES.get(zone["type"].lower())
+            if key == "temperature_case" and zone["celsius"] <= CASE_OPEN:
+                continue  # until something is connected
+            if (key or zone["name"]) in known_zones:
+                continue
+            known_zones.add(key or zone["name"])
+            if key:
+                adopt(zone, key)
+            entities.append(LumioTemperature(coordinator, zone, key))
         if entities:
             async_add_entities(entities)
 
@@ -194,28 +226,35 @@ class LumioTemperature(LumioEntity, SensorEntity):
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    # Read every 30 s per zone; binary_sensor overheated stays on for alerts.
-    _attr_entity_registry_enabled_default = False
 
-    def __init__(self, coordinator: LumioCoordinator, zone: dict[str, Any]) -> None:
-        self.zone_name = zone["name"]
-        super().__init__(coordinator, f"temperature_{self.zone_name}")
-        self._attr_translation_key = "zone_temperature"
-        self._attr_translation_placeholders = {
-            "zone": self.zone_name,
-            "type": zone["type"],
-        }
+    def __init__(
+        self, coordinator: LumioCoordinator, zone: dict[str, Any], key: str | None
+    ) -> None:
+        super().__init__(coordinator, key or f"temperature_{zone['name']}")
+        # The number of a zone can change with the ROM, what it measures cannot.
+        self._zone = ("type", zone["type"]) if key else ("name", zone["name"])
+        if key is None:
+            self._attr_entity_registry_enabled_default = False
+            self._attr_translation_key = "zone_temperature"
+            self._attr_translation_placeholders = {
+                "zone": zone["name"],
+                "type": zone["type"],
+            }
 
     @property
     def native_value(self) -> float | None:
-        return next(
+        field, value = self._zone
+        celsius = next(
             (
-                z["celsius"]
-                for z in self.coordinator.data.get("thermal_zones", [])
-                if z["name"] == self.zone_name
+                zone["celsius"]
+                for zone in self.coordinator.data.get("thermal_zones", [])
+                if zone[field] == value
             ),
             None,
         )
+        if self.translation_key == "temperature_case" and celsius is not None:
+            return celsius if celsius > CASE_OPEN else None
+        return celsius
 
     @property
     def available(self) -> bool:

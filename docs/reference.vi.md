@@ -12,20 +12,21 @@ Không hỗ trợ máy tính bảng, điện thoại Android khác hay trình du
 
 ## Chức năng hỗ trợ
 
-| Nền tảng | Thực thể | Ghi chú |
+Tên thực thể mở đầu bằng tên nhóm, nên trên trang thiết bị của Home Assistant các mục cùng việc đứng cạnh nhau. Nút **Truy cập** ở đó mở trang Lumio của màn: cùng các cài đặt này, chia sáu nhóm như Cài đặt trên máy, chọn bằng hình.
+
+| Nhóm | Thực thể | Ghi chú |
 | --- | --- | --- |
-| Đèn | Đèn nền | Bật, tắt, độ sáng. |
-| Cảm biến | Màn hình, tín hiệu Wi-Fi (mặc định tắt), mạng Wi-Fi, lần khởi động, nhiệt độ vùng, nguồn điện, điện áp nguồn, lần kiểm tra cập nhật gần nhất | Ba mục cuối khi panel có báo. |
-| Cảm biến nhị phân | Chuyển động, quá nhiệt, hiện Cài đặt, thoát Cài đặt, đã đặt PIN, chờ đặt lại PIN, khóa kiosk | Mục chẩn đoán nằm trong nhóm chẩn đoán. |
-| Nút | Đánh thức, khởi động lại app, khởi động lại panel | |
-| Thông báo | Thông báo trên panel | Tiêu đề và nội dung. |
-| Trình phát media | Loa panel | TTS và âm thanh từ nguồn media của Home Assistant. |
-| Camera | Camera panel | Ảnh chụp qua Lumio Link; điều khiển bằng công tắc, chọn chế độ và số khung hình. |
-| Danh sách chọn | Chủ đề, chủ đề màn chờ, bố cục, kiểu bố cục, mật độ, trang mặc định, chế độ camera, kiểu màn chờ, nền màn chờ | Hai mục cuối chỉ có ở panel có màn chờ tùy biến ([Màn chờ](#màn-chờ)). |
-| Công tắc | Màn chờ, hiệu ứng âm thanh, camera, gửi số liệu sử dụng định kỳ, gửi báo cáo lỗi từng lần | |
-| Giá trị số | Âm lượng, thời gian chờ màn chờ, số khung hình camera, đổi ảnh màn chờ sau | |
-| Cập nhật | App Lumio, Lumio Core, ROM Lumio | Kênh ổn định hoặc beta, mirror công khai hoặc kho riêng. |
-| Sự kiện | Chạm trên panel | Chạm thẻ, bật cảnh, giữ để mở khóa, đổi trang. |
+| Dùng hằng ngày | Độ sáng màn hình, Loa, Đánh thức màn hình, Nhắn lên màn, Chạm trên màn, Chuyển động, Hình camera, Trạng thái màn | Loa phát TTS và âm thanh từ nguồn media của Home Assistant. Chạm trên màn báo chạm thẻ, bật cảnh, giữ để mở khóa, đổi trang. |
+| Màn chính | Bố cục, Chế độ đơn giản, Nút micro, Biểu tượng chuyển động, Cho sửa trên màn, Kiểu bố cục, Độ thoáng, Trang mở đầu | Kiểu bố cục là mục chẩn đoán. Hai mục cuối tắt sẵn: app chỉ lưu, không vẽ theo. |
+| Chủ đề, Hình nền | Chủ đề, Màu nhấn, Sắc độ, Đậm nhạt; Hình nền, Độ mờ, Độ tối | |
+| Màn chờ | Màn chờ, Cảnh động, Mẫu có sẵn, Nền, Đồng hồ, Hiện sau, Đổi ảnh sau | Mẫu, nền, đồng hồ chỉ có ở màn có màn chờ tùy biến ([Màn chờ](#màn-chờ)). |
+| Màn hình, Âm thanh, Camera | Xoay 180°; Âm lượng, Tiếng chạm; Camera, Chế độ, Hình/giây | |
+| Cập nhật | Ứng dụng, Bộ cập nhật, Hệ thống, Lần dò gần nhất | Kênh ổn định hoặc beta, mirror công khai hoặc kho riêng. |
+| Quản trị | Chế độ bảo trì, Hiện Cài đặt trên màn, Khởi động lại ứng dụng, Khởi động lại máy, Thu hồi quyền truy cập; Đã đặt PIN, Chờ đặt lại PIN, Khóa ứng dụng, Cài đặt đang hiện, Mở khẩn cấp bằng cử chỉ | Năm mục cuối là chẩn đoán. |
+| Riêng tư | Gửi số liệu sử dụng, Gửi báo cáo lỗi | |
+| Mạng, Máy | Wi-Fi, Sóng Wi-Fi (tắt sẵn); Nhiệt độ, năm nhiệt độ chi tiết, Nguồn điện, Điện áp, Khởi động lúc | Màn báo mục nào thì có mục đó. Nhiệt độ trong khoang máy lấy từ cảm biến NTC ở chân pin: máy còn pin thì đó là nhiệt độ của pin, chưa nối cảm biến thì không có. |
+
+Màn đã ghép từ bản 0.6.0 trở về trước giữ nguyên mã thực thể (entity ID), chỉ tên hiển thị đổi. Tên bạn tự đặt thì không đổi.
 
 Hành động, device trigger, condition và device action có trong [automation.md](automation.md). Thiết lập trợ lý giọng nói có trong [automation-voice.md](automation-voice.md).
 
@@ -50,8 +51,7 @@ Mở **Cài đặt › Thiết bị & dịch vụ › Lumio Panel › Cấu hìn
 | Nguồn cập nhật | Kênh phát hành (ổn định hoặc beta). Token GitHub chỉ đọc cho kho riêng; để trống dùng mirror công khai. |
 | Đặt PIN panel | 4 đến 8 số để mở Cài đặt trên panel. |
 | Cấu hình Wi-Fi | Tên mạng, bảo mật (WPA, mở, WEP), mật khẩu, mạng ẩn. Panel hỏi xác nhận và quay lại mạng cũ nếu mạng mới lỗi. |
-| Trợ lý giọng nói Lumio | Khóa API Google, tên trợ lý, quy tắc, ngôn ngữ (vi hoặc en), giọng nhanh hoặc tự nhiên. |
-| Trợ lý nâng cao | Tên giọng tự nhiên, gói giọng offline, hội thoại nối tiếp và thời gian chờ, độ im lặng kết thúc câu, số lượt tối đa, thời gian nhớ hội thoại, tiếng báo, câu đánh thức. |
+| Trợ lý giọng nói Lumio | Khóa API Google, câu gọi (mặc định tắt, chọn trong các câu có sẵn), hội thoại liên tục, giọng nhanh hoặc tự nhiên, tên trợ lý, ngôn ngữ (vi hoặc en). Trong **Cài đặt thêm**: quy tắc, giọng Gemini, gói giọng offline, nhận giọng Google Cloud, độ im lặng kết thúc câu, tiếng báo. Thời gian chờ câu tiếp, số câu mỗi cuộc trò chuyện và thời gian nhớ chỉ hiện ở đó khi đã đổi bằng `lumio_panel.configure_voice`. Trang **Cài đặt › Âm thanh › Trợ lý giọng nói** trên màn hiện cùng bộ cài đặt này, sửa bên nào bên kia đổi theo. |
 | Bảo mật · báo động | Mã báo động lưu sẵn cho `alarm_disarm`, hoặc xóa để panel luôn hỏi mã. |
 | Tiền điện (EVN) | Cảm biến điện năng (Wh, kWh hoặc MWh), bậc giá sinh hoạt EVN dạng `giới hạn:giá` (đồng/kWh chưa VAT), VAT %. Panel có hỗ trợ nhận điện năng 24 giờ / 30 ngày và tiền điện tháng này. |
 | Cảm biến năng lượng | Cảm biến cho thẻ năng lượng: theo bảng Năng lượng, hoặc tự chọn cho điện mặt trời (tối đa 32 dàn), lưới, pin lưu trữ và điện nhà dùng. Công suất tính bằng W, kW hoặc MW; điện năng tính bằng Wh, kWh hoặc MWh. Một cài đặt cho cả nhà. Chưa khai bán mà có đẩy điện lên lưới thì kWh nhà dùng hôm nay cao hơn thật; tình trạng này kéo dài 10 phút thì Home Assistant hiện một mục sửa chữa. Chỉ hiện với panel có hỗ trợ. |
@@ -108,9 +108,6 @@ Mọi hành động Lumio, như trong **Công cụ nhà phát triển → Hành 
 | `lumio_panel.set_kiosk` | Đặt chế độ kiosk | Khóa panel hoặc mở khóa tạm thời. |
 | `lumio_panel.reset_pin` | Yêu cầu đặt lại PIN | Yêu cầu đặt PIN mới khi mở Cài đặt lần tới. |
 | `lumio_panel.reboot` | Khởi động lại panel | Khởi động lại thiết bị panel đã chọn. |
-| `lumio_panel.set_dev_mode` | Đặt chế độ nhà phát triển | Chưa hỗ trợ: chưa có bản Lumio Panel nào nhận thao tác này nên luôn báo lỗi. Bật hoặc tắt chế độ nhà phát triển trên panel đã chọn. |
-| `lumio_panel.collect_logs` | Thu thập nhật ký panel | Chưa hỗ trợ: chưa có bản Lumio Panel nào nhận thao tác này nên luôn báo lỗi. Lấy nhật ký chẩn đoán gần đây từ panel đã chọn (cắt ở 64 KB). |
-| `lumio_panel.rollback` | Khôi phục phiên bản trước | Chưa hỗ trợ: chưa có bản Lumio Panel nào nhận thao tác này nên luôn báo lỗi. Hoàn tác bản cập nhật ứng dụng hoặc ROM trên panel đã chọn. |
 | `lumio_panel.set_channel` | Đặt kênh cập nhật | Đặt kênh cập nhật cho panel đã chọn tới khi panel kết nối lại với Home Assistant. Muốn đổi hẳn thì chọn kênh ở **Cấu hình › Nguồn firmware**. App trên panel phải hỗ trợ thao tác này. |
 | `lumio_panel.send_notification` | Gửi thông báo tới panel | Hiện thông báo trên panel đã chọn. |
 | `lumio_panel.backup_config` | Sao lưu cấu hình panel | Lưu cấu hình panel lên Home Assistant. |
@@ -122,6 +119,9 @@ Mọi hành động Lumio, như trong **Công cụ nhà phát triển → Hành 
 | `lumio_panel.send_feedback` | Gửi phản hồi | Gửi phản hồi cho tác giả Lumio. Chỉ gửi nội dung bạn viết, phiên bản app/HA và log đã lọc nếu bạn chọn. Không tới được relay của tác giả thì báo cáo nằm trong hộp thư đi `/config/lumio_panel/feedback/outbox`, tải được từ bảng điều khiển Lumio. |
 | `lumio_panel.delete_analytics_data` | Xóa dữ liệu phân tích | Xóa dữ liệu phân tích của một panel, ở HA và trên panel. Không chọn panel thì xóa tất cả, yêu cầu relay của tác giả xóa dữ liệu của nhà này và tạo mã ẩn danh mới. |
 | `lumio_panel.set_simple_mode` | Đặt chế độ đơn giản | Bật hoặc tắt màn hình đơn giản (khách) của panel và chọn 4–6 ô. |
+| `lumio_panel.set_maintenance` | Đặt chế độ bảo trì | Khóa màn bằng trang Đang bảo trì, kèm lý do và giờ dự kiến xong, hoặc mở lại. Cảnh báo và chuông cửa vẫn hiện; mã PIN Cài đặt của màn cũng tắt được. |
+| `lumio_panel.copy_settings` | Chép cấu hình sang panel khác | Chép bố cục, màu chủ đề, màn chờ và hình nền của một màn sang tối đa 8 màn khác. Chỉ xem trước, trừ khi `dry_run` là `false`. Trả về từng phần được chép hay không. |
+| `lumio_panel.undo_copy` | Hoàn tác lần chép cấu hình | Đưa một màn về như trước lần chép gần nhất, trong 7 ngày. |
 
 ## Cập nhật dữ liệu
 
@@ -209,7 +209,7 @@ Thêm ví dụ và các blueprint kèm sẵn trong [automation.md](automation.md
 | Hiện tượng | Cách xử lý |
 | --- | --- |
 | Không tự phát hiện panel | Thêm bằng địa chỉ. Kiểm multicast trên router hoặc cầu mạng máy ảo ([troubleshooting.md](troubleshooting.md)). |
-| Mục sửa chữa "panel khác trả lời" | Router đã cấp địa chỉ mới cho panel. Đọc địa chỉ ở Cài đặt › Thông tin trên panel rồi dùng **Cấu hình lại**. |
+| Mục sửa chữa "panel khác trả lời" | Router đã cấp địa chỉ mới cho panel. Đọc địa chỉ ở Cài đặt › Máy và cập nhật › Thông tin máy trên panel rồi dùng **Cấu hình lại**. |
 | Mã ghép bị từ chối | Mã hết hạn nhanh. Mở lại màn ghép trên panel và nhập mã mới. |
 | Thực thể không khả dụng | Panel tắt, ngủ mất Wi-Fi hoặc ở mạng khác. Tự trở lại khi kết nối lại. Sau 30 phút có mục sửa chữa mời gửi báo cáo. |
 | Mục "App panel quá cũ" | Cài bản cập nhật app Lumio từ thực thể cập nhật của panel. |

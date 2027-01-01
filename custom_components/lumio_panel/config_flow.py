@@ -5,8 +5,8 @@
 import logging
 import re
 from collections.abc import Mapping
-from importlib import import_module
 from time import monotonic
+from types import ModuleType
 from typing import Any, cast
 
 import voluptuous as vol
@@ -15,6 +15,7 @@ from homeassistant import config_entries
 from homeassistant.components.http.const import KEY_HASS_USER
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlowResult
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import SectionConfig, section
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
@@ -47,7 +48,6 @@ from . import (
     energy,
     energy_roles,
     screensaver,
-    voice_defaults,
     wallpaper,
 )
 from .client import (
@@ -58,23 +58,27 @@ from .client import (
     LumioLinkClient,
 )
 from .const import (
+    ADD_DASHBOARD_URL,
+    API_KEY_URL,
     CONF_CHANNEL,
     CONF_GITHUB_TOKEN,
-    DASHBOARDS_URL,
     DEFAULT_PORT,
     DOMAIN,
+    HELP,
     PICTURES_SEEN,
+    PICTURES_URL,
     PICTURES_WAITING,
     ROLLBACK_ISSUE,
     ROMS_TOLD,
 )
 from .credentials import async_revoke
 from .firmware import valid_token
-from .frontend_setup import async_hint_dashboard
+from .frontend_setup import async_hint_dashboard, async_serve
 from .http import move_backup
 from .manifest_store import voice_packs
 from .protocol import ENERGY_GROUPS, VOICE_SESSION
 from .services import SECURITY, send_control
+from .setup_flow import START, VOICE_ERRORS, WAKE_WORD, SetupSteps
 from .voice_guard import VOICE_UNLOCK
 
 _LOGGER = logging.getLogger(__name__)
@@ -84,18 +88,20 @@ _ENDPOINT = vol.Schema(
 _SECRET = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 _ATTEMPT_LIMIT = 5
 _SESSION_STEPS = {"end_silence_ms": 50, "session_idle_s": 10}
-_INT_SESSION = {k for k, spec in VOICE_SESSION.items() if spec[0] is int}
-# Keyed by HomeAssistantError.translation_key, which may be None.
-_VOICE_ERRORS: dict[str | None, str] = {
-    "voice_no_key": "api_key_required",
-    "voice_invalid_key": "invalid_api_key",
-    "voice_cannot_connect": "cannot_connect_ai",
-    "voice_not_ready": "assistant_not_ready",
-    "voice_gemini_read_only": "gemini_read_only",
-    "voice_gemini_no_agent": "gemini_no_agent",
-    "invalid_args": "invalid_settings",
-}
+_SESSION_SHOWN = {"end_silence_ms", "chime"}  # the others only once changed
+_MORE = "more"
+_FOLDED: SectionConfig = {"collapsed": True}
 _ATTEMPT_WINDOW = 30
+
+
+def _dropdown(options: dict[str, str], *, custom: bool = False) -> SelectSelector:
+    return SelectSelector(
+        SelectSelectorConfig(
+            options=[SelectOptionDict(value=v, label=t) for v, t in options.items()],
+            custom_value=custom,
+            mode=SelectSelectorMode.DROPDOWN,
+        )
+    )
 
 
 def _allow_attempt(hass: HomeAssistant, device_id: str | None) -> bool:
@@ -113,7 +119,12 @@ def _allow_attempt(hass: HomeAssistant, device_id: str | None) -> bool:
 
 
 # credentials.py: delivery markers and the B23 revoked flag.
-_DELIVERY_KEYS = ("panel_api_token_id", "panel_api_url", "panel_revoked")
+_DELIVERY_KEYS = (
+    "panel_api_token_id",
+    "panel_api_url",
+    "panel_revoked",
+    "panel_home_told",
+)
 
 
 def _move_identity(hass: HomeAssistant, entry: ConfigEntry, new_id: str) -> None:
@@ -150,7 +161,7 @@ def _error(err: BaseException) -> str:
 
 class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
-    MINOR_VERSION = 2
+    MINOR_VERSION = 3
 
     @staticmethod
     @callback
@@ -225,7 +236,13 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Optional("port", default=DEFAULT_PORT): cv.port,
                 }
             )
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+        await async_serve(self.hass)
+        return self.async_show_form(
+            step_id="user",
+            data_schema=schema,
+            description_placeholders=HELP,
+            errors=errors,
+        )
 
     async def async_step_zeroconf(
         self, discovery_info: ZeroconfServiceInfo
@@ -292,6 +309,7 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=self.add_suggested_values_to_schema(
                 _ENDPOINT, user_input or entry.data
             ),
+            description_placeholders={"name": entry.title, **HELP},
             errors=errors,
         )
 
@@ -318,8 +336,25 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             title=name,
             data=data,
             description="default",
-            description_placeholders={"dashboards_url": DASHBOARDS_URL},
+            description_placeholders={"dashboards_url": ADD_DASHBOARD_URL},
         )
+
+    async def async_on_create_entry(self, result: ConfigFlowResult) -> ConfigFlowResult:
+        """Go on with the questions that make everything work, in the same dialog."""
+        try:
+            setup = await self.hass.config_entries.options.async_init(
+                result["result"].entry_id,
+                context={"source": START},
+            )
+        except Exception:
+            # The panel is paired either way, and "Quick setup" is in its options.
+            _LOGGER.exception("Could not open the quick setup")
+        else:
+            result["next_flow"] = (
+                config_entries.FlowType.OPTIONS_FLOW,
+                setup["flow_id"],
+            )
+        return result
 
     def _replaceable(self) -> list[ConfigEntry]:
         """Offline Lumio entries a re-flashed panel (new Link id) may take over."""
@@ -367,6 +402,9 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             gone = (*_DELIVERY_KEYS, ROMS_TOLD, PICTURES_SEEN)
             kept = {k: v for k, v in entry.data.items() if k not in gone}
             kept[PICTURES_WAITING] = screensaver.waiting(entry.data)
+            if voice := kept.get("voice"):
+                # A yes to the microphone was for the panel that is gone (C-045).
+                kept["voice"] = {k: v for k, v in voice.items() if k != "turn_on"}
             reason, doors = "panel_replaced", kept.get(VOICE_UNLOCK)
             if isinstance(doors, dict) and doors.get("enabled") is True:
                 # It may hang somewhere else, even outside: an admin turns it on again.
@@ -477,25 +515,27 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     return await self.async_step_replace()
                 await async_hint_dashboard(self.hass)
                 return self._create(hello.name, data)
+        await async_serve(self.hass)
         return self.async_show_form(
             step_id=step,
             data_schema=vol.Schema({vol.Required(field): _SECRET}),
-            description_placeholders={"name": self._name},
+            description_placeholders={"name": self._name, **HELP},
             errors=errors,
         )
 
 
-class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
+class LumioOptionsFlow(SetupSteps):
     _battery: set[str]
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if self.source == START or self._take_over():  # right after pairing
+            return await self.async_step_setup()
         menu = [
+            "setup",
             "firmware",
             "assistant",
-            "assistant_advanced",
-            "assistant_reset",
             "security",
             "electricity",
         ]
@@ -512,146 +552,148 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
         return self.async_show_menu(
             step_id="init",
             menu_options=menu,
-            description_placeholders={"dashboards_url": DASHBOARDS_URL},
+            description_placeholders={"dashboards_url": ADD_DASHBOARD_URL},
         )
 
     async def async_step_assistant(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Gemini voice assistant (PLAN-038). A blank key keeps the stored one."""
-        voice = await self.hass.async_add_import_executor_job(
-            import_module, ".voice", __package__
-        )
+        """The whole Gemini voice assistant on one page (PLAN-038, PLAN-039).
+
+        What people change comes first. The rest is folded away, and a setting that
+        does nothing here is not shown: it keeps its value.
+        """
+        voice = await self._module("voice")
+        status = voice.async_status(self.hass, self.config_entry)
+        first, more, shown = await self._assistant_fields(voice, status)
         errors = {}
         if user_input is not None:
+            fields = {**user_input, **user_input.get(_MORE, {})}
             try:
                 await voice.async_configure(
                     self.hass,
                     self.config_entry,
-                    api_key=user_input.get("api_key") or None,
-                    name=user_input.get("name"),
-                    rules=user_input.get("rules"),
-                    language=user_input.get("language"),
-                    tts=user_input.get("tts"),
+                    api_key=fields.get("api_key") or None,
+                    name=fields.get("name"),
+                    rules=None if fields.get("restore_rules") else fields.get("rules"),
+                    reset=fields.get("restore_rules", False),
+                    language=fields.get("language"),
+                    tts_mode=fields.get("tts"),
+                    # A field that was shown and is now empty clears the setting.
+                    tts_voice=fields.get("tts_voice", "")
+                    if "tts_voice" in more
+                    else None,
+                    offline_voice=fields.get("offline_voice", "")
+                    if "offline_voice" in more
+                    else None,
+                    cloud_stt=fields.get("cloud_stt"),
+                    session={
+                        key: int(fields[key]) if spec[0] is int else fields[key]
+                        for key, spec in VOICE_SESSION.items()
+                        if key in fields
+                    },
+                    wake_word={
+                        "enabled": fields["wake_word"],
+                        "id": fields.get("wake_word_id") or shown["wake_word_id"],
+                    },
+                    # The user turns the phrase on for this panel: it follows.
+                    turn_on=fields["wake_word"] and not shown["wake_word"],
                 )
             except HomeAssistantError as err:
-                errors["base"] = _VOICE_ERRORS.get(err.translation_key, "unknown")
+                errors["base"] = VOICE_ERRORS.get(err.translation_key, "unknown")
             else:
                 return self.async_abort(reason="assistant_saved")
-        status = voice.async_status(self.hass, self.config_entry)
-        defaults = {
-            k: status[k] for k in ("name", "rules", "language", "tts") if status.get(k)
-        }
-        defaults.setdefault("tts", "fast")
-        schema = vol.Schema(
-            {
-                vol.Optional("api_key"): _SECRET,
-                vol.Optional("name"): vol.All(str, vol.Length(min=1, max=40)),
-                vol.Optional("rules"): TextSelector(TextSelectorConfig(multiline=True)),
-                vol.Optional("language"): vol.In(("vi", "en")),
-                vol.Optional("tts"): SelectSelector(
-                    SelectSelectorConfig(
-                        options=["fast", "natural"],
-                        translation_key="voice_tts",
-                        mode=SelectSelectorMode.LIST,
-                    )
-                ),
-            }
-        )
+        # Without a key the next thing to do is to get one.
+        picture = "voice-use" if status["key_hint"] else "voice-key"
         return self.async_show_form(
             step_id="assistant",
             data_schema=self.add_suggested_values_to_schema(
-                schema, user_input or defaults
+                vol.Schema(
+                    {**first, vol.Required(_MORE): section(vol.Schema(more), _FOLDED)}
+                ),
+                user_input or {**shown, _MORE: shown},
             ),
             errors=errors,
             description_placeholders={
+                "key_url": API_KEY_URL,
                 "key_hint": status["key_hint"] or "—",
-                "agent": status["conversation_agent"] or "—",
-                # PLAN-050 B06: local-only Vietnamese speech suggestion.
-                "local_stt": voice_defaults.LOCAL_STT_MODEL,
-                "local_tts": voice_defaults.LOCAL_TTS_VOICE,
+                "picture": f"{PICTURES_URL}/{picture}",
             },
         )
 
-    async def async_step_assistant_advanced(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """PLAN-039 Gemini voice and conversation session settings."""
-        voice = await self.hass.async_add_import_executor_job(
-            import_module, ".voice", __package__
+    async def _assistant_fields(
+        self, voice: ModuleType, status: dict[str, Any]
+    ) -> tuple[dict[vol.Marker, Any], dict[vol.Marker, Any], dict[str, Any]]:
+        """Fields of the page, fields of its folded part, and the values they show."""
+        wake, session = status["wake_word"], status["session"]
+        words = dict(await voice.async_wake_words(self.hass))
+        word = wake["id"] or (
+            WAKE_WORD if WAKE_WORD in words else next(iter(words), None)
         )
-        errors = {}
-        if user_input is not None:
-            fields = dict(user_input)
-            tts_voice = fields.pop("tts_voice", "")
-            offline_voice = fields.pop("offline_voice", "")
-            cloud_stt = fields.pop("cloud_stt", None)  # shown only with google_cloud
-            wake_word = {
-                "enabled": fields.pop("wake_word_enabled", False),
-                "id": fields.pop("wake_word_id", None) or None,
-            }
-            session = {k: int(v) if k in _INT_SESSION else v for k, v in fields.items()}
-            try:
-                await voice.async_configure(
-                    self.hass,
-                    self.config_entry,
-                    tts_voice=tts_voice,
-                    session=session,
-                    wake_word=wake_word,
-                    offline_voice=offline_voice,
-                    cloud_stt=cloud_stt,
-                )
-            except HomeAssistantError as err:
-                errors["base"] = _VOICE_ERRORS.get(err.translation_key, "unknown")
-            else:
-                return self.async_abort(reason="assistant_saved")
-        status = voice.async_status(self.hass, self.config_entry)
-        voices = voice.tts_voices(self.hass, self.config_entry)
-        words = await voice.async_wake_words(self.hass)
-        schema: dict[vol.Marker, Any] = {
-            vol.Optional("tts_voice"): SelectSelector(
-                SelectSelectorConfig(
-                    options=[
-                        SelectOptionDict(value=v, label=label) for v, label in voices
-                    ],
-                    custom_value=True,
-                    mode=SelectSelectorMode.DROPDOWN,
-                )
-            )
+        shown = {
+            **session,
+            "wake_word": wake["enabled"],
+            "wake_word_id": word,
+            "tts": status["tts_mode"] or "fast",
+            "language": status["language"] or self._language,
+            "cloud_stt": status.get("cloud_stt", False),
+            **{
+                key: status[key]
+                for key in ("name", "rules", "tts_voice", "offline_voice")
+                if status.get(key)
+            },
         }
+        first: dict[vol.Marker, Any] = {}
+        more: dict[vol.Marker, Any] = {}
+        (more if status["key_hint"] else first)[vol.Optional("api_key")] = _SECRET
+        first[vol.Required("wake_word")] = BooleanSelector()
+        if words:
+            assert word is not None
+            words.setdefault(word, voice.phrase(word))  # chosen on another engine
+            first[vol.Required("wake_word_id")] = _dropdown(words)
+        first[vol.Required("follow_up")] = BooleanSelector()
+        first[vol.Required("tts")] = SelectSelector(
+            SelectSelectorConfig(
+                options=["fast", "natural"],
+                translation_key="voice_tts",
+                mode=SelectSelectorMode.LIST,
+            )
+        )
+        first[vol.Optional("name")] = vol.All(str, vol.Length(min=1, max=40))
+        first[vol.Required("language")] = SelectSelector(
+            SelectSelectorConfig(
+                options=["vi", "en"],
+                translation_key="voice_language",
+                mode=SelectSelectorMode.LIST,
+            )
+        )
+        more[vol.Optional("rules")] = TextSelector(TextSelectorConfig(multiline=True))
+        more[vol.Optional("restore_rules", default=False)] = BooleanSelector()
+        if shown["tts"] == "natural" or "tts_voice" in shown:
+            more[vol.Optional("tts_voice")] = _dropdown(
+                dict(voice.tts_voices(self.hass, self.config_entry)), custom=True
+            )
         runtime = getattr(self.config_entry, "runtime_data", None)
         store = getattr(runtime, "voice_firmware", None)
-        packs = voice_packs(store.latest_manifest() if store else None)
-        schema[vol.Optional("offline_voice")] = SelectSelector(
-            SelectSelectorConfig(
-                options=[
-                    SelectOptionDict(
-                        value=p["package"],
-                        label=f"{p['package']} {p['versionName']}",
-                    )
-                    for p in packs
-                ],
-                custom_value=True,
-                mode=SelectSelectorMode.DROPDOWN,
-            )
-        )
+        packs = {
+            pack["package"]: f"{pack['package']} {pack['versionName']}"
+            for pack in voice_packs(store.latest_manifest() if store else None)
+        }
+        if packs or "offline_voice" in shown:
+            more[vol.Optional("offline_voice")] = _dropdown(packs, custom=True)
         if voice.cloud_stt_entity(self.hass):
             # PLAN-075 b7: Google Cloud STT, only once HA has that integration.
-            schema[vol.Required("cloud_stt")] = BooleanSelector()
-        schema[vol.Required("wake_word_enabled")] = BooleanSelector()
-        schema[vol.Optional("wake_word_id")] = SelectSelector(
-            SelectSelectorConfig(
-                options=[SelectOptionDict(value=w, label=label) for w, label in words],
-                custom_value=True,
-                mode=SelectSelectorMode.DROPDOWN,
-            )
-        )
-        for key, (kind, low, high, _) in VOICE_SESSION.items():
+            more[vol.Required("cloud_stt")] = BooleanSelector()
+        for key, (kind, low, high, default) in VOICE_SESSION.items():
+            if key == "follow_up" or (
+                key not in _SESSION_SHOWN and session[key] == default
+            ):
+                continue
             if kind is bool:
-                schema[vol.Required(key)] = BooleanSelector()
+                more[vol.Required(key)] = BooleanSelector()
                 continue
             assert low is not None and high is not None  # int settings have bounds
-            schema[vol.Required(key)] = NumberSelector(
+            more[vol.Required(key)] = NumberSelector(
                 NumberSelectorConfig(
                     min=low,
                     max=high,
@@ -659,21 +701,7 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
                     mode=NumberSelectorMode.SLIDER,
                 )
             )
-        suggested = {
-            **status["session"],
-            "tts_voice": status["tts_voice"] or "",
-            "wake_word_enabled": status["wake_word"]["enabled"],
-            "wake_word_id": status["wake_word"]["id"] or "",
-            "offline_voice": status["offline_voice"] or "",
-            "cloud_stt": status.get("cloud_stt", False),
-        }
-        return self.async_show_form(
-            step_id="assistant_advanced",
-            data_schema=self.add_suggested_values_to_schema(
-                vol.Schema(schema), user_input or suggested
-            ),
-            errors=errors,
-        )
+        return first, more, shown
 
     async def async_step_security(
         self, user_input: dict[str, Any] | None = None
@@ -701,23 +729,6 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
             ),
             description_placeholders={"stored": "✓" if stored else "—"},
         )
-
-    async def async_step_assistant_reset(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Confirm, then restore the template name and rules."""
-        if user_input is not None:
-            voice = await self.hass.async_add_import_executor_job(
-                import_module, ".voice", __package__
-            )
-            try:
-                await voice.async_configure(self.hass, self.config_entry, reset=True)
-            except HomeAssistantError as err:
-                return self.async_abort(
-                    reason=_VOICE_ERRORS.get(err.translation_key, "unknown")
-                )
-            return self.async_abort(reason="assistant_reset_done")
-        return self.async_show_form(step_id="assistant_reset")
 
     async def async_step_set_wifi(
         self, user_input: dict[str, Any] | None = None
@@ -757,7 +768,12 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
                 errors["base"] = err.translation_key
             else:
                 return self.async_abort(reason=f"{cmd}_complete")
-        return self.async_show_form(step_id=cmd, data_schema=schema, errors=errors)
+        return self.async_show_form(
+            step_id=cmd,
+            data_schema=schema,
+            description_placeholders=HELP,
+            errors=errors,
+        )
 
     async def async_step_electricity(
         self, user_input: dict[str, Any] | None = None
@@ -801,6 +817,7 @@ class LumioOptionsFlow(config_entries.OptionsFlowWithReload):
         )
         return self.async_show_form(
             step_id="electricity",
+            description_placeholders=HELP,
             data_schema=self.add_suggested_values_to_schema(
                 schema, user_input or defaults
             ),

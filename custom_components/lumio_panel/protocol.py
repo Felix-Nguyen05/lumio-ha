@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import logging
 import re
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -27,6 +28,7 @@ V1_COMMANDS = frozenset(
         "unpair",
     }
 )
+CAP_MESSAGE = "message"  # contract C-050
 CONTROL_COMMANDS = {
     "ha_credentials",
     "config",
@@ -41,9 +43,6 @@ CONTROL_COMMANDS = {
     "set_layout",
     "media_play",
     "media_stop",
-    "set_dev_mode",
-    "collect_logs",
-    "rollback",
     "set_channel",
     "camera_snapshot",
     "show_page",
@@ -55,13 +54,12 @@ CONTROL_COMMANDS = {
     "energy_summary",  # PLAN-050 B17, contract C-015
     "energy_roles",  # contract C-033
     "simple_mode",  # PLAN-050 B11, contract C-012
+    "maintenance",  # contract C-046
+    CAP_MESSAGE,
     "camera_stills",  # contract C-028
     "camera_stream",  # contract C-029
 }
-_ENUM_COMMANDS = {
-    "rollback": ("kind", ("app", "rom")),
-    "set_channel": ("channel", ("stable", "beta")),
-}
+_ENUM_COMMANDS = {"set_channel": ("channel", ("stable", "beta"))}
 # PLAN-048 cap `analytics_v1` (one flag, not a cap per command).
 ANALYTICS_COMMANDS = frozenset(
     {"set_analytics", "analytics_pull", "analytics_ack", "analytics_wipe"}
@@ -77,15 +75,23 @@ ACCENT_COMMANDS = frozenset({"set_accent"})
 # LM-2612-0304 cap `wallpaper`: home screen wallpaper (wallpaper.py).
 CAP_WALLPAPER = wallpaper.CAP_WALLPAPER
 WALLPAPER_COMMANDS = frozenset({wallpaper.COMMAND})
+# C-045: `voice_config` may carry `turn_on`, the user's yes to the assistant.
+CAP_VOICE_TURN_ON = "voice_turn_on"
 UPDATE_CHANNELS = ("stable", "beta")  # C-022a, the app only
-# C-036 cap `packs`: themes, icon sets and sound sets the panel downloads by itself.
+# C-036 cap `packs`: themes, icon, sound and card sets the panel downloads by itself.
 CAP_PACKS = "packs"
 PACK_COMMANDS = frozenset(
     {"pack_install", "pack_look_back", "pack_cancel", "pack_remove"}
 )
-PACK_DEFAULTS = ("theme-default", "icons-default", "sfx-default")
-_PACK_ID = re.compile(r"(theme|icons|sfx|house|scene|tiles)-[a-z0-9-]{1,40}")
-_MAX_PACKS = 32
+PACK_DEFAULTS = (
+    "theme-default",
+    "icons-default",
+    "sfx-default",
+    "tiles-default",
+    "scene-default",
+)
+_PACK_ID = re.compile(r"(theme|icons|sfx|house|scene|tiles|intro|set)-[a-z0-9-]{1,40}")
+_MAX_PACKS = 64  # a panel keeps 32, and season sets on top: those only name packs
 ACCENT_IDS = (
     "red",
     "coral",
@@ -180,8 +186,14 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     "pack_job": dict,
     "icon_set": str,
     "sfx_set": str,
+    "tile_set": str,
+    "scene_set": str,
+    "look_set": str,
     "screensaver_clock": str,
     "screensaver_clocks": list,
+    "area_id": (str, type(None)),  # C-045: the room chosen on the panel
+    "maintenance": dict,  # C-046, checked in merge_state
+    "panel_name": str,  # C-045: and the name typed there
     **_CONFIG_TYPES,
     **dict.fromkeys(_CHOICES.values(), list),
     "settings_visible": bool,
@@ -258,6 +270,10 @@ class Hello:
     # C-043: domains and sensor classes drawn besides those of every panel.
     entity_domains: list[str] | None = None
     sensor_classes: list[str] | None = None
+    # C-049: cards of time and date, as energy_tiles.
+    day_tiles: dict[str, list[str]] | None = None
+    # C-048: cards of its own besides clock, weather and energy, such as lumio_house.
+    widgets: list[str] | None = None
 
 
 def fingerprint(cert_der: bytes) -> str:
@@ -291,24 +307,25 @@ def pair_proof(
     return hmac.digest(code.encode("ascii"), message, "sha256").hex()
 
 
-_ENERGY_TILE = re.compile(r"energy_[a-z0-9_]+(@[a-z0-9_]+(\.[a-z0-9-]+)?)?")
-_ENERGY_TILE_SIZES = ("1x1", "2x1", "2x2", "4x2")
-_MAX_ENERGY_TILES = 64
+_OWN_TILE = re.compile(r"(energy|day)_[a-z0-9_]+(@[a-z0-9_]+(\.[a-z0-9-]+)?)?")
+_OWN_TILE_SIZES = ("1x1", "2x1", "2x2", "4x2")
+_MAX_OWN_TILES = 64
 
 
-def _energy_tiles(value: object) -> dict[str, list[str]] | None:
-    """C-034: the first 64 well-formed rows; an odd one must not break the hello."""
+def _own_tiles(kind: str, value: object) -> dict[str, list[str]] | None:
+    """C-034, C-049: the first 64 well-formed rows; an odd one breaks no hello."""
     if not isinstance(value, dict):
         return None
     rows = [
         (tile, sizes)
         for tile, sizes in value.items()
         if len(tile) <= _MAX_TILE_ID
-        and _ENERGY_TILE.fullmatch(tile)
+        and (own := _OWN_TILE.fullmatch(tile))
+        and own[1] == kind
         and isinstance(sizes, list)
-        and all(size in _ENERGY_TILE_SIZES for size in sizes)
+        and all(size in _OWN_TILE_SIZES for size in sizes)
     ]
-    return dict(rows[:_MAX_ENERGY_TILES])
+    return dict(rows[:_MAX_OWN_TILES])
 
 
 _MAX_NAMES = 32
@@ -359,10 +376,12 @@ def parse_hello(msg: Any) -> Hello:
         msg["paired"],
         V1_COMMANDS.union(caps),
         layout_version,
-        _energy_tiles(msg.get("energy_tiles")),
+        _own_tiles("energy", msg.get("energy_tiles")),
         _names(msg.get("binary_sensor_classes")),
         _names(msg.get("entity_domains")),
         _names(msg.get("sensor_classes")),
+        _own_tiles("day", msg.get("day_tiles")),
+        _names(msg.get("widgets")),
     )
 
 
@@ -766,8 +785,13 @@ def _valid_pack_args(cmd: str, args: dict[str, Any]) -> bool:
     if pack in PACK_DEFAULTS:  # built in: no version, nothing to try or to store
         return "version" not in args and args.get("mode") == "use"
     version = args.get("version")
-    # Sounds have no trial: somebody at the panel listens to them there.
-    modes = ("use", "store") if pack.startswith("sfx-") else ("use", "try", "store")
+    # Sounds and standby screens have no trial from here: somebody at the panel tries
+    # them there. An intro plays by itself when its theme is new.
+    modes = {
+        "sfx": ("use", "store"),
+        "scene": ("use", "store"),
+        "intro": ("store",),
+    }.get(pack.split("-")[0], ("use", "try", "store"))
     return type(version) is int and version > 0 and args.get("mode") in modes
 
 
@@ -791,6 +815,63 @@ def valid_accent(value: object) -> bool:
     )
 
 
+MAX_REASON = 120  # C-046
+_MAX_TIME = 253402300799  # seconds since 1970, the end of year 9999
+
+
+def _valid_time(value: Any) -> bool:
+    return type(value) is int and 0 < value <= _MAX_TIME
+
+
+MAX_MESSAGE, MAX_SENDER = 200, 80
+_DEVICE_ID = re.compile(r"[0-9a-f]{32}")
+
+
+def _valid_line(value: Any, most: int) -> bool:
+    return (
+        isinstance(value, str)
+        and 0 < len(value.strip()) <= most
+        and not any(unicodedata.category(c) == "Cc" for c in value.strip())
+    )
+
+
+def valid_message(args: dict[str, Any]) -> bool:
+    """C-050 `message`: {text, from, from_device?}, the last when it can be answered."""
+    device = args.get("from_device")
+    return (
+        {"text", "from"} <= args.keys() <= {"text", "from", "from_device"}
+        and _valid_line(args["text"], MAX_MESSAGE)
+        and _valid_line(args["from"], MAX_SENDER)
+        and (
+            "from_device" not in args
+            or (isinstance(device, str) and _DEVICE_ID.fullmatch(device) is not None)
+        )
+    )
+
+
+def valid_maintenance_args(args: dict[str, Any]) -> bool:
+    """C-046 `maintenance`: {enabled, reason?, until?}, the last two only to start."""
+    return (
+        type(args.get("enabled")) is bool
+        and args.keys()
+        <= ({"enabled", "reason", "until"} if args["enabled"] else {"enabled"})
+        and ("reason" not in args or _valid_line(args["reason"], MAX_REASON))
+        and ("until" not in args or _valid_time(args["until"]))
+    )
+
+
+def valid_maintenance(value: Any) -> bool:
+    """C-046 state: {on, reason, until, since}; None: not given."""
+    return (
+        isinstance(value, dict)
+        and value.keys() == {"on", "reason", "until", "since"}
+        and type(value["on"]) is bool
+        and (value["reason"] is None or _valid_line(value["reason"], MAX_REASON))
+        and all(value[k] is None or _valid_time(value[k]) for k in ("until", "since"))
+    )
+
+
+_MAX_PANEL_NAME = 128
 _LOOSE_KEYS: dict[str, Callable[[Any], bool]] = {
     "accent": valid_accent,
     "wallpaper": wallpaper.valid,
@@ -800,6 +881,11 @@ _LOOSE_KEYS: dict[str, Callable[[Any], bool]] = {
     "update_found": _valid_update_found,
     "packs": valid_packs,
     "pack_job": valid_pack_job,
+    "area_id": lambda value: value is None or isinstance(value, str),  # C-045
+    "maintenance": valid_maintenance,
+    "panel_name": lambda value: (
+        isinstance(value, str) and 0 < len(value.strip()) <= _MAX_PANEL_NAME
+    ),
 }
 
 
@@ -913,6 +999,10 @@ def validate_args(  # noqa: PLR0912 -- one branch per command family
         valid = valid_energy_roles(args)
     elif cmd == "simple_mode":
         valid = valid_simple_mode(args)
+    elif cmd == "maintenance":
+        valid = valid_maintenance_args(args)
+    elif cmd == CAP_MESSAGE:
+        valid = valid_message(args)
     elif cmd == "camera_stills":
         valid = _valid_camera_stills(args)
     elif cmd == "camera_stream":
@@ -941,18 +1031,17 @@ _EMPTY_COMMANDS = frozenset(
     {
         "reset_pin",
         "media_stop",
-        "collect_logs",
         "camera_snapshot",
         "backup_now",
         "restore_backup",
         "voice_end",
     }
 )
-_TIMED_TOGGLE_DEFAULTS = {"kiosk": 10, "set_dev_mode": _MAX_MINUTES}
+_KIOSK_MINUTES = 10
 
 
-def _valid_timed_toggle(cmd: str, args: dict[str, Any]) -> bool:
-    minutes = args.get("minutes", _TIMED_TOGGLE_DEFAULTS[cmd])
+def _valid_kiosk(args: dict[str, Any]) -> bool:
+    minutes = args.get("minutes", _KIOSK_MINUTES)
     return (
         args.keys() <= {"enabled", "minutes"}
         and type(args.get("enabled")) is bool
@@ -977,8 +1066,8 @@ def _valid_camera_stills(args: dict[str, Any]) -> bool:
 def _valid_simple_control_args(cmd: str, args: dict[str, Any]) -> bool | None:
     if cmd in _EMPTY_COMMANDS:
         return not args
-    if cmd in _TIMED_TOGGLE_DEFAULTS:
-        return _valid_timed_toggle(cmd, args)
+    if cmd == "kiosk":
+        return _valid_kiosk(args)
     if cmd == "voice_config":
         return _valid_voice_config(args)
     if cmd == "show_camera":
@@ -997,9 +1086,9 @@ def _valid_simple_control_args(cmd: str, args: dict[str, Any]) -> bool | None:
 # PLAN-039 voice session settings: (type, minimum, maximum, default).
 VOICE_SESSION: dict[str, tuple[type[Any], int | None, int | None, bool | int]] = {
     "follow_up": (bool, None, None, True),
-    "follow_up_window_s": (int, 2, 15, 6),
+    "follow_up_window_s": (int, 2, 15, 8),
     "end_silence_ms": (int, 300, 2000, 700),
-    "max_turns": (int, 1, 20, 5),
+    "max_turns": (int, 1, 20, 10),
     "session_idle_s": (int, 10, 600, 60),
     "chime": (bool, None, None, True),
 }
@@ -1036,12 +1125,49 @@ def _valid_pushed_wake(wake: object) -> bool:
     )
 
 
+def _valid_turn_on(ask: object) -> bool:
+    """C-045: {"id": 16 hex digits, "listen": bool}."""
+    return (
+        isinstance(ask, dict)
+        and ask.keys() == {"id", "listen"}
+        and isinstance(ask["id"], str)
+        and re.fullmatch("[0-9a-f]{16}", ask["id"]) is not None
+        and type(ask["listen"]) is bool
+    )
+
+
+MAX_WAKE_WORDS = 50
+# What the panel's own assistant page shows and edits; a panel may ignore them.
+_VOICE_TEXT = {"name": 40, "rules": 4000, "language": 2}
+
+
+def _valid_wake_words(words: object) -> bool:
+    return (
+        isinstance(words, list)
+        and len(words) <= MAX_WAKE_WORDS
+        and all(
+            isinstance(word, dict)
+            and word.keys() == {"id", "name"}
+            and all(isinstance(text, str) and text for text in word.values())
+            for word in words
+        )
+    )
+
+
 def _valid_voice_config(args: dict[str, Any]) -> bool:
     pipeline = args.get("pipeline_id")
     return (
-        args.keys() - {"wake_word", "offline_voice"}
+        args.keys()
+        - {"wake_word", "offline_voice", "turn_on", "wake_words", *_VOICE_TEXT}
         == {"configured", "pipeline_id", "tts_mode", "session"}
+        and all(
+            isinstance(args[key], str) and 0 < len(args[key]) <= most
+            for key, most in _VOICE_TEXT.items()
+            if key in args
+        )
+        and ("wake_words" not in args or _valid_wake_words(args["wake_words"]))
         and ("wake_word" not in args or _valid_pushed_wake(args["wake_word"]))
+        and ("turn_on" not in args or _valid_turn_on(args["turn_on"]))
         and (
             args.get("offline_voice") is None
             or (
@@ -1057,6 +1183,13 @@ def _valid_voice_config(args: dict[str, Any]) -> bool:
     )
 
 
+_HOME_ID = re.compile(r"[0-9A-Za-z_-]{8,64}")  # as the app reads it: HomeChange.id
+
+
+def _is_home_id(value: object) -> bool:
+    return isinstance(value, str) and _HOME_ID.fullmatch(value) is not None
+
+
 def _valid_control_args(
     cmd: str, args: dict[str, Any], state: dict[str, Any] | None
 ) -> bool:
@@ -1064,12 +1197,14 @@ def _valid_control_args(
     if simple is not None:
         return simple
     if cmd == "ha_credentials":
+        home = args.get("home", "")  # only for a panel with the ha_home cap (C-018)
         valid = (
-            args.keys() == {"url", "token"}
+            args.keys() - {"home"} == {"url", "token"}
             and isinstance(args["url"], str)
             and args["url"].startswith(("https://", "http://"))
             and isinstance(args["token"], str)
             and bool(args["token"])
+            and ("home" not in args or _is_home_id(home))
         )
     elif cmd == "config":
         valid = _valid_config(args, state)

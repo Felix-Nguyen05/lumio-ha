@@ -5,14 +5,16 @@
 //
 // The placing rules are the panel's own, read in Panel 0.5.7 and 0.6.0. Line numbers below are 0.5.7 / 0.6.0. What a panel can draw is what it says:
 //   energy_tiles           energy tiles, and the Cameras board that came with them; 0.5.7 has neither
+//   day_tiles              cards of time and date (C-049), read together with energy_tiles
 //   binary_sensor_classes  device classes it draws besides the four both versions know, such as "window"; 1.0.0 is the first to send it
 //   entity_domains         domains it draws besides CONTROLS, such as "vacuum" (C-043)
 //   sensor_classes         classes of sensor it draws by itself besides the four of AUTO_CLASSES, such as "pm25" (C-043)
+//   widgets                cards of its own besides the clock, the weather and energy: "lumio_house" (C-048)
 // Humidifiers are the one thing it does not say. Panel 1.0.0 is the first to draw them, so there its version tells.
-import {arranged, needsNoRoom} from "./lumio-home-rule.js?v=2";
-import {panelSelects, parseWidget, widgetForms, widgetNames} from "./lumio-room-core.js?v=10";
-import {isOn, kindOf} from "./lumio-room-tiles.js?v=16";
-import {CARDS, VIA_WORDS} from "./lumio-manage-text.js?v=3";
+import {arranged, needsNoRoom} from "./lumio-home-rule.js?v=4";
+import {HOUSE, ownTiles, panelSelects, parseWidget, widgetForms, widgetNames, widgetStart} from "./lumio-room-core.js?v=12";
+import {isOn, kindOf} from "./lumio-room-tiles.js?v=18";
+import {CARDS, VIA_WORDS} from "./lumio-manage-text.js?v=4";
 
 // Every function that takes `ctx` reads {labels, registry, panel} from it, all optional:
 //   labels    answer of config/label_registry/list; without it the house has no labels, as on the panel
@@ -90,7 +92,7 @@ const drawsHumidifiers = (hass, panelId) => parseInt(hass.states?.[apps([hass.en
 
 /**
  * autoHome: the tiles Home Assistant keeps on a Home page nobody arranged (C-044), else null; `pages` then has no Home page.
- * @returns {{panelId, entity, online, known, revision, version, pages, autoHome, grids, rail, energy, binary, domains, sensors, humidifier}}
+ * @returns {{panelId, entity, online, known, revision, version, pages, autoHome, grids, rail, energy, binary, domains, sensors, widgets, humidifier}}
  */
 export function placement(hass, panelId) {
   const entity = panelSelects(hass).find(([, entry]) => entry.device_id === panelId && entry.translation_key === "layout_style")?.[0];
@@ -99,10 +101,10 @@ export function placement(hass, panelId) {
   const humidifier = drawsHumidifiers(hass, panelId);
   if (last && (online ? last.attrs === attrs && last.panel.humidifier === humidifier : !last.panel.online)) return last.panel;
   const panel = online ? {panelId, entity, online, known: true, revision: attrs.revision, version: Number(attrs.layout_version) || 1,
-    pages: attrs.home_auto ? without(HOME, attrs.pages) : attrs.pages || {}, autoHome: attrs.home_auto ? attrs.pages[HOME] : null, grids: attrs.grids || {}, rail: list(attrs.rail?.boards), energy: attrs.energy_tiles || null,
-    binary: list(attrs.binary_sensor_classes), domains: list(attrs.entity_domains), sensors: list(attrs.sensor_classes), humidifier}
+    pages: attrs.home_auto ? without(HOME, attrs.pages) : attrs.pages || {}, autoHome: attrs.home_auto ? attrs.pages[HOME] : null, grids: attrs.grids || {}, rail: list(attrs.rail?.boards), energy: ownTiles(attrs),
+    binary: list(attrs.binary_sensor_classes), domains: list(attrs.entity_domains), sensors: list(attrs.sensor_classes), widgets: list(attrs.widgets), humidifier}
     : last ? {...last.panel, online: false}
-    : {panelId, entity: entity || null, online, known: false, revision: null, version: 1, pages: {}, autoHome: null, grids: {}, rail: [], energy: null, binary: [], domains: [], sensors: [], humidifier};
+    : {panelId, entity: entity || null, online, known: false, revision: null, version: 1, pages: {}, autoHome: null, grids: {}, rail: [], energy: null, binary: [], domains: [], sensors: [], widgets: [], humidifier};
   if (panel.known) layouts.set(panelId, {attrs, panel});
   return panel;
 }
@@ -178,7 +180,7 @@ export function canPlace(hass, id, page, ctx = {}) {
   const on = boards(hass, ctx.panel).map(board => board.id);
   const form = parseWidget(id)?.form;
   if (form || Object.hasOwn(CARDS, id)) {  // TileRules.tiles 92 / 99: 0.5.7 drops every widget but the clock and the weather
-    const ok = !form || Object.keys(ctx.panel?.energy || {}).some(key => parseWidget(key)?.form === form);
+    const ok = form ? Object.keys(ctx.panel?.energy || {}).some(key => parseWidget(key)?.form === form) : id !== HOUSE || list(ctx.panel?.widgets).includes(HOUSE);
     return {ok: ok && (page === undefined || on.includes(page)), why: ok ? "" : "why_unsupported", pages: ok ? on : []};
   }
   const why = refusal(hass, id, ctx);
@@ -195,18 +197,23 @@ export function ownPage(hass, id, ctx = {}) {
   return SCENE_DOMAINS.has(domainOf(id)) ? SCENES : area && pages.includes(area) ? area : HOME;
 }
 
+const COUNTED = new Set(["light", "climate", "lock", "camera", "cover", "fan"]);
+/** C-048: under the clock on a Home page nobody arranged, when there is something for it to count. */
+const leadsHome = (id, hass, ctx) => id === "clock" || id === HOUSE && canPlace(hass, id, HOME, ctx).ok
+  && Object.keys(hass.entities || {}).some(key => COUNTED.has(domainOf(key)) && drawn(hass, key, ctx) === 2 && !refusal(hass, key, ctx));
+
 /** On pages without a saved layout the clock leads Home, then come all devices of the page: TileRules.tiles 84-103 / 91-109. */
 export function isAuto(hass, id, page, ctx = {}) {
-  if (parseWidget(id) || Object.hasOwn(CARDS, id)) return id === "clock" && page === HOME;
+  if (parseWidget(id) || Object.hasOwn(CARDS, id)) return page === HOME && leadsHome(id, hass, ctx);
   return drawn(hass, id, ctx) === 2 && !!hass.entities?.[id] && canPlace(hass, id, page, ctx).ok;
 }
 
 /** TileRules.defaultSize 66-72 / 68-74 of TileCard.kindOf 141-150 / 184-193: a media player has no kind, so 1×1. */
 export function defaultSize(id) {
   const domain = domainOf(id);
-  if (["light", "scene", "script", "alarm_control_panel"].includes(domain)) return {w: 2, h: 1};
-  const large = ["cover", "climate", "camera"].includes(domain) || Object.hasOwn(CARDS, id) || parseWidget(id);
-  return large ? {w: 2, h: 2} : {w: 1, h: 1};
+  if (["light", "scene", "script", "alarm_control_panel", HOUSE].includes(domain)) return {w: 2, h: 1};
+  const large = ["cover", "climate", "camera"].includes(domain) || Object.hasOwn(CARDS, id);
+  return widgetStart(id) || (large ? {w: 2, h: 2} : {w: 1, h: 1});
 }
 
 const collator = hass => new Intl.Collator(hass.locale?.language || hass.language || undefined, {numeric: true});
@@ -232,7 +239,7 @@ export function autoTiles(hass, page, ctx = {}) {
     const {compare} = collator(hass);
     ids.sort((a, b) => compare(entityName(hass, a, hass.entities[a]), entityName(hass, b, hass.entities[b])));
   }
-  return (page === HOME ? ["clock", ...ids] : ids).map(id => ({id, ...defaultSize(id)}));
+  return (page === HOME ? [...["clock", HOUSE].filter(id => leadsHome(id, hass, ctx)), ...ids] : ids).map(id => ({id, ...defaultSize(id)}));
 }
 
 // ---- rooms > devices > items ----
@@ -342,8 +349,8 @@ function finish(hass, row, area, ctx, mainEntry) {
   return row;
 }
 
-function lumioRows(energy) {
-  return ["clock", "weather", ...widgetForms(energy, [])].map(id => {
+function lumioRows(panel) {
+  return ["clock", "weather", ...list(panel?.widgets).filter(id => id === HOUSE), ...widgetForms(panel?.energy, [])].map(id => {
     const names = CARDS[id] || [0, 1].map(lang => widgetNames(id, lang).form), text = fold(names.join(" "));
     return {id, kind: "lumio", name: id, area: null, areas: [], type: "lumio", brand: "", model: "", via: [], labels: [], deviceIds: [],
       links: 0, disabled: false, blocked: false, leads: [id], text,
@@ -409,7 +416,7 @@ function buildTree(hass, ctx) {
   const place = new Map(floors.flatMap(floor => floor.areas).map((area, i) => [area.id, i]));
   const at = row => place.get(row.area) ?? place.size + (row.kind === "entity");
   rows.sort((a, b) => at(a) - at(b) || compare(a.name, b.name) || (a.id < b.id ? -1 : 1));
-  rows.unshift(...lumioRows(ctx.panel?.energy));
+  rows.unshift(...lumioRows(ctx.panel));
 
   const labelNames = new Map(list(ctx.labels).map(label => [label.label_id, label.name]));
   return {rows, floors, byId: new Map(rows.map(row => [row.id, row])),
@@ -422,7 +429,7 @@ const treeMemo = memo(buildTree);
 /** @returns {{rows, byId, byEntity, floors, facets}}, the same object until something it is made of changes. */
 export function deviceTree(hass, ctx = {}) {
   return treeMemo([hass.entities, hass.devices, hass.areas, hass.floors, shapeOf(hass.states), ctx.labels, ctx.registry,
-    widgetForms(ctx.panel?.energy, []).join(), list(ctx.panel?.binary).join(), !!ctx.panel?.humidifier, hass.locale?.language, hass.localize], hass, ctx);
+    widgetForms(ctx.panel?.energy, []).join(), list(ctx.panel?.binary).join(), list(ctx.panel?.widgets).join(), !!ctx.panel?.humidifier, hass.locale?.language, hass.localize], hass, ctx);
 }
 
 const waiting = memo((hass, panel, placed) => deviceTree(hass, {panel}).rows.filter(row => row.leads.some(id => drawn(hass, id, {panel}) === 2) && !row.disabled && !row.areas.length
@@ -450,7 +457,7 @@ const screenMemo = memo((hass, ctx) => {
   if (kept) {
     open.splice(open.indexOf(HOME), 1);
     for (const {id} of kept) put(id, HOME, true, canPlace(hass, id, HOME, ctx).why);
-  } else if (open.includes(HOME)) put("clock", HOME, true);
+  } else if (open.includes(HOME)) for (const id of ["clock", HOUSE]) if (leadsHome(id, hass, ctx)) put(id, HOME, true);
   if (open.length) for (const id of Object.keys(hass.entities || {})) {
     if (drawn(hass, id, ctx) !== 2 || refusal(hass, id, ctx)) continue;
     const domain = domainOf(id), area = panelArea(hass, id);
@@ -465,7 +472,7 @@ export function onScreen(hass, ctx = {}) {
   const panel = ctx.panel;
   if (!panel?.known) return null;
   return screenMemo([hass.entities, hass.devices, hass.areas, shapeOf(hass.states), ctx.labels, ctx.registry, panel.panelId, panel.pages,
-    panel.rail, panel.energy, panel.binary, panel.humidifier], hass, ctx);
+    panel.rail, panel.energy, panel.binary, panel.widgets, panel.humidifier], hass, ctx);
 }
 
 // Placed all the same, these may show: the panel's own setup can have ticked them.

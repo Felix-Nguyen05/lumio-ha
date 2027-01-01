@@ -25,8 +25,12 @@ troubleshooting): [English](../../docs/reference.md) ·
 4. If discovery misses a TLS panel, choose **Add integration → Lumio Panel**,
    enter the panel address and port (default `8766`), then enter the pairing
    code. Open the new device to try the backlight control.
+5. Answer the two questions that follow: the room, and the voice assistant (it needs a
+   free Google AI Studio key; you can skip it). Lumio sets up the rest and lists what
+   works.
 
-To get the **Lumio** dashboard, open [Dashboards](https://my.home-assistant.io/redirect/lovelace_dashboards/),
+To get the **Lumio** dashboard, click **Add the Lumio page to the sidebar** at the end of
+those questions. Or open [Dashboards](https://my.home-assistant.io/redirect/lovelace_dashboards/),
 choose **Add dashboard**, then **Lumio** under **Community dashboards** (reload the
 page if it is not listed). Or paste this in the raw configuration editor of a new
 dashboard:
@@ -80,6 +84,9 @@ Assistant. The selected panel must support the action.
 | `lumio_panel.set_settings_visible` | Admin only. Set `visible` to show or hide Settings. On supported panels, optional `escape` (default `true`) controls access by holding the logo for five seconds and entering the PIN. |
 | `lumio_panel.set_kiosk` | Admin only. Set `enabled` to `true` to lock, or `false` to unlock temporarily for `minutes` (1–60, default 10). |
 | `lumio_panel.set_simple_mode` | Admin only. Turn the simple (guest) screen on or off with `enabled`; optional `tiles` picks 4–6 lights, covers, climate, fans, switches, media players, scenes or scripts. Also available as the *Simple mode* switch on newer panels. |
+| `lumio_panel.set_maintenance` | Admin only. `enabled: true` starts maintenance mode, with an optional `reason` (one line, up to 120 characters) and `until` (expected end, only shown); `enabled: false` ends it. The Settings PIN on the panel ends it, too. Also available as the *Maintenance mode* switch. |
+| `lumio_panel.copy_settings` | Admin only. Copies the layout, theme colour, screensaver and wallpaper from `source_device_id` to up to 8 panels in `target_device_id`. `parts` picks what to copy. Only a preview by default; set `dry_run: false` to copy. Returns what became of each part, and why. |
+| `lumio_panel.undo_copy` | Admin only. Returns one panel to its settings from before the last copy, within 7 days. If the panel was edited after the copy nothing changes, unless `force: true` is set. |
 | `lumio_panel.reset_pin` | Admin only. Requires a new PIN to be set on the panel the next time Settings is opened. Only `device_id` is required. |
 | `lumio_panel.set_screensaver` | Admin only. Sends `config`, a screensaver patch such as `{"preset": "photo"}` or `{"background": {"dim": 50}}`. Returns the new `revision`. |
 | `lumio_panel.add_screensaver_image` | Admin only. Adds a local Media image (`media_content_id`) to the panel's photo library; optional `use` is `image` or `album`. |
@@ -124,8 +131,12 @@ trạng kết nối, hoặc kiểm tra bản cập nhật ứng dụng và Core.
 4. Nếu Home Assistant chưa phát hiện panel dùng TLS, chọn **Thêm tích hợp →
    Lumio Panel**, nhập địa chỉ và cổng của panel (mặc định `8766`), sau đó
    nhập mã ghép. Mở thiết bị vừa thêm để thử chỉnh đèn nền.
+5. Trả lời hai câu hỏi tiếp theo: phòng đặt panel và trợ lý giọng nói (cần khóa Google
+   AI Studio miễn phí, bỏ qua được). Lumio tự làm phần còn lại rồi liệt kê phần nào đã
+   chạy.
 
-Để có dashboard **Lumio**, mở [trang Dashboard](https://my.home-assistant.io/redirect/lovelace_dashboards/),
+Để có dashboard **Lumio**, bấm **Thêm trang Lumio vào thanh bên** ở cuối phần hỏi đó.
+Hoặc mở [trang Dashboard](https://my.home-assistant.io/redirect/lovelace_dashboards/),
 chọn **Thêm bảng điều khiển** (Add dashboard), rồi chọn **Lumio** ở nhóm **Bảng điều
 khiển cộng đồng** (Community dashboards); chưa thấy thì tải lại trang. Hoặc chọn
 **Bảng điều khiển mới từ đầu** và dán vào trình soạn thảo cấu hình thô:
@@ -178,6 +189,9 @@ Home Assistant. Thiết bị đã chọn phải hỗ trợ hành động tương
 | `lumio_panel.set_settings_visible` | Dành cho quản trị viên. Dùng `visible` để hiện hoặc ẩn Cài đặt. Với panel hỗ trợ, `escape` tùy chọn (mặc định `true`) cho phép mở Cài đặt bằng cách giữ logo 5 giây rồi nhập PIN. |
 | `lumio_panel.set_kiosk` | Dành cho quản trị viên. Đặt `enabled` thành `true` để khóa hoặc `false` để mở tạm trong `minutes` (1–60 phút, mặc định 10). |
 | `lumio_panel.set_simple_mode` | Dành cho quản trị viên. Bật hoặc tắt màn hình đơn giản (khách) bằng `enabled`; `tiles` (tùy chọn) chọn 4–6 đèn, rèm, điều hòa, quạt, công tắc, trình phát media, ngữ cảnh hoặc script. Panel mới có thêm công tắc *Chế độ đơn giản*. |
+| `lumio_panel.set_maintenance` | Dành cho quản trị viên. Bật chế độ bảo trì bằng `enabled: true`, kèm `reason` (một dòng, tối đa 120 ký tự) và `until` (giờ dự kiến xong, chỉ để hiện) nếu muốn; `enabled: false` để tắt. Mã PIN Cài đặt trên màn cũng tắt được. Có thêm công tắc *Chế độ bảo trì*. |
+| `lumio_panel.copy_settings` | Dành cho quản trị viên. Chép bố cục, màu chủ đề, màn chờ và hình nền từ `source_device_id` sang tối đa 8 màn trong `target_device_id`. `parts` chọn phần cần chép. Mặc định chỉ xem trước; đặt `dry_run: false` để chép thật. Trả về từng phần được chép hay không và vì sao. |
+| `lumio_panel.undo_copy` | Dành cho quản trị viên. Đưa một màn về như trước lần chép gần nhất, trong 7 ngày. Màn đã được sửa sau khi chép thì không đổi gì, trừ khi đặt `force: true`. |
 | `lumio_panel.reset_pin` | Dành cho quản trị viên. Yêu cầu đặt PIN mới tại panel ở lần mở Cài đặt kế tiếp. Chỉ cần `device_id`. |
 | `lumio_panel.set_screensaver` | Dành cho quản trị viên. Gửi `config`, phần thiết lập màn chờ cần đổi, ví dụ `{"preset": "photo"}` hoặc `{"background": {"dim": 50}}`. Trả `revision` mới. |
 | `lumio_panel.add_screensaver_image` | Dành cho quản trị viên. Thêm ảnh Media cục bộ (`media_content_id`) vào thư viện ảnh của panel; `use` tùy chọn là `image` hoặc `album`. |

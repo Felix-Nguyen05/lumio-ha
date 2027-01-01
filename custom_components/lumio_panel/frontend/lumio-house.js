@@ -2,17 +2,21 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // The Home page of the dashboard, the first one a customer sees: what needs a look, the scenes, the rooms and what runs.
 // Loaded by lumio-house-card in lumio-panel.js.
-import {areaIcon, h, icon} from "./lumio-dom.js?v=2";
-import {areaOf, attention, greeting, hourAt, indoor, nameOf, rooms, running, scenes, weather} from "./lumio-house-data.js?v=3";
-import {lastRule, onMain, readRule, review} from "./lumio-home-rule.js?v=2";
-import {Page, fold, line} from "./lumio-page.js?v=4";
-import {news, panels} from "./lumio-panels-data.js?v=2";
-import {backCalls, offCalls} from "./lumio-room-core.js?v=10";
-import {iconFor, kindOf, statusText, weatherIcon} from "./lumio-room-tiles.js?v=16";
+import {areaIcon, h, icon} from "./lumio-dom.js?v=4";
+import {areaOf, attention, greeting, hourAt, indoor, nameOf, rooms, running, scenes, weather} from "./lumio-house-data.js?v=5";
+import {lastRule, onMain, readRule, review} from "./lumio-home-rule.js?v=4";
+import {Page, fold, line} from "./lumio-page.js?v=6";
+import {news, panels} from "./lumio-panels-data.js?v=4";
+import {backCalls, isRunning, offCalls, onCalls} from "./lumio-room-core.js?v=12";
+import {iconFor, kindOf, statusText, weatherIcon} from "./lumio-room-tiles.js?v=18";
 
-const FEW = {scenes: 8, running: 6, look: 5};
+const FEW = {scenes: 8, running: 6, look: 5, often: 8};  // often: the styles show fewer on a narrow page
+const ASK_AGAIN = 600000;  // ms: other hours, other habits
 const ICONS = {smoke: "sensor_smoke_alarm", gas: "sensor_gas_alarm", monoxide: "sensor_gas_alarm", leak: "sensor_leak_alarm", alarm_on: "alarm_home", alarm_soon: "alarm_home",
   battery: "ui_warning", battery_at: "ui_warning", unheard: "sys_link_off"};
+/** What the list will look like. No names: they would pass for devices of the house. */
+const SOON = () => h("div.grid.soon", {"aria-hidden": "true", "data-k": "soon"}, ["dev_light_ceiling_on", "dev_fan", "dev_ac_on", "dev_curtain_open"].map((name, i) =>
+  h("div.room.thing" + (i ? "" : ".on"), {}, h("span.pic", {}, icon(name)), h("i.bar"), h("i.bar.short"), i < 3 && h("span.lamp", {"aria-pressed": String(!i)}, icon("sys_power")))));
 const isLight = state => state.entity_id.startsWith("light.");
 
 class House extends Page {
@@ -22,7 +26,8 @@ class House extends Page {
   constructor(root, options) {
     super(root, options, "house");
     readRule(this.hass).then(all => { this.all = all; this.redraw(); });
-    if (this.admin) import("./lumio-manage-data.js?v=7").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
+    if (this.admin) import("./lumio-manage-data.js?v=9").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
+    this.#ask();
     this.hass.callWS?.({type: "config/label_registry/list"}).then(labels => { this.labels = labels; this.redraw(); }, () => {});
     this.draw();
   }
@@ -48,14 +53,29 @@ class House extends Page {
       const state = this.hass.states[el.dataset.id];
       if (state) this.tell(offCalls([state]), this.t("off_done", nameOf(state)), backCalls([state]));
     },
+    power: el => {
+      const state = this.hass.states[el.dataset.id];
+      if (state && isRunning(state)) this.acts.off(el);
+      else if (state) this.tell(onCalls([state]), this.t("on_done", nameOf(state)));
+    },
   };
+  /** What is used most (C-047). An older integration does not know, then nothing is said about it. */
+  #ask() {
+    this.asked = Date.now();
+    this.hass.callWS?.({type: "lumio_panel/often_used"}).then(often => { this.often = often; this.redraw(); }, () => {});
+  }
+  draw() {
+    if (Date.now() - this.asked > ASK_AGAIN) this.#ask();
+    super.draw();
+  }
+
   #off(states, say) {
     if (states.length) this.tell(offCalls(states), this.t(say, states.length), backCalls(states));
   }
 
   view() {
     const {hass} = this, list = rooms(hass), shown = onMain(hass, this.all), on = running(hass, shown);
-    return [this.#top(list), this.#look(shown), this.#scenes(on), h("div.two", {"data-k": "two"}, this.#rooms(list), this.#running(on)), this.#unset(list)].filter(Boolean);
+    return [this.#top(list), this.#look(shown), this.#often(shown, list), this.#scenes(on), h("div.two", {"data-k": "two"}, this.#rooms(list), this.#running(on)), this.#unset(list)].filter(Boolean);
   }
 
   /** What does not stand here yet, for whoever can change that. */
@@ -94,6 +114,19 @@ class House extends Page {
   }
 
   #more(list, n) { return h("button.more", {"data-a": "more", "data-id": list, "data-k": "more", "aria-expanded": this.shown.has(list)}, this.shown.has(list) ? this.t("less") : this.t("more_n", n)); }
+
+  #often(shown, list) {
+    const {hass, t} = this, ids = (this.often?.entities || []).filter(id => hass.states[id] && shown(id)).slice(0, FEW.often);
+    if (!ids.length && !(this.often?.learning && list.length)) return null;
+    return h("section.often", {"data-k": "often"}, h("h2", {}, t("often")), ids.length ? h("div.grid", {}, ids.map(id => {
+      const state = hass.states[id], kind = kindOf(id), name = nameOf(state), room = areaOf(hass, id)?.name, now = statusText(kind, state, this.lang, hass);
+      const on = isRunning(state), power = (on ? offCalls : onCalls)([state]).length > 0;
+      // Locks, doors and gates open in Home Assistant's own dialog, never by one press here.
+      return h("div.room.thing" + (on ? ".on" : ""), {"data-k": id}, h("button.hit", {"data-a": "info", "data-id": id, "aria-label": [name, room, now].filter(Boolean).join(", ")}),
+        h("span.pic", {}, icon(iconFor(kind, state, id))), h("b.name", {}, name), h("small.air", {}, room), h("small.what", {}, now),
+        power && h("button.lamp", {"data-a": "power", "data-id": id, "aria-pressed": String(on), "aria-label": t(on ? "turn_off" : "turn_on", name)}, icon("sys_power")));
+    })) : h("p.calm", {}, icon("sys_info"), h("b", {}, t("learning")), h("span", {}, t("learning_d"))), !ids.length && SOON());
+  }
 
   #scenes(on) {
     const {t} = this, all = scenes(this.hass, this.labels), lit = on.some(isLight), many = all.length > FEW.scenes + 1;

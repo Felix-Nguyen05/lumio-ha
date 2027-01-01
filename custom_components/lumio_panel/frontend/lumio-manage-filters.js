@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q5: finding a device (D-028 §4 "Lọc", "Tìm"). One set of filters in three shells: a column, a row of menus, a sheet from
 // below. Each press applies at once. The numbers are those of filterTree: devices, by the other filters, not by the group's own.
-import {NO_ROOM, viaName} from "./lumio-manage-data.js?v=7";
-import {dialog, draw, giveFocus} from "./lumio-manage-sheets.js?v=7";
-import {areaIcon, h, icon, pageName, setAttr, setText, statusOf} from "./lumio-manage-ui.js?v=7";
+import {NO_ROOM, viaName} from "./lumio-manage-data.js?v=9";
+import {dialog, draw, giveFocus} from "./lumio-manage-sheets.js?v=9";
+import {areaIcon, h, icon, pageName, setAttr, setText, statusOf} from "./lumio-manage-ui.js?v=9";
 
 const TYPING_MS = 150, FEW = 8, MENU_WIDTH = 290;
 const STATUSES = ["wrong", "placed", "auto", "not_placed", "unsupported"];

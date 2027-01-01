@@ -6,11 +6,12 @@ from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.components.select import SelectEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import DOMAIN
+from .const import DOMAIN, UNUSED_LAYOUT
 from .coordinator import LumioConfigEntry
 from .entity import LumioControlEntity, discover_controls
 from .home_rule import is_automatic
@@ -53,9 +54,8 @@ async def async_setup_entry(
         async_add_entities,
         LumioLayoutSelect,
         {
-            "layout_style": ("set_layout", "style"),
-            "layout_density": ("set_layout", "density"),
-            "default_page": ("set_layout", "default_page"),
+            key: ("set_layout", field)
+            for key, field in {"layout_style": "style", **UNUSED_LAYOUT}.items()
         },
     )
     discover_controls(
@@ -104,6 +104,8 @@ class LumioSelect(LumioControlEntity, SelectEntity):
 
 
 class LumioLayoutSelect(LumioControlEntity, SelectEntity):
+    # Read by the cards, not a control for people: no panel draws by its options.
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
     # Layout snapshots can be large and change often; keep them out of history.
     _unrecorded_attributes = frozenset(
         {
@@ -112,12 +114,18 @@ class LumioLayoutSelect(LumioControlEntity, SelectEntity):
             "rail",
             "grids",
             "energy_tiles",
+            "day_tiles",
             "binary_sensor_classes",
             "entity_domains",
             "sensor_classes",
+            "widgets",
             "home_auto",
         }
     )
+
+    @property
+    def entity_registry_enabled_default(self) -> bool:
+        return self.translation_key not in UNUSED_LAYOUT
 
     @staticmethod
     def has_panel_state(data: Mapping[str, Any], state_key: str) -> bool:
@@ -148,12 +156,16 @@ class LumioLayoutSelect(LumioControlEntity, SelectEntity):
             # C-034: missing means the panel draws no energy tile.
             if hello.energy_tiles is not None:
                 attrs["energy_tiles"] = hello.energy_tiles
+            if hello.day_tiles is not None:  # C-049
+                attrs["day_tiles"] = hello.day_tiles
             if hello.binary_sensor_classes is not None:  # C-037
                 attrs["binary_sensor_classes"] = hello.binary_sensor_classes
             if hello.entity_domains is not None:  # C-043
                 attrs["entity_domains"] = hello.entity_domains
             if hello.sensor_classes is not None:
                 attrs["sensor_classes"] = hello.sensor_classes
+            if hello.widgets is not None:  # C-048
+                attrs["widgets"] = hello.widgets
             if is_automatic(self.hass, self.coordinator.config_entry, layout):  # C-044
                 attrs["home_auto"] = True
             return attrs

@@ -37,6 +37,8 @@ from .client import LinkCommandError
 from .const import DOMAIN
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from homeassistant.components.websocket_api.connection import ActiveConnection
     from homeassistant.core import Event
 
@@ -78,6 +80,9 @@ _CLASSES = {
 }
 _WIDE = frozenset({"light", "alarm_control_panel"})
 _LARGE = frozenset({"cover", "climate", "camera"})
+# C-048: the card that counts these for the whole home; without any it is empty.
+HOUSE = "lumio_house"
+_COUNTED = frozenset({"camera", "climate", "cover", "fan", "light", "lock"})
 # Never kept back: nobody should miss smoke because the sensor has no room yet.
 ALWAYS = frozenset({"smoke", "gas", "carbon_monoxide", "moisture"})
 
@@ -158,13 +163,10 @@ def _tile(entity_id: str) -> dict[str, Any]:
     }
 
 
-@callback
-def home_page(hass: HomeAssistant, hello: Hello) -> Page:
-    """The clock and what has a room, in the panel's own order and sizes.
-
-    Empty while nothing has a room: the panel then shows everything rather than an
-    empty wall.
-    """
+def _drawn(
+    hass: HomeAssistant, hello: Hello
+) -> Iterator[tuple[er.RegistryEntry, str | None, bool]]:
+    """What the panel can put on its home page: entity, class, whether it has a room."""
     areas = ar.async_get(hass).areas
     devices = dr.async_get(hass)
 
@@ -176,8 +178,6 @@ def home_page(hass: HomeAssistant, hello: Hello) -> Page:
         whole = devices.async_get(parent) if parent else None
         return any(part and part.area_id in areas for part in (device, whole))
 
-    found: list[tuple[int, str]] = []
-    placed = False
     for row in er.async_get(hass).entities.values():
         kind = row.device_class or row.original_device_class
         device = devices.async_get(row.device_id) if row.device_id else None
@@ -189,7 +189,20 @@ def home_page(hass: HomeAssistant, hello: Hello) -> Page:
             or not _draws(hello, row.domain, kind)
         ):
             continue
-        if has_room(row, device):
+        yield row, kind, has_room(row, device)
+
+
+@callback
+def home_page(hass: HomeAssistant, hello: Hello) -> Page:
+    """The clock and what has a room, in the panel's own order and sizes.
+
+    Empty while nothing has a room: the panel then shows everything rather than an
+    empty wall.
+    """
+    found: list[tuple[int, str]] = []
+    placed = False
+    for row, kind, has_room in _drawn(hass, hello):
+        if has_room:
             placed = placed or row.platform != DOMAIN
         elif row.domain != "alarm_control_panel" and not (
             row.domain == "binary_sensor" and kind in ALWAYS
@@ -199,7 +212,27 @@ def home_page(hass: HomeAssistant, hello: Hello) -> Page:
     if not placed:
         return []
     found.sort(key=lambda item: item[0])
-    return [{"id": "clock", "w": 2, "h": 2}, *(_tile(name) for _, name in found)]
+    page = [{"id": "clock", "w": 2, "h": 2}]
+    if HOUSE in (hello.widgets or ()) and any(
+        name.split(".", 1)[0] in _COUNTED for _, name in found
+    ):
+        page.append({"id": HOUSE, "w": 2, "h": 1})
+    return page + [_tile(name) for _, name in found]
+
+
+@callback
+def room_counts(hass: HomeAssistant, hello: Hello) -> tuple[int, int]:
+    """How many things the panel can show have a room, and how many still wait."""
+    rooms = [
+        has_room for row, _, has_room in _drawn(hass, hello) if row.platform != DOMAIN
+    ]
+    return sum(rooms), len(rooms) - sum(rooms)
+
+
+@callback
+def house_rule(hass: HomeAssistant) -> HomeRule:
+    """The rule of the house, loaded with the integration."""
+    return hass.data[_RULE]
 
 
 @callback

@@ -10,8 +10,20 @@ MANUFACTURER = "Lumio · Felix Nguyễn"
 LICENSE = "Apache-2.0"
 COPYRIGHT = "© 2026 Felix Nguyễn (Nguyễn Tiến Thành)"
 DEFAULT_PORT = 8766
-# Redirect "lovelace_dashboards" of My Home Assistant: Settings > Dashboards.
-DASHBOARDS_URL = "https://my.home-assistant.io/redirect/lovelace_dashboards/"
+# A page that is in no menu: opening it adds the Lumio dashboard (lumio-add.js).
+ADD_DASHBOARD = "lumio-add"
+ADD_DASHBOARD_URL = f"/{ADD_DASHBOARD}"
+# One panel's own page, /lumio-screen/<Link id>: "Visit" on its device page.
+SCREEN_PAGE = "lumio-screen"
+# Selects of the layout that the panel keeps but draws nothing by (app 1.2.0): what
+# opens first and how full a page is follow the pages themselves. Off by default.
+UNUSED_LAYOUT = {"layout_density": "density", "default_page": "default_page"}
+STATIC_URL = "/lumio_panel_static"  # the files under frontend/
+# The pictures of the panel in the texts of the flows, by language: {help}talk-vi.webp.
+HELP = {"help": f"{STATIC_URL}/help/"}
+API_KEY_URL = "https://aistudio.google.com/apikey"
+# Served by frontend_setup; each picture has one file per language (-en, -vi).
+PICTURES_URL = "/lumio_panel_static/pictures"
 API_VERSION = 1
 PING_INTERVAL = 15
 PONG_TIMEOUT = 10
@@ -54,6 +66,7 @@ CORE_CODES = {
     "1.0.0": 26122701,
     "1.1.0": 26123113,
     "1.1.1": 27010101,
+    "1.2.0": 27010105,
 }
 # PLAN-074 B4: one ROM channel per board (rom-<board> from the panel's "board"
 # state). The bare "rom" channel is never published: an old Core asking for it
@@ -112,17 +125,14 @@ PACKS_DIR = "lumio_panel/packs"
 # Shown once, after the very first pairing: Lumio creates no dashboard itself.
 DASHBOARD_HINT = {
     "vi": (
-        "Thêm dashboard Lumio",
-        f"Panel đã ghép xong. Để có dashboard Lumio, mở [trang Dashboard]"
-        f"({DASHBOARDS_URL}), chọn **Thêm bảng điều khiển** (Add dashboard), rồi chọn "
-        "**Lumio** ở nhóm **Bảng điều khiển cộng đồng** (Community dashboards). Chưa "
-        "thấy Lumio thì tải lại trang.",
+        "Thêm trang Lumio",
+        f"Panel đã ghép xong. Bấm [Thêm trang Lumio vào thanh bên]"
+        f"({ADD_DASHBOARD_URL}) để quản lý panel và các phòng ở đó.",
     ),
     "en": (
-        "Add the Lumio dashboard",
-        f"Your panel is paired. For the Lumio dashboard, open [Dashboards]"
-        f"({DASHBOARDS_URL}), choose **Add dashboard**, then **Lumio** under "
-        "**Community dashboards**. Reload the page if Lumio is not listed yet.",
+        "Add the Lumio page",
+        f"Your panel is paired. Click [Add the Lumio page to the sidebar]"
+        f"({ADD_DASHBOARD_URL}) to manage panels and rooms there.",
     ),
 }
 

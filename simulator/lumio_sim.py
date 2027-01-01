@@ -65,6 +65,7 @@ CONTROL_COMMANDS = (
     "set_pin",
     "reset_pin",
     "kiosk",
+    "message",
 )
 WIFI_ANSWERS = ("accept", "decline", "timeout")
 WIFI_RECONNECT = ("ok", "fail")
@@ -73,6 +74,10 @@ WIFI_RECONNECT_SECONDS = 90
 MQTT_DEMO_ID = "demo1234"
 CAP_SAVER = "saver_config"
 CAP_SAVER_CLOCK = "saver_clock"  # C-019 1.1
+CAP_VOICE_TURN_ON = "voice_turn_on"  # C-045
+CAP_MAINTENANCE = "maintenance"  # C-046, the command and the state key
+CAP_HOME = "ha_home"  # C-018: ha_credentials may carry the home's id (app 1.2.0)
+MAINTENANCE_OFF = {"on": False, "reason": None, "until": None, "since": None}
 
 
 def _load_saver_config():
@@ -307,6 +312,14 @@ class UpdateError(Exception):
     """A public OTA failure code, safe to send over the link."""
 
 
+def valid_message(args):
+    """C-050: {text, from, from_device?}."""
+    needed = {"text", "from"}
+    return needed <= args.keys() <= {*needed, "from_device"} and all(
+        isinstance(value, str) and value.strip() for value in args.values()
+    )
+
+
 def firmware_target(entries, id_field, kind):
     key, value = ("kind", "rom") if kind == "rom" else (id_field, PACKAGES[kind])
     matches = [
@@ -468,6 +481,8 @@ class SimPanel:
         self.reset_pairing = reset_pairing
         self.print_qr_link = print_qr_link
         self.ha_credentials = None
+        self.voice_config = None  # the last one Home Assistant sent (C-045)
+        self.ha_home = True  # False: an app before 1.2.0, which refuses "home"
         self.templates = None
         self._ha_name = "Home Assistant"
         self._qr_secret = self._pair_timer = None
@@ -1068,7 +1083,12 @@ class SimPanel:
         accent = [CAP_ACCENT] if "accent" in self.state else []
         wallpaper = [CAP_WALLPAPER] if "wallpaper" in self.state else []
         channel = ["set_channel"] if "update_channel" in self.state else []  # C-022
-        return [*CONTROL_COMMANDS, *saver, *accent, *wallpaper, *channel]
+        # C-045: the room and the assistant's switch came with the same app.
+        voice = ["voice_config", CAP_VOICE_TURN_ON] if "area_id" in self.state else []
+        maintenance = [CAP_MAINTENANCE] if CAP_MAINTENANCE in self.state else []
+        home = [CAP_HOME] if self.ha_home else []
+        optional = [*saver, *accent, *wallpaper, *channel, *voice, *maintenance, *home]
+        return [*CONTROL_COMMANDS, *optional]
 
     def _wallpaper_error(self, args):
         if "wallpaper" not in self.state:
@@ -1173,8 +1193,9 @@ class SimPanel:
             )
             return "unsupported" if valid else "invalid_args"
         if cmd == "ha_credentials":
+            # Like the app: a key it does not know is refused, a bad "home" is not.
             valid = (
-                args.keys() == {"url", "token"}
+                args.keys() - ({"home"} if self.ha_home else set()) == {"url", "token"}
                 and isinstance(args["url"], str)
                 and args["url"].startswith(("http://", "https://"))
                 and isinstance(args["token"], str)
@@ -1192,8 +1213,8 @@ class SimPanel:
                 and isinstance(args["pin"], str)
                 and re.fullmatch("[0-9]{4,8}", args["pin"])
             )
-        elif cmd == "reset_pin":
-            valid = not args
+        elif cmd in ("reset_pin", "message"):
+            valid = valid_message(args) if cmd == "message" else not args
         else:  # kiosk
             valid = (
                 args.keys() <= {"enabled", "minutes"}
@@ -1236,6 +1257,20 @@ class SimPanel:
                 return "busy"
         elif cmd == "set_channel" and "update_channel" in self.state:
             valid = args in ({"channel": "stable"}, {"channel": "beta"})
+        elif cmd == "voice_config" and "area_id" in self.state:
+            valid = type(args.get("configured")) is bool
+        elif cmd == CAP_MAINTENANCE and CAP_MAINTENANCE in self.state:
+            on = args.get("enabled")
+            reason, until = args.get("reason", "-"), args.get("until", 1)
+            valid = (
+                type(on) is bool
+                and args.keys()
+                <= ({"enabled", "reason", "until"} if on else {"enabled"})
+                and isinstance(reason, str)
+                and in_range(len(reason.strip()), 1, 120)
+                and type(until) is int
+                and until > 0
+            )
         elif cmd not in ("wake", "reboot", "restart_app", "unpair"):
             return "unknown_command"
         return None if valid else "invalid_args"
@@ -1278,6 +1313,9 @@ class SimPanel:
                 dict(type="result", id=number, ok=True, data={"wallpaper": wallpaper})
             )
             await self.set_state(wallpaper=wallpaper)
+        elif cmd == CAP_MAINTENANCE:
+            await ws.send_json(dict(type="result", id=number, ok=True))
+            await self._apply_maintenance(args)
         else:
             await self._execute_command(ws, number, cmd, args)
         return number
@@ -1309,6 +1347,8 @@ class SimPanel:
             self.ha_credentials = args.copy()
         elif cmd == "sync_templates":
             self.templates = args["templates"]
+        elif cmd == "voice_config":
+            self.voice_config = args
 
     async def _execute_command(self, ws, number, cmd, args):
         if cmd == "unpair":
@@ -1348,6 +1388,17 @@ class SimPanel:
                 self.state["boot_time"] = datetime.now(UTC).isoformat()
             await self._disconnect()
 
+    async def _apply_maintenance(self, args):
+        old, now = self.state[CAP_MAINTENANCE], MAINTENANCE_OFF
+        if args["enabled"]:
+            now = {
+                "on": True,
+                "reason": args.get("reason"),
+                "until": args.get("until"),
+                "since": old["since"] if old["on"] else int(time.time()),
+            }
+        await self.set_state(maintenance=now)
+
     async def _apply_control(self, cmd, args):
         if cmd == "ha_credentials":
             display("Lumio | API credentials received / Đã nhận quyền API")
@@ -1367,6 +1418,8 @@ class SimPanel:
             await self.set_state(pin_set=True, pin_reset_pending=False)
         elif cmd == "reset_pin":
             await self.set_state(pin_reset_pending=True)
+        elif cmd == "message":
+            display(f"{args['from']} | {args['text']}")
         elif cmd == "kiosk":
             if self._kiosk_task:
                 self._kiosk_task.cancel()

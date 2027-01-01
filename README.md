@@ -31,8 +31,8 @@ Lumio Panel works without any of these; you only lose the feature named in the r
 | New-release notice, one-tap update, **automatic update** blueprint | Install Lumio Panel from the **Marketplace** (not from a ZIP file) | No `update.lumio_panel` entity: Home Assistant shows no update notice and the automatic update blueprint cannot be used; update by hand from a ZIP. |
 | Voice assistant on the panel | The **Google Generative AI** (Gemini) integration and a Google AI Studio API key; Lumio creates the assistant and Assist pipeline itself. If the key already has a Gemini entry of yours, Lumio only uses the agent there and never changes that entry | The panel reports that voice is not set up. Everything else works. |
 | Fast spoken replies (0.2–0.8 s per sentence) | The **Google Translate text-to-speech** integration | Falls back to the Gemini voice, which is slower (about 3.5–4.6 s per sentence). |
-| Wake word | A wake word engine, for example the **openWakeWord** add-on through **Wyoming**. There is no Lumio wake phrase yet, so "Okay Lumio" does nothing: pick one the engine already has, such as "Okay Nabu". | Wake word turns itself off; tap the microphone button to talk. |
-| Spoken replies generated at home, not in the cloud | The **Piper** add-on through **Wyoming** ([guide](docs/voice-local.md)) | Home Assistant shows a warning; voice still runs through Google. |
+| Wake word | A wake word engine, for example the **openWakeWord** app through **Wyoming**; the questions after pairing install it on Home Assistant OS. There is no Lumio wake phrase yet, so "Okay Lumio" does nothing: pick one the engine already has, such as "Okay Nabu". | Wake word turns itself off; tap the microphone button to talk. |
+| Spoken replies generated at home, not in the cloud | The **Piper** app through **Wyoming** ([guide](docs/voice-local.md)); the questions after pairing install it on Home Assistant OS | Home Assistant shows a warning; voice still runs through Google. |
 | `lumio_panel.speak` on a panel that cannot speak by itself | Any text-to-speech engine in Home Assistant | The action fails with `tts_unavailable`. |
 | Weather on the room card and in the screensaver preview | A `weather.*` entity (for example the built-in Met.no integration); Lumio uses the first one in alphabetical order | The weather line is empty and the temperature shows "–"; the preview uses sample values. |
 | Air quality (AQI) line on the screensaver | A sensor with `device_class: aqi` | The AQI line is hidden. |
@@ -60,9 +60,21 @@ Once a release is public, use the My Home Assistant button to open Lumio Panel i
 
 [![Open Devices & services in Home Assistant to pair Lumio Panel](https://my.home-assistant.io/badges/integrations.svg)](https://my.home-assistant.io/redirect/integrations/)
 
-1. On the panel, open **Pair with Home Assistant** in the setup wizard or in panel settings. For the simulator, use the six-digit code shown in its terminal.
+1. A new panel shows the code by itself in the Home Assistant step of its setup. On a panel already in use, touch the gear at the end of the left column, choose **Connections**, then touch **Pair with Home Assistant**. For the simulator, use the six-digit code shown in its terminal.
+
+   ![The Connections page in the panel's Settings; 1 is Connections, 2 is Pair with Home Assistant](custom_components/lumio_panel/frontend/help/pair-open-en.webp)
+
 2. Scan the panel's QR code if it shows one. You can also use the button above to open **Settings → Devices & services** and select **Add** on the discovered **Lumio Panel** card.
-3. If Home Assistant asks for a code, enter the six digits shown by that panel and confirm.
+3. If Home Assistant asks for a code, enter the six digits shown by that panel (1 in the picture) and confirm. If it asks for an address, enter the host and the port at 2.
+
+   ![The pairing box on the panel; 1 is the six-digit code, 2 is the host and the port](custom_components/lumio_panel/frontend/help/pair-code-en.webp)
+
+4. The same dialog goes on with two questions, and Lumio does the rest:
+   - **The room** the panel hangs in, and whether devices without a room go on its home page too.
+   - **The voice assistant.** Paste a free Google AI Studio key, or choose **Not now**: everything else works without it. Say whether the panel should answer to "Okay Nabu", which keeps its microphone open while the screen is on; this is off until you turn it on. On Home Assistant OS, Lumio installs openWakeWord and Piper from the official app store and connects them.
+5. The last page lists what works and what is missing, with a button that lets the assistant say a sentence on the panel and a link that adds the Lumio page to the sidebar.
+
+Closed the dialog too early? Open **Configure** on the panel's entry and choose **Quick setup and check**.
 
 Lumio Link v1 uses the panel's zeroconf advertisement to select the connection mode. The standard six-digit flow uses encrypted WebSocket (`tls=1`, WSS) and Home Assistant pins the panel's certificate. The LAN fallback (`tls=0`, signed WS) requires a pre-provisioned panel key. WS signatures authenticate messages. Other devices monitoring LAN traffic can read ordinary WS messages.
 
@@ -101,7 +113,7 @@ Marketplace replaced HACS in Home Assistant 2026.11. **Add from link** is the fo
 For a local build, run these commands from the directory containing `hacs.json` to create `lumio_panel.zip`.
 
 ```text
-python -I scripts/check_version.py v0.6.0
+python -I scripts/check_version.py v0.7.0
 python -I scripts/package_release.py
 ```
 
@@ -109,7 +121,7 @@ The release ZIP also carries the Lumio automation blueprints. When Home Assistan
 
 ## Lumio dashboard
 
-Lumio does not create or change dashboards. It brings the `custom:lumio` strategy, the cards and a theme; you add the dashboard once:
+Lumio does not create or change dashboards by itself. Click **Add the Lumio page to the sidebar** on the last page after pairing, or in the notification about it: that adds one dashboard named Lumio, or opens the one you have. To add it by hand:
 
 1. Open [Dashboards](https://my.home-assistant.io/redirect/lovelace_dashboards/) (**Settings → Dashboards**) and choose **Add dashboard**.
 2. Under **Community dashboards**, choose **Lumio**. If it is not listed yet, reload the page.
@@ -126,7 +138,7 @@ The dashboard has these pages:
 
 - **Home**: what needs a look, your scenes, the rooms and what is on.
 - **Rooms**: the devices of each room.
-- **Lumio panels**: all panels in one place. See which one needs an update or is offline, set or message all of them at once, and open the settings of one.
+- **Lumio panels**: all panels in one place. See which one needs an update or is offline, set all of them at once, give them one theme and sound set, message them, copy the look of one to the others, and open the settings of one.
 - **Devices**: choose which cards a panel shows. Administrators only.
 
 **What comes to Home by itself.** By default only devices with a room in Home Assistant come to the Home page of the panel and of the dashboard; smoke, gas, water leaks and alarms always do. To let every device in, turn on **Allow all** on the Lumio panels page. A Home page you have arranged stays as it is.
@@ -165,7 +177,11 @@ On panels that support it, the panel card's **Screensaver** section edits the sc
 
 ## Theme colour
 
-Panels with a Lumio app that supports it add **Theme colour** (16 colours), **Hue shift** and **Lightness** (−100 to 100). Picking a colour resets both numbers. The panel keeps the colour readable, so a number may settle near the value you set. The Lumio room card follows the panel's colour; older panels keep amber.
+Panels with a Lumio app that supports it add **Theme · Colour** (16 colours), **Hue shift** and **Lightness** (−100 to 100). Picking a colour resets both numbers. The panel keeps the colour readable, so a number may settle near the value you set. The Lumio room card follows the panel's colour; older panels keep amber.
+
+## The page of one panel
+
+**Visit** on the device page, or the panel in the **Lumio** dashboard, opens a page of its own: a picture of the panel that follows every change, the six groups of Settings on the panel, and the home screen, theme, wallpaper and screensaver chosen by picture. A search box finds a setting. People who are not administrators see only what they can change.
 
 ## Panel actions
 
@@ -182,7 +198,7 @@ In the Lumio Panel entry's **Configure** options, choose **stable** for normal u
 
 ## Roadmap
 
-Current version: **0.6.0** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
+Current version: **0.7.0** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
 
 | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|
@@ -218,7 +234,7 @@ On the Windows private-network firewall profile, allow the simulator's inbound T
 ## Troubleshooting
 
 - **The panel is missing.** Check that Home Assistant and the panel can reach each other and that the network passes mDNS multicast. Check the firewall when using the simulator. If a WSS panel still does not appear, use [manual setup in Home Assistant](https://my.home-assistant.io/redirect/config_flow_start/?domain=lumio_panel) or **Settings → Devices & services → Add integration → Lumio Panel**. Enter the panel address and port (default **8766**), then enter the pairing code.
-- **The code is rejected.** Reopen **Pair with Home Assistant** to get a fresh code. If Home Assistant requests reauthentication, confirm you have the intended panel before pairing it again.
+- **The code is rejected.** Reopen **Settings › Connections › Pair with Home Assistant** on the panel to get a fresh code. If Home Assistant requests reauthentication, confirm you have the intended panel before pairing it again.
 - **A panel update fails.** Check that the panel is online, can reach Home Assistant, and has a release available on the configured firmware channel. For the private source, verify the token's repository access and permissions in GitHub.
 
 ## Privacy and feedback

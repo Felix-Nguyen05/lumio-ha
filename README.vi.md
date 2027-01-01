@@ -31,8 +31,8 @@ Thiếu các phần dưới đây Lumio Panel vẫn chạy; chỉ mất đúng t
 | Báo có bản mới, cập nhật một chạm, blueprint **tự cập nhật** | Cài Lumio Panel qua **Marketplace** (không phải tệp ZIP) | Không có thực thể `update.lumio_panel`: Home Assistant không báo bản mới, blueprint tự cập nhật không dùng được; phải cập nhật tay bằng ZIP. |
 | Trợ lý giọng nói trên panel | Tích hợp **Google Generative AI** (Gemini) và khóa API Google AI Studio; Lumio tự tạo trợ lý và pipeline Assist. Nếu khóa đã có mục Gemini của bạn, Lumio chỉ dùng trợ lý sẵn ở đó và không sửa mục ấy | Panel báo giọng nói chưa thiết lập. Mọi phần khác vẫn chạy. |
 | Giọng đọc nhanh (0,2–0,8 giây mỗi câu) | Tích hợp **Google Translate text-to-speech** | Tự chuyển sang giọng Gemini, chậm hơn (khoảng 3,5–4,6 giây mỗi câu). |
-| Câu đánh thức | Bộ câu đánh thức, ví dụ add-on **openWakeWord** qua tích hợp **Wyoming**. Lumio chưa có câu gọi riêng nên nói "Okay Lumio" chưa có tác dụng: hãy chọn câu có sẵn của bộ đó, ví dụ "Okay Nabu". | Câu đánh thức tự tắt; vẫn bấm nút micro để nói. |
-| Giọng đọc chạy trong nhà, không qua đám mây | Add-on **Piper** qua **Wyoming** ([hướng dẫn](docs/voice-local.vi.md)) | Home Assistant hiện một cảnh báo; giọng nói vẫn chạy qua Google. |
+| Câu đánh thức | Bộ câu đánh thức, ví dụ ứng dụng **openWakeWord** qua tích hợp **Wyoming**; trên Home Assistant OS, phần hỏi sau khi ghép tự cài. Lumio chưa có câu gọi riêng nên nói "Okay Lumio" chưa có tác dụng: hãy chọn câu có sẵn của bộ đó, ví dụ "Okay Nabu". | Câu đánh thức tự tắt; vẫn bấm nút micro để nói. |
+| Giọng đọc chạy trong nhà, không qua đám mây | Ứng dụng **Piper** qua **Wyoming** ([hướng dẫn](docs/voice-local.vi.md)); trên Home Assistant OS, phần hỏi sau khi ghép tự cài | Home Assistant hiện một cảnh báo; giọng nói vẫn chạy qua Google. |
 | `lumio_panel.speak` trên panel không tự đọc được | Một bộ đọc (TTS) bất kỳ trong Home Assistant | Hành động báo lỗi `tts_unavailable`. |
 | Thời tiết trên thẻ phòng và ô xem trước màn chờ | Một thực thể `weather.*` (ví dụ tích hợp Met.no có sẵn); Lumio lấy thực thể đầu tiên theo thứ tự chữ cái | Dòng thời tiết trống, nhiệt độ hiện "–"; ô xem trước dùng số mẫu. |
 | Dòng chất lượng không khí (AQI) ở màn chờ | Một cảm biến có `device_class: aqi` | Dòng AQI bị ẩn. |
@@ -60,9 +60,21 @@ Khi có bản phát hành công khai, bấm nút My Home Assistant để mở Lu
 
 [![Mở Thiết bị & dịch vụ trong Home Assistant để ghép Lumio Panel](https://my.home-assistant.io/badges/integrations.svg)](https://my.home-assistant.io/redirect/integrations/)
 
-1. Trên panel, mở **Ghép với Home Assistant** trong trình thiết lập hoặc phần cài đặt panel. Nếu dùng bộ giả lập, xem mã 6 số trên cửa sổ dòng lệnh.
+1. Panel mới hiện sẵn mã ở bước Home Assistant của trình thiết lập. Panel đang dùng thì chạm bánh răng ở cuối cột trái, chọn **Kết nối**, rồi chạm **Ghép nối với Home Assistant**. Nếu dùng bộ giả lập, xem mã 6 số trên cửa sổ dòng lệnh.
+
+   ![Trang Kết nối trong Cài đặt của panel, số 1 là mục Kết nối, số 2 là Ghép nối với Home Assistant](custom_components/lumio_panel/frontend/help/pair-open-vi.webp)
+
 2. Quét mã QR nếu panel hiển thị mã. Bạn cũng có thể bấm nút trên để mở **Cài đặt → Thiết bị & dịch vụ**, rồi chọn **Thêm** trên thẻ **Lumio Panel** vừa được phát hiện.
-3. Nếu Home Assistant hỏi mã, nhập 6 chữ số đang hiển thị trên panel đó rồi xác nhận.
+3. Nếu Home Assistant hỏi mã, nhập 6 chữ số đang hiển thị trên panel đó (số 1 trong ảnh) rồi xác nhận. Nếu Home Assistant hỏi địa chỉ, nhập địa chỉ và cổng ở số 2.
+
+   ![Hộp ghép nối trên panel, số 1 là mã 6 số, số 2 là địa chỉ và cổng](custom_components/lumio_panel/frontend/help/pair-code-vi.webp)
+
+4. Hộp thoại đó hỏi tiếp hai câu, phần còn lại Lumio tự làm:
+   - **Phòng** đặt panel, và có đưa cả thiết bị chưa có phòng lên màn chính hay không.
+   - **Trợ lý giọng nói.** Dán khóa Google AI Studio miễn phí, hoặc chọn **Để sau**: mọi phần khác vẫn chạy. Chọn panel có trả lời khi gọi "Okay Nabu" hay không. Bật thì micro của panel luôn mở khi màn hình sáng, nên mục này tắt cho tới khi bạn bật. Trên Home Assistant OS, Lumio tự cài openWakeWord và Piper từ kho ứng dụng chính thức rồi nối vào.
+5. Trang cuối cho biết phần nào đã chạy, phần nào còn thiếu, có nút để trợ lý nói thử một câu trên panel và liên kết thêm trang Lumio vào thanh bên.
+
+Lỡ đóng hộp thoại sớm thì bấm **Cấu hình** ở mục của panel, chọn **Cài nhanh và kiểm tra**.
 
 Lumio Link v1 chọn chế độ kết nối theo thông tin zeroconf do panel quảng bá. Luồng ghép bằng mã 6 số dùng WebSocket mã hóa (`tls=1`, WSS) và Home Assistant ghim chứng chỉ của panel. Chế độ dự phòng trong LAN (`tls=0`, WS có ký) cần khóa đã cấp trước cho panel. Chữ ký WS xác thực thông điệp. Thiết bị theo dõi lưu lượng LAN vẫn có thể đọc các thông điệp WS thông thường.
 
@@ -101,7 +113,7 @@ Từ Home Assistant 2026.11, Marketplace thay cho HACS. **Add from link** chính
 Để tạo gói cục bộ, chạy các lệnh sau trong thư mục chứa `hacs.json`. Kết quả là tệp `lumio_panel.zip`.
 
 ```text
-python -I scripts/check_version.py v0.6.0
+python -I scripts/check_version.py v0.7.0
 python -I scripts/package_release.py
 ```
 
@@ -109,7 +121,7 @@ Tệp ZIP phát hành có kèm các blueprint tự động hóa của Lumio. Khi
 
 ## Dashboard Lumio
 
-Lumio không tự tạo và không sửa dashboard. Tích hợp mang theo strategy `custom:lumio`, các thẻ và một theme; bạn thêm dashboard một lần:
+Lumio không tự tạo và không sửa dashboard. Bấm **Thêm trang Lumio vào thanh bên** ở trang cuối sau khi ghép, hoặc trong thông báo về việc này: có một dashboard tên Lumio được thêm, hoặc mở dashboard Lumio bạn đã có. Muốn tự thêm bằng tay:
 
 1. Mở [trang Dashboard](https://my.home-assistant.io/redirect/lovelace_dashboards/) (**Cài đặt → Dashboard**) rồi chọn **Thêm bảng điều khiển** (Add dashboard).
 2. Ở nhóm **Bảng điều khiển cộng đồng** (Community dashboards), chọn **Lumio**. Chưa thấy thì tải lại trang.
@@ -126,7 +138,7 @@ Dashboard có các trang:
 
 - **Nhà**: việc cần để ý, ngữ cảnh, các phòng và những gì đang bật.
 - **Phòng**: điều khiển thiết bị của từng phòng.
-- **Màn Lumio**: mọi panel ở một chỗ. Xem màn nào cần cập nhật hay mất kết nối, chỉnh và nhắn lên mọi màn một lần, mở cài đặt của từng màn.
+- **Màn Lumio**: mọi panel ở một chỗ. Xem màn nào cần cập nhật hay mất kết nối, chỉnh, đổi theme, bộ tiếng và nhắn lên mọi màn một lần, chép cài đặt của một màn sang các màn khác, mở cài đặt của từng màn.
 - **Thiết bị**: chọn thẻ nào hiện trên panel. Chỉ quản trị viên thấy trang này.
 
 **Thiết bị nào tự lên màn chính.** Mặc định chỉ thiết bị đã gán phòng trong Home Assistant tự lên màn chính của panel và trang Nhà; báo khói, gas, rò nước và báo động luôn hiện. Muốn mọi thiết bị tự lên thì bật **Cho phép tất cả** ở trang Màn Lumio. Màn chính bạn đã tự xếp thẻ thì giữ nguyên.
@@ -165,7 +177,11 @@ Với panel hỗ trợ, mục **Màn chờ** trong card panel sửa màn chờ: 
 
 ## Màu chủ đề
 
-Panel có app Lumio hỗ trợ sẽ có thêm **Màu chủ đề** (16 màu), **Sắc độ** và **Đậm nhạt** (−100 đến 100). Chọn màu mới thì hai giá trị số về 0. Panel giữ màu dễ đọc nên giá trị số có thể dừng gần mức bạn đặt. Card phòng Lumio theo màu của panel; panel cũ giữ màu hổ phách.
+Panel có app Lumio hỗ trợ sẽ có thêm **Chủ đề · Màu nhấn** (16 màu), **Sắc độ** và **Đậm nhạt** (−100 đến 100). Chọn màu mới thì hai giá trị số về 0. Panel giữ màu dễ đọc nên giá trị số có thể dừng gần mức bạn đặt. Card phòng Lumio theo màu của panel; panel cũ giữ màu hổ phách.
+
+## Trang của từng màn
+
+Bấm **Truy cập** ở trang thiết bị, hoặc chọn màn trong dashboard **Lumio**, để mở trang riêng của màn đó: hình của màn đổi theo ngay, sáu nhóm cùng tên với Cài đặt trên máy, chọn kiểu màn chính, chủ đề, hình nền và màn chờ bằng hình. Ô tìm nhận cả chữ không dấu. Người không phải quản trị viên chỉ thấy phần họ đổi được.
 
 ## Hành động trên panel
 
@@ -182,7 +198,7 @@ Khi kênh đã mở, trong mục **Cấu hình** của Lumio Panel, chọn kênh
 
 ## Lộ trình
 
-Phiên bản hiện tại: **0.6.0** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
+Phiên bản hiện tại: **0.7.0** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
 
 | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|
@@ -218,7 +234,7 @@ Trong hồ sơ mạng riêng tư của tường lửa Windows, cho phép kết n
 ## Khắc phục sự cố
 
 - **Không thấy panel.** Kiểm tra Home Assistant và panel có thể kết nối với nhau và mạng cho phép multicast mDNS. Nếu dùng bộ giả lập, kiểm tra tường lửa. Nếu panel dùng WSS vẫn chưa xuất hiện, mở [cấu hình thủ công trong Home Assistant](https://my.home-assistant.io/redirect/config_flow_start/?domain=lumio_panel) hoặc **Cài đặt → Thiết bị & dịch vụ → Thêm tích hợp → Lumio Panel**. Nhập địa chỉ panel và cổng (mặc định **8766**), sau đó nhập mã ghép nối.
-- **Mã không được chấp nhận.** Mở lại **Ghép với Home Assistant** để lấy mã mới. Nếu Home Assistant yêu cầu xác thực lại, hãy kiểm tra đúng panel trước khi ghép lại.
+- **Mã không được chấp nhận.** Mở lại **Cài đặt › Kết nối › Ghép nối với Home Assistant** trên panel để lấy mã mới. Nếu Home Assistant yêu cầu xác thực lại, hãy kiểm tra đúng panel trước khi ghép lại.
 - **Cập nhật panel thất bại.** Kiểm tra panel đang trực tuyến, có thể kết nối tới Home Assistant và có bản phát hành trên kênh firmware đã chọn. Nếu dùng kho riêng, kiểm tra quyền truy cập kho và quyền của token trên GitHub.
 
 ## Quyền riêng tư và phản hồi

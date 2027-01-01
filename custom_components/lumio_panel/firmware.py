@@ -570,6 +570,16 @@ class FirmwareStore:
     def latest_manifest(self) -> dict[str, Any] | None:
         return self.shared.manifest
 
+    @property
+    def nothing_published(self) -> bool:
+        """GitHub was asked and has no release: what runs is the latest there is."""
+        shared = self.shared
+        return (
+            shared.manifest is None
+            and shared.last_error is None
+            and shared.last_refresh is not None
+        )
+
     def _load(self) -> dict[str, Any] | None:
         root = manifest_store.release_root(self.roots, self.channel, self.source)
         return manifest_store.latest(root, self.channel, self.source)
@@ -781,6 +791,7 @@ class FirmwareStore:
             # Panels of one board may run different ROMs: each has a say.
             if revision != shared.revision and not rom:
                 return
+            nothing = self.nothing_published
             try:
                 if rom:
                     await self.hass.async_add_executor_job(self._tidy)
@@ -849,6 +860,8 @@ class FirmwareStore:
                 shared.last_error = None
                 self._report_space(0)
             shared.last_refresh = dt_util.utcnow()
+            if self.nothing_published != nothing:
+                async_dispatcher_send(self.hass, self.signal)
             self._report_token(shared.last_error == "token_rejected")
 
     def _report_space(self, missing: int) -> None:

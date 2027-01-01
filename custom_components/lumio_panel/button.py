@@ -51,6 +51,8 @@ class LumioButton(LumioEntity, ButtonEntity):
     def __init__(self, coordinator: LumioCoordinator, key: str) -> None:
         super().__init__(coordinator, key)
         self._command = key
+        if key != "wake":  # what interrupts the panel stays away from daily controls
+            self._attr_entity_category = EntityCategory.CONFIG
         if key == "reboot":
             self._attr_device_class = ButtonDeviceClass.RESTART
 

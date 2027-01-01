@@ -2,11 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-097 G9: what the store page knows and does, without a DOM (D-029 part B, contract C-036). The panel is the source of truth:
 // a command only gives a number `n`; how it went is read from the panel's state.
-import {textsFor} from "./lumio-store-text.js?v=3";
+import {textsFor} from "./lumio-store-text.js?v=5";
 
 export const FIRST = "1.0.0";  // the first Lumio with the store
-export const DEFAULTS = {theme: "theme-default", icons: "icons-default", sfx: "sfx-default"};
-const NAMES = {theme: "def_theme", icons: "def_icons", sfx: "def_sfx"};
+export const DEFAULTS = {theme: "theme-default", icons: "icons-default", sfx: "sfx-default", tiles: "tiles-default", scene: "scene-default"};  // a set has none: it is only a list of the others
+const NAMES = {theme: "def_theme", icons: "def_icons", sfx: "def_sfx", tiles: "def_tiles", scene: "def_scene"};
+const HERE = ["sfx", "scene"];  // these are tried on the panel itself
 // How long a job may be gone from the state before its outcome must have shown: theme, packs and pack_job come in frames of their own.
 const GRACE = 3000, UNSEEN = 10000, NEWS = 6000;
 const ERRORS = {storage_full: "e_space", bad_signature: "e_bad", bad_pack: "e_bad", network: "e_net", ha_offline: "e_net",
@@ -25,14 +26,14 @@ const older = (a, b) => {
 export class Store {
   ready = false; broken = false; connected = true;
   catalog = {packs: [], revoked: [], fetched_at: null, stale: false, status: "offline"};
-  panels = [];             // sorted by name: {id, name, available, supported, version, packs, job, error, theme, icons, sfx}
+  panels = [];             // sorted by name: {id, name, available, supported, version, packs, job, error, theme, icons, sfx, tiles, scene, set}
   ops = new Map();         // panel -> the command of this page that is still going on
   failures = new Map();    // "panel pack" -> {code, needKb, limit, mode, keep}
   batch = null;            // the last press of "Use": {pack, entries: Map(panel -> {n, result, undone}), undone: null|number, previous}
   news = null;             // a short sentence at the bottom: {text, icon}
   spoken = "";             // what screen readers hear instead of the bottom line
   // what is on screen
-  filter = "all"; open = null; back = null; picture = 0; picked = new Set(); keep = false; tab = "store"; unfolded = new Set(); asking = null;
+  filter = "all"; everyone = false; open = null; back = null; picture = 0; picked = new Set(); keep = false; tab = "store"; unfolded = new Set(); asking = null;
   fresh = new Set(); first = new Set();
   #rows = new Map(); #names = {};
 
@@ -52,7 +53,7 @@ export class Store {
 
   takeCatalog(list) {
     const known = this.seen && new Set(this.seen);
-    this.catalog = {...list, packs: list.packs.map(row => ({id: row.package.slice("lumio-pack-".length), type: row.type, names: row.name, desc: row.desc, size: row.size,
+    this.catalog = {...list, packs: list.packs.filter(row => row.type !== "intro").map(row => ({id: row.package.slice("lumio-pack-".length), type: row.type, names: row.name, desc: row.desc, size: row.size,
       version: row.versionCode, needs: row.min_panel_name, license: row.license, icons: row.icon_count, thumb: row.thumb?.sha256,
       pictures: (row.images || []).map(image => image.sha256), cached: row.cached}))};
     // New ones stand first, and stay there after they were opened. The first visit has nothing to compare with.
@@ -72,7 +73,7 @@ export class Store {
     this.panels = [...this.#rows.values()].filter(row => Object.hasOwn(this.#names, row.device_id)).map(row => ({
       id: row.device_id, name: this.#names[row.device_id], available: row.available && (row.supported === false || !!row.packs), supported: row.supported,
       version: row.sw_version || "", packs: row.packs, job: row.pack_job?.job ?? null, error: row.pack_job?.error ?? null,
-      theme: row.theme, icons: row.icon_set, sfx: row.sfx_set})).sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
+      theme: row.theme, icons: row.icon_set, sfx: row.sfx_set, tiles: row.tile_set, scene: row.scene_set, set: row.look_set})).sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
     if (this.single) this.picked = new Set([this.panels[0].id]);
   }
 
@@ -95,15 +96,16 @@ export class Store {
   }
   list(type) {
     const packs = this.catalog.packs.filter(pack => pack.type === type).map(pack => this.pack(pack.id));
-    return [...packs.sort((a, b) => this.first.has(b.id) - this.first.has(a.id)), this.#default(type)];
+    return [...packs.sort((a, b) => this.first.has(b.id) - this.first.has(a.id)), ...DEFAULTS[type] ? [this.#default(type)] : []];
   }
   installed(panel, id) { return panel.packs?.installed.find(pack => pack.id === id); }
   withdrawn(id, version) { return this.catalog.revoked.some(row => row.id === id && version <= row.max_version); }
   /** The version on the panel that it may use without the network. */
   has(panel, pack) { const kept = this.installed(panel, pack.id); return kept && !this.withdrawn(pack.id, kept.v) ? kept : null; }
+  /** What a panel uses of a type; undefined: no set as a whole. */
   current(panel, type) { const id = panel[type]; return !id || id === "default" ? DEFAULTS[type] : id; }
-  /** A panel of before the sound sets says nothing about them: it has its own, and none of these. */
-  knows(panel, type) { return type !== "sfx" || !!panel.sfx; }
+  /** A panel of before a type says nothing about it: it has its own, and none of these. */
+  knows(panel, type) { return ["theme", "icons"].includes(type) || !!panel[type]; }
   uses(panel, pack) { return this.knows(panel, pack.type) && this.current(panel, pack.type) === pack.id; }
   fits(panel, pack) { return !pack.needs || !older(panel.version, pack.needs); }
   away(pack) { return !pack.cached && this.catalog.status === "offline"; }
@@ -121,11 +123,11 @@ export class Store {
 
   /** One panel for one pack (D-029 part B §4): {kind: off|can|busy|used, text, action?, percent?, bad?, update?}. */
   row(panel, pack) {
-    const {t} = this, work = this.work(panel), using = this.uses(panel, pack), now = t("s_now", this.pack(this.current(panel, pack.type)).name);
+    const {t} = this, work = this.work(panel), using = this.uses(panel, pack), id = this.current(panel, pack.type), now = id ? t("s_now", this.pack(id).name) : t("s_free");
     if (!this.connected) return using ? {kind: "off", text: t("s_this"), used: true} : {kind: "off", text: now};
     if (!panel.available) return {kind: "off", text: t("s_offline")};
     if (!panel.supported) return {kind: "off", text: t("s_need", FIRST)};
-    if (!this.knows(panel, pack.type)) return {kind: "off", text: pack.needs ? t("s_need", pack.needs) : t("s_no_sfx")};
+    if (!this.knows(panel, pack.type)) return {kind: "off", text: pack.needs ? t("s_need", pack.needs) : t("s_no_" + pack.type)};
     if (work && (work.id !== pack.id || work.mode === "back" || work.phase === "reverting")) return {kind: "off", text: this.#elsewhere(work)};
     if (work) {
       const cancel = work.unsaid ? undefined : ["cancel", "cancel"];
@@ -148,7 +150,7 @@ export class Store {
         action: ["just_updated", "needs_app", "up_to_date"].includes(code) ? undefined : full && panel.packs.installed.length ? ["see", "see_packs"] : ["retry", "retry"]};
     }
     if (using) return {kind: "can", update: true, text: t("s_update")};
-    return {kind: "can", text: now, action: pack.base || pack.type === "sfx" ? undefined : ["try", "try"]};
+    return {kind: "can", text: now, action: pack.base || HERE.includes(pack.type) ? undefined : ["try", "try"]};
   }
   #elsewhere({mode, phase}) {
     return this.t(mode === "back" || phase === "reverting" ? "s_back" : phase === "previewing" ? "s_other_try"
@@ -385,7 +387,7 @@ export class Store {
     if (using.length) return ["used", this.single ? t("t_using") : using.length === this.panels.length ? t("t_all") : using.length === 1 ? t("t_one", using[0].name) : t("t_n", using.length)];
     if (reachable.length && !reachable.some(panel => this.has(panel, pack) || this.fits(panel, pack))) return ["dim", t("t_need", pack.needs)];
     if (this.away(pack) && !reachable.some(panel => this.has(panel, pack))) return ["dim", t("t_net")];
-    return ["", pack.base ? t("t_builtin") : t("size", this.mb(pack.size))];
+    return ["", pack.base ? t("t_builtin") : pack.type === "set" ? t("t_set") : t("size", this.mb(pack.size))];
   }
 
   // ---- the whole page ----
@@ -406,10 +408,12 @@ export class Store {
     return fetched !== null && status === "offline" ? "b_net" : stale || status === "bad_signature" ? "b_stale" : null;
   }
 
+  /** Who came to change all panels finds every one ticked that can change. */
   show(id) {
     this.back = null;
     if (id === this.open) return;
-    Object.assign(this, {open: id, picture: 0, keep: false, picked: new Set(this.single ? [this.panels[0].id] : [])});
+    const picked = this.single ? [this.panels[0]] : this.everyone ? this.changeable(this.pack(id)) : [];
+    Object.assign(this, {open: id, picture: 0, keep: false, picked: new Set(picked.map(panel => panel.id))});
     this.fresh.delete(id);
   }
   close() { this.open = this.back = null; }

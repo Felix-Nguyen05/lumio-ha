@@ -6,7 +6,7 @@ Phần "não" mặc định cho trợ lý Gemini (khóa Google AI Studio). Ngu�
 
 - **Tên gọi:** `Lumio` (vi và en). Quy tắc chứa `{name}`, được thay bằng tên khách đặt.
 - **Quy tắc (prompt):** chỉ điều khiển thiết bị đã chia sẻ; trả lời tối đa 2 câu, không markdown; không bịa trạng thái, không chắc thì hỏi lại; hỏi phòng khi mơ hồ; xác nhận trước khi mở khoá hoặc tắt hết; không nói ra mật khẩu, PIN, khoá API.
-- **Khôi phục mẫu:** `default_profile(lang)` trả `{name, language, prompt}` gốc; HA gọi qua `lumio_panel.configure_voice` với `reset: true` hoặc bước tuỳ chọn `assistant_reset`.
+- **Khôi phục mẫu:** `default_profile(lang)` trả `{name, language, prompt}` gốc; HA gọi qua `lumio_panel.configure_voice` với `reset: true`, hoặc mục **Lấy lại quy tắc mẫu của Lumio** ở trang trợ lý, phần **Cài đặt thêm**.
 
 ## Thực thể chia sẻ cho Assist
 

@@ -129,6 +129,7 @@ class VoiceRun:
     quota: bool = False  # Google refused a request of this turn: 429
     stt_tries: int = 0  # H-353, for the diagnostics: requests to Gemini's STT
     stt_winner: int = 0  # and which of them gave the text
+    stt_early: float = 0  # and how long before the end of the sentence that one left
     stt_refused: set[int] = field(default_factory=set)  # and which got a 429
 
 

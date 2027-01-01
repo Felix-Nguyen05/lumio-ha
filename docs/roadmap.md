@@ -6,10 +6,10 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | | |
 |---|---|
-| **Current version** | [0.6.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.6.0), released 2026-12-31 |
+| **Current version** | [0.7.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.7.0), released 2027-01-01 |
 | **Requires** | Home Assistant Core 2026.11.0 or later |
 | **How updates reach you** | Home Assistant shows a notice under **Settings → Updates** when Lumio Panel is installed from the Marketplace |
-| **Page updated** | 2026-12-31, with every release |
+| **Page updated** | 2027-01-01, with every release |
 
 ## Now, next, later
 
@@ -17,8 +17,8 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | Area | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|---|
-| **Updates** | | ROM update channel per board (V1s Ver 1, V1s Ver 2) | |
-| **Dashboard and previews** | Step-by-step setup in Home Assistant after you add a panel | Previews read the panel's own air-quality sensor and indoor values | Backgrounds that follow the time of day |
+| **Updates** | ROM updates through Home Assistant, V1s Ver 2 first | ROM updates through Home Assistant for the other panels | |
+| **Dashboard and previews** | | Previews read the panel's own air-quality sensor and indoor values | Backgrounds that follow the time of day |
 | **Panel features** | | | Doorbell and gate pop-up on the panel<br>Pairing by the QR code on the device label |
 | **Distribution** | Listing in the default Marketplace (HACS) catalog, under review | | |
 
@@ -26,6 +26,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | Version | Date | What changed |
 |---|---|---|
+| [0.7.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.7.0) | 2027-01-01 | A page of its own for every panel, chosen by picture; copy settings and send messages between panels; maintenance mode; a voice assistant that sets itself up, answers sooner and offers ready-made wake phrases; Often used on the Home page; a Guide page and pictures; panel temperatures; the Lumio dashboard no longer fails to open now and then |
 | [0.6.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.6.0) | 2026-12-31 | Home and Lumio panels pages, all panels managed in one place; devices without a room no longer come to Home by themselves, with an Allow all switch; sound sets in the store; All off no longer turns off the Lumio panel; gates and garage doors open only when held for a second |
 | [0.5.21](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.21) | 2026-12-27 | Knows Lumio Core 1.0.0 and does not offer an update that the panel cannot install yet; the privacy policy now explains registering your panel with Lumio |
 | [0.5.20](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.5.20) | 2026-12-27 | Devices page on the Lumio dashboard; opening locks, doors and gates by voice is off until an administrator allows it; spoken sentences no longer go unanswered; a panel that was flashed again gets its settings and pictures back |
@@ -76,10 +77,13 @@ timeline
         0.5.18 : Panels stay connected in large homes : Follows the Home Assistant port
         0.5.19 : Panels cannot take over each other : New electricity tiers : Battery cameras rest
         0.5.20 : Devices page : Doors stay shut by voice : Settings come back after flashing
+        0.6.0 : Home and Lumio panels pages : Devices without a room stay off Home : Sound sets
+        0.7.0 : A page for every panel : Assistant sets itself up : Maintenance mode : Messages between panels
     section Now
         Distribution : Default catalog listing
+        Updates : ROM through Home Assistant for V1s Ver 2
     section Next
-        Planned : Panel's own sensors in previews : ROM channel per board
+        Planned : Panel's own sensors in previews : ROM updates for the other panels
     section Later
         Ideas : Doorbell pop-up : Time-of-day backgrounds : QR pairing
 ```

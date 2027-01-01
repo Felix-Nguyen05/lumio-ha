@@ -112,7 +112,7 @@
         "default": "mdi:chart-box-outline",
         "state": {
           "on": "mdi:chart-box-outline",
-          "off": "mdi:chart-box-minus-outline"
+          "off": "mdi:minus-box-outline"
         }
       },
       "share_crash_reports": {
@@ -120,6 +120,13 @@
         "state": {
           "on": "mdi:bug-check-outline",
           "off": "mdi:bug-outline"
+        }
+      },
+      "maintenance": {
+        "default": "mdi:wrench-outline",
+        "state": {
+          "on": "mdi:wrench-clock",
+          "off": "mdi:wrench-outline"
         }
       },
       "simple_mode": {
@@ -172,9 +179,9 @@
         }
       },
       "kiosk_locked": {
-        "default": "mdi:tablet-lock",
+        "default": "mdi:monitor-lock",
         "state": {
-          "on": "mdi:tablet-lock",
+          "on": "mdi:monitor-lock",
           "off": "mdi:tablet"
         }
       },
@@ -206,6 +213,21 @@
           "off": "mdi:monitor-off",
           "screensaver": "mdi:monitor-eye"
         }
+      },
+      "temperature_soc": {
+        "default": "mdi:chip"
+      },
+      "temperature_case": {
+        "default": "mdi:thermometer"
+      },
+      "temperature_board": {
+        "default": "mdi:expansion-card"
+      },
+      "temperature_power_chip": {
+        "default": "mdi:flash"
+      },
+      "temperature_wifi_chip": {
+        "default": "mdi:wifi"
       },
       "zone_temperature": {
         "default": "mdi:thermometer"
@@ -265,6 +287,11 @@
       "panel_event": {
         "default": "mdi:gesture-tap"
       }
+    },
+    "camera": {
+      "picture": {
+        "default": "mdi:camera"
+      }
     }
   },
   "services": {
@@ -275,22 +302,13 @@
       "service": "mdi:cog"
     },
     "set_kiosk": {
-      "service": "mdi:tablet-lock"
+      "service": "mdi:monitor-lock"
     },
     "reset_pin": {
       "service": "mdi:lock-reset"
     },
     "reboot": {
       "service": "mdi:restart"
-    },
-    "set_dev_mode": {
-      "service": "mdi:developer-board"
-    },
-    "collect_logs": {
-      "service": "mdi:text-box-search-outline"
-    },
-    "rollback": {
-      "service": "mdi:backup-restore"
     },
     "set_channel": {
       "service": "mdi:source-branch"
@@ -337,6 +355,9 @@
     "delete_analytics_data": {
       "service": "mdi:delete-sweep-outline"
     },
+    "set_maintenance": {
+      "service": "mdi:wrench-clock"
+    },
     "set_simple_mode": {
       "service": "mdi:view-grid-plus-outline"
     },
@@ -360,6 +381,12 @@
     },
     "remove_wallpaper_image": {
       "service": "mdi:image-remove"
+    },
+    "copy_settings": {
+      "service": "mdi:content-copy"
+    },
+    "undo_copy": {
+      "service": "mdi:undo-variant"
     }
   }
 }

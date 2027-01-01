@@ -196,13 +196,13 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
         return version or None
 
     def _artifact(self) -> dict[str, Any]:
-        if self.kind == "core":
-            return {}
         store = self.store
-        if store is None:
+        if store is None or self.kind == "core":
             return {}
         manifest = store.latest_manifest() or {}
         if self.kind == "rom":
+            if not manifest and store.nothing_published:
+                return {"versionName": self.installed_version}
             item = rom_artifact(manifest)
         else:
             assert self.identifier is not None  # only the ROM entity has none

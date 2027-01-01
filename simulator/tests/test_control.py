@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests"))
 v1 = import_module("test_simulator")
 CAPS = {
     "ha_credentials",
+    "ha_home",
     "config",
     "sync_templates",
     "speak",
@@ -29,6 +30,11 @@ CAPS = {
     "set_pin",
     "reset_pin",
     "kiosk",
+    "edit_visible",
+    "saver_config",
+    "saver_clock",
+    "accent",
+    "wallpaper",
 }
 
 
@@ -97,6 +103,26 @@ async def test_credentials_require_auth_and_emit_only_name(make):
         }
         assert (await v1.command(ws, 2, "unpair"))["ok"]
         assert panel.ha_credentials is None
+
+
+async def test_credentials_may_carry_the_home(make):
+    """C-018: an app from 1.2.0 takes "home"; an older one refuses the key."""
+    panel = await make()
+    args = {"url": "http://127.0.0.1", "token": secrets.token_urlsafe()}
+    async with session(panel) as (ws, _, hello, _):
+        assert "ha_home" in hello["caps"]
+        assert (await v1.command(ws, 1, "ha_credentials", home="a" * 32, **args))["ok"]
+        assert panel.ha_credentials["home"] == "a" * 32
+        await ws.receive_json()  # paired_with
+        result = await v1.command(ws, 2, "ha_credentials", house="x", **args)
+        assert result["error"] == "invalid_args"
+    old = await make()
+    old.ha_home = False
+    async with session(old) as (ws, _, hello, _):
+        assert "ha_home" not in hello["caps"]
+        result = await v1.command(ws, 1, "ha_credentials", home="a" * 32, **args)
+        assert result["error"] == "invalid_args"
+        assert (await v1.command(ws, 2, "ha_credentials", **args))["ok"]
 
 
 async def test_no_control(make):

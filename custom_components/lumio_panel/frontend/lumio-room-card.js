@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Lumio room card v4: PLAN-033 tiles (1×1, 2×1, 2×2, 4×2) in the panel's own layout (C-001 pages).
-import {DOMAINS, ON_DOMAINS, backCalls, groupByArea, isRunning, offCalls, pickCards, roomReading, dimOpacity, layoutFor, panelLayout, panelSelects, parseWidget} from "./lumio-room-core.js?v=10";
-import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=16";
+import {DOMAINS, ON_DOMAINS, backCalls, groupByArea, isRunning, offCalls, pickCards, roomReading, dimOpacity, layoutFor, panelLayout, panelSelects, parseWidget} from "./lumio-room-core.js?v=12";
+import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=18";
 import {RoomSnapshot} from "./lumio-room-camera.js?v=4";
 
 const words = {
@@ -479,7 +479,7 @@ class LumioRoomCard extends HTMLElement {
     }
     const hass = this.current;
     const state = tile.state;
-    if (!state && tile.kind !== "clock" && tile.kind !== "energy") {
+    if (!state && !["clock", "energy", "house"].includes(tile.kind)) {
       tile.el.hidden = true;
       return;
     }
@@ -806,6 +806,13 @@ class RoomEditor extends HTMLElement {
 
 if (!customElements.get("lumio-room-editor")) customElements.define("lumio-room-editor", RoomEditor);
 if (!customElements.get("lumio-room-card")) customElements.define("lumio-room-card", LumioRoomCard);
+// Home Assistant replaces window.customElements while it starts and never asks the one before. This file is often there first,
+// so what it registered is registered again.
+(first => first.whenDefined?.("home-assistant").then(() => {
+  for (const tag of ["lumio-room-editor", "lumio-room-card"]) {
+    if (!customElements.get(tag)) customElements.define(tag, first.get(tag));
+  }
+}))(customElements);
 window.customCards ||= [];
 if (!window.customCards.some(card => card.type === "lumio-room-card")) {
   window.customCards.push({type: "lumio-room-card", name: "Lumio Spaces", preview: true});
