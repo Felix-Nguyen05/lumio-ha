@@ -2,13 +2,89 @@
 
 [Tiếng Việt](README.vi.md) · [Changelog](CHANGELOG.md) · [Reference: devices, functions, parameters, examples, limitations, troubleshooting](docs/reference.md)
 
-Lumio Panel connects your panel to Home Assistant over your local network. Each panel appears as a device with controls for the screen and backlight, notifications, motion readings, and panel updates.
+Lumio Panel brings the Lumio wall panels into Home Assistant over your local network. Arrange devices on a panel, change its look, talk to the assistant, back up and update every panel, all from Home Assistant and without third-party cards.
 
-| Room card on the Lumio dashboard | Screensaver section of the panel card |
+| Home: what needs a look, what you use often, the rooms | The page of one panel: choose its look by picture |
 | --- | --- |
-| ![Lumio room card with lights, curtain, air conditioner and weather tiles](docs/img/room-card.png) | ![Screensaver presets with a live preview](docs/img/screensaver-presets.png)<br>![Media browser for screensaver photos](docs/img/screensaver-media.png) |
+| ![The Home page of the Lumio dashboard](docs/img/home-en.webp) | ![The page of one panel, with its screen, six groups of settings and the themes](docs/img/screen-en.webp) |
 
-Screenshots use sample data.
+Pictures show release 0.8.1 with a sample home.
+
+**On this page:** [Features](#features) · [What's new](#whats-new) · [Requirements](#requirements) · [Install](#install-from-marketplace) · [Pair](#pair-a-panel) · [Dashboard](#lumio-dashboard) · [Backup and moving](#backup-a-new-panel-another-home-assistant) · [Assistant](#voice-assistant) · [Updates](#updates) · [Troubleshooting](#troubleshooting)
+
+## Features
+
+The last column is the oldest Lumio Panel app that has the feature; – means no particular release. The **Lumio panels** page shows the version a panel runs, beside **App**; the newest one is on the [release page](https://github.com/Felix-Nguyen05/lumio-releases/releases). A row with a version that is not there yet has to wait for that version.
+
+**Your home in Home Assistant**
+
+| Feature | What it does | App |
+| --- | --- | --- |
+| [Home page](#lumio-dashboard) | Shows smoke, gas, water leaks, open doors, unlocked locks, low batteries and devices that are offline. Turns off the lights of a room or the whole home, with **Turn back on** if that was a mistake. | – |
+| Often used | What your home switches most shows near the top of Home by itself, by the time of day. | – |
+| Rooms page | The lights, covers, air conditioners, fans, locks, gates and sensors of each room. Gates and doors open only when you hold the button for a second. | – |
+
+**Looking after the panels**
+
+| Feature | What it does | App |
+| --- | --- | --- |
+| [Lumio panels page](#several-panels) | Every panel in one place: which one is offline, too hot or has an update; brightness, volume and theme for all at once. | – |
+| [A page for each panel](#the-page-of-one-panel) | All settings of a panel, named as on the panel, chosen by picture, with a search box. | – |
+| [Copy settings](#several-panels) | Copies the layout, colour, screensaver and wallpaper of one panel to others, with undo for 7 days. | – |
+| [Backup and a new panel](#backup-a-new-panel-another-home-assistant) | Home Assistant keeps copies of each panel. After a breakdown or a move to another Home Assistant you get the settings and the cards back. | 1.1.0 |
+| [Maintenance mode](#maintenance-mode) | Locks a panel during repairs so nobody switches anything by mistake. | 1.2.0 |
+| [Updates from Home Assistant](#updates) | Updates the ROM of a panel and this integration, with a link to what is new. | – |
+| Update the integration from a panel | Updates the integration and restarts Home Assistant right on the panel, behind the PIN. | 1.2.1 |
+| Temperatures of the panel | Sensors for the processor, the inside of the case, the circuit board, the power chip and the Wi-Fi chip. | – |
+| Guide page | Eight things people ask most, with pictures and a button that opens the right place. Press the question mark at the top of the Lumio dashboard. | – |
+
+**The look of a panel**
+
+| Feature | What it does | App |
+| --- | --- | --- |
+| [Arrange cards](#put-cards-on-a-panel) | Choose which devices a panel shows, on which page and how large, with a preview beside it. | – |
+| Cards of Lumio's own | Whole home, clock faces, the lunar calendar, a countdown to Lunar New Year and other holidays. | 1.2.0 |
+| More kinds of cards | Lawn mowers, sirens, buttons, numbers, timers, people, calendars, to-do lists, doorbells and any sensor. | 1.2.1 |
+| Tap to open full screen | Choose the groups or single cards that stay closed when touched by mistake. | 1.2.1 |
+| [Lumio store](#lumio-store) | Download themes and sound sets; from 1.2.0 on also card sets, holiday sets and screensaver scenes. | 1.0.0 |
+| [Screensaver](#screensaver), wallpaper, [colour](#theme-colour) | Five screensaver presets, your own photos, 16 accent colours. | – |
+
+**Assistant and talking between rooms**
+
+| Feature | What it does | App |
+| --- | --- | --- |
+| [Voice assistant](#voice-assistant) | Ask and command in Vietnamese or English; Lumio sets it up when you paste a free Google key. | – |
+| Choose the voice | One list of every voice you have, to hear before you choose. | – |
+| Wake phrase | Say "Okay Nabu" or another ready-made phrase instead of pressing the button. Off until you turn it on. | – |
+| [Messages](#messages-and-calls-between-rooms) | A line shows large on another panel until somebody touches **Got it**. | 1.2.0 |
+| [Call a room](#messages-and-calls-between-rooms) | Talk from one panel to another; the sound stays in your home. | 1.2.1 |
+| Read aloud | The action `lumio_panel.speak` reads a sentence on a panel. | – |
+
+**Automations.** Nine blueprints are included (alarm, open door, away, good morning, night hours, wake on presence, screensaver by situation, end a conversation, update the integration), and the actions are listed in the [reference](docs/reference.md#actions).
+
+## What's new
+
+### 0.8.1
+
+- Homes with several panels: a panel no longer asks to be paired again when the router gives its address to another panel.
+- Backup names two panels with the same name by their room, and says when the first copy is made.
+
+### 0.8.0
+
+- **Backups of every panel.** Home Assistant keeps copies by itself, each day and after every change. [How to use them](#backup-a-new-panel-another-home-assistant)
+- **Moving to another Home Assistant** with one file; Lumio finds your devices again even when their entity IDs differ.
+- **More kinds of cards:** calendars, timers, to-do lists, doorbells and any sensor (app 1.2.1).
+- **Pick the voice of the assistant from one list, and hear it first.** [How to choose](#voice-assistant)
+- **Choose which cards open full screen when tapped** (app 1.2.1).
+- **Update the integration and restart Home Assistant right on the panel** (app 1.2.1).
+- **Call another room from a Lumio panel** (app 1.2.1). [How to turn it on](#messages-and-calls-between-rooms)
+- **See what is new before you update the ROM,** from the ROM update.
+
+### 0.7.0
+
+A page for each panel, settings copied and messages sent between panels, maintenance mode, an assistant that sets itself up after pairing, Often used, the Guide page, the Whole home card, the lunar calendar and a countdown, and sets for the holidays.
+
+Every change and fix: [changelog](CHANGELOG.md).
 
 ## Requirements
 
@@ -30,7 +106,7 @@ Lumio Panel works without any of these; you only lose the feature named in the r
 |---|---|---|
 | New-release notice, one-tap update, **automatic update** blueprint | Install Lumio Panel from the **Marketplace** (not from a ZIP file) | No `update.lumio_panel` entity: Home Assistant shows no update notice and the automatic update blueprint cannot be used; update by hand from a ZIP. |
 | Voice assistant on the panel | The **Google Generative AI** (Gemini) integration and a Google AI Studio API key; Lumio creates the assistant and Assist pipeline itself. If the key already has a Gemini entry of yours, Lumio only uses the agent there and never changes that entry | The panel reports that voice is not set up. Everything else works. |
-| Fast spoken replies (0.2–0.8 s per sentence) | The **Google Translate text-to-speech** integration | Falls back to the Gemini voice, which is slower (about 3.5–4.6 s per sentence). |
+| Fast spoken replies (0.2–0.8 s per sentence) | The **Google Translate text-to-speech** integration; not needed with **Piper** (below). [Choose a voice](#voice-assistant) from one list | Falls back to the Gemini voice, which is slower (about 3.5–4.6 s per sentence). |
 | Wake word | A wake word engine, for example the **openWakeWord** app through **Wyoming**; the questions after pairing install it on Home Assistant OS. There is no Lumio wake phrase yet, so "Okay Lumio" does nothing: pick one the engine already has, such as "Okay Nabu". | Wake word turns itself off; tap the microphone button to talk. |
 | Spoken replies generated at home, not in the cloud | The **Piper** app through **Wyoming** ([guide](docs/voice-local.md)); the questions after pairing install it on Home Assistant OS | Home Assistant shows a warning; voice still runs through Google. |
 | `lumio_panel.speak` on a panel that cannot speak by itself | Any text-to-speech engine in Home Assistant | The action fails with `tts_unavailable`. |
@@ -49,7 +125,7 @@ Lumio Panel works without any of these; you only lose the feature named in the r
 
 ## Install from Marketplace
 
-Once a release is public, use the My Home Assistant button to open Lumio Panel in Marketplace. If you need to add the repository manually, use [Add from link](#install-before-catalog-approval). To try a local build, use the [ZIP instructions](#install-from-a-zip).
+Use the button below to open Lumio Panel in Marketplace. If Lumio Panel is not there yet, add the repository with [Add from link](#install-before-catalog-approval). Without Marketplace, [install from a ZIP](#install-from-a-zip).
 
 [![Open Lumio Panel in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Felix-Nguyen05&repository=lumio-ha&category=integration)
 
@@ -96,7 +172,7 @@ Lumio Link remains the primary connection. The same panel can use both connectio
 
 ## Install before catalog approval
 
-This method is available after the repository and a release are public.
+Lumio Panel is not in the default Marketplace catalog yet, so you add its repository once.
 
 1. Open **Settings → Marketplace → Add from link** and enter the full address `https://github.com/Felix-Nguyen05/lumio-ha`. Accept the Marketplace warning if shown and choose **Integration** if prompted.
 2. If Marketplace asks to connect GitHub, follow its device-code prompt. This authorizes Marketplace to add the repository.
@@ -136,10 +212,12 @@ strategy:
 
 The dashboard has these pages:
 
-- **Home**: what needs a look, your scenes, the rooms and what is on.
+- **Home**: what needs a look, what you use often, your scenes, the rooms and what is on.
 - **Rooms**: the devices of each room.
-- **Lumio panels**: all panels in one place. See which one needs an update or is offline, set all of them at once, give them one theme and sound set, message them, copy the look of one to the others, and open the settings of one.
-- **Devices**: choose which cards a panel shows. Administrators only.
+- **Lumio panels**: [all panels in one place](#several-panels), with backup and maintenance.
+- **Devices**: [choose which cards a panel shows](#put-cards-on-a-panel). Administrators only.
+- **Lumio store** (palette): [themes, sound sets, card sets, screensavers](#lumio-store). Administrators only.
+- **Guide** (question mark): steps with pictures for what people ask most.
 
 **What comes to Home by itself.** By default only devices with a room in Home Assistant come to the Home page of the panel and of the dashboard; smoke, gas, water leaks and alarms always do. To let every device in, turn on **Allow all** on the Lumio panels page. A Home page you have arranged stays as it is.
 
@@ -152,36 +230,100 @@ frontend:
 
 **Upgrading from 0.5.16 or earlier.** The dashboard an earlier release created at `/lumio` and its **Lumio** sidebar entry stay as they are and keep working. The **Lumio dashboard** option is gone: edit or delete that dashboard in **Settings → Dashboards**, and hide the entry by editing your Home Assistant sidebar. After deleting the dashboard, restart Home Assistant and the entry goes too.
 
+## Several panels
+
+Open the **Lumio** dashboard, page **Lumio panels**.
+
+![The Lumio panels page: things to do, brightness, volume, screensaver, touch sounds, theme and a message for all panels](docs/img/panels-en.webp)
+
+- **To do** says which panel is offline, too hot, has weak Wi-Fi or an update.
+- **For all panels** sets all of them at once: brightness, volume, screensaver, touch sounds, theme, sound set, screen on or off, and a message.
+- **Each panel**, at the end of the page, has the buttons **Settings**, **Arrange tiles**, **Copy to…** and **Maintenance**.
+
+**Copy the settings of one panel to others.** Press **Copy to…**, choose the panels and what to copy: layout, theme colour, screensaver, wallpaper. A preview says what will change. The name, room, volume, PIN, Wi-Fi and language of the other panels stay. **Undo** puts a panel back for 7 days; photos added on a panel that you agreed to delete do not come back.
+
+## The page of one panel
+
+**Visit** on the device page, or the panel in the **Lumio** dashboard, opens a page of its own: a picture of the panel that follows every change, the six groups of Settings on the panel, and the home screen, theme, wallpaper and screensaver chosen by picture. A search box finds a setting. People who are not administrators see only what they can change.
+
+## Put cards on a panel
+
+The **Devices** page of the Lumio dashboard lists every device in your home, whether it is on the panel and on which page. Press **Add** or **Remove**, check the preview beside it and save. With several panels, choose the panel at the top. Only administrators can change it.
+
+It also works on the panel: touch the gear, choose **Look** (1), then touch **Open** (2). Drag a card to move it, or touch it to resize or remove it.
+
+![The Look page in the panel's Settings; 1 is Look, 2 is the Open button of the screen editor](custom_components/lumio_panel/frontend/help/arrange-en.webp)
+
+## Backup, a new panel, another Home Assistant
+
+Home Assistant keeps copies of the settings and the cards of each panel, every day and after every change. The first copy is made about 10 minutes after the panel connects. Administrators find them on the **Lumio panels** page under **Backup**.
+
+![The Backup section: each panel has Back up now and Restore; below are Download file and Open a file](docs/img/backup-en.webp)
+
+- **A panel broke and you have a new one.** Pair the new panel and pick the old one in the list of panels it replaces. It gets the settings and the cards back in about a minute.
+- **Moving to another Home Assistant.** Press **Download file**, then press **Open a file** on the same page over there. Lumio looks for the same device first, then for its name and room. A preview says what was found and what was not, so you can choose before you restore.
+- **Changed your mind.** **Undo** puts the panel back as it was before the restore.
+
+The file holds the names of your devices and rooms. It has no PIN, Wi-Fi password, access token or assistant key, and no photos added on the panel itself. What needs your consent, such as the wake phrase, is not turned on by a restore.
+
+## Voice assistant
+
+1. Open **Configure** of the panel, choose **Quick setup and check** and paste a free Google AI Studio key. Lumio creates the assistant; on Home Assistant OS it also installs openWakeWord and Piper.
+2. Touch the microphone on the panel and speak, for example "turn off all the lights".
+
+   ![The main screen of Lumio; 1 is the microphone button in the left column](custom_components/lumio_panel/frontend/help/talk-en.webp)
+
+3. For another voice, open the page of the panel, **Sound**, **Voice of the assistant**. Press **Listen** to hear a voice on your phone or computer, and touch it to choose it. **Automatic** uses the fastest voice you have. A Gemini voice sounds more natural, but answers a few seconds later and counts towards the limit of your Google key.
+4. To call it by voice, turn on the wake phrase and pick a ready-made one such as "Okay Nabu". The panel's microphone is then open while its screen is on.
+
+Unlocking and opening doors and gates by voice is off by default. An administrator turns it on for each panel and chooses the devices. Details: [voice assistant](docs/automation-voice.en.md) · [voices made at home](docs/voice-local.md).
+
+## Messages and calls between rooms
+
+**Messages.** Type a line on a panel or on the Lumio panels page. It shows large on the other panel until somebody touches **Got it** or **Reply**. During quiet hours it waits without a sound. Lumio does not keep the text. The receiving panel needs app 1.2.0 or later; an older one shows an ordinary notification.
+
+**Calls.** Turn them on under **Settings › Connections** on both panels; they are off by default. Call from the pull-down, from the **Call a room** card, or tell the assistant "call the kitchen". The microphone over there opens only after somebody answers. The sound goes through your own Home Assistant, is not kept and does not leave your home. Both panels need app 1.2.1 or later.
+
+## Lumio store
+
+Open it with the palette at the top of the Lumio dashboard. It has themes, icon sets and sound sets; with app 1.2.0 or later also card sets, screensavers and a **Seasons** section for the holidays. Try one, use it on one panel or in the whole home, and press **Undo** if you do not like it. Everything comes from the public [lumio-themes](https://github.com/Felix-Nguyen05/lumio-themes) repository. Locks, alarms and smoke, gas and water leak warnings always keep the panel's own look. Only administrators can open the store.
+
+## Maintenance mode
+
+On the **Lumio panels** page, press **Maintenance** at the panel, say why and for how long. The panel then shows only that it is under maintenance; smoke, gas, water leak and alarm warnings and the doorbell still show. End it there, or touch **End maintenance** (1) on the panel and enter the Settings PIN, which also works without Home Assistant. Needs app 1.2.0 or later.
+
+![The maintenance page on the panel; 1 is End maintenance](custom_components/lumio_panel/frontend/help/maintenance-en.webp)
+
+Automations use the **Maintenance mode** switch or the action `lumio_panel.set_maintenance`.
+
 ## Entities
 
 | Entity | What it does |
 | --- | --- |
 | Light | Turns the backlight on or off and adjusts brightness. |
-| Sensors | Screen state and last boot. The Wi-Fi signal diagnostic is disabled by default. |
+| Sensors | Screen state, last boot, power source and five temperatures of the panel. The Wi-Fi signal diagnostic is disabled by default. |
 | Binary sensor | Panel motion detection. |
 | Buttons | Wake the screen, restart the app, and reboot the panel. |
 | Notify | Sends a message and optional title to the panel. |
 | Updates | Firmware update entities for the Lumio app and the ROM. The Lumio Core entity only shows the installed version: Core is updated together with the ROM. |
-| Selects | Panel theme, layout and screensaver theme. Panels with a customizable screensaver add its preset and background. |
-| Switches and numbers | Screensaver, sound effects, idle delay, volume and the screensaver photo interval. |
+| Selects | Theme, accent colour, wallpaper, layout and screensaver scene. Panels with a customizable screensaver add its preset, background and clock. |
+| Switches and numbers | Screensaver, touch sounds, maintenance mode, simple mode, the microphone button on the panel; volume, idle delay, photo interval, and the blur and dimming of the wallpaper. |
 | Camera | Panel camera snapshots, with a camera switch, mode select and frame-rate number. |
 | Media player | Panel speaker for TTS and audio. |
 | Event | Panel touch: card tapped, scene activated, unlock held or page changed (panels that report touches). |
 | Diagnostics | Wi-Fi network, Settings visibility, PIN status and kiosk lock state. |
 
-Settings and diagnostics depend on what the panel firmware supports. Labels follow the Home Assistant language settings. Entities become unavailable if the panel disconnects and recover when it reconnects.
+Settings and diagnostics depend on what the panel firmware supports. Names follow the Home Assistant language and start with their group, such as "Screensaver · Clock". [Full list](docs/reference.md#supported-functions). Entities become unavailable if the panel disconnects and recover when it reconnects.
 
 ## Screensaver
 
-On panels that support it, the panel card's **Screensaver** section edits the screensaver: five presets with a live preview, an animated scene picked from a grid of previews, five clock styles on panels that support them, colour or photos (upload or pick from Media, up to 24), the blocks shown and where, and the day and night look. Details: [reference](docs/reference.md#screensaver).
+On panels that support it, **Screensaver** on [the page of the panel](#the-page-of-one-panel) edits it: five presets with a live preview, an animated scene picked from a grid of previews, five clock styles on panels that support them, colour or photos (upload or pick from Media, up to 24), the blocks shown and where, and the day and night look. Details: [reference](docs/reference.md#screensaver).
+
+![Screensaver presets with a live preview](docs/img/screensaver-presets.png)
 
 ## Theme colour
 
 Panels with a Lumio app that supports it add **Theme · Colour** (16 colours), **Hue shift** and **Lightness** (−100 to 100). Picking a colour resets both numbers. The panel keeps the colour readable, so a number may settle near the value you set. The Lumio room card follows the panel's colour; older panels keep amber.
-
-## The page of one panel
-
-**Visit** on the device page, or the panel in the **Lumio** dashboard, opens a page of its own: a picture of the panel that follows every change, the six groups of Settings on the panel, and the home screen, theme, wallpaper and screensaver chosen by picture. A search box finds a setting. People who are not administrators see only what they can change.
 
 ## Panel actions
 
@@ -239,7 +381,7 @@ On the Windows private-network firewall profile, allow the simulator's inbound T
 
 ## Privacy and feedback
 
-Panels with Lumio app support ask during setup whether to share anonymous analytics; nothing is collected until you agree there. Home Assistant shows two switches per panel that can turn each choice off: *Send periodic usage stats* and, on newer panels, *Send each crash report*. When a panel crashes, fails an update or stays offline for 30 minutes, a repair offers to send a problem report; the Lumio dashboard has a Feedback tab and the `send_feedback` and `delete_analytics_data` actions. No secret is stored in this integration: reports go to the author's relay, which writes them to a private repository. Read the [privacy policy](docs/PRIVACY.md).
+Panels with Lumio app support ask during setup whether to share anonymous analytics; nothing is collected until you agree there. Home Assistant shows two switches per panel that can turn each choice off: *Send periodic usage stats* and, on newer panels, *Send each crash report*. When a panel crashes, fails an update or stays offline for 30 minutes, a repair offers to send a problem report; the page of each panel has a Feedback section, and there are the actions `send_feedback` and `delete_analytics_data`. No secret is stored in this integration: reports go to the author's relay, which writes them to a private repository. Read the [privacy policy](docs/PRIVACY.md).
 
 ## Security and license
 
