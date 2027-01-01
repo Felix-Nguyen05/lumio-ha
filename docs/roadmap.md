@@ -9,6 +9,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 | **Current version** | [0.7.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.7.0), released 2027-01-01 |
 | **Requires** | Home Assistant Core 2026.11.0 or later |
 | **How updates reach you** | Home Assistant shows a notice under **Settings → Updates** when Lumio Panel is installed from the Marketplace |
+| **ROM updates through Home Assistant** | Open for all four panels on ROM 1.0.0 or later, with Lumio Panel 0.6.0 or later. V1s Ver 2 was tested on a real device; V1s Ver 1, P1 (4G) Ver 1 and P1 (4G) Ver 2 only in an emulator so far |
 | **Page updated** | 2027-01-01, with every release |
 
 ## Now, next, later
@@ -17,7 +18,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | Area | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|---|
-| **Updates** | ROM updates through Home Assistant, V1s Ver 2 first | ROM updates through Home Assistant for the other panels | |
+| **Updates** | Update the integration and restart Home Assistant right on the Lumio panel | | |
 | **Dashboard and previews** | | Previews read the panel's own air-quality sensor and indoor values | Backgrounds that follow the time of day |
 | **Panel features** | | | Doorbell and gate pop-up on the panel<br>Pairing by the QR code on the device label |
 | **Distribution** | Listing in the default Marketplace (HACS) catalog, under review | | |
@@ -81,9 +82,9 @@ timeline
         0.7.0 : A page for every panel : Assistant sets itself up : Maintenance mode : Messages between panels
     section Now
         Distribution : Default catalog listing
-        Updates : ROM through Home Assistant for V1s Ver 2
+        Updates : Update the integration on the Lumio panel
     section Next
-        Planned : Panel's own sensors in previews : ROM updates for the other panels
+        Planned : Panel's own sensors in previews
     section Later
         Ideas : Doorbell pop-up : Time-of-day backgrounds : QR pairing
 ```
