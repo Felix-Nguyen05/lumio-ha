@@ -2,7 +2,7 @@
 
 [English](README.md) · [Nhật ký thay đổi](CHANGELOG.vi.md) · [Tham chiếu: thiết bị, chức năng, thông số, ví dụ, giới hạn, khắc phục sự cố](docs/reference.vi.md)
 
-Lumio Panel kết nối panel của bạn với Home Assistant qua mạng nội bộ. Mỗi panel xuất hiện dưới dạng một thiết bị để bạn điều khiển màn hình và đèn nền, gửi thông báo, xem trạng thái chuyển động, hoặc cập nhật ứng dụng Lumio.
+Lumio Panel kết nối panel của bạn với Home Assistant qua mạng nội bộ. Mỗi panel xuất hiện dưới dạng một thiết bị để bạn điều khiển màn hình và đèn nền, gửi thông báo, xem trạng thái chuyển động, hoặc cập nhật panel.
 
 | Thẻ phòng trên dashboard Lumio | Mục Màn chờ trong card panel |
 | --- | --- |
@@ -40,7 +40,7 @@ Thiếu các phần dưới đây Lumio Panel vẫn chạy; chỉ mất đúng t
 | Thẻ năng lượng trên panel (mặt trời, lưới, pin lưu trữ, nhà dùng) | Bảng **Năng lượng** đã khai cảm biến công suất, hoặc chọn cảm biến trong **Cấu hình** của panel; **Recorder** cho số kWh hôm nay | Thẻ báo chưa có dữ liệu. |
 | Biểu đồ 24 giờ và điện 7 ngày trên thẻ phòng | **Recorder** / **History** (bật sẵn trong cấu hình mặc định) | Biểu đồ trống. |
 | Ảnh riêng cho màn chờ | Ảnh đặt trong thư mục media cục bộ của Home Assistant (`/media`) | Không chọn được ảnh riêng; các nguồn media khác không dùng được. |
-| Cập nhật ứng dụng của panel qua mạng (kênh Ổn định chưa mở) | Home Assistant truy cập được GitHub | Không thấy bản mới; giữ thông tin bản đã tải lần trước. |
+| Cập nhật ROM của panel qua mạng | Home Assistant truy cập được GitHub | Không thấy bản mới; giữ thông tin bản đã tải lần trước. |
 | Tự tìm thấy panel khi ghép | mDNS/zeroconf thông giữa panel và Home Assistant | Phải nhập tay địa chỉ IP và cổng (mặc định 8766). |
 | [Kết nối qua MQTT](#kết-nối-qua-mqtt-tùy-chọn) | Broker MQTT (ví dụ add-on **Mosquitto**) và tích hợp **MQTT** | Không mất gì: MQTT chỉ là đường phụ với 14 thực thể cơ bản, không có ghép nối, PIN, Wi-Fi hay OTA. |
 | Dashboard **Lumio** | [Thêm một lần](#dashboard-lumio) | Không có dashboard Lumio; trang thiết bị và các thực thể của panel vẫn dùng được. |
@@ -192,9 +192,9 @@ Dùng dashboard **Lumio** hoặc hành động Home Assistant để đọc tin n
 ## Cập nhật
 
 - **Tích hợp Home Assistant** — Cài qua Marketplace thì Lumio Panel có thực thể cập nhật (thường là `update.lumio_panel`): có bản phát hành mới thì Home Assistant báo ở **Cài đặt → Cập nhật (Updates)** và hiện huy hiệu ở thanh bên. Cài bản mới ở đó rồi khởi động lại Home Assistant khi được nhắc. Muốn tự cài bản mới, tạo tự động hóa từ blueprint **Lumio · Tự cập nhật tiện ích** (`auto_update.yaml`): chọn thực thể cập nhật, giờ chạy (mặc định 03:00), có khởi động lại Home Assistant và có gửi thông báo hay không. Blueprint không tự bật, chỉ chạy khi bạn tạo tự động hóa; cài lỗi thì báo kèm lý do ngắn, không khởi động lại. Không chạy khi Home Assistant đang tạo, nhận hoặc khôi phục sao lưu (cảm biến **Backup Manager state** của tích hợp Backup, đổi tên vẫn nhận ra; không có tích hợp Backup, vốn được Home Assistant cài sẵn, thì bước kiểm này không chặn được) hoặc đang cài bản cập nhật khác. Cài bằng tệp ZIP thì không có thực thể cập nhật nên không được báo và không tự cập nhật: thay các tệp tích hợp bằng nội dung ZIP phát hành mới rồi khởi động lại Home Assistant, hoặc chuyển sang cài qua Marketplace.
-- **OTA cho panel Lumio** — Mở thiết bị panel và dùng thực thể cập nhật **Ứng dụng**. Lumio Core không có bản cập nhật riêng mà đi cùng ROM. Home Assistant chuẩn bị firmware rồi gửi yêu cầu cập nhật qua Lumio Link. Panel tải tệp từ Home Assistant và kiểm tra chữ ký manifest, SHA-256 của gói và chứng chỉ ký trước khi cài. Cập nhật ứng dụng qua mạng ở kênh Ổn định chưa mở; sẽ mở sau khi thử đạt trên đủ bốn đời máy. ROM mới hiện nạp bằng cáp với LumioFlasher. Từ ROM 1.0.0, panel còn nhận được ROM kế tiếp qua mạng khi Lumio phát bản đó cho đời máy của bạn: panel tự lấy từ GitHub, hoặc lấy qua Home Assistant bằng thực thể cập nhật **ROM**. Home Assistant chỉ tải ROM (khoảng 300 đến 700 MB) khi có panel cần, không đưa vào bản sao lưu, và báo ở mục Sửa chữa khi ổ đĩa không đủ chỗ.
+- **Cập nhật panel Lumio** — Từ ROM 1.0.0, panel nhận ROM mới qua mạng, cả V1s và P1 (4G), dữ liệu trên máy giữ nguyên. Khi có bản mới, thực thể cập nhật **ROM** của panel báo ở **Cài đặt → Cập nhật**; cài từ đó, hoặc cập nhật ngay trên panel ở trang Cập nhật. Đời máy nào đã thử trên máy thật: xem [lộ trình](docs/roadmap.vi.md). Panel tự khởi động lại trong lúc cài, đừng rút nguồn. Ứng dụng Lumio và Lumio Core đi cùng ROM; cập nhật riêng ứng dụng qua mạng ở kênh Ổn định chưa mở. Panel kiểm tra chữ ký manifest, SHA-256 của gói và chứng chỉ ký trước khi cài. Home Assistant tìm bản mới khi khởi động và mỗi 6 giờ, chỉ tải ROM (khoảng 300 đến 700 MB) khi có panel cần, không đưa vào bản sao lưu, và báo ở mục Sửa chữa khi ổ đĩa không đủ chỗ. Panel còn ROM cũ hơn 1.0.0 thì nạp bằng cáp với LumioFlasher.
 
-Khi kênh đã mở, trong mục **Cấu hình** của Lumio Panel, chọn kênh **stable** để sử dụng hằng ngày. Kênh **beta** dành cho máy thử. Panel có hỗ trợ sẽ theo lựa chọn này, khi đó không đổi kênh trên panel được nữa. Khi để trống ô **Token GitHub**, tích hợp dùng [kho firmware công khai](https://github.com/Felix-Nguyen05/lumio-releases). Nếu có quyền truy cập kho firmware riêng, nhập token GitHub fine-grained chỉ cho kho `Felix-Nguyen05/lumio-panel` với quyền kho duy nhất là **Contents: Read**. Để trống ô này rồi lưu để quay lại kho công khai.
+Trong mục **Cấu hình** của Lumio Panel, kênh **stable** dành cho sử dụng hằng ngày. Kênh **beta** dành cho máy thử. Panel có hỗ trợ sẽ theo lựa chọn này, khi đó không đổi kênh trên panel được nữa. Khi để trống ô **Token GitHub**, tích hợp dùng [kho firmware công khai](https://github.com/Felix-Nguyen05/lumio-releases). Nếu có quyền truy cập kho firmware riêng, nhập token GitHub fine-grained chỉ cho kho `Felix-Nguyen05/lumio-panel` với quyền kho duy nhất là **Contents: Read**. Để trống ô này rồi lưu để quay lại kho công khai.
 
 ## Lộ trình
 
@@ -203,7 +203,7 @@ Phiên bản hiện tại: **0.7.0** · [ghi chú phát hành](https://github.co
 | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|
 | Vào danh mục mặc định của Marketplace (HACS) | Ô xem trước dùng cảm biến của chính panel | Popup chuông cửa và cổng |
-| | Kênh cập nhật ROM theo đời máy | Nền theo thời điểm trong ngày |
+| Cập nhật tiện ích ngay trên màn Lumio | | Nền theo thời điểm trong ngày |
 | | | Quản lý album, ghép nối bằng QR |
 
 Mỗi bản sửa được phát hành thành một phiên bản riêng ngay khi qua kiểm thử. Các bản vừa phát hành, dòng thời gian và cách chúng tôi phát hành có ở trang [lộ trình](docs/roadmap.vi.md).
