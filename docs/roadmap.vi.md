@@ -9,6 +9,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 | **Phiên bản hiện tại** | [0.7.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.7.0), phát hành 01/01/2027 |
 | **Yêu cầu** | Home Assistant Core 2026.11.0 trở lên |
 | **Bản mới tới bạn bằng cách nào** | Home Assistant báo ở **Cài đặt → Cập nhật** khi Lumio Panel được cài từ Marketplace |
+| **Cập nhật ROM qua Home Assistant** | Mở cho cả bốn đời máy đang chạy ROM 1.0.0 trở lên, cần Lumio Panel 0.6.0 trở lên. V1s Ver 2 đã thử trên máy thật; V1s Ver 1, P1 (4G) Ver 1 và P1 (4G) Ver 2 mới thử trong máy ảo |
 | **Trang cập nhật lúc** | 01/01/2027, theo từng bản phát hành |
 
 ## Đang làm, kế tiếp, sau này
@@ -17,7 +18,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | Mảng | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|---|
-| **Cập nhật** | Cập nhật ROM qua Home Assistant, mở cho V1s Ver 2 trước | Cập nhật ROM qua Home Assistant cho các đời máy còn lại | |
+| **Cập nhật** | Cập nhật tiện ích và khởi động lại Home Assistant ngay trên màn Lumio | | |
 | **Dashboard và ô xem trước** | | Ô xem trước dùng cảm biến chất lượng không khí và số liệu trong nhà của chính panel | Nền đổi theo thời điểm trong ngày |
 | **Tính năng trên panel** | | | Popup chuông cửa và cổng trên panel<br>Ghép nối bằng mã QR trên tem máy |
 | **Phân phối** | Vào danh mục mặc định của Marketplace (HACS), đang chờ duyệt | | |
@@ -81,9 +82,9 @@ timeline
         0.7.0 : Trang riêng của từng màn : Trợ lý tự cài : Chế độ bảo trì : Nhắn chữ giữa các màn
     section Đang làm
         Phân phối : Vào danh mục mặc định
-        Cập nhật : ROM qua Home Assistant cho V1s Ver 2
+        Cập nhật : Cập nhật tiện ích ngay trên màn Lumio
     section Kế tiếp
-        Đã lên kế hoạch : Cảm biến của panel trong ô xem trước : Cập nhật ROM cho các đời máy còn lại
+        Đã lên kế hoạch : Cảm biến của panel trong ô xem trước
     section Sau này
         Ý tưởng : Popup chuông cửa : Nền theo thời điểm : Ghép nối bằng QR
 ```
