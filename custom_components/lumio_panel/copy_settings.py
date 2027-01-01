@@ -46,6 +46,7 @@ from homeassistant.util.json import JsonValueType
 from . import copy_undo, panel_room, saver_config, screensaver, wallpaper
 from .client import FRAME_LIMIT, LinkCommandError
 from .const import DOMAIN
+from .entries import panel_entries
 from .home_rule import HOME, house_rule, is_automatic
 from .protocol import CAP_ACCENT, CAP_SAVER, CAP_SAVER_CLOCK, LAYOUT_V3
 from .services import entry_for_device, fail, panel_caps
@@ -782,7 +783,7 @@ async def _ws_copy_undo(
 ) -> None:
     """The panels with a way back, by device."""
     found = {}
-    for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False):
+    for entry in panel_entries(hass, include_ignore=False):
         undo = _Undo(hass, entry)
         await undo.async_load()
         if (device := panel_room.device_of(hass, entry)) and (point := undo.point):
@@ -830,7 +831,7 @@ async def async_setup(hass: HomeAssistant) -> None:
 
     async def sweep(_now: datetime | None = None) -> None:
         async with lock:
-            entries = hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+            entries = panel_entries(hass, include_ignore=False)
             await hass.async_add_executor_job(
                 copy_undo.sweep,
                 copy_undo.store_root(hass),

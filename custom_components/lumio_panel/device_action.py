@@ -17,7 +17,7 @@ from .automation_services import (
 )
 from .const import DOMAIN
 from .credentials import async_check_caller
-from .device_trigger import loaded_caps
+from .device_trigger import link_id, loaded_caps
 from .protocol import CAP_SAVER
 from .saver_config import PRESETS
 from .services import (
@@ -62,6 +62,8 @@ ACTION_SCHEMA = vol.Any(
 async def async_get_actions(
     hass: HomeAssistant, device_id: str
 ) -> list[dict[str, str]]:
+    if link_id(hass, device_id) is None:  # Tuya (C-067), inverter (C-068)
+        return []
     caps = loaded_caps(hass, device_id)
     return [
         {CONF_DOMAIN: DOMAIN, CONF_DEVICE_ID: device_id, CONF_TYPE: kind}

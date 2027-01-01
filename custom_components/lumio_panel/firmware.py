@@ -48,6 +48,7 @@ from .const import (
     ROM_SPACE_ISSUE,
     UPDATE_ACTIVE,
 )
+from .entries import panel_entries
 
 if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry
@@ -600,7 +601,7 @@ class FirmwareStore:
         """The ROM and the Core of every panel with this channel's board."""
         states = [
             runtime.coordinator.data
-            for entry in self.hass.config_entries.async_entries(DOMAIN)
+            for entry in panel_entries(self.hass)
             if (runtime := getattr(entry, "runtime_data", None)) is not None
         ]
         return tuple(

@@ -39,6 +39,7 @@ from homeassistant.config_entries import (
     ConfigEntryChange,
     ConfigEntryState,
     ConfigSubentry,
+    OperationNotAllowed,
 )
 from homeassistant.core import Context, Event, HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType
@@ -55,6 +56,7 @@ from homeassistant.util.hass_dict import HassKey
 from . import voice_guard, voice_readers
 from .client import LinkCommandError
 from .const import DOMAIN
+from .entries import panel_entries
 from .manifest_store import valid_offline_voice
 from .protocol import (
     CAP_VOICE_TURN_ON,
@@ -72,12 +74,16 @@ if TYPE_CHECKING:
     )
     from homeassistant.components.stt import SpeechMetadata, SpeechResult
 
+    from .assist_satellite import LumioAssistant
     from .coordinator import LumioConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 GEMINI = "google_generative_ai_conversation"
 _ASSIST = "assist_pipeline"
 _SAVING: HassKey[dict[str, asyncio.Lock]] = HassKey(f"{DOMAIN}_voice_saving")
+# By entry id: the entity that shows what the assistant of a panel is doing (C-066).
+SATELLITES: HassKey[dict[str, LumioAssistant]] = HassKey(f"{DOMAIN}_assistants")
+_SATELLITE = "assist_satellite"
 VOICE = "voice"  # Lumio entry data: name, rules, language, ids created by Lumio.
 _USERS_AGENT = "users_agent"  # in VOICE: the agent is the user's, never changed
 # Every agent Lumio writes has these; HA's own page drops the second one on Save.
@@ -173,7 +179,7 @@ def _gemini(hass: HomeAssistant, voice: dict[str, Any]) -> ConfigEntry | None:
 def known_gemini(hass: HomeAssistant, entry: LumioConfigEntry) -> ConfigEntry | None:
     """The key a new panel can use without asking again: its own, another panel's, or
     one the user has set up in the Google Gemini integration."""
-    panels = [entry, *hass.config_entries.async_entries(DOMAIN, include_ignore=False)]
+    panels = [entry, *panel_entries(hass, include_ignore=False)]
     found = [_gemini(hass, panel.data.get(VOICE, {})) for panel in panels]
     found += hass.config_entries.async_entries(GEMINI, False, False)
     return next((item for item in found if item and item.data.get("api_key")), None)
@@ -202,9 +208,7 @@ async def async_note_agents(hass: HomeAssistant) -> None:
     """
     store = _agents(hass)
     known = await store.async_load() or []
-    voices = [
-        entry.data.get(VOICE, {}) for entry in hass.config_entries.async_entries(DOMAIN)
-    ]
+    voices = [entry.data.get(VOICE, {}) for entry in panel_entries(hass)]
     found = [
         agent
         for voice in voices
@@ -224,7 +228,7 @@ async def _left_agent(
     """
     used = {
         other.data.get(VOICE, {}).get("subentry_id")
-        for other in hass.config_entries.async_entries(DOMAIN)
+        for other in panel_entries(hass)
         if other is not entry
     }
     noted = await _agents(hass).async_load() or ()
@@ -882,13 +886,31 @@ async def async_configure(  # noqa: PLR0912, PLR0913, PLR0915 -- every panel fie
     voice[_TTS_WRITTEN] = [written[key] for key in _TTS_FIELDS]
     hass.config_entries.async_update_entry(entry, data={**entry.data, VOICE: voice})
     await async_push(hass, entry)
+    await async_add_satellite(hass, entry)
     return async_status(hass, entry)
+
+
+async def async_add_satellite(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
+    """The entity of the assistant (C-066), from the moment the assistant is set up.
+
+    Not one of the platforms every panel has: it brings in Home Assistant's voice
+    pipeline, and a home where that does not load must still have its panel.
+    """
+    panel = entry.runtime_data
+    if not entry.data.get(VOICE) or _SATELLITE in panel.platforms:
+        return
+    try:
+        await hass.config_entries.async_forward_entry_setups(entry, [_SATELLITE])
+    except ImportError, OperationNotAllowed:
+        _LOGGER.debug("No entity for the assistant", exc_info=True)
+        return
+    panel.platforms = (*panel.platforms, _SATELLITE)
 
 
 def _other_pipelines(hass: HomeAssistant, entry: LumioConfigEntry) -> set[str | None]:
     return {
         other.data.get(VOICE, {}).get("pipeline_id")
-        for other in hass.config_entries.async_entries(DOMAIN)
+        for other in panel_entries(hass)
         if other.entry_id != entry.entry_id
     }
 
@@ -1376,11 +1398,7 @@ def run_entry(
         )
         return entry
     return next(
-        (
-            e
-            for e in hass.config_entries.async_entries(DOMAIN)
-            if e.data.get("panel_user_id") == user.id
-        ),
+        (e for e in panel_entries(hass) if e.data.get("panel_user_id") == user.id),
         None,
     )
 
@@ -1390,6 +1408,18 @@ def _failed_answer(kind: str, data: Any) -> bool:
         kind == "intent-end"
         and data["intent_output"]["response"]["response_type"] == "error"
     )
+
+
+@callback
+def _tell_satellite(
+    hass: HomeAssistant, entry: LumioConfigEntry, event: PipelineEvent | None
+) -> None:
+    """C-066: the entity only follows, and what goes wrong there stays there."""
+    if satellite := hass.data.get(SATELLITES, {}).get(entry.entry_id):
+        try:
+            satellite.async_follow(event)
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("The assistant entity missed an event", exc_info=True)
 
 
 @websocket_command(
@@ -1487,6 +1517,7 @@ async def websocket_voice_run(  # noqa: PLR0912, PLR0915 -- one turn, start to e
         if limit.expired():
             return  # HA's run-end would look like a finished turn to the panel.
         kind = str(event.type)
+        _tell_satellite(hass, entry, event)
         if kind == "stt-vad-end":
             listened()
         elif kind == "intent-end" or (
@@ -1528,6 +1559,7 @@ async def websocket_voice_run(  # noqa: PLR0912, PLR0915 -- one turn, start to e
         if entry.unique_id
         else None
     )
+    satellite = hass.data.get(SATELLITES, {}).get(entry.entry_id)
     context = connection.context(msg)
     # C-038: whatever this turn starts may not open a door unless allowed.
     run = voice_guard.async_start_run(hass, entry, context)
@@ -1554,6 +1586,7 @@ async def websocket_voice_run(  # noqa: PLR0912, PLR0915 -- one turn, start to e
             pipeline_id=pipeline.id,
             conversation_id=msg.get("conversation_id"),
             device_id=device.id if device else None,
+            satellite_id=satellite.entity_id if satellite else None,
             audio_settings=assist.AudioSettings(silence_seconds=silence),
             start_stage=assist.PipelineStage(msg["start_stage"]),
             # Listen until the wake word; the panel restarts after each run.
@@ -1579,6 +1612,7 @@ async def websocket_voice_run(  # noqa: PLR0912, PLR0915 -- one turn, start to e
     finally:
         run.active = False
         unregister()
+        _tell_satellite(hass, entry, None)
         if not wake or "stt-vad-end" in turn:  # else it only waited to be called
             turn["ended"] = round(hass.loop.time() - begin, 2)
             if run.stt_tries:

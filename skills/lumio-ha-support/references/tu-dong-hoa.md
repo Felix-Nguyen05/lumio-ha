@@ -37,12 +37,13 @@ Trong trình tạo tự động hóa chọn **Thiết bị › màn Lumio**.
 
 ## Mọi hành động `lumio_panel.*`
 
-Hầu hết chỉ tài khoản quản trị gọi được; tự động hóa thì luôn gọi được. Tài khoản thường chỉ gọi được `speak`, `send_notification`, `show_camera`. Gần như hành động nào cũng nhận màn qua `device_id`.
+Hầu hết chỉ tài khoản quản trị gọi được; tự động hóa thì luôn gọi được. Tài khoản thường chỉ gọi được `speak`, `broadcast`, `send_notification`, `show_camera`. Gần như hành động nào cũng nhận màn qua `device_id`.
 
 | Hành động | Việc |
 |---|---|
 | `send_notification` | Thông báo, có `title`, `message`, `priority`, `tag` |
 | `speak` | Đọc một câu (`message`, `language`) |
+| `broadcast` | Báo cho cả nhà: hiện chữ lớn và đọc to (`message` tối đa 200 ký tự; bỏ trống màn là mọi màn). Tiện ích 0.9.0 |
 | `show_camera` | Bật màn và mở camera (`entity_id`) |
 | `set_layout` | Đặt bố cục trang |
 | `set_card_tap` | Thẻ nào chạm thì mở trang lớn |
@@ -81,6 +82,23 @@ mode: single
 ```
 
 Mã thiết bị của màn: chọn bằng ô **Thiết bị** trong trình sửa rồi xem YAML.
+
+## Ví dụ: máy giặt xong thì báo cả nhà
+
+Ổ cắm đo điện của máy giặt về gần 0 W trong 3 phút. Cần tiện ích 0.9.0.
+
+```yaml
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.may_giat_cong_suat
+    below: 5
+    for: "00:03:00"
+actions:
+  - action: lumio_panel.broadcast
+    data:
+      message: Máy giặt xong rồi
+mode: single
+```
 
 ## Ngữ cảnh trên màn
 

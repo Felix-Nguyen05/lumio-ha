@@ -2,13 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // The Home page of the dashboard, the first one a customer sees: what needs a look, the scenes, the rooms and what runs.
 // Loaded by lumio-house-card in lumio-panel.js.
-import {areaIcon, h, icon} from "./lumio-dom.js?v=5";
-import {areaOf, attention, greeting, hourAt, indoor, nameOf, rooms, running, scenes, weather} from "./lumio-house-data.js?v=6";
-import {lastRule, onMain, readRule, review} from "./lumio-home-rule.js?v=5";
-import {Page, fold, line} from "./lumio-page.js?v=8";
-import {news, panels} from "./lumio-panels-data.js?v=5";
-import {backCalls, isRunning, offCalls, onCalls} from "./lumio-room-core.js?v=13";
-import {iconFor, kindOf, statusText, weatherIcon} from "./lumio-room-tiles.js?v=19";
+import {areaIcon, h, icon} from "./lumio-dom.js?v=6";
+import {areaOf, attention, greeting, hourAt, indoor, nameOf, rooms, running, scenes, weather} from "./lumio-house-data.js?v=7";
+import {lastRule, onMain, readRule, review} from "./lumio-home-rule.js?v=6";
+import {Alerts} from "./lumio-hazard.js?v=1";
+import {Page, fold, line} from "./lumio-page.js?v=10";
+import {news, panels} from "./lumio-panels-data.js?v=6";
+import {backCalls, isRunning, offCalls, onCalls} from "./lumio-room-core.js?v=14";
+import {iconFor, kindOf, statusText, weatherIcon} from "./lumio-room-tiles.js?v=20";
 
 const FEW = {scenes: 8, running: 6, look: 5, often: 8};  // often: the styles show fewer on a narrow page
 const ASK_AGAIN = 600000;  // ms: other hours, other habits
@@ -26,12 +27,18 @@ class House extends Page {
   constructor(root, options) {
     super(root, options, "house");
     readRule(this.hass).then(all => { this.all = all; this.redraw(); });
-    if (this.admin) import("./lumio-manage-data.js?v=11").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
+    Object.assign(this.acts, (this.alerts = new Alerts(this)).acts);
+    if (this.admin) import("./lumio-manage-data.js?v=13").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
     this.#ask();
     this.read();
     this.draw();
   }
   read() { this.hass.callWS?.({type: "config/label_registry/list"}).then(labels => { this.labels = labels; this.redraw(); }, () => {}); }
+
+  destroy() {
+    super.destroy();
+    this.alerts.destroy();
+  }
 
   acts = {
     info: el => this.info(el.dataset.id),
@@ -76,7 +83,7 @@ class House extends Page {
 
   view() {
     const {hass} = this, list = rooms(hass), shown = onMain(hass, this.all), on = running(hass, shown);
-    return [this.#top(list), this.#look(shown), this.#often(shown, list), this.#scenes(on), h("div.two", {"data-k": "two"}, this.#rooms(list), this.#running(on)), this.#unset(list)].filter(Boolean);
+    return [this.#top(list), this.alerts.section(), this.#look(shown), this.#often(shown, list), this.#scenes(on), h("div.two", {"data-k": "two"}, this.#rooms(list), this.#running(on)), this.#unset(list)].filter(Boolean);
   }
 
   /** What does not stand here yet, for whoever can change that. */
@@ -97,8 +104,8 @@ class House extends Page {
   }
 
   #look(shown) {
-    const {hass, t} = this, {items, seen, lost} = attention(hass, shown);
-    const lines = items.map(({level, say, id, args}) => {
+    const {hass, t} = this, {items, seen, lost} = attention(hass, shown), told = this.alerts.entities;
+    const lines = items.filter(({id}) => !told.has(id)).map(({level, say, id, args}) => {
       const state = hass.states[id];
       return line(level, ICONS[say] || iconFor(kindOf(id), state, id), nameOf(state), [t(say, ...args), areaOf(hass, id)?.name].filter(Boolean).join(" · "), {"data-a": "info", "data-id": id, "data-k": say + id});
     });
@@ -106,6 +113,7 @@ class House extends Page {
     if (lost.length) lines.push(...fold("note", "sys_link_off", t("lost", lost.length), lost.slice(0, 3).map(id => nameOf(hass.states[id])).join(", ") + (lost.length > 3 ? "…" : ""),
       {"data-a": "more", "data-id": "lost", "data-k": "lost"}, this.shown.has("lost"), lost.map(id => [{"data-a": "info", "data-id": id, "data-k": "lost" + id}, nameOf(hass.states[id]), areaOf(hass, id)?.name])));
     if (!lines.length) {
+      if (told.size) return null;
       // Only say that all is well about what the house can tell.
       const watched = [["n_openings", seen.openings], ["n_locks", seen.locks], ["n_danger", seen.danger]].filter(([, n]) => n).map(([key, n]) => t(key, n));
       return watched.length ? h("p.calm", {"data-k": "calm"}, icon("ui_success"), h("b", {}, t("calm")), h("span", {}, t("calm_d", watched.join(", ")))) : null;

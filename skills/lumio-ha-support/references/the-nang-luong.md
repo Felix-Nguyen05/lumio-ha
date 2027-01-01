@@ -4,13 +4,25 @@ Mở tệp này khi: thẻ Điện mặt trời hoặc Điện nhà dùng trốn
 
 ## Màn Lumio lấy số từ đâu
 
-Màn đọc từ **Home Assistant**, không đọc thẳng biến tần. Hai nguồn, chọn ở Cấu hình của màn › **Cảm biến năng lượng**:
+Bình thường màn đọc từ **Home Assistant**. Hai nguồn, chọn ở Cấu hình của màn › **Cảm biến năng lượng**:
 1. **Theo bảng Năng lượng** (nên dùng): sửa bảng Năng lượng của Home Assistant là màn đổi theo.
 2. **Tự chọn cảm biến**: dùng khi bảng Năng lượng không hợp.
 
 Một cài đặt cho cả nhà. Mục này chỉ hiện khi màn có ứng dụng hỗ trợ (1.0.0 trở lên).
 
-Lumio **chưa có** đường nối thẳng tới biến tần mà không qua Home Assistant. Khách hỏi thì nói rõ như vậy và nối biến tần vào Home Assistant trước.
+## Màn đọc thẳng biến tần Luxpower (thử nghiệm)
+
+Cần ứng dụng 1.2.1 và tiện ích 0.9.0 trở lên. Mới có hãng Luxpower. Nói rõ với khách: Lumio chưa chạy thử với biến tần thật, phải so số với màn của biến tần.
+
+- Nhìn tem cục Wi-Fi cắm trên biến tần: **E-WIFI** thì đọc được, **E-WIFI ENC** thì không. Không tìm cách mở cục ENC.
+- Khách làm trên màn: Cài đặt › Thiết bị trong nhà › **Điện mặt trời** › Thêm biến tần, đặt tên, nhập số sê-ri của cục Wi-Fi và của biến tần. Trợ lý không hỏi hai số này trong chat.
+- **Chỉ nhập ở một màn.** Cục Wi-Fi phục vụ một máy mỗi lúc; đang dùng Solar Assistant hoặc tiện ích khác nối thẳng cục đó thì chọn một.
+- **Nhà có nhiều biến tần:** nhập từng cái trên cùng một màn, tối đa 10. Thẻ trên màn hiện tổng cả nhà; một cái mất liên lạc thì thẻ ghi thiếu cái đó và để trống phần không tính được.
+- Số mua hoặc bán gấp đôi công tơ: các biến tần đang đo cùng một chỗ. Trên trang Điện mặt trời, mục **Điện lưới của cả nhà**, chọn một biến tần. Trong bảng Năng lượng cũng chỉ giữ lưới của biến tần đó.
+- Home Assistant tự có một thiết bị cho mỗi biến tần, mang tên khách đặt: công suất, kWh hôm nay và tổng, mức pin, điện áp, dòng, nhiệt độ, trạng thái, mã lỗi. Chạy `energy` để chọn chúng vào bảng Năng lượng, các màn khác nhờ vậy cũng có số. `energy` chỉ nối biến tần đầu tiên; `energy --status` liệt kê cảm biến của từng cái ở `lumio_inverters`, hướng dẫn khách thêm các cái còn lại thành mục riêng trong phần cấu hình của bảng Năng lượng. Các cảm biến này không tự lên màn chính.
+- Dòng của pin, công suất và điện năng nhà dùng là số Lumio tính, không phải số đo.
+- Cảm biến **Không khả dụng**: xem dòng trạng thái ở trang Điện mặt trời trên màn. "Đang bận" là máy khác giữ cục Wi-Fi. Trang đó đang chọn nguồn Home Assistant thì màn ngừng đọc biến tần, cảm biến cũng dừng.
+- Lumio chỉ đọc, không đổi cài đặt nào của biến tần.
 
 ## Nối nhanh bằng công cụ
 
@@ -19,6 +31,10 @@ Lumio **chưa có** đường nối thẳng tới biến tần mà không qua Ho
 ## Hai thẻ và các kiểu hiển thị
 
 Từ ứng dụng 1.0.0 có thẻ **Điện mặt trời** (9 kiểu) và **Điện nhà dùng** (6 kiểu). Thêm thẻ ở trang Thiết bị hoặc ngay trên màn, đổi kiểu trong trình sửa bố cục. Đổi kiểu không đổi số liệu.
+
+### Chọn số nào hiện, số nào to nhất
+
+Thẻ Điện mặt trời có kiểu **Tự sắp** (ứng dụng 1.2.1): % pin, điện áp, dòng xả và mười hai số khác theo ý khách. Lệnh `solar` vẽ phác thảo rồi sắp giúp. Cách làm, cách chọn cảm biến điện áp và dòng, ô trống: `chinh-the-dien-mat-troi.md`.
 
 ## Hai loại số, đừng nhầm
 
@@ -49,7 +65,7 @@ Lumio và Home Assistant hiểu: **lưới dương = đang mua**, âm = đang b�
 
 Cách kiểm trong một phút: buổi tối, không có nắng, nhà đang dùng điện thì số lưới phải dương. Ngược lại thì chọn kiểu **Đảo ngược** (Inverted) ở mục đo công suất trong bảng Năng lượng, hoặc bật **Đảo chiều công suất lưới/pin** khi tự chọn cảm biến.
 
-## Thẻ trống, "chưa có dữ liệu"
+## Thẻ điện mặt trời, điện nhà dùng trống, ghi "chưa có dữ liệu"
 
 1. `energy --status` hoặc mở Cài đặt › Bảng điều khiển › Năng lượng: đã khai nguồn chưa.
 2. Nguồn phải có **cảm biến công suất**, không chỉ kWh. Thiếu công suất thì biểu đồ Home Assistant vẫn có số nhưng thẻ trên màn không có số đang chạy.
@@ -92,7 +108,8 @@ Tìm đúng hãng trong Cài đặt › Thiết bị & dịch vụ › Thêm b�
 | Loại | Đường nên thử |
 |---|---|
 | Có sẵn trong Home Assistant 2026.12: SolarEdge, Fronius, Enphase, SMA, Growatt, GoodWe, Solax, Solarman, Victron, Kaco, Zeversolar | Thêm bộ tích hợp, chọn đúng tên hãng |
-| Huawei, Deye, Luxpower, Sungrow và hãng khác | Tìm tích hợp cộng đồng trong Marketplace, hoặc đọc qua Modbus. Xem kho còn được cập nhật và đúng model rồi mới cài |
+| Luxpower có cục Wi-Fi tem E-WIFI | Để màn Lumio đọc thẳng (mục ở trên), hoặc tích hợp cộng đồng |
+| Huawei, Deye, Sungrow và hãng khác | Tìm tích hợp cộng đồng trong Marketplace, hoặc đọc qua Modbus. Xem kho còn được cập nhật và đúng model rồi mới cài |
 | Biến tần có cổng RS485/Modbus | Bộ chuyển RS485 sang Wi-Fi hoặc USB, tích hợp Modbus hoặc ESPHome. Cần đúng bảng thanh ghi của model |
 | Kẹp dòng, ổ cắm đo điện (Shelly, Tuya, ESPHome) | Tích hợp của hãng hoặc Zigbee2MQTT |
 | Công tơ EVN | Chưa có đường chính thức đọc thẳng. Dùng kẹp dòng ở tủ điện |

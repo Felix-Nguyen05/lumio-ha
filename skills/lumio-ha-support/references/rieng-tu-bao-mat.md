@@ -6,6 +6,8 @@ Mở tệp này khi: khách hỏi Lumio hay trợ lý này thu gì, xóa dữ li
 
 Tất cả nằm trên máy tính của khách: token, kết quả kiểm tra, nhật ký việc đã sửa, báo cáo đã đóng gói. Công cụ không gửi gì về đội Lumio. Tên thiết bị và lỗi mà trợ lý đọc thì đi qua dịch vụ AI khách đang dùng, như mọi cuộc trò chuyện khác.
 
+Khách chọn xem phác thảo và tổng kết **trong khung trò chuyện** (Artifacts và các khung tương tự) thì tên phòng, tên thiết bị và số đang chạy trên trang đó nằm trên dịch vụ AI. Trang không có địa chỉ nhà, token hay mật khẩu. Chọn xem trong trình duyệt thì trang không rời máy. Đăng nhập, danh sách sửa lỗi và đóng gói báo cáo luôn ở trong trình duyệt của khách. Đổi: `view`, xem `noi-hien-trang.md`.
+
 Mỗi ngày một lần, công cụ tải một tệp nhỏ từ kho công khai của Lumio trên GitHub để biết có bản skill mới. Yêu cầu đó không kèm gì về nhà khách. Tắt: `update --off`.
 
 `forget` thu hồi token và xóa tệp. Báo cáo nằm trong thư mục `Lumio-bao-cao`, khách xóa bằng tay.
@@ -17,11 +19,11 @@ Nói thật khi khách hỏi. Nút Đồng ý và mã 6 số ngăn việc **sử
 - Chỉ dùng trợ lý AI của hãng mình tin.
 - Token chỉ sống 7 ngày. Xong việc thì bảo trợ lý thu hồi.
 - Sau mỗi lần sửa, Home Assistant có một thông báo ghi việc đã làm và cách đã đồng ý. Thấy thông báo mà mình không hề nhờ: xóa token "Lumio AI …" ở Hồ sơ › Bảo mật, rồi lùi bằng bản sao lưu.
-- Các trang Đồng ý chỉ mở trên máy này, trang web khác và máy khác trong nhà không vào được.
+- Các trang Đồng ý chỉ mở trên máy này, trang web khác và máy khác trong nhà không vào được. Trang trong khung trò chuyện không tự sửa gì: khách chép mã vào chat thì công cụ mới làm, mỗi mã một lần.
 
 ## Lumio thu gì
 
-- **Số liệu ẩn danh**: chỉ khi khách đồng ý trên màn. Số đếm theo ngày, phiên bản, loại lỗi. Không có tên thiết bị, phòng, địa chỉ, hình, tiếng. Tắt ở Cài đặt › Hệ thống › PIN và riêng tư, hoặc công tắc **Gửi số liệu sử dụng** trong Home Assistant.
+- **Số liệu ẩn danh**: chỉ khi khách đồng ý trên màn. Số đếm theo ngày (loại trang, loại thẻ, tính năng đã dùng, tùy chọn đang bật), phiên bản, loại lỗi. Không có tên thiết bị, phòng, địa chỉ, giờ bấm, hình, tiếng. Từ ứng dụng 1.2.1 chính sách có bản 2 nên màn hỏi lại một lần; chưa đồng ý lại thì không gửi gì. Tắt ở Cài đặt › Hệ thống › PIN và riêng tư, hoặc công tắc **Gửi số liệu sử dụng** trong Home Assistant.
 - **Phản hồi, báo cáo sự cố**: chỉ khi bấm Gửi.
 - **Đăng ký máy với Lumio**: mặc định tắt. Bật thì gửi số sê-ri, MAC, phiên bản, tình trạng máy để hỗ trợ từ xa. Tắt ở Cài đặt › Máy và cập nhật › Thông tin máy.
 - **Chương trình Beta**: mặc định tắt, gửi nhật ký hệ thống đã che.

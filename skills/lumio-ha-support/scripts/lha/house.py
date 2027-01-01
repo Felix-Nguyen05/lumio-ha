@@ -17,6 +17,11 @@ def flat(text) -> str:
     return " ".join("".join(c if c.isalnum() else " " for c in text if not unicodedata.combining(c)).split())
 
 
+def of_panel(row: dict) -> bool:
+    """Part of a panel itself. Tuya devices that Lumio runs at home (from 0.9.0 on) are things in the house."""
+    return row.get("platform") == LUMIO and row.get("translation_key") != "tuya"
+
+
 def version(text) -> tuple:
     """2026.12.4 -> (2026, 12, 4); a beta counts as the version it leads to."""
     numbers = []
@@ -98,3 +103,9 @@ class House:
             return self.ha.ask("manifest/get", integration=domain).get("version") or ""
         except Problem:
             return None
+
+
+def panel_page(h: House, device: str) -> str | None:
+    """The page of one panel in Home Assistant, as its device says it."""
+    link = str((h.devices.get(device) or {}).get("configuration_url") or "")
+    return h.ha.page(f"/{link[16:]}") if link.startswith("homeassistant://lumio-screen/") else None

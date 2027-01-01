@@ -8,6 +8,7 @@ from typing import Any
 from homeassistant.components.diagnostics import REDACTED, async_redact_data
 from homeassistant.core import HomeAssistant
 
+from . import inverter, self_test
 from .analytics import DATA_KEY as ANALYTICS
 from .const import (
     APP_ID,
@@ -22,6 +23,7 @@ from .const import (
     LICENSE,
 )
 from .coordinator import LumioConfigEntry
+from .entries import is_tuya
 from .manifest_store import package
 from .saver_config import clock_style
 from .voice import async_turns
@@ -94,6 +96,9 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: LumioConfigEntry
 ) -> dict[str, Any]:
     """Only export fields defined by this integration, including for older entries."""
+    if is_tuya(entry):
+        house: dict[str, Any] = entry.runtime_data.diagnostics()
+        return house
     private_values = {
         value
         for settings in (entry.data, entry.options)
@@ -145,6 +150,21 @@ async def async_get_config_entry_diagnostics(
                 # Panel error details are free text on the wire.
                 state["update_state"] = "error"
             result["state"] = {key: public_value(value) for key, value in state.items()}
+            if tested := data.get(self_test.STATE):  # C-062: marks and measurements
+                result["state"][self_test.STATE] = tested
+            if solar := data.get(inverter.STATE):
+                # C-068: how each runs and which numbers it gives, not how much.
+                result["state"][inverter.STATE] = [
+                    {
+                        **{key: unit.get(key) for key in ("brand", "link", "status")},
+                        **{
+                            key: unit.get("data", {}).get(key)
+                            for key in ("fault", "warning")
+                        },
+                        "numbers": sorted(unit.get("data", {})),
+                    }
+                    for unit in solar
+                ]
             if saver := data.get("saver_config"):
                 # C-019 §7: counts and kinds only, never image ids or sensors.
                 result["screensaver"] = {

@@ -54,6 +54,7 @@ from homeassistant.util.limited_size_dict import LimitedSizeDict
 
 from .const import DOMAIN
 from .credentials import is_panel_account
+from .entries import panel_entries
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -180,7 +181,7 @@ def _find_run(hass: HomeAssistant, context: Context) -> VoiceRun | None:
         run = next(
             (
                 VoiceRun(entry.entry_id, active=False)
-                for entry in hass.config_entries.async_entries(DOMAIN)
+                for entry in panel_entries(hass)
                 if entry.data.get("panel_user_id") == context.user_id
             ),
             None,
@@ -534,8 +535,7 @@ def websocket_get(
 ) -> None:
     """Every panel's setting and the devices that can be chosen."""
     panels = [
-        _panel(hass, entry)
-        for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+        _panel(hass, entry) for entry in panel_entries(hass, include_ignore=False)
     ]
     connection.send_result(
         msg["id"],

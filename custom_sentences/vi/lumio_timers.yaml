@@ -1,0 +1,88 @@
+# Lumio · hẹn giờ bằng giọng nói (C-065), thêm vào các câu Home Assistant đã có.
+# Chép vào /config/custom_sentences/vi/ rồi tải lại "Conversation" (hoặc khởi động lại HA).
+# Home Assistant đã hiểu "hẹn giờ 10 phút", "hủy hẹn giờ", "tạm dừng hẹn giờ". Tệp này
+# thêm "tiếng", "rưỡi", "nửa tiếng", giờ kèm phút, và thêm bớt thời gian.
+# Câu có tên hay việc cần nhắc ("hẹn giờ luộc trứng 10 phút") để trợ lý Gemini hiểu.
+language: vi
+intents:
+  HassStartTimer:
+    data:
+      - sentences:
+          - "<hen> {lm_gio:hours} <gio> <nua>"
+          - "<hen> {lm_gio:hours} <gio> {lm_phut:minutes} [phút] <nua>"
+          - "<hen> {lm_phut:minutes} phút <nua>"
+          - "<hen> {lm_phut:minutes} phút {lm_giay:seconds} [giây] <nua>"
+          - "<hen> {lm_giay:seconds} giây <nua>"
+      - sentences:
+          - "<hen> {lm_gio:hours} <gio> rưỡi <nua>"
+          - "<hen> nửa <gio> <nua>"
+        slots:
+          minutes: 30
+      - sentences:
+          - "<hen> {lm_phut:minutes} phút rưỡi <nua>"
+          - "<hen> nửa phút <nua>"
+        slots:
+          seconds: 30
+  HassIncreaseTimer:
+    data:
+      - sentences:
+          - "<them> {lm_gio:hours} <gio> <nua>"
+          - "<them> {lm_phut:minutes} phút <nua>"
+          - "<them> {lm_giay:seconds} giây <nua>"
+      - sentences:
+          - "<them> nửa <gio> <nua>"
+        slots:
+          minutes: 30
+  HassDecreaseTimer:
+    data:
+      - sentences:
+          - "<bot> {lm_gio:hours} <gio> <gio_cuoi>"
+          - "<bot> {lm_phut:minutes} phút <gio_cuoi>"
+          - "<bot> {lm_giay:seconds} giây <gio_cuoi>"
+      - sentences:
+          - "<bot> nửa <gio> <gio_cuoi>"
+        slots:
+          minutes: 30
+  HassCancelTimer:
+    data:
+      - sentences:
+          - "(xóa|xoá|bỏ|ngừng|thôi) [cái] hẹn giờ <gio_cuoi>"
+  HassCancelAllTimers:
+    data:
+      - sentences:
+          - "(hủy|huỷ|xóa|xoá|bỏ|tắt|dừng|ngừng) (hết|tất cả|toàn bộ) [các|mọi] hẹn giờ <gio_cuoi>"
+  HassTimerStatus:
+    data:
+      - sentences:
+          - "[cái] hẹn giờ [còn] (mấy phút|bao nhiêu phút|bao lâu) nữa [hết|thì hết|là hết|xong]"
+          - "[cái] hẹn giờ còn (mấy phút|bao nhiêu phút|bao nhiêu)"
+responses:
+  intents:
+    HassIncreaseTimer:
+      default: "Đã thêm giờ cho hẹn giờ."
+    HassDecreaseTimer:
+      default: "Đã bớt giờ của hẹn giờ."
+lists:
+  lm_gio:
+    range:
+      from: 1
+      to: 99
+  lm_phut:
+    range:
+      from: 1
+      to: 600
+  lm_giay:
+    range:
+      from: 1
+      to: 600
+expansion_rules:
+  # Bắc "nhé", Nam "nha"; "giúp tôi", "giùm tôi".
+  gio_cuoi: "[nhé|nha|đi|với|giùm|dùm|hộ|giúp tôi|giùm tôi|hộ tôi]"
+  nua: "[nữa] <gio_cuoi>"
+  ai: "[cho|giúp|giùm|hộ] [tôi|mình|em|anh|chị]"
+  # "tiếng" là cách nói thường; "hẹn giờ thêm 5 phút" sau khi chuông kêu là hẹn giờ mới.
+  gio: "(giờ|tiếng)"
+  hen: "((<dat> (hẹn giờ|đồng hồ|bộ đếm|đếm ngược)|canh giờ|canh|bấm giờ) <ai> [trong|sau|thêm]|(nhắc|báo|gọi) [tôi|mình|em|anh|chị] sau)"
+  dat: "[đặt|cài|tạo|bật]"
+  them: "(thêm|cộng|cộng thêm|tăng|tăng thêm|cho thêm) [[cho] [cái] hẹn giờ] [thêm]"
+  bot: "(bớt|trừ|giảm|giảm bớt) [[cho] [cái] hẹn giờ] [đi]"

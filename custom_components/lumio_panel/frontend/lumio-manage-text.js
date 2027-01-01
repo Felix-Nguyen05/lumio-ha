@@ -242,6 +242,9 @@ export const TAP = {
   tap_on: ["Tắt thì chỉ các nút trên thẻ nhận chạm. Áp dụng ngay, ở mọi trang.", "Off: only the buttons on the card take a tap. Applies at once, on every page."],
   tap_off: ["Chỉ các nút trên thẻ nhận chạm. Áp dụng ngay, ở mọi trang.", "Only the buttons on the card take a tap. Applies at once, on every page."],
   tap_fail: ["Chưa đổi được cho thẻ này. Hãy thử lại.", "This card could not be changed. Try again."],
+  // C-072, as in lumio-panel.js
+  arrange: ["Tùy chỉnh thẻ này", "Customize this tile"],
+  arrange_first: ["Lưu lên màn trước, rồi tùy chỉnh thẻ.", "Save to panel first, then customize the tile."],
 };
 // Opening doors by voice: the page's half of design/orders/D-037-mo-cua-giong-noi/CHUOI.md. Change it there first.
 export const DOORS = {

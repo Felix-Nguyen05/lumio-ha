@@ -67,7 +67,7 @@ CORE_CODES = {
     "1.1.0": 26123113,
     "1.1.1": 27010101,
     "1.2.0": 27010105,
-    "1.2.1": 27010106,
+    "1.2.1": 27010110,
 }
 # PLAN-074 B4: one ROM channel per board (rom-<board> from the panel's "board"
 # state). The bare "rom" channel is never published: an old Core asking for it
@@ -164,11 +164,12 @@ RESTORE_FAILED = {
     " page, Backup, and choose Restore.",
 }
 
-# PLAN-048 analytics/feedback. The relay holds the only write key (GitHub App);
-# this public URL is all the integration knows. Owner: set it after `wrangler deploy`.
+# C-011, C-064: usage counts and feedback go to the Lumio server, which holds the
+# only write key of the private repository; this address is all that is known here.
+# Changing what is counted or who reads it takes a new policy version: panels ask again.
 CAP_ANALYTICS = "analytics_v1"
-POLICY_VERSION = 1
-RELAY_URL = "https://lumio-feedback-relay.felix-nguyen05.workers.dev"
+POLICY_VERSION = 2
+RELAY_URL = "https://lumio.felixnguyen.tech"
 FEEDBACK_DIR = "lumio_panel/feedback"
 # Packaged prompt (Q6): shown once per integration version, 3 days after it lands.
 FEEDBACK_PROMPTS = {

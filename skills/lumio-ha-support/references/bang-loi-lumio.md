@@ -2,13 +2,16 @@
 
 Mở tệp này khi: khách chép lại một dòng báo lỗi của Lumio, hoặc nhật ký có mã lỗi lumio_panel. Tệp dài: tìm bằng mã hoặc vài chữ trong câu, đừng đọc hết.
 
-Lấy từ tiện ích 0.8.1.
+Lấy từ tiện ích 0.9.0.
 Chữ trong ngoặc nhọn là chỗ Home Assistant điền tên màn, số bản.
 
 ## Báo lỗi khi bấm nút hoặc chạy hành động
 
 | Mã | Tiếng Việt | English |
 |---|---|---|
+| `timer_length` | Hẹn giờ từ 1 giây tới 100 giờ. | Set a timer between 1 second and 100 hours. |
+| `too_many_messages` | Nhắn quá nhiều lần trong một phút. Chờ giây lát rồi thử lại. | Too many messages in one minute. Wait a moment, then try again. |
+| `too_many_timers` | Màn này đang chạy {most} hẹn giờ. Hủy bớt một cái rồi thử lại. | This panel already has {most} timers running. Cancel one first. |
 | `admin_only` | Chỉ quản trị viên Home Assistant mới làm được việc này. Hãy dùng tài khoản quản trị hoặc chạy bằng tự động hóa. | Only a Home Assistant administrator can do this. Use an administrator account or run it from an automation. |
 | `other_panel` | Một panel Lumio không được làm việc này trên panel khác. Hãy chạy bằng tự động hóa hoặc tài khoản quản trị. | One Lumio panel cannot do this on another panel. Run it from an automation or an administrator account. |
 | `board_unknown` | Không xác định được đời máy (V1s Ver 1 hay V1s Ver 2) nên chưa thể cập nhật ROM. Hãy cập nhật ứng dụng Lumio trên máy rồi thử lại. | Cannot tell the device model (V1s Ver 1 or V1s Ver 2), so the ROM cannot be updated yet. Update the Lumio app on the device, then try again. |
@@ -34,6 +37,8 @@ Chữ trong ngoặc nhọn là chỗ Home Assistant điền tên màn, số bả
 | `device_not_found` | Chọn thiết bị Lumio. | Select a Lumio device. |
 | `not_loaded` | Panel đang ngoại tuyến. | The panel is offline. |
 | `unsupported` | Panel chưa hỗ trợ thao tác này. | This panel does not support the action. |
+| `screenshot_busy` | Màn này đang ở phần cài đặt lần đầu, hoặc đang chụp dở một ảnh khác. Chờ một chút rồi chụp lại. | This panel is being set up or is still taking another picture. Try again in a moment. |
+| `screen_off` | Màn này đang tắt nên không có gì để chụp. Hãy bật màn rồi thử lại. | The screen of this panel is off, so there is nothing to see. Turn it on and try again. |
 | `unknown_command` | Panel không nhận diện được lệnh. | The panel does not recognize the command. |
 | `invalid_args` | Kiểm tra giá trị và thử lại. | Check the values and try again. |
 | `insecure_transport` | Kênh bảo mật không khả dụng. | The secure channel is unavailable. |
@@ -98,6 +103,8 @@ Chữ trong ngoặc nhọn là chỗ Home Assistant điền tên màn, số bả
 | `copy_entities_missing` | Bố cục có thẻ trỏ tới thiết bị không còn trong Home Assistant ({count} thẻ). Thẻ vẫn được chép; hãy gỡ hoặc đổi chúng trên panel. | The layout has cards for devices that are no longer in Home Assistant ({count}). They are still copied; remove or change them on the panel. |
 | `copy_model_differs` | Hai panel khác đời máy hoặc khác phiên bản nên bố cục có thể trông hơi khác. Hãy xem lại trên panel đích sau khi chép. | The two panels are different models or versions, so the layout may look slightly different. Check the target panel after copying. |
 | `copy_disk_error` | Home Assistant không ghi được tệp nên phần này chưa đổi. Kiểm tra dung lượng trống của Home Assistant rồi chạy lại. | Home Assistant could not write a file, so this part was not changed. Check its free disk space, then run this again. |
+| `tuya_unreachable` | Không tới được {name} trong mạng nhà. Kiểm tra điện và Wi-Fi của thiết bị. | {name} cannot be reached on the home network. Check its power and Wi-Fi. |
+| `tuya_lost` | Mất dữ liệu thiết bị Tuya đã lưu. Mở mục Tuya, chọn Cấu hình lại để quét lại. | The saved Tuya devices are gone. Open the Tuya entry and choose Reconfigure to scan again. |
 
 ## Báo lỗi khi ghép màn
 
@@ -113,6 +120,9 @@ Chữ trong ngoặc nhọn là chỗ Home Assistant điền tên màn, số bả
 | `unknown` | Đã xảy ra lỗi khi kết nối với panel. | An unexpected error occurred while connecting to the panel. |
 | `wrong_device` | Địa chỉ này là một panel khác. Nhập địa chỉ hiện trên panel đã ghép ở "Cài đặt › Máy và cập nhật › Thông tin máy". | A different panel answers at this address. Enter the address shown on the paired panel under "Settings › Panel and updates › Device info". |
 | `panel_reflashed` | Panel ở địa chỉ này không còn khớp với mục đang ghép, thường vì panel vừa được cài lại. Hãy đóng ô này, bấm "Thêm" ở thẻ Lumio Panel vừa được phát hiện, rồi chọn panel cũ khi được hỏi. | The panel at this address no longer matches this entry, usually because it was just re-flashed. Close this dialog, press "Add" on the newly discovered Lumio Panel card, then pick the old panel when asked. |
+| `tuya_library` | Chưa tải được thư viện của Tuya. Kiểm tra internet của Home Assistant rồi thử lại. | The Tuya library could not be downloaded. Check the internet connection of Home Assistant and try again. |
+| `tuya_refused` | Tuya không nhận. Kiểm tra User Code và internet của Home Assistant rồi thử lại. | Tuya did not accept this. Check the User Code and the internet connection of Home Assistant, then try again. |
+| `tuya_not_scanned` | Tuya chưa báo đã quét. Hãy quét mã mới này, bấm xác nhận trong app, rồi bấm Gửi. | Tuya has not reported a scan yet. Scan this new code, confirm in the app, then press Submit. |
 | `already_configured` | Panel này đã được thêm. | This panel has already been configured. |
 | `reauth_successful` | Đã ghép nối lại với panel. | Successfully paired with the panel again. |
 | `already_in_progress` | Đang ghép nối với panel này. | Setup for this panel is already in progress. |
@@ -122,6 +132,9 @@ Chữ trong ngoặc nhọn là chỗ Home Assistant điền tên màn, số bả
 | `reconfigure_successful` | Đã cập nhật địa chỉ panel. Lumio sẽ tự kết nối lại. | The panel address was updated. Lumio reconnects automatically. |
 | `panel_replaced` | Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên. | The panel took over its previous setup. Entity IDs are unchanged. |
 | `panel_replaced_voice` | Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên. Mở cửa bằng giọng nói đã được tắt. Muốn dùng lại, mở **Lumio** ở thanh bên rồi bấm **Giọng nói**. | The panel took over its previous setup. Entity IDs are unchanged. Opening doors by voice was turned off. To use it again, open **Lumio** in the sidebar and select **Voice**. |
+| `tuya_other` | Đây là tài khoản Tuya khác. Hãy quét bằng đúng tài khoản đã thêm. | This is a different Tuya account. Scan with the account you added. |
+| `tuya_none` | Tài khoản này chưa có thiết bị nào Lumio chạy được trong mạng nhà. | This account has no device that Lumio can run in your home network yet. |
+| `tuya_read_again` | Đã đọc lại thiết bị từ tài khoản Tuya. | The devices were read again from the Tuya account. |
 
 ## Báo lỗi trong Cấu hình của màn
 
@@ -153,5 +166,7 @@ Chữ trong ngoặc nhọn là chỗ Home Assistant điền tên màn, số bả
 | `energy_power_unit` | {entity} không đo công suất. Hãy chọn cảm biến có đơn vị W, kW hoặc MW. | {entity} does not measure power. Pick a sensor in W, kW or MW. |
 | `energy_energy_unit` | {entity} không đo điện năng. Hãy chọn cảm biến có đơn vị Wh, kWh hoặc MWh. | {entity} does not measure energy. Pick a sensor in Wh, kWh or MWh. |
 | `energy_soc_unit` | {entity} không có đơn vị %. | {entity} is not in %. |
+| `energy_voltage_unit` | {entity} không đo điện áp. Hãy chọn cảm biến có đơn vị V hoặc mV. | {entity} does not measure voltage. Pick a sensor in V or mV. |
+| `energy_current_unit` | {entity} không đo dòng điện. Hãy chọn cảm biến có đơn vị A hoặc mA. | {entity} does not measure current. Pick a sensor in A or mA. |
 | `energy_too_many` | Chọn nhiều nhất {max} cảm biến ở ô này. | Pick at most {max} sensors in this field. |
 | `energy_nothing` | Hãy chọn ít nhất một cảm biến, hoặc quay lại dùng bảng Năng lượng. | Pick at least one sensor, or go back to the Energy dashboard. |

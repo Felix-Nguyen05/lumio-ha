@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // D-037: opening doors by voice, for the panel on show: the sheet with its question and its list to mark from, and the line in the
 // detail of a door. Every change is saved at once, it is no part of the layout. Names of the house go through h(), as text.
-import {dialog, draw, giveFocus} from "./lumio-manage-sheets.js?v=11";
-import {fold, h, icon, notice, openHa, setAttr} from "./lumio-manage-ui.js?v=11";
+import {dialog, draw, giveFocus} from "./lumio-manage-sheets.js?v=13";
+import {fold, h, icon, notice, openHa, setAttr} from "./lumio-manage-ui.js?v=13";
 import {mayOpen} from "./lumio-manage-voice-data.js?v=1";
 
 const EXPOSE = "/config/voice-assistants/expose";

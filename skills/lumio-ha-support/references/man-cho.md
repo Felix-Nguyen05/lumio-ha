@@ -1,8 +1,10 @@
 # Màn chờ, hình nền, đồng hồ, ảnh gia đình
 
-Mở tệp này khi: khách muốn đổi màn chờ, đưa ảnh lên, màn quá sáng ban đêm, màn chờ không hiện thời tiết.
+Mở tệp này khi: khách muốn đổi màn chờ, đưa ảnh lên, màn quá sáng ban đêm, màn chờ không hiện thời tiết, hỏi đèn ngủ hoặc báo thức trên màn.
 
 ## Đổi màn chờ
+
+Làm giúp: `panel --panel "Tên màn"` mở trang chọn mẫu, đồng hồ, độ sáng ngày và đêm, có hình xem trước và nút Đồng ý. Chi tiết: `cai-dat-man.md`.
 
 Trang của màn (dashboard Lumio › Màn Lumio › chọn màn) › **Màn hình** / **Màn chờ**. Năm mẫu:
 
@@ -44,6 +46,22 @@ Mục **Sáng và đêm**: đèn nền ban ngày 5 tới 40 %, ban đêm chọn 
 ## Đổi màn chờ theo lúc
 
 Blueprint `screensaver_context.yaml`: có khách thì hiện ảnh, đi ngủ thì tối giản. Tự viết thì dùng `lumio_panel.set_screensaver` với `config: {preset: minimal}`.
+
+## Đèn ngủ và báo thức sáng dần
+
+Cần ROM 1.2.1. Cài ngay trên màn: **Cài đặt › Màn hình › Đèn ngủ và báo thức**. Home Assistant chưa bật hay đặt giờ được hai thứ này.
+
+- Đèn ngủ: cũng thêm được thành ô ở bảng kéo xuống. Chạm vào màn để hiện thanh sáng, màu, giờ tắt. "Tắt đèn" thì màn tối hẳn, chạm là sáng lại.
+- Báo thức: màn sáng dần trước giờ reo rồi mới kêu, tối đa 10 phút. Không ai tắt thì để lại một thông báo "Báo thức đã reo".
+
+| Khách nói | Trả lời |
+|---|---|
+| Không thấy sáng dần | Có người vừa chạm màn trong một phút trước đó thì màn chờ họ dùng xong. Hoặc "Sáng dần trong" đang là Không. |
+| Chỉ sáng, không kêu | Bật "Kêu khi tới giờ". |
+| Báo thức không chạy | Xem dòng "Reo lần tới". Ghi "Giờ của màn chưa đúng" thì nối Wi-Fi hoặc chỉnh giờ. |
+| Reo một lần rồi thôi | Chưa chọn ngày nào trong tuần thì đúng là chỉ reo một lần. |
+
+Máy phải có điện mới reo. Việc quan trọng thì nên đặt thêm báo thức trên điện thoại.
 
 ## Hình nền màn chính
 

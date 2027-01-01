@@ -10,8 +10,10 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from . import inverter_entities
 from .coordinator import LumioConfigEntry
 from .entity import LumioControlEntity, LumioEntity, discover_controls
+from .entries import is_tuya
 
 PARALLEL_UPDATES = 0
 
@@ -21,6 +23,9 @@ async def async_setup_entry(
     entry: LumioConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    if is_tuya(entry):
+        entry.runtime_data.async_add("binary_sensor", async_add_entities)
+        return
     discover_controls(
         entry,
         async_add_entities,
@@ -37,6 +42,7 @@ async def async_setup_entry(
     discover_controls(
         entry, async_add_entities, LumioOverheated, {"overheated": (None, "overheated")}
     )
+    inverter_entities.async_setup_binary_sensors(entry, async_add_entities)  # C-068
 
 
 class LumioMotion(LumioEntity, BinarySensorEntity):

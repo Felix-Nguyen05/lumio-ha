@@ -46,6 +46,7 @@ from .protocol import (
     valid_rom_rollback,
     valid_thermal_zones,
 )
+from .screenshot import Screenshot
 from .templates import STORE_KEY
 
 _LOGGER = logging.getLogger(__name__)
@@ -109,6 +110,7 @@ class LumioCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._wifi_reply: asyncio.Future[str] | None = None
         self._wifi_request_id: int | None = None
         self.wifi_status: str | None = None
+        self.screenshot: Screenshot | None = None  # C-063
         self.last_update_success = False
         self._logged_unavailable = False
         self.data = {}

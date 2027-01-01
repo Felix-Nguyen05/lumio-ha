@@ -8,9 +8,9 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
 
-from . import machine
+from . import machine, start
 from .core import HA, Problem, hide, note, request, save, secret, t
-from .house import LUMIO, REPO, House, flat, version
+from .house import LUMIO, REPO, House, flat, of_panel, version
 from .known import KNOWN
 
 # (first safe version, vi, en, link): official security notices worth stopping for
@@ -234,7 +234,7 @@ def _rooms(h: House):
     names = sorted(((flat(a["name"]), key) for key, a in h.areas.items()), key=lambda row: -len(row[0]))
     found, others, seen = {}, [], set()
     for entity, row in h.entities.items():
-        if entity.split(".")[0] not in CONTROLS or entity not in h.states or h.area_of(entity) or row.get("entity_category") or row.get("hidden_by") or row["platform"] == LUMIO:
+        if entity.split(".")[0] not in CONTROLS or entity not in h.states or h.area_of(entity) or row.get("entity_category") or row.get("hidden_by") or of_panel(row):
             continue
         device = row.get("device_id")
         if (device or entity) in seen:
@@ -428,19 +428,22 @@ def run(ha: HA, devices: bool = False, this_machine: bool = False, only: str | N
         parts = [part for part in parts if part.__name__.strip("_") in only.split(",")]
     if h.config.get("recovery_mode"):
         parts = [_base, _log]  # the rest of the house is not loaded: anything else would be a false alarm
+    whole = not only and not h.config.get("recovery_mode")
     for part in parts:
+        name = part.__name__.strip("_")
         try:
-            items += list(part(h))
+            items += [{**i, "part": name} for i in part(h)]
         except (Problem, OSError, KeyError, TypeError, ValueError, AttributeError) as err:
-            skipped.append(f"{part.__name__.strip('_')}: {type(err).__name__} {hide(err)}"[:200])
+            skipped.append(f"{name}: {type(err).__name__} {hide(err)}"[:200])
             ha.close()
     if this_machine:
-        items += machine.problems(_item, manual)
+        items += [{**i, "part": "machine"} for i in machine.problems(_item, manual)]
     order = {"critical": 0, "warning": 1, "info": 2}
     items.sort(key=lambda i: (order[i["severity"]], i["fix"]["kind"] != "auto"))
     counts = {"entities": len(h.states), "devices": len(h.devices), "rooms": len(h.areas), "integrations": len({e["domain"] for e in h.entries.values()})}
     report = {"id": secret(), "at": time.strftime("%Y-%m-%d %H:%M"), "home": h.config.get("location_name") or "Home Assistant", "version": h.version, "supervised": h.supervised, "only": only, "counts": counts, "items": items, "skipped": skipped}
     save("report.json", report)
+    start.keep(h, report, {part.__name__.strip("_") for part in parts}, whole)
     note("checked", found=len(items))
     return report
 

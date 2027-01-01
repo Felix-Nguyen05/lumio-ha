@@ -5,11 +5,14 @@
 from homeassistant.components.button import ButtonDeviceClass, ButtonEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from . import screenshot
+from .const import DOMAIN
 from .coordinator import LumioConfigEntry, LumioCoordinator
 from .credentials import async_revoke_panel
-from .entity import LumioEntity
+from .entity import LumioEntity, discover_cap
 
 PARALLEL_UPDATES = 0
 
@@ -29,6 +32,33 @@ async def async_setup_entry(
             LumioRevokeButton(coordinator, "revoke_access"),
         ]
     )
+    discover_cap(
+        entry,
+        screenshot.COMMAND,
+        lambda: async_add_entities([LumioScreenshotButton(coordinator)]),
+    )
+
+
+class LumioScreenshotButton(LumioEntity, ButtonEntity):
+    """C-063: takes one picture of the screen; image.py shows it."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, coordinator: LumioCoordinator) -> None:
+        super().__init__(coordinator, screenshot.COMMAND)
+
+    async def async_press(self) -> None:
+        shot = screenshot.read(
+            await self.async_command(
+                screenshot.COMMAND, {}, errors={"busy": "screenshot_busy"}
+            )
+        )
+        if shot is None:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="command_failed"
+            )
+        self.coordinator.screenshot = shot
+        self.coordinator.async_update_listeners()
 
 
 class LumioRevokeButton(LumioEntity, ButtonEntity):

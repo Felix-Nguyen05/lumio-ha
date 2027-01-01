@@ -62,6 +62,31 @@
         "data_description": {
           "restore": "Dùng khi chọn một máy cũ ở trên. Home Assistant giữ sẵn bản lưu của từng máy và đưa bản mới nhất sang máy này trong khoảng một phút."
         }
+      },
+      "add": {
+        "title": "Thêm gì vào Lumio?",
+        "menu_options": {
+          "panel": "Một màn Lumio",
+          "tuya": "Thiết bị Tuya trong nhà (thử nghiệm)"
+        }
+      },
+      "tuya": {
+        "title": "Bước 1/3 · Tài khoản Tuya (thử nghiệm)",
+        "description": "Lumio điều khiển đèn, công tắc, ổ cắm, rèm, điều hòa và cảm biến Tuya ngay trong mạng nhà, không gửi lệnh qua máy chủ Tuya. Internet chỉ cần lúc thêm tài khoản này và khi bạn mua thêm hoặc ghép lại thiết bị.\n\nPhần này là **thử nghiệm**: chưa đủ thử với mọi loại thiết bị. Đang dùng LocalTuya hoặc Tuya Local thì tắt trước, vì phần lớn thiết bị chỉ nhận một kết nối.\n\nMở app Smart Life hoặc Tuya Smart: `Tôi › biểu tượng bánh răng › Tài khoản và bảo mật › User Code`, rồi nhập mã đó vào đây.",
+        "data": {
+          "user_code": "User Code"
+        },
+        "data_description": {
+          "user_code": "Mã ngắn gồm chữ và số trong app Tuya. Đây không phải mật khẩu."
+        }
+      },
+      "tuya_scan": {
+        "title": "Bước 2/3 · Quét mã bằng app Tuya",
+        "description": "Trong app Smart Life hoặc Tuya Smart, bấm dấu **+** ở góc trên trang chính, chọn **Quét**, quét mã dưới đây rồi bấm xác nhận trong app. Xong thì bấm **Gửi** ở đây.\n\nLumio đọc tên và khóa của từng thiết bị một lần rồi đăng xuất khỏi tài khoản. Khóa chỉ nằm trong Home Assistant của bạn."
+      },
+      "tuya_found": {
+        "title": "Bước 3/3 · Thiết bị tìm được",
+        "description": "**Chạy được trong mạng nhà ({ready}):** {ready_names}\n\n**Chưa thấy trong mạng ({missing}):** {missing_names}\nHãy cắm điện và để cùng mạng Wi-Fi với Home Assistant. Lumio tự thêm khi thấy.\n\n**Chưa hỗ trợ ({others}):** {others_names}\nKhóa cửa, camera, điều khiển hồng ngoại và cảm biến Wi-Fi chạy pin vẫn dùng app Tuya.\n\nChính các thiết bị vẫn tự báo về máy chủ Tuya. Muốn dừng hẳn, hãy chặn internet của chúng ở bộ định tuyến; khi đó app Tuya ngừng điều khiển, Lumio vẫn chạy."
       }
     },
     "error": {
@@ -74,7 +99,10 @@
       "unsupported_api": "Phiên bản Lumio Link của panel chưa được hỗ trợ.",
       "unknown": "Đã xảy ra lỗi khi kết nối với panel.",
       "wrong_device": "Địa chỉ này là một panel khác. Nhập địa chỉ hiện trên panel đã ghép ở \"Cài đặt › Máy và cập nhật › Thông tin máy\".",
-      "panel_reflashed": "Panel ở địa chỉ này không còn khớp với mục đang ghép, thường vì panel vừa được cài lại. Hãy đóng ô này, bấm \"Thêm\" ở thẻ Lumio Panel vừa được phát hiện, rồi chọn panel cũ khi được hỏi."
+      "panel_reflashed": "Panel ở địa chỉ này không còn khớp với mục đang ghép, thường vì panel vừa được cài lại. Hãy đóng ô này, bấm \"Thêm\" ở thẻ Lumio Panel vừa được phát hiện, rồi chọn panel cũ khi được hỏi.",
+      "tuya_library": "Chưa tải được thư viện của Tuya. Kiểm tra internet của Home Assistant rồi thử lại.",
+      "tuya_refused": "Tuya không nhận. Kiểm tra User Code và internet của Home Assistant rồi thử lại.",
+      "tuya_not_scanned": "Tuya chưa báo đã quét. Hãy quét mã mới này, bấm xác nhận trong app, rồi bấm Gửi."
     },
     "abort": {
       "already_configured": "Panel này đã được thêm.",
@@ -85,10 +113,16 @@
       "unknown": "Đã xảy ra lỗi khi kết nối với panel.",
       "reconfigure_successful": "Đã cập nhật địa chỉ panel. Lumio sẽ tự kết nối lại.",
       "panel_replaced": "Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên.",
-      "panel_replaced_voice": "Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên. Mở cửa bằng giọng nói đã được tắt. Muốn dùng lại, mở **Lumio** ở thanh bên rồi bấm **Giọng nói**."
+      "panel_replaced_voice": "Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên. Mở cửa bằng giọng nói đã được tắt. Muốn dùng lại, mở **Lumio** ở thanh bên rồi bấm **Giọng nói**.",
+      "tuya_other": "Đây là tài khoản Tuya khác. Hãy quét bằng đúng tài khoản đã thêm.",
+      "tuya_none": "Tài khoản này chưa có thiết bị nào Lumio chạy được trong mạng nhà.",
+      "tuya_read_again": "Đã đọc lại thiết bị từ tài khoản Tuya."
     },
     "create_entry": {
       "default": "Đã ghép panel. [Thêm trang Lumio vào thanh bên]({dashboards_url}) để quản lý máy và các phòng ở đó.\n\nMuốn cài trợ lý giọng nói, mở phần cấu hình của panel này, chọn **Cài nhanh và kiểm tra**."
+    },
+    "progress": {
+      "tuya_read": "Đang đọc thiết bị từ tài khoản Tuya và tìm chúng trong mạng nhà. Nhà nhiều thiết bị có thể mất khoảng một phút."
     }
   },
   "options": {
@@ -233,10 +267,14 @@
         "title": "Cảm biến năng lượng",
         "description": "Chọn số liệu cho thẻ Điện mặt trời và Điện nhà dùng. Lựa chọn này dùng chung cho mọi panel Lumio trong nhà. Tiền điện đặt riêng ở “Tiền điện (EVN)”.",
         "data": {
-          "source": "Lấy số từ đâu"
+          "source": "Lấy số từ đâu",
+          "battery_voltage": "Pin lưu trữ: điện áp",
+          "battery_current": "Pin lưu trữ: dòng điện"
         },
         "data_description": {
-          "source": "Chọn bảng Năng lượng thì Lumio đổi theo mỗi khi bạn sửa bảng đó. Các cảm biến bạn từng tự chọn được lưu lại nhưng không dùng tới."
+          "source": "Chọn bảng Năng lượng thì Lumio đổi theo mỗi khi bạn sửa bảng đó. Các cảm biến bạn từng tự chọn được lưu lại nhưng không dùng tới.",
+          "battery_voltage": "Cho thẻ Điện mặt trời kiểu Tự sắp. Để trống thì Lumio tự tìm trên thiết bị của pin. Đang đọc: {volt_now}.",
+          "battery_current": "Cho thẻ Điện mặt trời kiểu Tự sắp. Để trống thì Lumio tự tìm trên thiết bị của pin, không có thì tính từ công suất và điện áp. Đang đọc: {amp_now}."
         }
       },
       "energy_roles_manual": {
@@ -253,6 +291,8 @@
           "battery_power": "Pin lưu trữ: công suất",
           "battery_invert": "Đảo chiều công suất pin lưu trữ",
           "battery_soc": "Pin lưu trữ: phần trăm",
+          "battery_voltage": "Pin lưu trữ: điện áp",
+          "battery_current": "Pin lưu trữ: dòng điện",
           "battery_charge": "Pin lưu trữ: điện năng sạc vào",
           "battery_discharge": "Pin lưu trữ: điện năng xả ra",
           "home_power": "Cả nhà: công suất",
@@ -268,6 +308,8 @@
           "battery_power": "Lumio hiểu số dương là đang xả, số âm là đang sạc.",
           "battery_invert": "Bật nếu cảm biến của bạn báo số dương khi đang sạc. Lúc này đang báo: {battery_now}.",
           "battery_soc": "Cảm biến có đơn vị %.",
+          "battery_voltage": "Cho thẻ Điện mặt trời kiểu Tự sắp. Để trống thì Lumio tự tìm trên thiết bị của pin. Đang đọc: {volt_now}.",
+          "battery_current": "Cho thẻ Điện mặt trời kiểu Tự sắp. Để trống thì Lumio tự tìm trên thiết bị của pin, không có thì tính từ công suất và điện áp. Đang đọc: {amp_now}.",
           "home_power": "Để trống nếu không có công tơ đo cả nhà. Lumio tính từ mặt trời, lưới điện và pin lưu trữ.",
           "home_energy": "Để trống nếu không có công tơ đo cả nhà."
         }
@@ -371,6 +413,8 @@
       "energy_power_unit": "{entity} không đo công suất. Hãy chọn cảm biến có đơn vị W, kW hoặc MW.",
       "energy_energy_unit": "{entity} không đo điện năng. Hãy chọn cảm biến có đơn vị Wh, kWh hoặc MWh.",
       "energy_soc_unit": "{entity} không có đơn vị %.",
+      "energy_voltage_unit": "{entity} không đo điện áp. Hãy chọn cảm biến có đơn vị V hoặc mV.",
+      "energy_current_unit": "{entity} không đo dòng điện. Hãy chọn cảm biến có đơn vị A hoặc mA.",
       "energy_too_many": "Chọn nhiều nhất {max} cảm biến ở ô này.",
       "energy_nothing": "Hãy chọn ít nhất một cảm biến, hoặc quay lại dùng bảng Năng lượng."
     },
@@ -392,7 +436,22 @@
       "setup_work": "Đang cài {apps} từ kho ứng dụng của Home Assistant và nối vào Lumio. Mất vài phút. Đóng cửa sổ này thì việc cài vẫn tiếp tục."
     }
   },
+  "device": {
+    "inverter": {
+      "name": "Biến tần điện mặt trời"
+    }
+  },
   "entity": {
+    "timer_list": {
+      "timers": {
+        "name": "Hẹn giờ"
+      }
+    },
+    "assist_satellite": {
+      "assistant": {
+        "name": "Trợ lý"
+      }
+    },
     "update": {
       "rom": {
         "name": "Cập nhật · Hệ thống",
@@ -521,6 +580,16 @@
       "update_checked_at": {
         "name": "Cập nhật · Lần dò gần nhất"
       },
+      "self_test": {
+        "name": "Máy · Tự kiểm tra",
+        "state": {
+          "pass": "Chạy tốt",
+          "check": "Cần xem lại",
+          "fail": "Có phần chưa đạt",
+          "skip": "Đã bỏ qua",
+          "never": "Chưa kiểm tra"
+        }
+      },
       "wifi_ssid": {
         "name": "Mạng · Wi-Fi"
       },
@@ -532,6 +601,148 @@
       },
       "voltage": {
         "name": "Máy · Điện áp"
+      },
+      "inverter_status": {
+        "name": "Biến tần · Trạng thái",
+        "state": {
+          "standby": "Đang chờ",
+          "on_grid": "Có điện lưới",
+          "off_grid": "Mất điện lưới, chạy dự phòng",
+          "updating": "Đang nạp phần mềm",
+          "fault": "Đang lỗi"
+        }
+      },
+      "inverter_solar_power": {
+        "name": "Mặt trời · Công suất"
+      },
+      "inverter_solar_1_power": {
+        "name": "Mặt trời · Dàn 1, công suất"
+      },
+      "inverter_solar_2_power": {
+        "name": "Mặt trời · Dàn 2, công suất"
+      },
+      "inverter_solar_3_power": {
+        "name": "Mặt trời · Dàn 3, công suất"
+      },
+      "inverter_solar_1_voltage": {
+        "name": "Mặt trời · Dàn 1, điện áp"
+      },
+      "inverter_solar_2_voltage": {
+        "name": "Mặt trời · Dàn 2, điện áp"
+      },
+      "inverter_solar_3_voltage": {
+        "name": "Mặt trời · Dàn 3, điện áp"
+      },
+      "inverter_solar_today": {
+        "name": "Mặt trời · Hôm nay"
+      },
+      "inverter_solar_total": {
+        "name": "Mặt trời · Tổng từ khi lắp"
+      },
+      "inverter_grid_power": {
+        "name": "Lưới · Công suất"
+      },
+      "inverter_bought_today": {
+        "name": "Lưới · Mua hôm nay"
+      },
+      "inverter_bought_total": {
+        "name": "Lưới · Tổng đã mua"
+      },
+      "inverter_sold_today": {
+        "name": "Lưới · Bán hôm nay"
+      },
+      "inverter_sold_total": {
+        "name": "Lưới · Tổng đã bán"
+      },
+      "inverter_grid_voltage": {
+        "name": "Lưới · Điện áp"
+      },
+      "inverter_grid_2_voltage": {
+        "name": "Lưới · Điện áp pha 2"
+      },
+      "inverter_grid_3_voltage": {
+        "name": "Lưới · Điện áp pha 3"
+      },
+      "inverter_grid_frequency": {
+        "name": "Lưới · Tần số"
+      },
+      "inverter_battery_power": {
+        "name": "Pin · Công suất"
+      },
+      "inverter_battery_level": {
+        "name": "Pin · Mức pin"
+      },
+      "inverter_battery_capacity": {
+        "name": "Pin · Dung lượng"
+      },
+      "inverter_battery_health": {
+        "name": "Pin · Độ bền"
+      },
+      "inverter_battery_voltage": {
+        "name": "Pin · Điện áp"
+      },
+      "inverter_battery_current": {
+        "name": "Pin · Dòng điện"
+      },
+      "inverter_battery_temperature": {
+        "name": "Pin · Nhiệt độ"
+      },
+      "inverter_charged_today": {
+        "name": "Pin · Sạc hôm nay"
+      },
+      "inverter_charged_total": {
+        "name": "Pin · Tổng đã sạc"
+      },
+      "inverter_discharged_today": {
+        "name": "Pin · Xả hôm nay"
+      },
+      "inverter_discharged_total": {
+        "name": "Pin · Tổng đã xả"
+      },
+      "inverter_home_power": {
+        "name": "Nhà dùng · Công suất"
+      },
+      "inverter_home_today": {
+        "name": "Nhà dùng · Hôm nay"
+      },
+      "inverter_home_total": {
+        "name": "Nhà dùng · Tổng đã dùng"
+      },
+      "inverter_backup_power": {
+        "name": "Ngõ dự phòng · Công suất"
+      },
+      "inverter_backup_today": {
+        "name": "Ngõ dự phòng · Hôm nay"
+      },
+      "inverter_backup_total": {
+        "name": "Ngõ dự phòng · Tổng đã cấp"
+      },
+      "inverter_backup_voltage": {
+        "name": "Ngõ dự phòng · Điện áp"
+      },
+      "inverter_backup_frequency": {
+        "name": "Ngõ dự phòng · Tần số"
+      },
+      "inverter_inverter_power": {
+        "name": "Biến tần · Đổi ra điện xoay chiều"
+      },
+      "inverter_rectifier_power": {
+        "name": "Biến tần · Sạc pin bằng điện lưới"
+      },
+      "inverter_temperature": {
+        "name": "Biến tần · Nhiệt độ trong máy"
+      },
+      "inverter_radiator_1_temperature": {
+        "name": "Biến tần · Nhiệt độ tản nhiệt 1"
+      },
+      "inverter_radiator_2_temperature": {
+        "name": "Biến tần · Nhiệt độ tản nhiệt 2"
+      },
+      "inverter_fault": {
+        "name": "Biến tần · Mã lỗi"
+      },
+      "inverter_warning": {
+        "name": "Biến tần · Mã cảnh báo"
       }
     },
     "binary_sensor": {
@@ -555,11 +766,20 @@
       },
       "kiosk_locked": {
         "name": "Quản trị · Khóa ứng dụng"
+      },
+      "inverter_link": {
+        "name": "Biến tần · Kết nối với màn"
+      },
+      "inverter_problem": {
+        "name": "Biến tần · Báo lỗi"
       }
     },
     "button": {
       "wake": {
         "name": "Đánh thức màn hình"
+      },
+      "screenshot": {
+        "name": "Quản trị · Chụp màn hình"
       },
       "restart_app": {
         "name": "Quản trị · Khởi động lại ứng dụng"
@@ -788,9 +1008,23 @@
       "picture": {
         "name": "Hình camera"
       }
+    },
+    "image": {
+      "screen_picture": {
+        "name": "Máy · Ảnh chụp màn hình"
+      }
     }
   },
   "exceptions": {
+    "timer_length": {
+      "message": "Hẹn giờ từ 1 giây tới 100 giờ."
+    },
+    "too_many_messages": {
+      "message": "Nhắn quá nhiều lần trong một phút. Chờ giây lát rồi thử lại."
+    },
+    "too_many_timers": {
+      "message": "Màn này đang chạy {most} hẹn giờ. Hủy bớt một cái rồi thử lại."
+    },
     "admin_only": {
       "message": "Chỉ quản trị viên Home Assistant mới làm được việc này. Hãy dùng tài khoản quản trị hoặc chạy bằng tự động hóa."
     },
@@ -865,6 +1099,12 @@
     },
     "unsupported": {
       "message": "Panel chưa hỗ trợ thao tác này."
+    },
+    "screenshot_busy": {
+      "message": "Màn này đang ở phần cài đặt lần đầu, hoặc đang chụp dở một ảnh khác. Chờ một chút rồi chụp lại."
+    },
+    "screen_off": {
+      "message": "Màn này đang tắt nên không có gì để chụp. Hãy bật màn rồi thử lại."
     },
     "unknown_command": {
       "message": "Panel không nhận diện được lệnh."
@@ -1057,6 +1297,12 @@
     },
     "copy_disk_error": {
       "message": "Home Assistant không ghi được tệp nên phần này chưa đổi. Kiểm tra dung lượng trống của Home Assistant rồi chạy lại."
+    },
+    "tuya_unreachable": {
+      "message": "Không tới được {name} trong mạng nhà. Kiểm tra điện và Wi-Fi của thiết bị."
+    },
+    "tuya_lost": {
+      "message": "Mất dữ liệu thiết bị Tuya đã lưu. Mở mục Tuya, chọn Cấu hình lại để quét lại."
     }
   },
   "services": {
@@ -1303,6 +1549,20 @@
         }
       }
     },
+    "broadcast": {
+      "name": "Thông báo cho cả nhà",
+      "description": "Hiện một câu ngắn bằng chữ lớn trên các màn Lumio và đọc to ở đó. Loa trợ lý của hãng khác, nếu đọc được thông báo, cũng đọc câu này.",
+      "fields": {
+        "message": {
+          "name": "Lời nhắn",
+          "description": "Tối đa 200 ký tự."
+        },
+        "device_id": {
+          "name": "Màn nhận",
+          "description": "Để trống thì gửi tới mọi màn và loa trợ lý trong nhà."
+        }
+      }
+    },
     "end_voice_session": {
       "name": "Kết thúc phiên trò chuyện",
       "description": "Đóng phiên trò chuyện đang mở trên một panel, hoặc trên mọi panel nếu không chọn panel. Panel ngừng nghe và quên nội dung cuộc trò chuyện.",
@@ -1343,7 +1603,7 @@
     },
     "send_feedback": {
       "name": "Gửi phản hồi",
-      "description": "Gửi phản hồi cho tác giả Lumio. Chỉ gửi nội dung bạn viết, phiên bản app/HA và log đã lọc nếu bạn chọn. Không tới được relay của tác giả thì báo cáo nằm trong hộp thư đi `/config/lumio_panel/feedback/outbox`, tải được từ bảng điều khiển Lumio.",
+      "description": "Gửi phản hồi cho tác giả Lumio. Chỉ gửi nội dung bạn viết, phiên bản app/HA và log đã lọc nếu bạn chọn. Không tới được máy chủ Lumio thì báo cáo nằm trong hộp thư đi `/config/lumio_panel/feedback/outbox`, tải được từ bảng điều khiển Lumio.",
       "fields": {
         "device_id": {
           "name": "Panel",
@@ -1369,7 +1629,7 @@
     },
     "delete_analytics_data": {
       "name": "Xóa dữ liệu phân tích",
-      "description": "Xóa dữ liệu phân tích của một panel, ở HA và trên panel. Không chọn panel thì xóa tất cả, yêu cầu relay của tác giả xóa dữ liệu của nhà này và tạo mã ẩn danh mới.",
+      "description": "Xóa dữ liệu phân tích của một panel, ở HA và trên panel. Không chọn panel thì xóa tất cả, yêu cầu máy chủ Lumio xóa dữ liệu của nhà này và tạo mã ẩn danh mới.",
       "fields": {
         "device_id": {
           "name": "Panel",
@@ -1754,6 +2014,10 @@
     }
   },
   "issues": {
+    "home_assistant_holes": {
+      "title": "Home Assistant {version} có lỗ hổng bảo mật",
+      "description": "Các bản trước {safe} có lỗ hổng nghiêm trọng trong thư viện đọc dữ liệu.\n\nHãy sao lưu, rồi cập nhật Home Assistant lên {safe} trở lên ở **Cài đặt › Hệ thống › Cập nhật**. Cập nhật xong thông báo này tự mất."
+    },
     "wrong_device": {
       "title": "{name}: một panel khác đang ở {host}",
       "description": "Home Assistant kết nối được tới {host} nhưng panel ở đó không phải {name}. Thường do router cấp địa chỉ IP mới cho panel. Cứ để {name} bật: Home Assistant thường tự tìm lại sau vài phút và thông báo này tự mất.\n\nSau 10 phút vẫn còn? Xem địa chỉ hiện tại trên panel ở `Cài đặt › Máy và cập nhật › Thông tin máy`, rồi mở tích hợp Lumio Panel, chọn **Cấu hình lại** và nhập địa chỉ đó. Nếu {name} vừa được cài lại, hãy bấm **Thêm** ở thẻ Lumio Panel vừa được phát hiện, rồi chọn {name} khi được hỏi.\n\n![Trang Thông tin máy trên panel: số 3 là địa chỉ IP]({help}address-vi.webp)"
@@ -1861,6 +2125,10 @@
     "wake_word_engine_missing_manual": {
       "title": "Gọi “Okay Nabu” cần openWakeWord",
       "description": "Đã bật câu gọi cho một máy Lumio, nhưng Home Assistant này chưa có gì để nghe câu gọi. Bản cài đặt này không có kho ứng dụng: hãy chạy openWakeWord bằng container rồi thêm vào bằng tích hợp **Wyoming Protocol**. Lumio tự dùng khi có. Trong lúc chờ, dùng nút micro trên máy."
+    },
+    "tuya_silent": {
+      "title": "{name} nhận kết nối nhưng không trả lời",
+      "description": "Lumio nối được tới {name} trong mạng nhà nhưng thiết bị không trả lời. Thường do một trong hai lý do:\n\n- Thiết bị vừa được ghép lại trong app Tuya nên khóa đã đổi. Mở `Cài đặt › Thiết bị & dịch vụ › Lumio Panel`, ở mục Tuya chọn **Cấu hình lại** và quét lại mã.\n- LocalTuya, Tuya Local hoặc một app khác đang giữ kết nối. Tắt bên đó, vì phần lớn thiết bị chỉ nhận một kết nối.\n\nThông báo này tự mất khi thiết bị trả lời lại."
     }
   },
   "system_health": {

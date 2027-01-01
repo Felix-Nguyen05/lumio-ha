@@ -6,7 +6,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | | |
 |---|---|
-| **Phiên bản hiện tại** | [0.8.1](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.8.1), phát hành 01/01/2027 |
+| **Phiên bản hiện tại** | [0.9.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.9.0), phát hành 01/01/2027 |
 | **Yêu cầu** | Home Assistant Core 2026.11.0 trở lên |
 | **Bản mới tới bạn bằng cách nào** | Home Assistant báo ở **Cài đặt → Cập nhật** khi Lumio Panel được cài từ Marketplace |
 | **Cập nhật ROM qua Home Assistant** | Mở cho cả bốn đời máy đang chạy ROM 1.0.0 trở lên, cần Lumio Panel 0.6.0 trở lên. V1s Ver 2 đã thử trên máy thật; V1s Ver 1, P1 (4G) Ver 1 và P1 (4G) Ver 2 mới thử trong máy ảo |
@@ -18,8 +18,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | Mảng | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|---|
-| **An toàn** | Báo khói, gas, rò nước lặp lại trên mọi màn và điện thoại tới khi có người bấm Đã biết | | |
-| **Trợ lý giọng nói** | | Hẹn giờ bằng giọng nói | |
+| **Thiết bị trong mạng nhà** | Chạy thử với thiết bị Tuya thật và biến tần Luxpower thật | | |
 | **Dashboard và ô xem trước** | | Ô xem trước dùng cảm biến chất lượng không khí và số liệu trong nhà của chính panel | Nền đổi theo thời điểm trong ngày |
 | **Tính năng trên panel** | | | Popup chuông cửa và cổng trên panel<br>Ghép nối bằng mã QR trên tem máy |
 | **Phân phối** | Vào danh mục mặc định của Marketplace (HACS), đang chờ duyệt | | |
@@ -28,6 +27,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
+| [0.9.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.9.0) | 01/01/2027 | Báo khói, gas, khí CO, rò nước lặp lại tới khi có người bấm Đã biết; hẹn giờ bằng giọng nói; thông báo cho cả nhà; thực thể Trợ lý cho mỗi màn; tự kiểm tra máy, chụp màn hình của panel; thẻ Điện mặt trời tự sắp, chỉnh trong Home Assistant hoặc trên màn; thử nghiệm: một hay nhiều biến tần Luxpower do màn đọc thẳng, thiết bị Tuya trong mạng nhà |
 | [0.8.1](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.8.1) | 01/01/2027 | Màn không còn bị đòi ghép lại khi địa chỉ mạng của nó chuyển sang màn khác |
 | [0.8.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.8.0) | 01/01/2027 | Sao lưu từng màn để đổi máy hoặc đổi Home Assistant; gọi thoại giữa các màn; danh sách giọng trợ lý, nghe thử rồi mới chọn; thêm được nhiều loại thẻ hơn; chọn thẻ nào chạm vào thì mở toàn màn hình; cập nhật tiện ích ngay trên màn; màn chính tự xếp không còn thẻ bị cắt ở mép. Nhiều mục cần Lumio Panel 1.2.1 |
 | [0.7.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.7.0) | 01/01/2027 | Mỗi màn có trang quản lý riêng, chọn bằng hình; chép cài đặt và nhắn chữ giữa các màn; chế độ bảo trì; trợ lý giọng nói tự cài, trả lời nhanh hơn, chọn được câu gọi có sẵn; mục Hay dùng ở trang Nhà; trang Hướng dẫn và ảnh minh họa; nhiệt độ của máy; trang Lumio không còn lúc mở được lúc không |
@@ -84,11 +84,12 @@ timeline
         0.6.0 : Trang Nhà và Màn Lumio : Lọc thiết bị chưa gán phòng : Bộ tiếng
         0.7.0 : Trang riêng của từng màn : Trợ lý tự cài : Chế độ bảo trì : Nhắn chữ giữa các màn
         0.8.0 : Sao lưu để đổi máy : Gọi thoại giữa các màn : Chọn giọng trợ lý
+        0.9.0 : Báo động tới khi có người bấm : Hẹn giờ bằng giọng nói : Thông báo cho cả nhà
     section Đang làm
         Phân phối : Vào danh mục mặc định
-        An toàn : Báo động lặp lại tới khi có người bấm
+        Thiết bị trong nhà : Thử với Tuya và biến tần thật
     section Kế tiếp
-        Đã lên kế hoạch : Hẹn giờ bằng giọng nói : Cảm biến của panel trong ô xem trước
+        Đã lên kế hoạch : Cảm biến của panel trong ô xem trước
     section Sau này
         Ý tưởng : Popup chuông cửa : Nền theo thời điểm : Ghép nối bằng QR
 ```

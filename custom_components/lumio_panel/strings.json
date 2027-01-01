@@ -62,6 +62,31 @@
         "data_description": {
           "restore": "For an old panel from the list. Home Assistant keeps a copy of every panel and puts the newest one on this panel within a minute or so."
         }
+      },
+      "add": {
+        "title": "What do you want to add to Lumio?",
+        "menu_options": {
+          "panel": "A Lumio panel",
+          "tuya": "Tuya devices at home (experimental)"
+        }
+      },
+      "tuya": {
+        "title": "Step 1/3 · Tuya account (experimental)",
+        "description": "Lumio controls Tuya lights, switches, sockets, curtains, air conditioners and sensors inside your home network, without sending commands through the servers of Tuya. The internet is only needed while you add this account and when you buy or re-pair a device.\n\nThis part is **experimental**: not every kind of device has been tried. If you use LocalTuya or Tuya Local, turn it off first, because most devices accept only one connection.\n\nOpen the Smart Life or Tuya Smart app: `Me › gear icon › Account and Security › User Code`, and enter that code here.",
+        "data": {
+          "user_code": "User Code"
+        },
+        "data_description": {
+          "user_code": "A short code of letters and digits in the Tuya app. It is not your password."
+        }
+      },
+      "tuya_scan": {
+        "title": "Step 2/3 · Scan with the Tuya app",
+        "description": "In the Smart Life or Tuya Smart app, tap **+** at the top of the home page, choose **Scan**, scan the code below and confirm in the app. Then press **Submit** here.\n\nLumio reads the name and key of each device once, then signs out of the account. The keys stay in your Home Assistant."
+      },
+      "tuya_found": {
+        "title": "Step 3/3 · Devices found",
+        "description": "**Can run in your home network ({ready}):** {ready_names}\n\n**Not seen on the network yet ({missing}):** {missing_names}\nPower them on and keep them on the same network as Home Assistant. Lumio adds them once it sees them.\n\n**Not supported yet ({others}):** {others_names}\nDoor locks, cameras, infrared remotes and battery Wi-Fi sensors stay in the Tuya app.\n\nThe devices themselves still report to the servers of Tuya. To stop that, block their internet access in your router; the Tuya app then no longer controls them, Lumio still does."
       }
     },
     "error": {
@@ -74,7 +99,10 @@
       "unsupported_api": "This panel uses an unsupported version of Lumio Link.",
       "unknown": "An unexpected error occurred while connecting to the panel.",
       "wrong_device": "A different panel answers at this address. Enter the address shown on the paired panel under \"Settings › Panel and updates › Device info\".",
-      "panel_reflashed": "The panel at this address no longer matches this entry, usually because it was just re-flashed. Close this dialog, press \"Add\" on the newly discovered Lumio Panel card, then pick the old panel when asked."
+      "panel_reflashed": "The panel at this address no longer matches this entry, usually because it was just re-flashed. Close this dialog, press \"Add\" on the newly discovered Lumio Panel card, then pick the old panel when asked.",
+      "tuya_library": "The Tuya library could not be downloaded. Check the internet connection of Home Assistant and try again.",
+      "tuya_refused": "Tuya did not accept this. Check the User Code and the internet connection of Home Assistant, then try again.",
+      "tuya_not_scanned": "Tuya has not reported a scan yet. Scan this new code, confirm in the app, then press Submit."
     },
     "abort": {
       "already_configured": "This panel has already been configured.",
@@ -85,10 +113,16 @@
       "unknown": "An unexpected error occurred while connecting to the panel.",
       "reconfigure_successful": "The panel address was updated. Lumio reconnects automatically.",
       "panel_replaced": "The panel took over its previous setup. Entity IDs are unchanged.",
-      "panel_replaced_voice": "The panel took over its previous setup. Entity IDs are unchanged. Opening doors by voice was turned off. To use it again, open **Lumio** in the sidebar and select **Voice**."
+      "panel_replaced_voice": "The panel took over its previous setup. Entity IDs are unchanged. Opening doors by voice was turned off. To use it again, open **Lumio** in the sidebar and select **Voice**.",
+      "tuya_other": "This is a different Tuya account. Scan with the account you added.",
+      "tuya_none": "This account has no device that Lumio can run in your home network yet.",
+      "tuya_read_again": "The devices were read again from the Tuya account."
     },
     "create_entry": {
       "default": "Your panel is paired. [Add the Lumio page to the sidebar]({dashboards_url}) to manage panels and rooms there.\n\nTo set up the voice assistant, choose **Quick setup and check** in the options of this panel."
+    },
+    "progress": {
+      "tuya_read": "Reading the devices from the Tuya account and looking for them on your network. This can take about a minute in a home with many devices."
     }
   },
   "options": {
@@ -233,10 +267,14 @@
         "title": "Energy sensors",
         "description": "Choose the data for the Solar and Home use tiles. This choice is shared by every Lumio panel in the home. Cost has its own page: “Electricity cost (EVN)”.",
         "data": {
-          "source": "Where the data comes from"
+          "source": "Where the data comes from",
+          "battery_voltage": "Storage battery: voltage",
+          "battery_current": "Storage battery: current"
         },
         "data_description": {
-          "source": "With the Energy dashboard, Lumio follows every change you make there. Sensors you picked yourself earlier are saved but not used."
+          "source": "With the Energy dashboard, Lumio follows every change you make there. Sensors you picked yourself earlier are saved but not used.",
+          "battery_voltage": "For a Solar tile you arrange yourself. Leave empty and Lumio looks for it on the device of the battery. It now reads: {volt_now}.",
+          "battery_current": "For a Solar tile you arrange yourself. Leave empty and Lumio looks for it on the device of the battery, or works it out from power and voltage. It now reads: {amp_now}."
         }
       },
       "energy_roles_manual": {
@@ -253,6 +291,8 @@
           "battery_power": "Storage battery: power",
           "battery_invert": "Reverse the storage battery power direction",
           "battery_soc": "Storage battery: percentage",
+          "battery_voltage": "Storage battery: voltage",
+          "battery_current": "Storage battery: current",
           "battery_charge": "Storage battery: energy charged",
           "battery_discharge": "Storage battery: energy discharged",
           "home_power": "Whole home: power",
@@ -268,6 +308,8 @@
           "battery_power": "Lumio reads a positive value as discharging and a negative value as charging.",
           "battery_invert": "Turn on if your sensor is positive while the battery is charging. It now reads: {battery_now}.",
           "battery_soc": "A sensor in %.",
+          "battery_voltage": "For a Solar tile you arrange yourself. Leave empty and Lumio looks for it on the device of the battery. It now reads: {volt_now}.",
+          "battery_current": "For a Solar tile you arrange yourself. Leave empty and Lumio looks for it on the device of the battery, or works it out from power and voltage. It now reads: {amp_now}.",
           "home_power": "Leave empty if no meter covers the whole home. Lumio works it out from solar, grid and storage battery.",
           "home_energy": "Leave empty if no meter covers the whole home."
         }
@@ -371,6 +413,8 @@
       "energy_power_unit": "{entity} does not measure power. Pick a sensor in W, kW or MW.",
       "energy_energy_unit": "{entity} does not measure energy. Pick a sensor in Wh, kWh or MWh.",
       "energy_soc_unit": "{entity} is not in %.",
+      "energy_voltage_unit": "{entity} does not measure voltage. Pick a sensor in V or mV.",
+      "energy_current_unit": "{entity} does not measure current. Pick a sensor in A or mA.",
       "energy_too_many": "Pick at most {max} sensors in this field.",
       "energy_nothing": "Pick at least one sensor, or go back to the Energy dashboard."
     },
@@ -392,7 +436,22 @@
       "setup_work": "Installing {apps} from the Home Assistant app store and connecting it. This takes a few minutes. You can close this window; the installation goes on."
     }
   },
+  "device": {
+    "inverter": {
+      "name": "Solar inverter"
+    }
+  },
   "entity": {
+    "timer_list": {
+      "timers": {
+        "name": "Timers"
+      }
+    },
+    "assist_satellite": {
+      "assistant": {
+        "name": "Assistant"
+      }
+    },
     "update": {
       "rom": {
         "name": "Update · System",
@@ -521,6 +580,16 @@
       "update_checked_at": {
         "name": "Update · Last check"
       },
+      "self_test": {
+        "name": "Device · Self test",
+        "state": {
+          "pass": "Works well",
+          "check": "Needs a look",
+          "fail": "Something failed",
+          "skip": "Skipped",
+          "never": "Not tested yet"
+        }
+      },
       "wifi_ssid": {
         "name": "Network · Wi-Fi"
       },
@@ -532,6 +601,148 @@
       },
       "voltage": {
         "name": "Device · Supply voltage"
+      },
+      "inverter_status": {
+        "name": "Inverter · Status",
+        "state": {
+          "standby": "Standby",
+          "on_grid": "On the grid",
+          "off_grid": "Grid lost, on backup",
+          "updating": "Updating",
+          "fault": "Fault"
+        }
+      },
+      "inverter_solar_power": {
+        "name": "Solar · Power"
+      },
+      "inverter_solar_1_power": {
+        "name": "Solar · String 1 power"
+      },
+      "inverter_solar_2_power": {
+        "name": "Solar · String 2 power"
+      },
+      "inverter_solar_3_power": {
+        "name": "Solar · String 3 power"
+      },
+      "inverter_solar_1_voltage": {
+        "name": "Solar · String 1 voltage"
+      },
+      "inverter_solar_2_voltage": {
+        "name": "Solar · String 2 voltage"
+      },
+      "inverter_solar_3_voltage": {
+        "name": "Solar · String 3 voltage"
+      },
+      "inverter_solar_today": {
+        "name": "Solar · Today"
+      },
+      "inverter_solar_total": {
+        "name": "Solar · Total since installed"
+      },
+      "inverter_grid_power": {
+        "name": "Grid · Power"
+      },
+      "inverter_bought_today": {
+        "name": "Grid · Bought today"
+      },
+      "inverter_bought_total": {
+        "name": "Grid · Total bought"
+      },
+      "inverter_sold_today": {
+        "name": "Grid · Sold today"
+      },
+      "inverter_sold_total": {
+        "name": "Grid · Total sold"
+      },
+      "inverter_grid_voltage": {
+        "name": "Grid · Voltage"
+      },
+      "inverter_grid_2_voltage": {
+        "name": "Grid · Voltage, phase 2"
+      },
+      "inverter_grid_3_voltage": {
+        "name": "Grid · Voltage, phase 3"
+      },
+      "inverter_grid_frequency": {
+        "name": "Grid · Frequency"
+      },
+      "inverter_battery_power": {
+        "name": "Battery · Power"
+      },
+      "inverter_battery_level": {
+        "name": "Battery · Level"
+      },
+      "inverter_battery_capacity": {
+        "name": "Battery · Capacity"
+      },
+      "inverter_battery_health": {
+        "name": "Battery · Health"
+      },
+      "inverter_battery_voltage": {
+        "name": "Battery · Voltage"
+      },
+      "inverter_battery_current": {
+        "name": "Battery · Current"
+      },
+      "inverter_battery_temperature": {
+        "name": "Battery · Temperature"
+      },
+      "inverter_charged_today": {
+        "name": "Battery · Charged today"
+      },
+      "inverter_charged_total": {
+        "name": "Battery · Total charged"
+      },
+      "inverter_discharged_today": {
+        "name": "Battery · Discharged today"
+      },
+      "inverter_discharged_total": {
+        "name": "Battery · Total discharged"
+      },
+      "inverter_home_power": {
+        "name": "House · Power"
+      },
+      "inverter_home_today": {
+        "name": "House · Used today"
+      },
+      "inverter_home_total": {
+        "name": "House · Total used"
+      },
+      "inverter_backup_power": {
+        "name": "Backup output · Power"
+      },
+      "inverter_backup_today": {
+        "name": "Backup output · Today"
+      },
+      "inverter_backup_total": {
+        "name": "Backup output · Total"
+      },
+      "inverter_backup_voltage": {
+        "name": "Backup output · Voltage"
+      },
+      "inverter_backup_frequency": {
+        "name": "Backup output · Frequency"
+      },
+      "inverter_inverter_power": {
+        "name": "Inverter · Converting to AC"
+      },
+      "inverter_rectifier_power": {
+        "name": "Inverter · Charging from the grid"
+      },
+      "inverter_temperature": {
+        "name": "Inverter · Inside temperature"
+      },
+      "inverter_radiator_1_temperature": {
+        "name": "Inverter · Heat sink 1 temperature"
+      },
+      "inverter_radiator_2_temperature": {
+        "name": "Inverter · Heat sink 2 temperature"
+      },
+      "inverter_fault": {
+        "name": "Inverter · Fault code"
+      },
+      "inverter_warning": {
+        "name": "Inverter · Warning code"
       }
     },
     "binary_sensor": {
@@ -555,11 +766,20 @@
       },
       "kiosk_locked": {
         "name": "Admin · App lock"
+      },
+      "inverter_link": {
+        "name": "Inverter · Link to the panel"
+      },
+      "inverter_problem": {
+        "name": "Inverter · Problem"
       }
     },
     "button": {
       "wake": {
         "name": "Wake screen"
+      },
+      "screenshot": {
+        "name": "Admin · Take a picture of the screen"
       },
       "restart_app": {
         "name": "Admin · Restart app"
@@ -788,9 +1008,23 @@
       "picture": {
         "name": "Camera picture"
       }
+    },
+    "image": {
+      "screen_picture": {
+        "name": "Device · Picture of the screen"
+      }
     }
   },
   "exceptions": {
+    "timer_length": {
+      "message": "Set a timer between 1 second and 100 hours."
+    },
+    "too_many_messages": {
+      "message": "Too many messages in one minute. Wait a moment, then try again."
+    },
+    "too_many_timers": {
+      "message": "This panel already has {most} timers running. Cancel one first."
+    },
     "admin_only": {
       "message": "Only a Home Assistant administrator can do this. Use an administrator account or run it from an automation."
     },
@@ -865,6 +1099,12 @@
     },
     "unsupported": {
       "message": "This panel does not support the action."
+    },
+    "screenshot_busy": {
+      "message": "This panel is being set up or is still taking another picture. Try again in a moment."
+    },
+    "screen_off": {
+      "message": "The screen of this panel is off, so there is nothing to see. Turn it on and try again."
     },
     "unknown_command": {
       "message": "The panel does not recognize the command."
@@ -1057,6 +1297,12 @@
     },
     "copy_disk_error": {
       "message": "Home Assistant could not write a file, so this part was not changed. Check its free disk space, then run this again."
+    },
+    "tuya_unreachable": {
+      "message": "{name} cannot be reached on the home network. Check its power and Wi-Fi."
+    },
+    "tuya_lost": {
+      "message": "The saved Tuya devices are gone. Open the Tuya entry and choose Reconfigure to scan again."
     }
   },
   "services": {
@@ -1303,6 +1549,20 @@
         }
       }
     },
+    "broadcast": {
+      "name": "Tell everybody at home",
+      "description": "Show a short message in large letters on the Lumio panels and read it aloud there. Voice assistants of other makers that can announce read it too.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "Up to 200 characters."
+        },
+        "device_id": {
+          "name": "Panels",
+          "description": "Leave empty for every panel and voice assistant at home."
+        }
+      }
+    },
     "end_voice_session": {
       "name": "End voice session",
       "description": "Close the open voice session on one panel, or on every panel when no panel is chosen. The panel stops listening and forgets the conversation.",
@@ -1343,7 +1603,7 @@
     },
     "send_feedback": {
       "name": "Send feedback",
-      "description": "Send your feedback to the Lumio author. Only what you write, the app/HA versions and, if chosen, filtered logs are sent. If the author's relay cannot be reached, the report waits in the outbox under `/config/lumio_panel/feedback/outbox` and can be downloaded from the Lumio dashboard.",
+      "description": "Send your feedback to the Lumio author. Only what you write, the app/HA versions and, if chosen, filtered logs are sent. If the Lumio server cannot be reached, the report waits in the outbox under `/config/lumio_panel/feedback/outbox` and can be downloaded from the Lumio dashboard.",
       "fields": {
         "device_id": {
           "name": "Panel",
@@ -1369,7 +1629,7 @@
     },
     "delete_analytics_data": {
       "name": "Delete analytics data",
-      "description": "Delete analytics collected for one panel, here and on the panel. With no panel chosen, delete everything for every panel, ask the author's relay to delete this home's data and start a new anonymous ID.",
+      "description": "Delete analytics collected for one panel, here and on the panel. With no panel chosen, delete everything for every panel, ask the Lumio server to delete this home's data and start a new anonymous ID.",
       "fields": {
         "device_id": {
           "name": "Panel",
@@ -1754,6 +2014,10 @@
     }
   },
   "issues": {
+    "home_assistant_holes": {
+      "title": "Home Assistant {version} has known security holes",
+      "description": "Versions before {safe} have critical security holes in the library that reads data.\n\nMake a backup, then update Home Assistant to {safe} or newer under **Settings › System › Updates**. This message goes away after the update."
+    },
     "wrong_device": {
       "title": "{name}: a different panel answers at {host}",
       "description": "Home Assistant reached {host}, but the panel there is not {name}. This usually happens after the router gave the panel a new IP address. Leave {name} switched on: Home Assistant normally finds it again by itself within a few minutes, and this message goes away.\n\nStill here after 10 minutes? Read the current address on the panel under `Settings › Panel and updates › Device info`, then open the Lumio Panel integration, choose **Reconfigure** and enter it. If {name} was just re-flashed, press **Add** on the newly discovered Lumio Panel card instead and pick {name} when asked.\n\n![The Device info page on the panel: 3 is the IP address]({help}address-en.webp)"
@@ -1861,6 +2125,10 @@
     "wake_word_engine_missing_manual": {
       "title": "“Okay Nabu” needs openWakeWord",
       "description": "The wake word is on for a Lumio panel, but nothing on this Home Assistant can hear it. This installation has no app store: run openWakeWord as a container and add it with the **Wyoming Protocol** integration. Lumio uses it by itself. Until then, use the microphone button on the panel."
+    },
+    "tuya_silent": {
+      "title": "{name} accepts a connection but does not answer",
+      "description": "Lumio reaches {name} on the home network but the device does not answer. Usually one of two reasons:\n\n- The device was paired again in the Tuya app, so its key changed. Open `Settings › Devices & services › Lumio Panel`, choose **Reconfigure** on the Tuya entry and scan again.\n- LocalTuya, Tuya Local or another app holds the connection. Turn it off there, because most devices accept only one connection.\n\nThis notice goes away once the device answers."
     }
   },
   "system_health": {

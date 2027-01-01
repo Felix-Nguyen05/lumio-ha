@@ -51,9 +51,7 @@ rules:
   docs-supported-functions: done  # docs/reference.md, Supported functions.
   docs-troubleshooting: done  # docs/reference.md, Troubleshooting; docs/troubleshooting.md.
   docs-use-cases: done  # docs/reference.md, Use cases.
-  dynamic-devices:
-    status: exempt
-    comment: One config entry pairs exactly one panel; panels are added through discovery or the config flow.
+  dynamic-devices: done  # inverter_entities.py: the inverter of a panel (C-068). Panels have an entry each.
   entity-category: done
   entity-device-class: done
   entity-disabled-by-default: done  # Wi-Fi signal, supply voltage and zone temperatures (PLAN-062 H1).
@@ -62,9 +60,7 @@ rules:
   icon-translations: done  # icons.json covers every entity, the event entity and every action.
   reconfiguration-flow: done  # async_step_reconfigure updates host and port of the same panel.
   repair-issues: done  # wrong_device issue when another panel answers at the stored address.
-  stale-devices:
-    status: exempt
-    comment: The single panel device is removed together with its config entry.
+  stale-devices: done  # async_remove_config_entry_device, for an inverter. A panel goes with its entry.
 
   # Platinum
   async-dependency:

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // "Copy to…" on the Lumio panels page (C-031): which panels and what, a preview, then one panel after the other, and the way back.
 // Home Assistant decides what can be copied; here it only gets its words. Loaded by lumio-panels.js at the first press.
-import {h} from "./lumio-dom.js?v=5";
+import {h} from "./lumio-dom.js?v=6";
 
 const PARTS = ["layout", "accent", "screensaver", "wallpaper"];
 const GOOD = ["same", "ok"], ALIKE = "same", READY = "would_apply";

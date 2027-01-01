@@ -86,6 +86,8 @@ def panel_entity(
 
 
 def loaded_caps(hass: HomeAssistant, device_id: str) -> frozenset[str]:
+    if link_id(hass, device_id) is None:  # a Tuya device (C-067) is no panel
+        return frozenset()
     device = dr.async_get(hass).async_get(device_id)
     # HA 2026.8+: one config entry per device (`config_entries` goes in 2027.8).
     entry = device and hass.config_entries.async_get_entry(device.config_entry_id)
@@ -98,6 +100,8 @@ def loaded_caps(hass: HomeAssistant, device_id: str) -> frozenset[str]:
 async def async_get_triggers(
     hass: HomeAssistant, device_id: str
 ) -> list[dict[str, str]]:
+    if link_id(hass, device_id) is None:  # Tuya (C-067), inverter (C-068)
+        return []
     types = [*LEGACY_TYPES]
     if CAP_EVENTS in loaded_caps(hass, device_id):
         types += V2_TYPES

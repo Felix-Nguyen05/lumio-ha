@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Pictures of the panel's own screens with a number where to touch, in Vietnamese and English (help/). The steps of the
 // config flow show the same files.
-import {h} from "./lumio-dom.js?v=5";
+import {h} from "./lumio-dom.js?v=6";
 
 const WIDE = {"pair-code": 540, "wifi": 540};  // height at 960 px; the others are whole screens
 const TEXT = {larger: ["Xem ảnh to", "See it larger"], close: ["Đóng", "Close"]};

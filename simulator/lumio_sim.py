@@ -80,6 +80,11 @@ CAP_HOME = "ha_home"  # C-018: ha_credentials may carry the home's id (app 1.2.0
 MAINTENANCE_OFF = {"on": False, "reason": None, "until": None, "since": None}
 CAP_CARD_TAP = "card_tap"  # C-053, also the state key
 CAP_CALL = "calls"  # C-059, of the same app
+SELF_TEST = "self_test"  # C-062, a state key only
+CAP_SCREENSHOT = "screenshot"  # C-063, of the same app
+SCREENSHOT = (
+    b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xd9"
+)
 # As the app sends it: kinds of card, what belongs to them, and single cards.
 CARD_TAP = {
     "groups": [
@@ -474,6 +479,8 @@ def valid_wifi(args):
 
 class SimPanel:
     """A single panel identity. Lifecycle, state pushes and events are async."""
+
+    screenshot = SCREENSHOT
 
     def __init__(  # noqa: PLR0913 -- public simulator interface and test controls
         self,
@@ -1116,6 +1123,7 @@ class SimPanel:
         tap = [CAP_CARD_TAP, CAP_CALL] if CAP_CARD_TAP in self.state else []
         optional = [*saver, *accent, *wallpaper, *channel, *voice, *maintenance, *home]
         optional += tap
+        optional += [CAP_SCREENSHOT] if SELF_TEST in self.state else []
         return [*CONTROL_COMMANDS, *optional]
 
     def _wallpaper_error(self, args):
@@ -1295,6 +1303,19 @@ class SimPanel:
                 return "unsupported"
         return None if valid else "invalid_args"
 
+    def _screenshot_error(self, args):
+        if SELF_TEST not in self.state:
+            return "unknown_command"
+        if args:
+            return "invalid_args"
+        return "screen_off" if self.state["screen"] == "off" else None
+
+    def _answer(self, cmd):
+        if cmd != CAP_SCREENSHOT:
+            return {}
+        picture = base64.b64encode(self.screenshot).decode()
+        return {"data": {"jpeg": picture, "masked": False}}
+
     def _command_error(self, cmd, args):
         if not isinstance(args, dict):
             return "invalid_args"
@@ -1302,8 +1323,15 @@ class SimPanel:
             return (
                 "unknown_command" if self.no_control else self._control_error(cmd, args)
             )
-        if cmd in ("set_saver_config", "set_accent", "set_wallpaper", "set_card_tap"):
+        if cmd in (
+            "set_saver_config",
+            "set_accent",
+            "set_wallpaper",
+            "set_card_tap",
+            CAP_SCREENSHOT,
+        ):
             return {
+                CAP_SCREENSHOT: self._screenshot_error,
                 "set_card_tap": self._card_tap_error,
                 "set_accent": self._accent_error,
                 "set_wallpaper": self._wallpaper_error,
@@ -1437,7 +1465,7 @@ class SimPanel:
             args.pop("password", None)
             self._wifi_task = asyncio.create_task(self._confirm_wifi(args["ssid"]))
         self._store_before_ack(cmd, args)
-        await ws.send_json(dict(type="result", id=number, ok=True))
+        await ws.send_json(dict(type="result", id=number, ok=True, **self._answer(cmd)))
         if cmd in CONTROL_COMMANDS:
             await self._apply_control(cmd, args)
         elif cmd == "screen":

@@ -4,7 +4,7 @@ Tiếng Anh: [reference.md](reference.md). Cách cài và ghép nối nằm tron
 
 ## Thiết bị hỗ trợ
 
-- Panel Lumio: phần cứng Sunmi V1s (bo V1s Ver 1 và V1s Ver 2) chạy ROM Lumio cùng app Lumio và Lumio Core. Mỗi config entry ghép một panel.
+- Panel Lumio: phần cứng Sunmi V1s (V1s Ver 1 và V1s Ver 2) và Sunmi P1 4G (P1 (4G) Ver 1 và P1 (4G) Ver 2) chạy ROM Lumio cùng app Lumio và Lumio Core. Mỗi config entry ghép một panel.
 - Bộ giả lập Lumio trong `simulator/` hoạt động như một panel để thử trên PC.
 - Panel có app Lumio cũ (chỉ Lumio Link v1) vẫn ghép nối và báo trạng thái nhưng không có điều khiển. Home Assistant hiện mục sửa chữa cho tới khi cập nhật app.
 
@@ -12,19 +12,26 @@ Không hỗ trợ máy tính bảng, điện thoại Android khác hay trình du
 
 ## Chức năng hỗ trợ
 
-Tên thực thể mở đầu bằng tên nhóm, nên trên trang thiết bị của Home Assistant các mục cùng việc đứng cạnh nhau. Nút **Truy cập** ở đó mở trang Lumio của màn: cùng các cài đặt này, chia sáu nhóm như Cài đặt trên máy, chọn bằng hình.
+Tên thực thể mở đầu bằng tên nhóm, nên trên trang thiết bị của Home Assistant các mục cùng việc đứng cạnh nhau. Nút **Truy cập** ở đó mở trang Lumio của màn: cùng các cài đặt này, chia sáu nhóm cùng tên với Cài đặt trên máy, chọn bằng hình.
 
 | Nhóm | Thực thể | Ghi chú |
 | --- | --- | --- |
-| Dùng hằng ngày | Độ sáng màn hình, Loa, Đánh thức màn hình, Nhắn lên màn, Chạm trên màn, Chuyển động, Hình camera, Trạng thái màn | Loa phát TTS và âm thanh từ nguồn media của Home Assistant. Chạm trên màn báo chạm thẻ, bật cảnh, giữ để mở khóa, đổi trang. |
+| Dùng hằng ngày | Độ sáng màn hình, Loa, Đánh thức màn hình, Nhắn lên màn, Chạm trên màn, Chuyển động, Hình camera, Trạng thái màn, Hẹn giờ, Trợ lý | Loa phát TTS và âm thanh từ nguồn media của Home Assistant. Chạm trên màn báo chạm thẻ, bật cảnh, giữ để mở khóa, đổi trang. Hẹn giờ cần ứng dụng 1.2.1 và Home Assistant 2026.12. Trợ lý có ở màn đã cài trợ lý giọng nói, cho biết đang chờ, đang nghe, đang xử lý hay đang trả lời. |
 | Màn chính | Bố cục, Chế độ đơn giản, Nút micro, Biểu tượng chuyển động, Cho sửa trên màn, Kiểu bố cục, Độ thoáng, Trang mở đầu | Kiểu bố cục là mục chẩn đoán. Hai mục cuối tắt sẵn: app chỉ lưu, không vẽ theo. |
 | Chủ đề, Hình nền | Chủ đề, Màu nhấn, Sắc độ, Đậm nhạt; Hình nền, Độ mờ, Độ tối | |
 | Màn chờ | Màn chờ, Cảnh động, Mẫu có sẵn, Nền, Đồng hồ, Hiện sau, Đổi ảnh sau | Mẫu, nền, đồng hồ chỉ có ở màn có màn chờ tùy biến ([Màn chờ](#màn-chờ)). |
 | Màn hình, Âm thanh, Camera | Xoay 180°; Âm lượng, Tiếng chạm; Camera, Chế độ, Hình/giây | |
 | Cập nhật | Ứng dụng, Bộ cập nhật, Hệ thống, Lần dò gần nhất | Kênh ổn định hoặc beta, mirror công khai hoặc kho riêng. |
-| Quản trị | Chế độ bảo trì, Hiện Cài đặt trên màn, Khởi động lại ứng dụng, Khởi động lại máy, Thu hồi quyền truy cập; Đã đặt PIN, Chờ đặt lại PIN, Khóa ứng dụng, Cài đặt đang hiện, Mở khẩn cấp bằng cử chỉ | Năm mục cuối là chẩn đoán. |
+| Quản trị | Chế độ bảo trì, Hiện Cài đặt trên màn, Khởi động lại ứng dụng, Khởi động lại máy, Chụp màn hình, Thu hồi quyền truy cập; Đã đặt PIN, Chờ đặt lại PIN, Khóa ứng dụng, Cài đặt đang hiện, Mở khẩn cấp bằng cử chỉ | Năm mục cuối là chẩn đoán. |
 | Riêng tư | Gửi số liệu sử dụng, Gửi báo cáo lỗi | |
-| Mạng, Máy | Wi-Fi, Sóng Wi-Fi (tắt sẵn); Nhiệt độ, năm nhiệt độ chi tiết, Nguồn điện, Điện áp, Khởi động lúc | Màn báo mục nào thì có mục đó. Nhiệt độ trong khoang máy lấy từ cảm biến NTC ở chân pin: máy còn pin thì đó là nhiệt độ của pin, chưa nối cảm biến thì không có. |
+| Mạng, Máy | Wi-Fi, Sóng Wi-Fi (tắt sẵn); Nhiệt độ, năm nhiệt độ chi tiết, Nguồn điện, Điện áp, Khởi động lúc, Tự kiểm tra, Ảnh chụp màn hình | Màn báo mục nào thì có mục đó. Nhiệt độ trong khoang máy lấy từ cảm biến NTC ở chân pin: máy còn pin thì đó là nhiệt độ của pin, chưa nối cảm biến thì không có. |
+
+Ngoài các thực thể trên, tích hợp còn có:
+
+- **Báo khói, gas, CO, rò nước** trên mọi màn và điện thoại, lặp tới khi có người bấm Đã biết: [README](../README.vi.md#báo-khói-gas-rò-nước).
+- **Mỗi biến tần Luxpower** mà màn đọc là một thiết bị riêng, kèm cảm biến cho bảng Năng lượng (thử nghiệm): [README](../README.vi.md#biến-tần-điện-mặt-trời).
+- **Mỗi thiết bị Tuya** chạy trong mạng nhà là một thiết bị riêng (thử nghiệm): [README](../README.vi.md#thiết-bị-tuya-trong-mạng-nhà-thử-nghiệm).
+- **Lời nhắc trong Sửa chữa** khi Home Assistant cũ hơn 2026.12.2.
 
 Màn đã ghép từ bản 0.6.0 trở về trước giữ nguyên mã thực thể (entity ID), chỉ tên hiển thị đổi. Tên bạn tự đặt thì không đổi.
 
@@ -97,9 +104,13 @@ Mọi hành động Lumio, như trong **Công cụ nhà phát triển → Hành 
 | `lumio_panel.install_rom` | Cài đặt ROM | Cài bản ROM mới nhất trên panel đã chọn. |
 | `lumio_panel.set_layout` | Đặt bố cục panel | Áp dụng thay đổi vào phiên bản bố cục đang xem. |
 | `lumio_panel.set_screensaver` | Đặt màn chờ | Đổi màn chờ của panel. Gửi riêng một kiểu mẫu, hoặc các trường cần đổi, kèm revision hiện tại. |
+| `lumio_panel.set_wallpaper` | Đặt hình nền màn chính | Đổi hình nền sau màn chính của panel. Ảnh luôn được làm tối ít nhất 55% để thẻ vẫn dễ đọc. |
+| `lumio_panel.add_wallpaper_image` | Thêm ảnh hình nền | Thêm ảnh vào hình nền màn chính của panel. Home Assistant thu ảnh về JPEG 1280×720. |
+| `lumio_panel.remove_wallpaper_image` | Xóa ảnh hình nền | Xóa ảnh Home Assistant đã lưu cho hình nền màn chính của panel. |
 | `lumio_panel.add_screensaver_image` | Thêm ảnh màn chờ | Thêm ảnh từ trình duyệt media vào màn chờ của panel. Home Assistant thu ảnh về JPEG 1280×720. |
 | `lumio_panel.remove_screensaver_image` | Xóa ảnh màn chờ | Xóa ảnh Home Assistant đã lưu cho màn chờ của panel. |
 | `lumio_panel.speak` | Đọc thông báo | Đọc thông báo trên panel đã chọn. |
+| `lumio_panel.broadcast` | Thông báo cho cả nhà | Hiện một câu ngắn bằng chữ lớn trên các màn Lumio và đọc to ở đó. Không chọn panel thì báo mọi màn, kèm loa trợ lý của hãng khác nếu đọc được thông báo. Xin phản hồi thì nhận tên màn đã nhận và màn bị lỡ. |
 | `lumio_panel.save_template` | Lưu mẫu ARGB | Tạo hoặc thay thế mẫu đèn dùng chung. |
 | `lumio_panel.delete_template` | Xóa mẫu ARGB | Xóa mẫu đèn khỏi tất cả các panel. |
 | `lumio_panel.reorder_templates` | Sắp xếp mẫu ARGB | Cập nhật thứ tự của toàn bộ mẫu đèn dùng chung. |
@@ -116,8 +127,8 @@ Mọi hành động Lumio, như trong **Công cụ nhà phát triển → Hành 
 | `lumio_panel.end_voice_session` | Kết thúc phiên trò chuyện | Đóng phiên trò chuyện đang mở trên một panel, hoặc trên mọi panel nếu không chọn panel. Panel ngừng nghe và quên nội dung cuộc trò chuyện. |
 | `lumio_panel.alarm_disarm` | Tắt báo động | Tắt báo động bằng mã đã lưu trong thiết lập Bảo mật của Lumio. Panel chỉ gọi sau khi nhập đúng PIN quản trị Lumio. |
 | `lumio_panel.show_camera` | Mở camera trên panel | Bật màn hình panel và mở toàn màn luồng camera. Panel cần hỗ trợ show_camera. |
-| `lumio_panel.send_feedback` | Gửi phản hồi | Gửi phản hồi cho tác giả Lumio. Chỉ gửi nội dung bạn viết, phiên bản app/HA và log đã lọc nếu bạn chọn. Không tới được relay của tác giả thì báo cáo nằm trong hộp thư đi `/config/lumio_panel/feedback/outbox`, tải được từ bảng điều khiển Lumio. |
-| `lumio_panel.delete_analytics_data` | Xóa dữ liệu phân tích | Xóa dữ liệu phân tích của một panel, ở HA và trên panel. Không chọn panel thì xóa tất cả, yêu cầu relay của tác giả xóa dữ liệu của nhà này và tạo mã ẩn danh mới. |
+| `lumio_panel.send_feedback` | Gửi phản hồi | Gửi phản hồi cho tác giả Lumio. Chỉ gửi nội dung bạn viết, phiên bản app/HA và log đã lọc nếu bạn chọn. Không tới được máy chủ Lumio thì báo cáo nằm trong hộp thư đi `/config/lumio_panel/feedback/outbox`, tải được từ bảng điều khiển Lumio. |
+| `lumio_panel.delete_analytics_data` | Xóa dữ liệu phân tích | Xóa dữ liệu phân tích của một panel, ở HA và trên panel. Không chọn panel thì xóa tất cả, yêu cầu máy chủ Lumio xóa dữ liệu của nhà này và tạo mã ẩn danh mới. |
 | `lumio_panel.set_simple_mode` | Đặt chế độ đơn giản | Bật hoặc tắt màn hình đơn giản (khách) của panel và chọn 4–6 ô. |
 | `lumio_panel.set_maintenance` | Đặt chế độ bảo trì | Khóa màn bằng trang Đang bảo trì, kèm lý do và giờ dự kiến xong, hoặc mở lại. Cảnh báo và chuông cửa vẫn hiện; mã PIN Cài đặt của màn cũng tắt được. |
 | `lumio_panel.set_card_tap` | Chọn thẻ nào mở khi chạm | Chọn thẻ nào mở trang toàn màn hình khi chạm, theo nhóm hoặc từng thẻ. Thẻ không mở vẫn dùng được các nút trên thẻ. |

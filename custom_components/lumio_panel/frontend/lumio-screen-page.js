@@ -37,6 +37,8 @@ export class LumioScreenPage extends HTMLElement {
     if (this.at === id) return;
     this.close();
     this.at = id;
+    // C-072: ?card=energy_solar goes straight to where that card is arranged
+    const card = new URLSearchParams(location.search).get("card"), go = card ? {to: id, card} : null;
     if (!this.shadowRoot) this.attachShadow({mode: "open"});
     this.tell(0);
     try {
@@ -44,6 +46,7 @@ export class LumioScreenPage extends HTMLElement {
       const dashboard = await findDashboard(hass);
       if (!this.isConnected || this.at !== id) return;
       if (dashboard && this.currentHass.panels?.[dashboard]) {
+        if (go) globalThis.lumioGo = go;
         history.replaceState(null, "", `/${dashboard}/${id}`);
         window.dispatchEvent(new CustomEvent("location-changed", {detail: {replace: true}}));
         return;
@@ -52,7 +55,7 @@ export class LumioScreenPage extends HTMLElement {
       if (!this.isConnected || this.at !== id) return;
       this.style.cssText = "display:block;min-height:100vh;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);background:var(--primary-background-color)";
       if (on) globalThis.lumioPaint(this, true);
-      this.shown = mount(this.shadowRoot, {hass: this.currentHass, base: BASE, alone: true, ...options(this, id)});
+      this.shown = mount(this.shadowRoot, {hass: this.currentHass, base: BASE, alone: true, ...options(this, id, {go})});
     } catch (error) {
       if (this.at === id) this.fail(error);
     }

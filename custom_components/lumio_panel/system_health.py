@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.loader import async_get_integration
 
 from .const import AUTHOR, AUTHOR_URL, DOMAIN, LICENSE
+from .entries import panel_entries
 
 
 @callback
@@ -19,7 +20,7 @@ def async_register(
 
 
 async def system_health_info(hass: HomeAssistant) -> dict[str, Any]:
-    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    entries = panel_entries(hass, loaded=True)
     return {
         "version": str((await async_get_integration(hass, DOMAIN)).version),
         "author": AUTHOR,

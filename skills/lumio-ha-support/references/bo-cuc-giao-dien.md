@@ -15,6 +15,8 @@ Khách chọn từng phòng, ghi thêm mong muốn, tích tự động hóa mu�
 - Khách mô tả riêng: viết ý tưởng của bạn thành tệp JSON và chạy `design --plan tệp.json`; khuôn nằm trong SKILL.md. Chỉ dùng thiết bị có thật trong kết quả `--look`.
 - **Luôn vẽ trước, khách chọn rồi mới làm.** Khách nói "làm luôn đi" thì vẫn mở phác thảo, chỉ cần một lần bấm.
 
+Nhiều thiết bị chưa có phòng hoặc tên khó hiểu thì xếp trước bằng `rooms`, xem `phong-ten-thiet-bi.md`.
+
 ## Trang chính của màn Lumio
 
 Trang phác thảo có mục chọn màn và phòng để xếp Trang chính của màn đó. Công cụ nhớ cách xếp cũ và `undo` trả lại được.

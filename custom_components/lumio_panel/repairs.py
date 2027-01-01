@@ -13,7 +13,7 @@ from homeassistant.helpers.selector import TextSelector, TextSelectorConfig
 
 from . import energy, voice_apps
 from .analytics import DATA_KEY
-from .const import DOMAIN
+from .entries import panel_entries
 from .voice_defaults import LOCAL_VOICE_ISSUE
 
 _MAX_TEXT = 2000
@@ -119,7 +119,7 @@ class VoiceAppRepairFlow(RepairsFlow):
     ) -> FlowResult:
         if user_input is None:
             return self.async_show_form(step_id="confirm", data_schema=vol.Schema({}))
-        panels = self.hass.config_entries.async_entries(DOMAIN)
+        panels = panel_entries(self.hass)
         languages = {panel.data.get("voice", {}).get("language") for panel in panels}
         # A failure brings the repair back.
         voice_apps.async_install(

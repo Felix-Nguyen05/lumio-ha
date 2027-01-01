@@ -15,7 +15,7 @@ from homeassistant.components.http.const import KEY_HASS_USER
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
 
-from .const import DOMAIN
+from .entries import panel_entries
 
 FLEET_URL = "https://lumio.felixnguyen.tech"
 MAX_BYTES = 64 * 1024
@@ -65,8 +65,8 @@ class FleetRelayView(HomeAssistantView):
         # Panels only: other accounts have no business sending through this house.
         if not (boxed or _ROUTES.fullmatch(route)) or not any(
             entry.data.get("panel_user_id") == user.id
-            for entry in hass.config_entries.async_entries(
-                DOMAIN, include_ignore=False, include_disabled=False
+            for entry in panel_entries(
+                hass, include_ignore=False, include_disabled=False
             )
         ):
             raise web.HTTPNotFound

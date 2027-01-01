@@ -1,11 +1,11 @@
 """Refresh the support skill's message tables and pack it for download.
 
-python3 scripts/package_skill.py          write the tables, the archive, its JSON
+python3 scripts/package_skill.py          write the tables, the archives, their JSON
 python3 scripts/package_skill.py --check  fail when they are older than the sources
 
 Installed skills read the JSON from the main branch once a day and offer that version,
 so raise VERSION in scripts/lha/__init__.py and add it to the skill's CHANGELOG.md.
-The archive and its JSON are kept in the public repository only: run this there after
+The archives and the JSON are kept in the public repository only: run this there after
 every export, its checks fail otherwise.
 """
 
@@ -19,8 +19,10 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = ROOT / "custom_components/lumio_panel"
 SKILL = ROOT / "skills/lumio-ha-support"
-# The README, the website and every installed skill link to these two files on the main
-# branch: never rename them.
+# The website and every installed skill link to these files on the main branch: never
+# rename them. FIRST is for new installs: its folder is called lumio, which makes /lumio
+# work. ARCHIVE has the same files under the first name; updates read that one.
+FIRST = ROOT / "skills/lumio.zip"
 ARCHIVE = ROOT / "skills/lumio-ha-support.zip"
 LATEST = ROOT / "skills/lumio-ha-support.json"
 
@@ -100,13 +102,19 @@ def tables() -> dict[str, str]:
     }
 
 
-def contents() -> dict[str, bytes]:
-    """What the archive holds: the skill's folder, and nothing else."""
-    return {
-        f"{SKILL.name}/{path.relative_to(SKILL).as_posix()}": path.read_bytes()
+def contents(folder: str) -> dict[str, bytes]:
+    """What an archive holds: one folder, and nothing else. The skill has its name."""
+    files = {
+        f"{folder}/{path.relative_to(SKILL).as_posix()}": path.read_bytes()
         for path in sorted(SKILL.rglob("*"))
         if path.is_file() and "__pycache__" not in path.parts
     }
+    entry = f"{folder}/SKILL.md"
+    old, new = (f"---\nname: {x}\n".encode() for x in (SKILL.name, folder))
+    if not files[entry].startswith(old):
+        raise SystemExit(f"SKILL.md must start with name: {SKILL.name}")
+    files[entry] = files[entry].replace(old, new, 1)
+    return files
 
 
 def latest() -> str:
@@ -142,13 +150,16 @@ def main() -> None:
             for name, text in made.items()
             if (SKILL / name).read_text(encoding="utf-8") != text
         ]
-        packed = {}
-        if ARCHIVE.is_file():
-            with ZipFile(ARCHIVE) as archive:
-                packed = {name: archive.read(name) for name in archive.namelist()}
-        if packed != contents():
-            old.append(ARCHIVE.name)
-        elif not LATEST.is_file() or LATEST.read_text(encoding="utf-8") != latest():
+        for path in (FIRST, ARCHIVE):
+            packed = {}
+            if path.is_file():
+                with ZipFile(path) as archive:
+                    packed = {name: archive.read(name) for name in archive.namelist()}
+            if packed != contents(path.stem):
+                old.append(path.name)
+        if not old and (
+            not LATEST.is_file() or LATEST.read_text(encoding="utf-8") != latest()
+        ):
             old.append(LATEST.name)
         if old:
             raise SystemExit(
@@ -158,11 +169,12 @@ def main() -> None:
 
     for name, text in made.items():
         (SKILL / name).write_text(text, encoding="utf-8", newline="\n")
-    with ZipFile(ARCHIVE, "w") as archive:
-        for name, data in contents().items():
-            entry = ZipInfo(name, (2026, 1, 1, 0, 0, 0))  # same files, same archive
-            entry.external_attr = 0o644 << 16
-            archive.writestr(entry, data, ZIP_DEFLATED, 9)
+    for path in (FIRST, ARCHIVE):
+        with ZipFile(path, "w") as archive:
+            for name, data in contents(path.stem).items():
+                entry = ZipInfo(name, (2026, 1, 1, 0, 0, 0))  # same files, same archive
+                entry.external_attr = 0o644 << 16
+                archive.writestr(entry, data, ZIP_DEFLATED, 9)
     LATEST.write_text(latest(), encoding="utf-8", newline="\n")
     now = published()
     if before.get("version") == now["version"] and before["sha256"] != now["sha256"]:

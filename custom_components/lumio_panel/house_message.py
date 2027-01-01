@@ -25,6 +25,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from . import panel_room
 from .const import DOMAIN
+from .entries import panel_entries
 from .protocol import CAP_MESSAGE, MAX_MESSAGE, MAX_SENDER
 from .services import check_control, panel_caps, send_control
 
@@ -42,7 +43,7 @@ _TITLE = {"vi": "Tin nhắn từ {name}", "en": "Message from {name}"}  # for ol
 _SENT: HassKey[dict[str, deque[float]]] = HassKey(f"{DOMAIN}_messages")
 
 
-def _one_line(value: Any) -> str:
+def one_line(value: Any) -> str:
     """The text as it goes out; what is only space or control characters is none."""
     if not isinstance(value, str):
         raise vol.Invalid("expected a text")
@@ -61,19 +62,21 @@ def _there(entry: LumioConfigEntry) -> bool:
     )
 
 
-def _others(hass: HomeAssistant, user: User) -> dict[str, LumioConfigEntry]:
+def others(hass: HomeAssistant, user: User | None) -> dict[str, LumioConfigEntry]:
     """Device id -> panel, without the one this account belongs to."""
     return {
         device.id: entry
-        for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False)
-        if entry.data.get("panel_user_id") != user.id
+        for entry in panel_entries(hass, include_ignore=False)
+        if (user is None or entry.data.get("panel_user_id") != user.id)
         and (device := panel_room.device_of(hass, entry))
     }
 
 
-def _sender(hass: HomeAssistant, user: User) -> tuple[str, str | None]:
+def sender(hass: HomeAssistant, user: User | None) -> tuple[str, str | None]:
     """Who the text is from, and the panel to answer to if it came from one."""
-    for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False):
+    if user is None:  # an automation
+        return "Home Assistant", None
+    for entry in panel_entries(hass, include_ignore=False):
         if entry.data.get("panel_user_id") == user.id:
             device = panel_room.device_of(hass, entry)
             name = panel_room.full_names(hass)[entry.entry_id]
@@ -81,7 +84,7 @@ def _sender(hass: HomeAssistant, user: User) -> tuple[str, str | None]:
     return (user.name or "").strip()[:MAX_SENDER] or "Home Assistant", None
 
 
-async def _may(hass: HomeAssistant, context: Context, device_id: str) -> bool:
+async def may_write(hass: HomeAssistant, context: Context, device_id: str) -> bool:
     try:
         await check_control(hass, context, device_id, "message")
     except HomeAssistantError:  # Unauthorized is one, too
@@ -89,7 +92,7 @@ async def _may(hass: HomeAssistant, context: Context, device_id: str) -> bool:
     return True
 
 
-def _too_many(hass: HomeAssistant, user: User) -> bool:
+def too_many(hass: HomeAssistant, user: User) -> bool:
     now = hass.loop.time()
     sent = hass.data[_SENT].setdefault(user.id, deque(maxlen=MOST))
     if len(sent) == MOST and now - sent[0] < WINDOW:
@@ -98,7 +101,7 @@ def _too_many(hass: HomeAssistant, user: User) -> bool:
     return False
 
 
-async def _deliver(
+async def deliver(
     hass: HomeAssistant, context: Context, device_id: str, args: dict[str, str]
 ) -> str:
     try:
@@ -134,12 +137,12 @@ async def _ws_panels(
             "name": names[entry.entry_id],
             "available": _there(entry),
         }
-        for device_id, entry in _others(hass, connection.user).items()
-        if await _may(hass, context, device_id)
+        for device_id, entry in others(hass, connection.user).items()
+        if await may_write(hass, context, device_id)
     ]
     panels.sort(key=lambda panel: str(panel["name"]).casefold())
     connection.send_result(
-        msg["id"], {"me": _sender(hass, connection.user)[0], "panels": panels}
+        msg["id"], {"me": sender(hass, connection.user)[0], "panels": panels}
     )
 
 
@@ -150,7 +153,7 @@ async def _ws_panels(
             "all",
             vol.All([str], vol.Length(min=1, max=MAX_TARGETS), vol.Unique()),
         ),
-        vol.Required("text"): _one_line,
+        vol.Required("text"): one_line,
     }
 )
 @async_response
@@ -160,17 +163,17 @@ async def _ws_send(
     """How it went for each panel; "sent" is not yet "read"."""
     user, context = connection.user, connection.context(msg)
     if msg["to"] == "all":
-        to = [i for i in _others(hass, user) if await _may(hass, context, i)]
+        to = [i for i in others(hass, user) if await may_write(hass, context, i)]
     else:
         to = msg["to"]
-    if _too_many(hass, user):
+    if too_many(hass, user):
         connection.send_error(msg["id"], "rate_limited", "Too many messages")
         return
-    name, device_id = _sender(hass, user)
+    name, device_id = sender(hass, user)
     args = {"text": msg["text"], "from": name}
     if device_id:
         args["from_device"] = device_id
-    went = await asyncio.gather(*(_deliver(hass, context, i, args) for i in to))
+    went = await asyncio.gather(*(deliver(hass, context, i, args) for i in to))
     connection.send_result(msg["id"], {"results": dict(zip(to, went, strict=True))})
 
 

@@ -18,7 +18,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 button.main{background:var(--act);border-color:var(--act);color:var(--on)}button[disabled]{opacity:.5;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.pick[aria-pressed=true]{outline:3px solid currentColor;outline-offset:-3px}.yes[aria-pressed=true]{color:var(--good)}.no[aria-pressed=true]{color:var(--bad)}
 .tag{font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}.critical{color:var(--bad)}.warning{color:var(--warn)}.info{color:var(--soft)}
-footer{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 18px}footer .row{max-width:924px;margin:0 auto;justify-content:space-between}
+footer{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 18px}footer .row{max-width:924px;margin:0 auto;justify-content:space-between}footer .row .row{margin:0;max-width:none}
 ul{margin:6px 0;padding-left:20px}li{margin:3px 0}input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}textarea{width:100%}input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--act)}
 label{display:inline-flex;align-items:center;gap:8px;min-height:32px}details{margin-top:8px}summary{cursor:pointer;color:var(--soft)}code{overflow-wrap:anywhere;font-size:14px}.end{max-width:560px;margin:16vh auto;text-align:center}.end h1{font-size:22px}
 """
@@ -26,6 +26,14 @@ label{display:inline-flex;align-items:center;gap:8px;min-height:32px}details{mar
 _SEND = """
 const say=document.querySelector('#say'),send=async data=>{say.textContent='';try{const r=await fetch(location.href,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const a=await r.json();
 if(a.error){say.textContent=a.error;return}document.open();document.write(a.html);document.close()}catch(e){say.textContent=LOST}};
+"""
+
+
+_PASTE = """
+const say=document.querySelector('#say'),send=data=>{const raw=new TextEncoder().encode(JSON.stringify([SEAL,data]));let bytes='';for(const b of raw)bytes+=String.fromCharCode(b);
+const code='LUMIO.'+JOB+'.'+btoa(bytes).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,''),box=document.querySelector('#paste'),text=box.querySelector('textarea'),copy=box.querySelector('.main');
+text.value=code;copy.textContent=COPY;copy.onclick=async()=>{text.select();let done=false;try{await navigator.clipboard.writeText(code);done=true}catch(e){try{done=document.execCommand('copy')}catch(e){}}copy.textContent=done?COPIED:BYHAND};
+box.querySelector('.back').onclick=()=>box.close();box.showModal();text.select()};
 """
 
 
@@ -40,6 +48,18 @@ def shell(title: str, body: str, script: str = "", css: str = "") -> str:
         f'<!DOCTYPE html><html lang="{lang()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         f"<title>{esc(title)}</title><style>{_CSS}{css}</style></head><body>{body}{code}</body></html>"
     )
+
+
+def for_chat(page: str, job: str, mark: str) -> str:
+    """The same page for a frame beside the chat: it cannot reach this computer, so its button gives a line to copy."""
+    words = {"SEAL": mark, "JOB": job, "COPY": t("Chép", "Copy"), "COPIED": t("Đã chép, dán vào khung trò chuyện", "Copied, now paste it into the chat"), "BYHAND": t("Hãy tự chép dòng đang được chọn", "Copy the selected line yourself")}
+    consts = "".join(f"const {k}={json.dumps(v, ensure_ascii=False)};" for k, v in words.items())
+    box = (
+        '<dialog id="paste" style="max-width:560px;border:0;border-radius:18px;padding:20px;background:var(--card);color:var(--ink)">'
+        f"<h3>{t('Còn một bước', 'One more step')}</h3><p>{t('Chép dòng này rồi dán vào khung trò chuyện với trợ lý. Chưa dán thì chưa có gì thay đổi.', 'Copy this line and paste it into the chat with the assistant. Nothing changes until you do.')}</p>"
+        f'<textarea rows="4" readonly style="font:13px/1.4 monospace"></textarea><div class="row" style="margin-top:12px"><button type="button" class="main"></button><button type="button" class="back">{t("Chọn lại", "Choose again")}</button></div></dialog>'
+    )
+    return page.replace(_SEND, consts + _PASTE, 1).replace("<script>", box + "<script>", 1)
 
 
 def message(text: str, good: bool = False) -> str:

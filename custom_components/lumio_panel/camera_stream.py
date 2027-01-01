@@ -52,6 +52,7 @@ from .camera_transcode import (
 )
 from .client import LinkCommandError
 from .const import DOMAIN
+from .entries import of_panel, panel_entries
 
 if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry
@@ -195,7 +196,7 @@ def _allow(hass: HomeAssistant, user: User, entity_id: str) -> None:
     panel = next(
         (
             entry
-            for entry in hass.config_entries.async_entries(DOMAIN)
+            for entry in panel_entries(hass)
             if entry.data.get("panel_user_id") == user.id
         ),
         None,
@@ -205,7 +206,7 @@ def _allow(hass: HomeAssistant, user: User, entity_id: str) -> None:
     camera = er.async_get(hass).async_get(entity_id)
     if (
         camera is not None
-        and camera.platform == DOMAIN
+        and of_panel(camera)
         and camera.config_entry_id != panel.entry_id
     ):
         raise CameraStreamError("denied")

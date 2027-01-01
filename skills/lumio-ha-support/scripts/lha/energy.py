@@ -64,6 +64,12 @@ _WORDS = {  # role -> (must have, must not have)
     "battery_soc": (rf"(?=.*(?:{_BATTERY}))(?=.*(?:\bsoc\b|level|state of charge|phan tram|muc))|(?=.*(?:bien tan|inverter|luu tru|\bess\b))(?=.*(?:\bsoc\b))", r"phone|dien thoai|cua|door|motion|remote"),
 }
 
+LUMIO_INVERTER = {  # the inverter a Lumio panel reads itself (app 1.2.1, integration 0.9.0): known by key, no guessing
+    "solar_energy": "inverter_solar_total", "solar_power": "inverter_solar_power",
+    "grid_import": "inverter_bought_total", "grid_export": "inverter_sold_total", "grid_power": "inverter_grid_power",
+    "battery_out": "inverter_discharged_total", "battery_in": "inverter_charged_total", "battery_power": "inverter_battery_power", "battery_soc": "inverter_battery_level",
+}
+
 
 def plain_words(text: str) -> str:
     """Lower case, no accents, words apart: what the rules above read."""
@@ -88,15 +94,28 @@ def sensors(h: House) -> dict:
                 "id": entity, "name": name, "now": f"{state['state']} {unit}", "works": state["state"] not in ("unavailable", "unknown"),
                 "counts": a.get("state_class") in ("total", "total_increasing") or where != "energy", "device": row.get("device_id"),
                 "words": plain_words(f"{name} {entity.split('.')[1]} {device}"),
+                "key": row.get("translation_key") if row.get("platform") == "lumio_panel" else None,
             })
     return found
+
+
+def lumio_inverters(found: dict) -> dict:
+    """Device -> the sensor for each box, of every inverter a Lumio panel reads and that answers now. Never mixed: each is one line of the dashboard."""
+    own = {}
+    for s in (s for kind in found.values() for s in kind):
+        if s["works"] and str(s["key"]).startswith("inverter_"):
+            own.setdefault(s["device"], {})[s["key"]] = s["id"]
+    return {device: {role: keys[key] for role, key in LUMIO_INVERTER.items() if key in keys} for device, keys in own.items()}
 
 
 def guess(found: dict) -> dict:
     """The sensor each box most likely needs. Only a suggestion: the customer looks at it."""
     picks, used = {}, set()
+    own = list(lumio_inverters(found).values())
+    if own:
+        return own[0]
     for role, (must, without) in _WORDS.items():
-        fits = [s for s in found[ROLES[role][1]] if s["id"] not in used and s["counts"] and re.search(must, s["words"]) and not re.search(without, s["words"])]
+        fits = [s for s in found[ROLES[role][1]] if s["id"] not in used and s["counts"] and not str(s["key"]).startswith("inverter_") and re.search(must, s["words"]) and not re.search(without, s["words"])]
         if fits:
             # a counter for life is better than one for today; a sensor that answers is better than a silent one
             best = min(fits, key=lambda s: (not s["works"], bool(re.search(r"today|daily|hom nay|ngay|month|thang|year|nam", s["words"])), len(s["words"])))
@@ -407,7 +426,7 @@ def job(job) -> None:
         choice = read_answer({**data, "now": now}, found)
         return message(t("Đã nhận. Đang nối bảng Năng lượng, bạn có thể đóng trang này.", "Got it. Connecting the Energy dashboard, you can close this page."), good=True), choice
 
-    choice = Page(lambda _: page(h, found, now, ideas, prefs), answer).run(job, t("Đã mở trang nối thẻ năng lượng. Hãy xem từng ô rồi bấm Lưu.", "The energy page is open. Look at each box, then press Save."))
+    choice = Page(lambda _: page(h, found, now, ideas, prefs), answer).run(job, t("Đã mở trang nối thẻ năng lượng. Hãy xem từng ô rồi bấm Lưu.", "The energy page is open. Look at each box, then press Save."), sketch=True)
     if not choice:
         return
     result = apply(ha, choice, job)
@@ -422,5 +441,6 @@ def status(h: House) -> dict:
     found = sensors(h)
     return {
         "connected": current(prefs), "devices": [d["stat_consumption"] for d in prefs["device_consumption"]], "suggested": guess(found),
+        "lumio_inverters": {h.device_name(device): boxes for device, boxes in lumio_inverters(found).items()},
         "sensors": {kind: [{k: s[k] for k in ("id", "name", "now", "counts")} for s in rows[:40]] for kind, rows in found.items()}, "week_kwh": _usage(h, prefs),
     }

@@ -11,6 +11,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import re
+import unicodedata
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
@@ -24,6 +26,8 @@ from homeassistant.const import (
     STATE_UNKNOWN,
     SUN_EVENT_SUNRISE,
     SUN_EVENT_SUNSET,
+    UnitOfElectricCurrent,
+    UnitOfElectricPotential,
     UnitOfEnergy,
     UnitOfPower,
 )
@@ -35,6 +39,7 @@ from homeassistant.core import (
     HomeAssistant,
     callback,
 )
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.debounce import Debouncer
@@ -56,6 +61,7 @@ from homeassistant.util.unit_conversion import PowerConverter
 from .client import LinkCommandError
 from .const import DOMAIN
 from .energy import async_changes
+from .entries import panel_entries
 from .protocol import ENERGY_GROUPS, MAX_ENERGY_NAME, valid_sensor_id
 
 if TYPE_CHECKING:
@@ -77,6 +83,10 @@ ENERGY_FIELDS = (
     "home_energy",
 )
 SOC_FIELD = "battery_soc"
+VOLT_FIELD, AMP_FIELD = "battery_voltage", "battery_current"
+# Of the storage battery, and for a tile the owner arranged only. They also apply with
+# the Energy dashboard, which has no place for them.
+METER_FIELDS = (VOLT_FIELD, AMP_FIELD)
 MULTIPLE_FIELDS = ("solar_power", "solar_energy")
 POWER_UNITS: tuple[str, ...] = (
     UnitOfPower.WATT,
@@ -88,16 +98,56 @@ ENERGY_UNITS: tuple[str, ...] = (
     UnitOfEnergy.KILO_WATT_HOUR,
     UnitOfEnergy.MEGA_WATT_HOUR,
 )
+VOLT_UNITS: tuple[str, ...] = (
+    UnitOfElectricPotential.VOLT,
+    UnitOfElectricPotential.MILLIVOLT,
+)
+AMP_UNITS: tuple[str, ...] = (
+    UnitOfElectricCurrent.AMPERE,
+    UnitOfElectricCurrent.MILLIAMPERE,
+)
 UNITS: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(POWER_FIELDS, POWER_UNITS),
     **dict.fromkeys(ENERGY_FIELDS, ENERGY_UNITS),
     SOC_FIELD: (PERCENTAGE,),
+    VOLT_FIELD: VOLT_UNITS,
+    AMP_FIELD: AMP_UNITS,
 }
 _UNIT_ERRORS = {
     POWER_UNITS: "energy_power_unit",
     ENERGY_UNITS: "energy_energy_unit",
     (PERCENTAGE,): "energy_soc_unit",
+    VOLT_UNITS: "energy_voltage_unit",
+    AMP_UNITS: "energy_current_unit",
 }
+
+
+def _word_set(words: str) -> frozenset[str]:
+    return frozenset(words.split())
+
+
+# Words in the name of a voltage or current sensor. One of the battery has one of these,
+# or its device does.
+_BATTERY_WORDS = _word_set(
+    "accu akku acquy aku batt battery batteries batterie bateria bat bms pin storage "
+    "pack powerwall"
+)
+_BATTERY_DEVICE = re.compile(r"batt|bms|akku|accu|powerwall|pylontech|ac quy|pin luu")
+# Not the battery as it is now: a setting, a limit, a part of it, something else. Whole
+# words only, or "min" would also throw out "terminal".
+_OTHER_WORDS = _word_set(
+    "absorb absorption alarm allowed back backup bulk bus cell cells charge charging "
+    "cutoff cut delta diff difference discharge discharging end eps equalization "
+    "equalize equalizing fault float floating gen generator grid high highest home "
+    "input limit limits load low lower lowest mains max maximum min minimum module "
+    "mppt nominal off output over panel phase protection pv rated rating recovery "
+    "reconnect restart return set setting setpoint shutdown solar start stop "
+    "string target threshold under upper warning average instant "
+    # Vietnamese: to set, limit, charge, discharge, grid, and "pin mặt trời", a panel
+    "cai dat gioi han sac xa luoi troi tam"
+)
+# All else the name may say when only the device tells that it is the battery.
+_PLAIN_WORDS = _word_set("voltage current total dc dien ap dong tong")
 REGISTRY_COOLDOWN = 10
 SEND_AGAIN = (2, 10, 30)  # seconds after each try the panel did not confirm
 PUSH_MINUTE = 2  # the recorder writes the finished hour ten seconds after it ends
@@ -206,6 +256,102 @@ def _power_sensors(
     ]
 
 
+def _words(text: str) -> list[str]:
+    """Lower case, without accents; "batteryVoltage_2" is battery, voltage."""
+    plain = unicodedata.normalize("NFKD", text.replace("đ", "d").replace("Đ", "D"))
+    plain = "".join(char for char in plain if not unicodedata.combining(char))
+    return re.findall(r"[a-z]+", re.sub(r"(?<=[a-z])(?=[A-Z])", " ", plain).lower())
+
+
+def _surplus(
+    entry: er.RegistryEntry, device: dr.DeviceEntry | None, kind: str
+) -> int | None:
+    """Words in its name beyond battery voltage or current; None = something else."""
+    about = [device.name_by_user, device.name, device.model] if device else []
+    known = [words for text in about if text and (words := _words(text))]
+    names = [entry.name, entry.original_name, entry.translation_key]
+    if not any(names):
+        names = [entry.entity_id.partition(".")[2]]
+    said = [_without(known, _words(name)) for name in names if name]
+    every = {word for words in said for word in words}
+    if every & _OTHER_WORDS:
+        return None
+    if not every & _BATTERY_WORDS:
+        device_words = " ".join(word for words in known for word in words)
+        if (
+            not _BATTERY_DEVICE.search(device_words)
+            or "inverter" in device_words
+            or not every <= _PLAIN_WORDS
+        ):
+            return None
+    return min(
+        len([word for word in words if word not in ("battery", "pin", kind)])
+        for words in said
+    )
+
+
+def _without(known: list[list[str]], words: list[str]) -> list[str]:
+    """The name without that of its device: "Low Voltage Pack" is not a limit."""
+    for own in known:
+        if len(words) > len(own) and words[: len(own)] == own:
+            return words[len(own) :]
+    return words
+
+
+def _meter_of(
+    hass: HomeAssistant, source: Mapping[str, Any], kind: str, units: tuple[str, ...]
+) -> str | None:
+    """The voltage or current sensor of the battery behind these statistics.
+
+    The plainest name on its device wins; when two are as plain, none does.
+    """
+    registry, devices = er.async_get(hass), dr.async_get(hass)
+    for key in ("stat_rate", "stat_energy_", "stat_soc"):
+        for device_id in sorted(_devices(registry, source, key)):
+            device = devices.async_get(device_id)
+            found: dict[int, list[str]] = {}
+            for entry in er.async_entries_for_device(registry, device_id):
+                if (
+                    entry.domain != "sensor"
+                    or (entry.device_class or entry.original_device_class) != kind
+                    or (entry.capabilities or {}).get("state_class") != "measurement"
+                    or entry.unit_of_measurement not in units
+                ):
+                    continue
+                surplus = _surplus(entry, device, kind)
+                if surplus is not None:
+                    found.setdefault(surplus, []).append(entry.entity_id)
+            if found:
+                best = found[min(found)]
+                return best[0] if len(best) == 1 else None
+    return None
+
+
+def _add_meters(
+    hass: HomeAssistant,
+    items: list[dict[str, Any]],
+    sources: list[Mapping[str, Any]],
+    own: Mapping[str, Any],
+) -> None:
+    """Voltage and current of each battery: as the owner chose, else from its device."""
+    for key, field_name, kind, units in (
+        ("volt", VOLT_FIELD, "voltage", VOLT_UNITS),
+        ("amp", AMP_FIELD, "current", AMP_UNITS),
+    ):
+        if chosen := own.get(field_name):
+            found: list[str | None] = [chosen] * len(items)
+        else:
+            found = [_meter_of(hass, source, kind, units) for source in sources]
+            # Side by side they have one voltage. A current found twice is that of one
+            # of them or of both, nobody knows; the panel divides the power then.
+            if key == "amp":
+                uses = Counter(found)
+                found = [sensor if uses[sensor] == 1 else None for sensor in found]
+        for item, sensor in zip(items, found, strict=True):
+            if sensor:
+                item[key] = sensor
+
+
 def _by_meter(grid: list[tuple[dict[str, Any], set[str]]]) -> list[dict[str, Any]]:
     """One item per grid meter.
 
@@ -253,6 +399,7 @@ def _from_dashboard(hass: HomeAssistant, prefs: Iterable[Mapping[str, Any]]) -> 
     sources = [s for s in prefs if s.get("type") in (*_FLOWS, "home")]
     roles = _Roles()
     grid: list[tuple[dict[str, Any], set[str]]] = []
+    batteries: list[Mapping[str, Any]] = []
 
     def add(group: str, item: dict[str, Any]) -> None:
         roles.args.setdefault(group, []).append(item)
@@ -284,6 +431,7 @@ def _from_dashboard(hass: HomeAssistant, prefs: Iterable[Mapping[str, Any]]) -> 
             soc = source.get("stat_soc")
             soc = soc if valid_sensor_id(soc) else None
             add("battery", _item(name or _name(hass, power), power, soc=soc))
+            batteries.append({**source, "stat_rate": power})
             for flow, keys in (("charge", _CHARGE), ("discharge", _DISCHARGE)):
                 meter(flow, [source[key] for key in keys if source.get(key)] or [None])
         else:
@@ -293,6 +441,8 @@ def _from_dashboard(hass: HomeAssistant, prefs: Iterable[Mapping[str, Any]]) -> 
                 roles.kwh["home"] = [used]
     if grid:
         roles.args["grid"] = _by_meter(grid)
+    if batteries:
+        _add_meters(hass, roles.args["battery"], batteries, own_sensors(hass))
     _limit(hass, roles)
     return roles
 
@@ -320,10 +470,17 @@ def _from_own(hass: HomeAssistant, own: Mapping[str, Any]) -> _Roles:
 
     battery, soc = own.get("battery_power"), own.get(SOC_FIELD)
     charge, discharge = own.get("battery_charge"), own.get("battery_discharge")
-    if battery or soc or charge or discharge:
+    if any((battery, soc, charge, discharge, *map(own.get, METER_FIELDS))):
         invert = bool(battery and own.get("battery_invert"))
         name = _name(hass, battery)
-        roles.args["battery"] = [_item(name, battery, neg=invert, soc=soc)]
+        items = roles.args["battery"] = [_item(name, battery, neg=invert, soc=soc)]
+        source = {
+            "stat_rate": battery,
+            "stat_energy_to": charge,
+            "stat_energy_from": discharge,
+            "stat_soc": soc,
+        }
+        _add_meters(hass, items, [source], own)
         roles.kwh.update(charge=[charge], discharge=[discharge])
 
     if home := own.get("home_power"):
@@ -508,12 +665,28 @@ async def async_args(
 ) -> dict[str, Any]:
     """C-033 arguments without `updated`."""
     roles = await _async_roles(hass)
-    args = {"v": 1, **roles.args}
-    measured = any(stat for stats in roles.kwh.values() for stat in stats)
+    return await async_with_day(hass, {"v": 1, **roles.args}, roles.kwh, now)
+
+
+async def async_with_day(
+    hass: HomeAssistant,
+    args: dict[str, Any],
+    kwh: dict[str, list[str | None]],
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """`args` with today's kWh, where a sensor measures them. kwh: as in _Roles."""
+    measured = any(stat for stats in kwh.values() for stat in stats)
     if measured and "recorder" in hass.config.components:
         now = dt_util.as_local(now or dt_util.now())
-        args["day"] = await _async_day(hass, roles, now)
+        args["day"] = await _async_day(hass, _Roles(args, kwh), now)
     return args
+
+
+def set_sums(day: dict[str, Any], known: Mapping[str, float]) -> None:
+    """Newer sums than the statistics have, and what the house used by them."""
+    day["sum"] |= {flow: round(value, 3) for flow, value in known.items()}
+    flows = {flow: value for flow, value in day["sum"].items() if flow != "home"}
+    day["sum"]["home"] = _home(flows)
 
 
 def _watts(hass: HomeAssistant, item: Mapping[str, Any]) -> float | None:
@@ -586,7 +759,7 @@ class _ExportWatch:
     @callback
     def _exported(self, _now: datetime) -> None:
         self._timer = None
-        entries = self.hass.config_entries.async_loaded_entries(DOMAIN)
+        entries = panel_entries(self.hass, loaded=True)
         if any(_supported(entry) for entry in entries):
             # One the owner chose to ignore stays ignored.
             ir.async_create_issue(
@@ -669,13 +842,27 @@ async def async_save(
     await _store(hass).async_save(stored)
 
 
+async def async_meters(hass: HomeAssistant) -> dict[str, str] | None:
+    """What voltage and current of the battery now come from; None = no battery."""
+    battery = (await _async_roles(hass)).args.get("battery")
+    if not battery:
+        return None
+
+    def now(key: str) -> str:
+        sensors = dict.fromkeys(item.get(key) for item in battery)
+        return ", ".join(reading(hass, sensor) for sensor in sensors if sensor) or "—"
+
+    return {"volt_now": now("volt"), "amp_now": now("amp")}
+
+
 def rejected(
-    hass: HomeAssistant, own: Mapping[str, Any]
+    hass: HomeAssistant, own: Mapping[str, Any], fields: Collection[str] = UNITS
 ) -> tuple[str, str, str] | None:
     """The first field that cannot be saved: (field, error, name of the sensor)."""
-    if not any(own.get(key) for key in UNITS):
+    if fields is UNITS and not any(own.get(key) for key in UNITS):
         return "base", "energy_nothing", ""
-    for key, units in UNITS.items():
+    for key in fields:
+        units = UNITS[key]
         chosen = own.get(key) or []
         sensors = [chosen] if isinstance(chosen, str) else chosen
         if len(sensors) > ENERGY_GROUPS["solar"]:

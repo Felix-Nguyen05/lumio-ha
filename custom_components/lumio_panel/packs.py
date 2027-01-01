@@ -53,6 +53,7 @@ from yarl import URL
 
 from .client import LinkCommandError
 from .const import DOMAIN, PACKS_DIR, THEMES_REPO
+from .entries import panel_entries
 from .firmware import API, INTERVAL, _chunks, _metadata, _response
 from .protocol import CAP_PACKS, PACK_COMMANDS, PACK_DEFAULTS
 
@@ -510,9 +511,7 @@ def _device_id(hass: HomeAssistant, entry: ConfigEntry[Any]) -> str | None:
 
 
 def _entries(hass: HomeAssistant) -> list[ConfigEntry[Any]]:
-    return hass.config_entries.async_entries(
-        DOMAIN, include_ignore=False, include_disabled=False
-    )
+    return panel_entries(hass, include_ignore=False, include_disabled=False)
 
 
 def panel_row(hass: HomeAssistant, entry: ConfigEntry[Any]) -> dict[str, Any] | None:

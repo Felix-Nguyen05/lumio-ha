@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // What the Lumio panels page knows about all panels of the house, as pure functions without DOM. A `say` is a key of lumio-pages-text.js.
-import {panelNames} from "./lumio-room-core.js?v=13";
+import {ofPanel, panelNames} from "./lumio-room-core.js?v=14";
 
 const DOMAIN = "lumio_panel";
 const known = state => !!state && !["unknown", "unavailable"].includes(state.state);
@@ -13,7 +13,8 @@ function entries(hass) {
   if (listed?.of !== hass.entities) {
     listed = {of: hass.entities, panels: new Map()};
     for (const [id, entry] of Object.entries(hass.entities || {})) {
-      if (entry.platform !== DOMAIN || !entry.device_id || !entry.translation_key) continue;
+      // "inverter_": of the inverter a panel reads, a device of its own and no panel (C-068).
+      if (!ofPanel(entry) || !entry.device_id || !entry.translation_key || entry.translation_key.startsWith("inverter_")) continue;
       if (!listed.panels.has(entry.device_id)) listed.panels.set(entry.device_id, {});
       // "layout" alone is a select; two domains never share a key.
       listed.panels.get(entry.device_id)[entry.translation_key] ??= id;

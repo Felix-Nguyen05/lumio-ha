@@ -5,17 +5,17 @@
 // ones of lumio-panel-card, one part of that card each. Loaded by lumio-screen-card (dashboard) and lumio-screen-page.js (the link on
 // the device page of Home Assistant).
 import {tapApart} from "./lumio-card-tap.js?v=1";
-import {h, icon, openHa, setAttr} from "./lumio-dom.js?v=5";
-import {shot} from "./lumio-help.js?v=2";
-import {Page} from "./lumio-page.js?v=8";
-import {panels} from "./lumio-panels-data.js?v=5";
+import {h, icon, openHa, setAttr} from "./lumio-dom.js?v=6";
+import {shot} from "./lumio-help.js?v=3";
+import {Page} from "./lumio-page.js?v=10";
+import {panels} from "./lumio-panels-data.js?v=6";
 import {PHOTO, bubble, picture, poster} from "./lumio-screen-art.js?v=2";
-import {COLORS, DELAYS, UNLOCKS, callFor, contextOf, health, heatsOf, known, outline, search, tapOf, valueOf} from "./lumio-screen-data.js?v=3";
-import {wordsFor} from "./lumio-screen-text.js?v=3";
-import {Voices} from "./lumio-voices.js?v=2";
-import {endWork, startWork} from "./lumio-work.js?v=2";
+import {COLORS, DELAYS, UNLOCKS, callFor, contextOf, health, heatsOf, known, outline, search, tapOf, valueOf} from "./lumio-screen-data.js?v=4";
+import {wordsFor} from "./lumio-screen-text.js?v=5";
+import {Voices} from "./lumio-voices.js?v=3";
+import {endWork, startWork} from "./lumio-work.js?v=3";
 
-const CSS = new URL("./lumio-screen.css?v=2", import.meta.url).href;
+const CSS = new URL("./lumio-screen.css?v=3", import.meta.url).href;
 const INTEGRATION = "/config/integrations/integration/lumio_panel";
 const HOLD_MS = 2500;  // a control keeps the user's value until the panel has reported it
 const PLACE = "lumio-screen";  // sessionStorage: the group and page that were open last
@@ -35,14 +35,14 @@ class Screen extends Page {
     root.insertBefore(h("link", {rel: "stylesheet", href: CSS}), this.el);
     let place = {};
     try { place = JSON.parse(sessionStorage.getItem(PLACE)) || {}; } catch { /* first visit, or no storage */ }
-    if (options.go) { place = {group: "look", page: "tiles"}; this.tilePage = options.go.page; this.inside = true; }
+    if (options.go) { place = {group: "look", page: "tiles"}; this.tilePage = options.go.page; this.tileOpen = options.go.card; this.inside = true; }
     this.place = place;
     this.el.oninput = event => this.#input(event.target, false);
     this.el.onchange = event => this.#input(event.target, true);
     this.el.onsubmit = event => { event.preventDefault(); this.#speak(event.target); };
     this.el.onkeydown = event => this.#keys(event);
     this.look?.get().then(on => { this.dashLook = on; this.redraw(); }, () => {});
-    import("./lumio-manage-data.js?v=11").then(data => { this.data = data; this.redraw(); }, () => {});
+    import("./lumio-manage-data.js?v=13").then(data => { this.data = data; this.redraw(); }, () => {});
     if (this.admin) this.voices = new Voices(this);
     if (this.admin) this.hass.callWS?.({type: "lumio_panel/packs/list"}).then(list => { this.packs = list.packs || []; this.redraw(); }, () => {});
     this.draw();
@@ -94,7 +94,7 @@ class Screen extends Page {
     say: () => this.#say(),
     work: () => this.panel.work ? endWork(this, [this.panel]) : startWork(this, this.panel, this.list),
     copy: async () => {
-      const {copyFrom} = await import("./lumio-copy.js?v=2");
+      const {copyFrom} = await import("./lumio-copy.js?v=3");
       if (!this.gone) copyFrom(this, this.panel, async () => {});
     },
     info: el => this.info(el.dataset.id),
@@ -127,6 +127,8 @@ class Screen extends Page {
       if (await this.ask(this.s("pin_reset_ask", this.panel.name), this.s("pin_reset_go"), [h("small", {}, this.s("pin_reset_d"))])) this.#tell(["lumio_panel", "reset_pin", {device_id: this.id}]);
     },
     ha_page: () => openHa("/config/devices/device/" + encodeURIComponent(this.id)),
+    screenshot: () => this.#shoot(),
+    screenshot_save: () => this.#save(),
     restart_app: () => this.#press("restart_app", "restart"),
     reboot: () => this.#press("reboot", "restart"),
     revoke_access: () => this.#press("revoke_access", "revoke_go"),
@@ -224,6 +226,42 @@ class Screen extends Page {
       h("div.chips", {}, times.map(input => h("label.chip", {}, input, h("span", {}, s("minutes", input.value)))))])) return;
     const minutes = Number(times.find(input => input.checked).value);
     this.#tell(["lumio_panel", "set_kiosk", {device_id: this.id, enabled: false, minutes}], s("kiosk_done", minutes));
+  }
+
+  // ---- a picture of what the panel shows (C-063) ----
+
+  get #shot() {
+    const state = this.panel.states.screen_picture, path = state?.attributes?.entity_picture;
+    return known(state) && /^\/(?!\/)/.test(path || "") ? {at: state.state, masked: !!state.attributes.masked, url: this.hass.hassUrl ? this.hass.hassUrl(`${path}&state=${state.state}`) : `${path}&state=${state.state}`} : null;
+  }
+  async #shoot() {
+    if (this.shooting) return;
+    this.shooting = true;
+    this.draw();
+    const failed = await this.send([["button", "press", {entity_id: [this.panel.states.screenshot.entity_id]}]]);
+    this.shooting = false;
+    if (failed) this.say(failed);
+    this.draw();
+  }
+  async #save() {
+    const {at, url} = this.#shot;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(response.status);
+      const file = URL.createObjectURL(await response.blob()), stamp = new Date(at), two = n => String(n).padStart(2, "0");
+      const link = this.el.appendChild(h("a", {href: file, hidden: true, download: `lumio-${stamp.getFullYear()}${two(stamp.getMonth() + 1)}${two(stamp.getDate())}-${two(stamp.getHours())}${two(stamp.getMinutes())}.jpg`}));
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(file), 60000);
+    } catch { this.say(this.t("failed")); }
+  }
+  #screen() {
+    const {s, panel, shooting} = this, shot = this.#shot;
+    return h("div.s-screen", {"data-k": "screenshot"},
+      shot && h("img", {src: shot.url, alt: s("screenshot"), "data-k": "picture"}),
+      shot && h("small", {"data-k": "said"}, [s("screenshot_at", this.moment(shot.at)), shot.masked && s("screenshot_masked")].filter(Boolean).join(" ")),
+      h("div.line", {"data-k": "line"}, h("button.btn", {"data-a": "screenshot", disabled: !panel.online || !!shooting}, icon("sys_display", 20), s(shooting ? "screenshot_busy" : shot ? "screenshot_again" : "screenshot_go")),
+        shot && h("button.btn", {"data-a": "screenshot_save"}, icon("ui_arrow_down", 20), s("screenshot_save"))));
   }
 
   // ---- pictures of the house as the background ----
@@ -395,6 +433,8 @@ class Screen extends Page {
       case "kiosk": { const locked = panel.states.kiosk_locked.state === "on"; return line(h("button.btn", {"data-a": "kiosk", disabled: !live || !known(panel.states.kiosk_locked)}, s(locked ? "kiosk_open" : "kiosk_close"))); }
       case "work": return this.#work();
       case "version": return this.#version(item);
+      case "test": return this.#test();
+      case "shot": return this.#screen();
       case "heat": return this.c.heats.map(({id, name, state}) => h("div.s-row", {"data-k": id}, h("div.s-what", {}, h("b", {}, name)), h("span.s-value", {}, this.hass.formatEntityState?.(state) || state.state)));
       default: return null;
     }
@@ -468,6 +508,17 @@ class Screen extends Page {
       h("button.btn" + (work ? ".main" : ""), {"data-a": "work", disabled: !panel.online}, s(work ? "work_off" : "work_on"))), h("div.s-shot", {"data-k": "shot"}, shot(this, "maintenance", t("work_shot")))];
   }
 
+  /** What the panel found out about itself (C-062), part by part. A part or reason of a later app has no words here: its mark tells. */
+  #test() {
+    const {s} = this, {state, attributes: {parts, tested_at: at} = {}} = this.panel.states.self_test;
+    const row = (id, title, text, mark) => h("div.s-row", {"data-k": id}, h("div.s-what", {}, h("b", {}, title), text && h("small", {}, text)),
+      mark && h("span.s-value" + ({pass: ".good", check: ".note", fail: ".bad"}[mark] || ""), {}, s("st_mark_" + mark)));
+    if (!parts) return row("never", state === "never" ? s("st_never") : s("unknown"));
+    const number = (id, value) => id === "power" ? (value / 1000).toLocaleString(this.hass.locale?.language, {minimumFractionDigits: 2, maximumFractionDigits: 2}) : value;
+    return [row("all", s("st_all"), at && `${s("st_last")}: ${this.moment(at)}`, state), ...Object.entries(parts).filter(([id]) => s("st_" + id)).map(([id, {mark, why, value}]) =>
+      row(id, s("st_" + id), s(`st_${id}_${why}`, number(id, value)) || s("st_" + why), mark))];
+  }
+
   #version({key, entity}) {
     const {s} = this, state = this.c.states[entity], {installed_version: now, latest_version: next, in_progress: busy} = state.attributes || {};
     if (!now && !next) return null;
@@ -510,6 +561,7 @@ class Screen extends Page {
       const only = card.dataset.only;
       if (card.config?.device_id !== this.id || card.config.only !== only) {
         if (only === "layout" && this.tilePage) card.tilePage = this.tilePage;
+        if (only === "layout" && this.tileOpen) [card.tileOpen, this.tileOpen] = [this.tileOpen, null];
         card.setConfig({type: "custom:lumio-panel-card", device_id: this.id, only, ...!this.alone && {devices: "devices"}});
       }
       card.hass = this.hass;

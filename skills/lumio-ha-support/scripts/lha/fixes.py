@@ -122,7 +122,7 @@ def undo(ha: HA) -> dict:
     data = row["data"]
     if row["action"] == "assign_rooms":
         for key, area in data.items():
-            _set_room(ha, key, area)
+            set_room(ha, key, area)
     elif row["action"] == "backup_schedule":
         ha.ask("backup/config/update", **data)
     elif row["action"] == "auto_update":
@@ -131,6 +131,18 @@ def undo(ha: HA) -> dict:
         from . import energy
 
         energy.take_back(ha, data)
+    elif row["action"] == "solar":
+        from . import solar
+
+        solar.take_back(ha, data)
+    elif row["action"] == "rooms":
+        from . import arrange
+
+        arrange.take_back(ha, data)
+    elif row["action"] == "panel":
+        from . import panel
+
+        panel.take_back(ha, data)
     elif row["action"] == "design":
         from .design import take_back
 
@@ -143,7 +155,7 @@ def undo(ha: HA) -> dict:
 # ---- the actions ----
 
 
-def _set_room(ha: HA, key: str, area) -> None:
+def set_room(ha: HA, key: str, area) -> None:
     kind, _, name = key.partition(":")
     if kind == "device":
         ha.ask("config/device_registry/update", device_id=name, area_id=area)
@@ -153,7 +165,7 @@ def _set_room(ha: HA, key: str, area) -> None:
 
 def _assign_rooms(ha, job, rooms):
     for key, area in rooms.items():
-        _set_room(ha, key, area)
+        set_room(ha, key, area)
     remember("assign_rooms", t(f"gán phòng cho {len(rooms)} thiết bị", f"rooms of {len(rooms)} devices"), dict.fromkeys(rooms))
 
 

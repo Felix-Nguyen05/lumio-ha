@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .core import HA, Problem, load, note, running, save, t
 from .fixes import remember
-from .house import LUMIO, House
+from .house import LUMIO, House, of_panel
 from .pages import esc, message, shell
 from .rooms import KINDS, SENSES, about, habits, kind_of, kind_of_room
 from .web import Page
@@ -33,7 +33,7 @@ def home(h: House) -> list:
     for entity, state in h.states.items():
         row, a = h.entities.get(entity) or {}, state["attributes"]
         area = h.area_of(entity)
-        if not area or area not in h.areas or row.get("hidden_by") or row.get("entity_category") or row.get("platform") == LUMIO:
+        if not area or area not in h.areas or row.get("hidden_by") or row.get("entity_category") or of_panel(row):
             continue
         name = h.name(entity)
         domain, shape = entity.split(".")[0], a.get("device_class")
@@ -469,7 +469,7 @@ def job(job) -> None:
             return message(t("Đã nhận. Quay lại cửa sổ trợ lý để nói tiếp.", "Got it. Go back to the assistant to continue."), good=True), answer
         return message(t("Đã nhận. Đang làm, xong trợ lý sẽ mở cho bạn xem.", "Got it. It is being made; the assistant opens it when it is ready."), good=True), answer
 
-    answer = Page(lambda _: page(rooms, choices, offers, panels, old), done).run(job, t("Đã mở bản phác thảo. Hãy chọn một ý cho mỗi phòng rồi bấm nút dưới cùng.", "The sketches are open. Choose one idea per room, then press the button at the bottom."))
+    answer = Page(lambda _: page(rooms, choices, offers, panels, old), done).run(job, t("Đã mở bản phác thảo. Hãy chọn một ý cho mỗi phòng rồi bấm nút dưới cùng.", "The sketches are open. Choose one idea per room, then press the button at the bottom."), sketch=True)
     if not answer:
         return
     made = apply(running(), rooms, choices, offers, panels, answer, job)

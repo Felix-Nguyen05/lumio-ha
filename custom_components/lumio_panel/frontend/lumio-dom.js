@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Small DOM helpers shared by Lumio's own pages: Home, Lumio panels, Devices and the store.
 // Names come from the house, so they only ever become text nodes and attributes. The one innerHTML here takes Lumio's own icons.
-import {svg} from "./lumio-room-tiles.js?v=19";
+import {svg} from "./lumio-room-tiles.js?v=20";
 
 /** h("button.btn.add", {onclick, "aria-label": name}, icon("ui_add"), "text"). null and false leave an attribute or child out. */
 export function h(tag, props = {}, ...children) {

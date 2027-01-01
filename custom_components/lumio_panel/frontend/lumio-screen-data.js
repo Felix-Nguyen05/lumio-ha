@@ -4,7 +4,7 @@
 // each with pages, cards and rows. No DOM. lumio-screen.js draws it, lumio-screen-text.js has the words ("t_" + page, card, row).
 // `c` is what a row may look at: {panel, states, admin, alone, heats, voices, is(key, ...values), has(action)}.
 import {tapCall} from "./lumio-card-tap.js?v=1";
-import {WEAK, levelOf} from "./lumio-panels-data.js?v=5";
+import {WEAK, levelOf} from "./lumio-panels-data.js?v=6";
 
 export const known = state => !!state && !["unknown", "unavailable"].includes(state.state);
 
@@ -82,6 +82,9 @@ export const GROUPS = [
     {id: "about", cards: [
       {id: "about", rows: [fact("model", {own: true}), fact("area", {own: true}), fact("boot_time"), act("ha_page", {own: true, admin: true, always: true, button: "open"})]},
       {id: "feedback", plain: true, rows: [embed("feedback", {own: true, admin: true})]}]},
+    {id: "check", cards: [
+      {id: "self_test", rows: [{kind: "test", key: "self_test", bare: true}]},
+      {id: "screenshot", rows: [{kind: "shot", key: "screenshot", admin: true, bare: true}]}]},
     {id: "power", cards: [
       {id: "electric", rows: [fact("power_mode"), fact("voltage")]},
       {id: "heat", rows: [fact("overheated"), {kind: "heat", key: "heat", own: true, bare: true, when: c => c.heats.length > 0}]}]}]},

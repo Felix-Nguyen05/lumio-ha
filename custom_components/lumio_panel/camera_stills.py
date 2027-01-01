@@ -20,7 +20,7 @@ from homeassistant.helpers.debounce import Debouncer
 
 from .camera_stream import ANNOUNCE_AGAIN
 from .client import LinkCommandError
-from .const import DOMAIN
+from .entries import of_panel
 from .protocol import MAX_CAMERAS
 
 if TYPE_CHECKING:
@@ -50,7 +50,7 @@ def _guess(hass: HomeAssistant) -> dict[str, str]:
             battery[entry.device_id] = battery.get(entry.device_id, False) or is_battery
     return {
         entry.entity_id: TAP
-        if battery[entry.device_id] and entry.platform != DOMAIN
+        if battery[entry.device_id] and not of_panel(entry)
         else NORMAL
         for entry in entries
         if entry.domain == "camera" and entry.device_id in battery

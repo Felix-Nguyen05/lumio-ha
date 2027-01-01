@@ -169,7 +169,10 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .xl .mgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .mgrid .mini { flex-direction: column; gap: 2px; min-height: 48px; }
 .spin { display: inline-grid; place-items: center; }
-.spin.on svg { animation: spin var(--spd) linear infinite; }
+.spin > svg { grid-area: 1 / 1; }
+.blades { transform-origin: 50% 39.5833%; } /* the axle, 9.5 of 24 */
+.ceiling .blades { transform-origin: 50% 50%; }
+.spin.on .blades { animation: spin var(--spd) linear infinite; }
 .steps .mini { padding: 0; }
 
 /* media */
@@ -292,7 +295,7 @@ h3 { margin: 0 0 12px; font-size: 1rem; }
   .mini:active:enabled, .round:active:enabled, .pbtn:active:enabled, .chip:active, .pill:active { transform: scale(.96); }
   .toast:not(:empty) { animation: t .16s var(--enter) both; }
 }
-@media (prefers-reduced-motion: reduce) { .spin.on svg, .art.play .eq i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .spin.on .blades, .art.play .eq i { animation: none; } }
 .low *, .low *::after { animation: none !important; transition: none !important; }
 .low .holdbar.holding .hf { transform: scaleX(1); }
 /* Cover buttons: labels only when they fit (BUG-1202-67); the aria-label keeps the name for icons alone. */

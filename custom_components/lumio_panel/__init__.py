@@ -17,12 +17,14 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     # Type-only: standalone protocol consumers import this package without HA.
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.device_registry import DeviceEntry
     from homeassistant.helpers.typing import ConfigType
 
     from .client import LumioLinkClient
     from .coordinator import LumioConfigEntry, LumioCoordinator
     from .firmware import FirmwareStore
 
+from . import inverter
 from .const import (
     DOMAIN,
     ROLLBACK_ISSUE,
@@ -30,6 +32,7 @@ from .const import (
     ROM_SPACE_ISSUE,
     UNUSED_LAYOUT,
 )
+from .entries import is_tuya, panel_entries
 
 # Standalone protocol consumers import this package without Home Assistant.
 try:
@@ -52,7 +55,15 @@ PLATFORMS = (
     "media_player",
     "camera",
     "event",
+    "image",
 )
+
+
+def _platforms() -> tuple[str, ...]:
+    """Timer lists (C-065) came with Home Assistant 2026.12."""
+    from homeassistant.const import Platform  # noqa: PLC0415
+
+    return (*PLATFORMS, *(p for p in ("timer_list",) if p in Platform))
 
 
 @dataclass(slots=True)
@@ -63,6 +74,7 @@ class LumioData:
     rom_firmware: dict[str, FirmwareStore]  # by channel, ROM_CHANNELS
     active_update: str | None = None
     voice_firmware: FirmwareStore | None = None  # PLAN-044: voice packs for Core
+    platforms: tuple[str, ...] = ()  # as set up; voice.py adds the assistant's
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -91,6 +103,10 @@ _RELEASED_SHA256 = frozenset(
         "444d86132a40662b46675051628b10df4f02f936e51172dc2360371d12038530",
         "8b31798fea1cdde53fa42e185912738ad97e069c4b4672240a7e0a149de6282e",
         "e5b5388498f7e5b5e942549a545e88bc54ad9d9ecc39ede03b80b41c4b11d34c",
+        "ec33c2ecdee9e95a94ebacf478c94aa4885b6789b62698ce5de8c54baa304970",
+        "d93a53f0d4fcf11ca4b24cd52e06bce1276b1758829eef1651c46f851a0e9c07",
+        "dfe61771288c89dd06ff15deefa109a2057c9295533f196da99322a933f1d716",
+        "befbcdac9bd8d5a8e26ff7c60151e4c353dff203f36ce907ec3710c718ad4fc5",
     }
 )
 # B19 Assist sentences; HA reads them from /config/custom_sentences/<language>.
@@ -217,6 +233,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         import_module, ".energy_roles", __package__
     )
     await energy_roles.async_setup(hass)
+    energy_card = await hass.async_add_import_executor_job(
+        import_module, ".energy_card", __package__
+    )
+    energy_card.async_setup(hass)
     packs = await hass.async_add_import_executor_job(
         import_module, ".packs", __package__
     )
@@ -249,10 +269,31 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         import_module, ".call_intents", __package__
     )
     call_intents.async_setup(hass)
+    house_broadcast = await hass.async_add_import_executor_job(
+        import_module, ".house_broadcast", __package__
+    )
+    house_broadcast.async_setup(hass)
+    hazard = await hass.async_add_import_executor_job(
+        import_module, ".hazard", __package__
+    )
+    await hazard.async_setup(hass)
+    if "timer_list" in _platforms():
+        timer_list = await hass.async_add_import_executor_job(
+            import_module, ".timer_list", __package__
+        )
+        timer_list.async_setup(hass)
     own_update = await hass.async_add_import_executor_job(
         import_module, ".own_update", __package__
     )
     own_update.async_setup(hass)
+    ha_safety = await hass.async_add_import_executor_job(
+        import_module, ".ha_safety", __package__
+    )
+    ha_safety.async_setup(hass)
+    tuya_panel = await hass.async_add_import_executor_job(
+        import_module, ".tuya_panel", __package__
+    )
+    tuya_panel.async_setup(hass)
     return True
 
 
@@ -263,6 +304,22 @@ async def _runtime(hass: HomeAssistant) -> ModuleType:
     )
 
 
+async def _tuya(hass: HomeAssistant) -> ModuleType:
+    """C-067: nothing of it is loaded in a home without a Tuya account."""
+    return await hass.async_add_import_executor_job(
+        import_module, ".tuya_house", __package__
+    )
+
+
+async def _setup_tuya(hass: HomeAssistant, entry: LumioConfigEntry) -> bool:
+    tuya = await _tuya(hass)
+    entities = await hass.async_add_import_executor_job(
+        import_module, ".tuya_entities", __package__
+    )
+    ready: bool = await tuya.async_setup_entry(hass, entry, entities.build)
+    return ready
+
+
 async def async_migrate_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> bool:
     """1.2: electricity options still on the old default tiers get the new ones.
 
@@ -270,6 +327,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> b
     """
     if entry.version > 1:
         return False
+    if is_tuya(entry):
+        return True  # the steps below are about panels
     if entry.minor_version == 1:
         energy = await hass.async_add_import_executor_job(
             import_module, ".energy", __package__
@@ -291,6 +350,10 @@ async def async_migrate_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> b
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> bool:
+    return await (_setup_tuya if is_tuya(entry) else _setup_panel)(hass, entry)
+
+
+async def _setup_panel(hass: HomeAssistant, entry: LumioConfigEntry) -> bool:
     from homeassistant.exceptions import ConfigEntryAuthFailed  # noqa: PLC0415
 
     if entry.data.get("panel_revoked"):
@@ -320,26 +383,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
             ota.start(hass, entry),
             {channel: ota.open_store(hass, entry, channel) for channel in ROM_CHANNELS},
             voice_firmware=ota.start(hass, entry, "voice"),
+            platforms=_platforms(),
         )
         frontend = await hass.async_add_import_executor_job(
             import_module, ".frontend_setup", __package__
         )
         await frontend.async_sync_theme(hass)
-        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        await hass.config_entries.async_forward_entry_setups(
+            entry, entry.runtime_data.platforms
+        )
         hass.data[f"{DOMAIN}_analytics"].attach(entry)
         energy.attach(hass, entry)
         energy_roles = await hass.async_add_import_executor_job(
             import_module, ".energy_roles", __package__
         )
         energy_roles.attach(hass, entry)
-        camera_stills = await hass.async_add_import_executor_job(
-            import_module, ".camera_stills", __package__
-        )
-        camera_stills.attach(hass, entry)
-        camera_stream = await hass.async_add_import_executor_job(
-            import_module, ".camera_stream", __package__
-        )
-        camera_stream.attach(hass, entry)
+        for name in (".camera_stills", ".camera_stream"):
+            camera = await hass.async_add_import_executor_job(
+                import_module, name, __package__
+            )
+            camera.attach(hass, entry)
         packs = await hass.async_add_import_executor_job(
             import_module, ".packs", __package__
         )
@@ -367,6 +430,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
             import_module, ".voice", __package__
         )
         voice.async_track_engines(hass, entry)
+        await voice.async_add_satellite(hass, entry)  # C-066
         voice_apps = await hass.async_add_import_executor_job(
             import_module, ".voice_apps", __package__
         )
@@ -389,7 +453,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> boo
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> bool:
-    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+    if is_tuya(entry):
+        gone: bool = await (await _tuya(hass)).async_unload_entry(hass, entry)
+        return gone
+    if not await hass.config_entries.async_unload_platforms(
+        entry, entry.runtime_data.platforms
+    ):
         return False
     house_call = await hass.async_add_import_executor_job(
         import_module, ".house_call", __package__
@@ -399,7 +468,27 @@ async def async_unload_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> bo
     return True
 
 
+async def async_remove_config_entry_device(
+    _hass: HomeAssistant, entry: LumioConfigEntry, device: DeviceEntry
+) -> bool:
+    """An inverter the panel no longer reads may go (C-068), the panel may not."""
+    if is_tuya(entry) or (DOMAIN, entry.unique_id) in device.identifiers:
+        return False
+    runtime = getattr(entry, "runtime_data", None)
+    return runtime is None or not any(
+        inverter.device_identifier(entry.unique_id, unit) in device.identifiers
+        for unit in inverter.units(runtime.coordinator.data)
+    )
+
+
 async def async_remove_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
+    if is_tuya(entry):
+        await (await _tuya(hass)).async_remove_entry(hass, entry)
+    else:
+        await _remove_panel(hass, entry)
+
+
+async def _remove_panel(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
     from homeassistant.helpers import issue_registry as ir  # noqa: PLC0415
 
     ir.async_delete_issue(hass, DOMAIN, ROLLBACK_ISSUE.format(entry.entry_id))
@@ -414,6 +503,11 @@ async def async_remove_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> No
         import_module, ".voice", __package__
     )
     await voice.async_remove_pipeline(hass, entry)
+    if "timer_list" in _platforms():
+        timer_list = await hass.async_add_import_executor_job(
+            import_module, ".timer_list", __package__
+        )
+        await timer_list.async_forget(hass, entry)
     if entry.unique_id:
         screensaver = await hass.async_add_import_executor_job(
             import_module, ".screensaver", __package__
@@ -435,7 +529,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: LumioConfigEntry) -> No
         )
     if not any(
         other.entry_id != entry.entry_id
-        for other in hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+        for other in panel_entries(hass, include_ignore=False)
     ):
         frontend = await hass.async_add_import_executor_job(
             import_module, ".frontend_setup", __package__
