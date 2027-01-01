@@ -377,7 +377,7 @@ Trong hồ sơ mạng riêng tư của tường lửa Windows, cho phép kết n
 
 Dán một câu vào trợ lý AI chạy trên máy tính nhà bạn, như Claude Code, Codex, Gemini CLI, Copilot CLI hay Cursor. Trợ lý sẽ kiểm Home Assistant, nói lỗi bằng lời thường, và chỉ sửa mục bạn bấm **Đồng ý**.
 
-**[Tải trợ lý Lumio (.zip)](https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio-ha-support.zip)** · luôn là bản mới nhất
+**[Tải trợ lý Lumio (.zip)](https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio-ha-support.zip)** · luôn là bản mới nhất · [hướng dẫn từng bước, có hình](https://lumio.felixnguyen.tech/tro-ly-ai/)
 
 Cách nhanh nhất, dán câu này vào trợ lý AI:
 

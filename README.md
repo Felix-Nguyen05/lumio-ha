@@ -377,7 +377,7 @@ On the Windows private-network firewall profile, allow the simulator's inbound T
 
 Paste one sentence into an AI assistant that runs on your own computer, such as Claude Code, Codex, Gemini CLI, Copilot CLI or Cursor. It checks Home Assistant, explains problems in plain words, and fixes only what you answer with **Agree**.
 
-**[Download the Lumio helper (.zip)](https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio-ha-support.zip)** · always the newest version
+**[Download the Lumio helper (.zip)](https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio-ha-support.zip)** · always the newest version · [step-by-step guide with pictures](https://lumio.felixnguyen.tech/en/ai-assistant/)
 
 The quickest way is to paste this into your assistant:
 
