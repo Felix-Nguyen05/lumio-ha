@@ -68,11 +68,16 @@ def _ask() -> dict:
     return {"id": "ask", "title": t("Hỏi về Lumio hoặc Home Assistant", "Ask about Lumio or Home Assistant"), "run": "ask"}
 
 
+def _cable() -> dict:
+    return {"id": "cable", "title": t("Kiểm màn Lumio cắm cáp vào máy tính này", "Check a Lumio panel on a cable to this computer"), "run": "cable --status, cable"}
+
+
 def _first_ideas() -> list:
     """Nothing is known about the home yet."""
     return [
         {"id": "lumio", "title": t("Cài tiện ích Lumio, ghép màn Lumio", "Install the Lumio integration, pair a panel"), "run": "check --only lumio, review"},
         {"id": "energy", "title": t("Nối thẻ năng lượng, điện mặt trời", "Connect the energy and solar cards"), "run": "energy --status, energy"},
+        _cable(),
         _ask(),
     ]
 
@@ -110,7 +115,7 @@ def _ideas(scan: dict) -> list:
     for row in sorted(nicer, key=lambda row: row[0] in done):
         add(*row)
     add("summary", t("Xem trang tổng kết nhà", "See the summary of the home"), "summary")
-    return [*rows[:4], _ask(), *rows[4:]]
+    return [*rows[:4], _ask(), *rows[4:], _cable()]
 
 
 def menu() -> dict:

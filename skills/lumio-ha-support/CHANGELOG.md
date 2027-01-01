@@ -2,6 +2,16 @@
 
 Trợ lý Lumio (`lumio-ha-support`). Bản mới nằm trên cùng. · Newest first.
 
+## 1.2.0 · 2027-01-01
+
+Tiếng Việt
+
+- Cắm màn Lumio vào máy tính bằng cáp USB-C: trợ lý tự cài công cụ ADB của Google nếu máy thiếu, xem màn có ổn không, chụp màn hình, chép ảnh gia đình, gõ hộ mật khẩu Wi-Fi bằng bàn phím máy tính, mở lại ứng dụng hoặc khởi động lại màn. Mọi việc nằm trong một bảng yêu cầu ghi rõ đổi gì, lùi lại thế nào; bạn bấm Đồng ý từng mục và nhập PIN ngay trên màn. Mới thử trên Linux với ROM 1.2.0 trong máy ảo; màn thật, Windows, macOS chưa thử trọn đường.
+
+English
+
+- Plug a Lumio panel into your computer with a USB-C cable: the assistant installs Google's ADB tools if they are missing, tells how the panel is, takes a picture of the screen, copies family pictures, types a long Wi-Fi password from your keyboard, and restarts the app or the panel. One request page states what every step changes and how to take it back; you agree to each step and enter the PIN on the panel itself. Tried on Linux with firmware 1.2.0 in an emulator so far; a real panel, Windows and macOS are not tried from start to end yet.
+
 ## 1.1.0 · 2027-01-01
 
 Tiếng Việt

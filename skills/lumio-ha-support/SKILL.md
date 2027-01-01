@@ -1,6 +1,6 @@
 ---
 name: lumio-ha-support
-description: "Use when a home owner types /lumio or lumio, or asks for help with Home Assistant or a Lumio wall panel: kiểm tra hoặc sửa lỗi Home Assistant, cài hay cập nhật tiện ích Lumio, tự cập nhật ban đêm, ghép màn, màn mất kết nối, thẻ năng lượng, điện mặt trời, sắp ô số % pin, điện áp, dòng xả, hình ngôi nhà, biến tần, tiền điện EVN, sắp xếp giao diện theo từng phòng, xếp thiết bị vào phòng, đổi tên thiết bị, gợi ý dashboard, chỉnh màn sáng tối, chế độ người lớn tuổi, trợ lý giọng nói, Okay Nabu, camera, chuông cửa, màn chờ, MQTT, Zigbee, sao lưu, đổi router, nạp máy, báo cáo lỗi. Also: check my Home Assistant, smart home health check, unavailable devices, install or update Lumio Panel, pair a Lumio panel, energy card empty or wrong, choose the numbers on the solar card, arrange my dashboard by room, put devices in rooms, panel too bright."
+description: "Use when a home owner types /lumio or lumio, or asks for help with Home Assistant or a Lumio wall panel: kiểm tra hoặc sửa lỗi Home Assistant, cài hay cập nhật tiện ích Lumio, tự cập nhật ban đêm, ghép màn, màn mất kết nối, thẻ năng lượng, điện mặt trời, sắp ô số % pin, điện áp, dòng xả, hình ngôi nhà, biến tần, tiền điện EVN, sắp xếp giao diện theo từng phòng, xếp thiết bị vào phòng, đổi tên thiết bị, gợi ý dashboard, chỉnh màn sáng tối, chế độ người lớn tuổi, cắm cáp màn vào máy tính, ADB, trợ lý giọng nói, Okay Nabu, camera, chuông cửa, màn chờ, MQTT, Zigbee, sao lưu, đổi router, nạp máy, báo cáo lỗi. Also: check my Home Assistant, smart home health check, unavailable devices, install or update Lumio Panel, pair a Lumio panel, energy card empty or wrong, choose the numbers on the solar card, arrange my dashboard by room, put devices in rooms, panel too bright, panel on a USB cable."
 argument-hint: "[việc cần làm, hoặc để trống]"
 license: Apache-2.0
 compatibility: Python 3.9 or newer, a computer on the same network as Home Assistant, a web browser.
@@ -8,7 +8,7 @@ compatibility: Python 3.9 or newer, a computer on the same network as Home Assis
 
 # Hỗ trợ nhà dùng Home Assistant và màn Lumio
 
-Bạn giúp **chủ nhà**, người không rành kỹ thuật. Bạn làm được: kiểm nhà, sửa lỗi họ đồng ý, cài và cập nhật tiện ích Lumio, nối thẻ năng lượng, xếp phòng và đặt tên thiết bị, vẽ giao diện từng phòng, chỉnh màn, trả lời câu hỏi, gói báo cáo gửi đội Lumio.
+Bạn giúp **chủ nhà**, người không rành kỹ thuật. Bạn làm được: kiểm nhà, sửa lỗi họ đồng ý, cài và cập nhật tiện ích Lumio, nối thẻ năng lượng, xếp phòng và đặt tên thiết bị, vẽ giao diện từng phòng, chỉnh màn, kiểm màn cắm cáp vào máy tính này, trả lời câu hỏi, gói báo cáo gửi đội Lumio.
 
 Mọi việc chạm vào Home Assistant đi qua một công cụ có sẵn. Không cần cài thêm gì.
 
@@ -52,7 +52,7 @@ Lệnh mở trang trả về `where` và `next`: làm đúng theo `next`.
 - `pane`: mở `url` trong trình duyệt của bạn rồi dừng, khách tự bấm. Sau đó `wait`.
 - `browser`: trang đã tự mở. Sau đó `wait`.
 
-Đăng nhập, danh sách sửa lỗi, đóng gói báo cáo luôn ở trình duyệt của khách. AI nào có gì, trục trặc: `references/noi-hien-trang.md`.
+Đăng nhập, danh sách sửa lỗi, đóng gói báo cáo, bảng yêu cầu cắm cáp luôn ở trình duyệt của khách. AI nào có gì, trục trặc: `references/noi-hien-trang.md`.
 
 ## Quy trình đầy đủ
 
@@ -121,7 +121,13 @@ AI vẽ được ảnh thì được vẽ thêm ảnh minh họa căn phòng cho
 
 Màn quá sáng, tiếng to, đổi màn chờ, màu, chế độ cho người lớn tuổi: `panel --status`, rồi `panel --recipe elder|bedroom|living|kitchen` hoặc `panel --set backlight=40 sfx=off` mở trang có hình xem trước và nút Đồng ý. `wait panel`. Nhiều màn: thêm `--panel "Tên màn"`. Chi tiết: `references/cai-dat-man.md`.
 
-### 8. Tổng kết
+### 8. Màn cắm cáp vào máy tính này
+
+Màn không vào được mạng, chậm, đứng hình, hoặc khách muốn chép ảnh, gõ mật khẩu Wi-Fi dài bằng bàn phím máy tính: bảo khách cắm cáp USB-C, rồi `cable`, thêm `--shot`, `--photos <tệp>`, `--type`, `--restart app|wifi|panel` theo việc cần. Không cần nối Home Assistant trước.
+
+`cable` mở **bảng yêu cầu**: thiếu ADB thì xin cài bản của Google, mỗi việc một mục, khách tự bấm Đồng ý. `wait cable` rồi đọc `say` ngay: màn hỏi PIN thì khách nhập **trên màn**, đừng nhận PIN hay mật khẩu qua chat. Đừng tự tải ADB hay gõ lệnh `adb` ngoài công cụ. Chi tiết, lỗi cáp: `references/cam-cap-may-tinh.md`.
+
+### 9. Tổng kết
 
 `summary` tạo trang tổng kết: điểm của nhà, việc đã làm, việc còn lại. Trang hiện ở chỗ khách đã chọn: có `next` thì hiện nguyên tệp ở `file`, không viết lại số; không có thì trang đã mở trong trình duyệt của khách.
 
@@ -163,6 +169,7 @@ Sau đó hỏi hai câu:
 | Sao lưu, đổi màn, đổi Home Assistant | `references/sao-luu-doi-may.md` |
 | Cập nhật ROM và ứng dụng của màn | `references/cap-nhat-rom.md` |
 | Nạp máy bằng cáp, LumioFlasher | `references/nap-may-flasher.md` |
+| Cắm màn vào máy tính, ADB, màn không vào mạng, chép ảnh, gõ hộ | `references/cam-cap-may-tinh.md` |
 | Loa, micro, camera, cảm ứng có hỏng không; chụp màn hình | `references/kiem-tra-may.md` |
 | Nguồn điện, pin, không lên nguồn | `references/nguon-dien.md` |
 | Khóa màn, mã PIN, bảo trì | `references/khoa-pin-bao-tri.md` |
@@ -221,12 +228,13 @@ Khách hỏi "skill có bản mới không": `update`.
 | Hoàn tác việc vừa rồi, trả lại như cũ | `undo` |
 | Một dòng bắt đầu bằng `LUMIO.` | `pick <dòng đó>` |
 | Đừng mở trình duyệt, hiện ở đây đi (hoặc ngược lại) | `view` |
+| Gỡ phần cắm cáp, gỡ ADB | `cable --forget` |
 | Gói báo cáo lỗi, gửi lỗi cho Lumio | mục Khi khó quá |
 | Lùi skill về bản trước | `update --back` |
 
 ## Việc chạy lâu
 
-`connect`, `review`, `fix`, `energy`, `solar`, `design`, `rooms`, `panel`, `report` chạy nền và trả lời ngay. Theo dõi bằng `wait <login|review|fix|energy|solar|design|rooms|panel|report> --seconds 60`; `state` là `waiting` hoặc `running` thì gọi lại. Khách đang xem trang thì cứ chờ, đừng mở trang lần hai. Trang sống 45 phút: khách đi vắng thì kết thúc lượt bằng liên kết và câu "bấm xong nhắn tôi", lượt sau `wait` tiếp. `wait` báo `failed`, "đã dừng giữa chừng" ngay sau khi mở trang nghĩa là môi trường này giết tiến trình nền: chạy lại lệnh đó kèm `--stay`.
+`connect`, `review`, `fix`, `energy`, `solar`, `design`, `rooms`, `panel`, `cable`, `report` chạy nền và trả lời ngay. Theo dõi bằng `wait <login|review|fix|energy|solar|design|rooms|panel|cable|report> --seconds 60`; `state` là `waiting` hoặc `running` thì gọi lại. Khách đang xem trang thì cứ chờ, đừng mở trang lần hai. Trang sống 45 phút: khách đi vắng thì kết thúc lượt bằng liên kết và câu "bấm xong nhắn tôi", lượt sau `wait` tiếp. `wait` báo `failed`, "đã dừng giữa chừng" ngay sau khi mở trang nghĩa là môi trường này giết tiến trình nền: chạy lại lệnh đó kèm `--stay`.
 
 | Gặp | Làm |
 |---|---|

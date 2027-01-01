@@ -187,7 +187,8 @@ class Page:
                     self.send_error(400)
                     return
                 self._reply(json.dumps({"html": _sign(shown, nonce)}), kind="application/json")
-                page._end(result)
+                if result is not None:  # None: the page goes on, as the typing page does
+                    page._end(result)
 
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.host = f"127.0.0.1:{self._server.server_address[1]}"

@@ -16,7 +16,7 @@ import zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import VERSION, checks, contact, energy, view
+from . import VERSION, cable, checks, contact, energy, view
 from .core import HOME, REPORTS, HA, Problem, hide, lang, load, note, running, t
 from .design import home as rooms_of
 from .design import icon
@@ -267,10 +267,12 @@ def gather(ha: HA, ask: dict) -> tuple:
         "devices": [_device(h, mask, d, True) for d in devices] + [_entity(h, mask, e) for e in lone],
         "inventory": _models([_device(h, mask, d, False) for d in h.devices.values() if d.get("entry_type") != "service"]),
         "checks": [{"id": i["id"], "severity": i["severity"], "title": i["title"], "evidence": i.get("evidence", [])[:10]} for i in past["items"]],
-        "changes": [r for r in done if r["what"] in ("fix", "decided", "undone", "energy", "solar", "design")],
+        "changes": [r for r in done if r["what"] in ("fix", "decided", "undone", "energy", "solar", "design", "cable")],
         "logs": [{"at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(r["timestamp"])), "level": r["level"], "from": r["name"], "times": r["count"], "text": " ".join(map(str, r["message"])), "trace": "\n".join(str(r.get("exception") or "").strip().splitlines()[-12:])} for r in logs[:40]],
         "diagnostics": _diagnostics(h, devices),
     }
+    if seen := cable.recent():
+        parts["cable"] = seen
     return {k: v if k in ("devices", "inventory") else _clean(mask, k, v) for k, v in parts.items()}, mask
 
 
@@ -287,7 +289,7 @@ def _clean(mask: Mask, name: str, value):
 
 NAMES = {
     "problem": ("Vấn đề", "The problem"), "system": ("Phiên bản và hệ thống", "Versions and system"), "devices": ("Thiết bị liên quan, đủ thông số", "Devices involved, in full"), "inventory": ("Hãng và model của mọi thiết bị", "Maker and model of every device"),
-    "checks": ("Kết quả kiểm tra", "What the check found"), "changes": ("Đã sửa gì", "What was changed"), "logs": ("Nhật ký lỗi", "Error log"), "diagnostics": ("Chẩn đoán của tiện ích", "Integration diagnostics"),
+    "checks": ("Kết quả kiểm tra", "What the check found"), "changes": ("Đã sửa gì", "What was changed"), "logs": ("Nhật ký lỗi", "Error log"), "diagnostics": ("Chẩn đoán của tiện ích", "Integration diagnostics"), "cable": ("Tình trạng màn, đọc qua cáp", "The panel, read over the cable"),
 }
 FIELDS = {
     "title": ("Tên vấn đề", "Title"), "what_happens": ("Hiện tượng", "What happens"), "expected": ("Mong muốn", "Expected"), "since": ("Bắt đầu từ", "Since"), "steps": ("Cách gặp lại", "How to see it"), "already_tried": ("Đã thử", "Already tried"), "assistant_thinks": ("Trợ lý đoán", "The assistant's guess"),
@@ -507,6 +509,8 @@ def summary(ha: HA) -> dict:
             done.append(("rooms", at, t(f"Xếp phòng cho {r['moved']} thiết bị, đặt lại tên {r['renamed']}", f"Put {r['moved']} devices in rooms, renamed {r['renamed']}")))
         elif r["what"] == "panel":
             done.append(("panel", at, t("Chỉnh màn ", "Set up the panel ") + ", ".join(r["panels"])))
+        elif r["what"] == "cable":
+            done += [("cable" if d["id"] == "photos" else d["id"], at, t("Qua cáp: ", "Over the cable: ") + d["what"]) for d in r["done"]]
         elif r["what"] == "undone":
             last = next((i for i in range(len(done) - 1, -1, -1) if done[i][0] == r["action"]), None)
             if last is not None:
