@@ -19,6 +19,7 @@ from .analytics import CRASH, DATA_KEY, USAGE
 from .const import CAP_ANALYTICS, DOMAIN, POLICY_VERSION
 from .coordinator import LumioConfigEntry
 from .entity import LumioControlEntity, LumioEntity, discover_controls
+from .entries import is_tuya
 from .services import CAP_SIMPLE_MODE, simple_mode_signal
 
 PARALLEL_UPDATES = 0
@@ -29,6 +30,9 @@ async def async_setup_entry(
     entry: LumioConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    if is_tuya(entry):
+        entry.runtime_data.async_add("switch", async_add_entities)
+        return
     discover_controls(
         entry,
         async_add_entities,

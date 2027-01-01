@@ -6,7 +6,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | | |
 |---|---|
-| **Current version** | [0.8.1](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.8.1), released 2027-01-01 |
+| **Current version** | [0.9.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.9.0), released 2027-01-01 |
 | **Requires** | Home Assistant Core 2026.11.0 or later |
 | **How updates reach you** | Home Assistant shows a notice under **Settings → Updates** when Lumio Panel is installed from the Marketplace |
 | **ROM updates through Home Assistant** | Open for all four panels on ROM 1.0.0 or later, with Lumio Panel 0.6.0 or later. V1s Ver 2 was tested on a real device; V1s Ver 1, P1 (4G) Ver 1 and P1 (4G) Ver 2 only in an emulator so far |
@@ -18,8 +18,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | Area | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|---|
-| **Safety** | Smoke, gas and water leak alerts that repeat on every panel and phone until somebody answers | | |
-| **Voice assistant** | | Timers by voice | |
+| **Devices in the home network** | Trying real Tuya devices and a real Luxpower inverter | | |
 | **Dashboard and previews** | | Previews read the panel's own air-quality sensor and indoor values | Backgrounds that follow the time of day |
 | **Panel features** | | | Doorbell and gate pop-up on the panel<br>Pairing by the QR code on the device label |
 | **Distribution** | Listing in the default Marketplace (HACS) catalog, under review | | |
@@ -28,6 +27,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | Version | Date | What changed |
 |---|---|---|
+| [0.9.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.9.0) | 2027-01-01 | Smoke, gas, carbon monoxide and water alerts that repeat until somebody presses I know; timers by voice; tell everybody at home; an Assistant entity for each panel; a self test and a picture of the screen; a Solar tile you arrange yourself; experimental: one or more Luxpower inverters read by the panel, Tuya devices inside the home network |
 | [0.8.1](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.8.1) | 2027-01-01 | A panel no longer asks for a new pairing when its network address goes to another panel |
 | [0.8.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.8.0) | 2027-01-01 | Backups of every panel, for a new panel or another Home Assistant; calls between panels; a list of voices for the assistant to hear before you choose; more kinds of cards; choose which cards open full screen when tapped; update the integration right on the panel; no card is cut at the edge of a main screen that arranges itself. Many of these need Lumio Panel 1.2.1 |
 | [0.7.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.7.0) | 2027-01-01 | A page of its own for every panel, chosen by picture; copy settings and send messages between panels; maintenance mode; a voice assistant that sets itself up, answers sooner and offers ready-made wake phrases; Often used on the Home page; a Guide page and pictures; panel temperatures; the Lumio dashboard no longer fails to open now and then |
@@ -84,11 +84,12 @@ timeline
         0.6.0 : Home and Lumio panels pages : Devices without a room stay off Home : Sound sets
         0.7.0 : A page for every panel : Assistant sets itself up : Maintenance mode : Messages between panels
         0.8.0 : Backups for a new panel : Calls between panels : Voices for the assistant
+        0.9.0 : Alerts until somebody answers : Timers by voice : Tell everybody at home
     section Now
         Distribution : Default catalog listing
-        Safety : Alerts that repeat until answered
+        Devices at home : Trying real Tuya devices and inverters
     section Next
-        Planned : Timers by voice : Panel's own sensors in previews
+        Planned : Panel's own sensors in previews
     section Later
         Ideas : Doorbell pop-up : Time-of-day backgrounds : QR pairing
 ```

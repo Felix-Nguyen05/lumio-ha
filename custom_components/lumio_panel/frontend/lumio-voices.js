@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // The voices the assistant of a panel can answer with (C-054), on the page of that panel: every engine Home Assistant has, each voice
 // with a button to hear it on the device at hand. Nothing is saved by listening. Used by lumio-screen.js.
-import {h, icon} from "./lumio-dom.js?v=5";
+import {h, icon} from "./lumio-dom.js?v=6";
 
 export const FEW = 8;  // voices of an engine shown before "more"
 const QUIET = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";

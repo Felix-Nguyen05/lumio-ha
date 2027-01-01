@@ -25,6 +25,7 @@ from yarl import URL
 
 from .client import LinkCommandError, LumioLinkClient
 from .const import DOMAIN
+from .entries import panel_entries
 
 if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry
@@ -98,6 +99,7 @@ ACCESS = {
             "speak",
             "speaker",  # play_media reads aloud too; its volume counts as "volume"
             "theme",
+            "timers",  # C-065: it rings; by voice each panel has its own
             "wallpaper",
             "wallpaper_blur",
             "wallpaper_dim",
@@ -113,6 +115,7 @@ ACCESS = {
             "restart_app",
             "revoke_access",
             "rom",
+            "screenshot",  # what somebody is looking at
             "show_settings",
         ),
         ADMIN,
@@ -150,7 +153,7 @@ def async_keep_lists_apart(hass: HomeAssistant) -> None:
     ) -> None:
         if any(
             entry.data.get(_USER_ID) == connection.user.id
-            for entry in hass.config_entries.async_entries(DOMAIN)
+            for entry in panel_entries(hass)
         ):
             features = dict(msg["features"])
             features.pop("coalesce_messages", None)
@@ -241,9 +244,7 @@ async def async_check_caller(
     if user is None or access == ADMIN:
         key = "admin_only"
     else:
-        panels = {
-            e.data.get(_USER_ID) for e in hass.config_entries.async_entries(DOMAIN)
-        }
+        panels = {e.data.get(_USER_ID) for e in panel_entries(hass)}
         own = entry is not None and entry.data.get(_USER_ID) == user.id
         # The account of a panel that is no longer paired may do nothing.
         orphan = is_panel_account(user)

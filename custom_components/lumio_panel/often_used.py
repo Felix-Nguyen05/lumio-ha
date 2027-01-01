@@ -28,6 +28,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
+from .entries import of_panel
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api.connection import ActiveConnection
@@ -184,9 +185,7 @@ def websocket_often_used(
         if not hass.states.get(entity_id) or not allowed(entity_id, POLICY_READ):
             return False
         row = registry.async_get(entity_id)
-        return row is None or not (
-            row.hidden or row.entity_category or row.platform == DOMAIN
-        )
+        return row is None or not (row.hidden or row.entity_category or of_panel(row))
 
     connection.send_result(
         msg["id"],

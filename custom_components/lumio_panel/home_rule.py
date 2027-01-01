@@ -35,6 +35,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .client import LinkCommandError
 from .const import DOMAIN
+from .entries import of_inverter, of_panel
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -186,6 +187,7 @@ def _drawn(
             or row.hidden_by
             or row.entity_category
             or (device and (DOMAIN, hello.id) in device.identifiers)
+            or of_inverter(row)  # only where somebody puts it
             or not _draws(hello, row.domain, kind)
         ):
             continue
@@ -203,7 +205,7 @@ def home_page(hass: HomeAssistant, hello: Hello) -> Page:
     placed = False
     for row, kind, has_room in _drawn(hass, hello):
         if has_room:
-            placed = placed or row.platform != DOMAIN
+            placed = placed or not of_panel(row)
         elif row.domain != "alarm_control_panel" and not (
             row.domain == "binary_sensor" and kind in ALWAYS
         ):
@@ -225,9 +227,7 @@ def home_page(hass: HomeAssistant, hello: Hello) -> Page:
 @callback
 def room_counts(hass: HomeAssistant, hello: Hello) -> tuple[int, int]:
     """How many things the panel can show have a room, and how many still wait."""
-    rooms = [
-        has_room for row, _, has_room in _drawn(hass, hello) if row.platform != DOMAIN
-    ]
+    rooms = [has_room for row, _, has_room in _drawn(hass, hello) if not of_panel(row)]
     return sum(rooms), len(rooms) - sum(rooms)
 
 

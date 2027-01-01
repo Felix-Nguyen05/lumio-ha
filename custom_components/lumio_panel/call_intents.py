@@ -53,12 +53,6 @@ def _answer(intent_obj: intent.Intent, key: str, room: str = "") -> Any:
     return response
 
 
-def _plain(text: str) -> str:
-    """Without "room", which one says and the other writes, or the other way round."""
-    words = " ".join(text.casefold().split())
-    return words.removeprefix("phòng ").removesuffix(" room")
-
-
 class _Handler(intent.IntentHandler):
     """Of a sentence that only the panel which heard it can carry out."""
 
@@ -106,13 +100,11 @@ def _find(
     hass: HomeAssistant, entry: LumioConfigEntry, said: str
 ) -> tuple[dict[str, Any], str] | None:
     """The panel that was meant; of two in a room one that can be called."""
-    want, found = _plain(said), []
-    for panel, other in house_call.others(hass, entry):
-        names = {panel["name"]}
-        if area := panel_room.room(hass, other):
-            names |= {area.name, *(a for a in area.aliases if isinstance(a, str))}
-        if want in map(_plain, names):
-            found.append((panel, panel["room"] or panel["name"]))
+    found = [
+        (panel, panel["room"] or panel["name"])
+        for panel, other in house_call.others(hass, entry)
+        if panel_room.is_meant(hass, other, panel["name"], said)
+    ]
     found.sort(key=lambda pair: pair[0]["state"] != "ready")
     return found[0] if found else None
 

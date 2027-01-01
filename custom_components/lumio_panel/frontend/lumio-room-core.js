@@ -24,7 +24,7 @@ export function parseWidget(id) {
 }
 const WIDGET_NAMES = {
   energy_solar: ["Điện mặt trời", "Solar"], energy_home: ["Điện nhà dùng", "Home use"], energy_battery: ["Pin lưu trữ", "Storage battery"],
-  minimal: ["Tối giản", "Minimal"], sky: ["Bầu trời", "Sky"], house: ["Ngôi nhà", "House"], ribbons: ["Dải điện", "Ribbons"],
+  minimal: ["Tối giản", "Minimal"], custom: ["Tự sắp", "Your own"], sky: ["Bầu trời", "Sky"], house: ["Ngôi nhà", "House"], ribbons: ["Dải điện", "Ribbons"],
   diagram: ["Sơ đồ", "Diagram"], balance: ["Thanh cân bằng", "Balance bar"], tiers: ["Bậc giá", "Price tiers"],
   autonomy: ["Nhà tự lo", "Self-powered"], level: ["Mức dùng", "Usage level"], tiles: ["Bảng số", "Number tiles"],
   arrays: ["Từng dàn", "By array"], signal: ["Đèn báo", "Signal light"], gauge: ["Kim mua/bán", "Buy/sell dial"],
@@ -66,7 +66,8 @@ export function widgetNames(id, lang) {
   const own = parseWidget(id);
   if (!own) return null;
   const {form, style} = own, exact = form + "@" + style;
-  const variant = own.variant || (style === "house" ? "nha-pho-3-tang" : form === "day_count" ? "day_count." : "");
+  // C-069: what was arranged is a list of codes, not a name.
+  const variant = style === "custom" ? "" : own.variant || (style === "house" ? "nha-pho-3-tang" : form === "day_count" ? "day_count." : "");
   return {form: codeName(form, lang), style: codeName(Object.hasOwn(WIDGET_NAMES, exact) ? exact : style, lang),
     variant: variant && (form === "day_count" && ownDay(variant, lang) || codeName(variant, lang))};
 }
@@ -118,11 +119,14 @@ export function widgetChoices(announced, id, ids, size) {
 }
 const compareId = (a, b) => a.entity_id < b.entity_id ? -1 : a.entity_id > b.entity_id ? 1 : 0;
 
+/** Part of a panel itself. A device of a Tuya account (C-067) is a thing in the house, though the same integration runs it. */
+export const ofPanel = entry => entry?.platform === "lumio_panel" && entry.translation_key !== "tuya";
+
 // What a room is made of, by the rule of the panel (HaRegistry.entities): neither the settings nor the readings of a device
 // itself. A Lumio panel on the wall is no lamp of the room: only what it sees and plays belongs there, not its backlight.
 const PANEL_THINGS = ["binary_sensor", "camera", "media_player"];
 export const isThing = (id, entry) => !entry.hidden && !entry.hidden_by && !entry.disabled && !entry.disabled_by && !entry.entity_category &&
-  (entry.platform !== "lumio_panel" || PANEL_THINGS.includes(id.split(".")[0]));
+  (!ofPanel(entry) || PANEL_THINGS.includes(id.split(".")[0]));
 
 export function groupByArea(hass) {
   const groups = Object.fromEntries(Object.keys(hass.areas || {}).map(id => [id, []]));

@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from . import machine
 from .core import HA, Problem, hide, note, request, save, secret, t
-from .house import LUMIO, REPO, House, flat, version
+from .house import LUMIO, REPO, House, flat, of_panel, version
 from .known import KNOWN
 
 # (first safe version, vi, en, link): official security notices worth stopping for
@@ -234,7 +234,7 @@ def _rooms(h: House):
     names = sorted(((flat(a["name"]), key) for key, a in h.areas.items()), key=lambda row: -len(row[0]))
     found, others, seen = {}, [], set()
     for entity, row in h.entities.items():
-        if entity.split(".")[0] not in CONTROLS or entity not in h.states or h.area_of(entity) or row.get("entity_category") or row.get("hidden_by") or row["platform"] == LUMIO:
+        if entity.split(".")[0] not in CONTROLS or entity not in h.states or h.area_of(entity) or row.get("entity_category") or row.get("hidden_by") or of_panel(row):
             continue
         device = row.get("device_id")
         if (device or entity) in seen:

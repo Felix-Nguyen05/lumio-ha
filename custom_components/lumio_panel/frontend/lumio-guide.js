@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // The Guide page of the dashboard: what people ask most, each with a picture of the panel. A step has the number that stands
 // in the picture beside it. Loaded by lumio-guide-card in lumio-panel.js.
-import {h, icon, openHa} from "./lumio-dom.js?v=5";
-import {shot} from "./lumio-help.js?v=2";
-import {Page} from "./lumio-page.js?v=8";
+import {h, icon, openHa} from "./lumio-dom.js?v=6";
+import {shot} from "./lumio-help.js?v=3";
+import {Page} from "./lumio-page.js?v=10";
 
 const PANEL = "/config/integrations/integration/lumio_panel";
 const HEAD = {title: ["Hướng dẫn", "Guide"], sub: ["Số trong ảnh là chỗ cần chạm. Chạm vào ảnh để xem to.", "The numbers in a picture show where to touch. Touch a picture to see it larger."]};
@@ -27,6 +27,11 @@ const TOPICS = [
     shots: [["maintenance", ["Trang Đang bảo trì trên máy", "The maintenance page on the panel"],
       [["Xong việc thì chạm Tắt bảo trì, rồi nhập mã PIN Cài đặt.", "When the work is done, touch End maintenance and enter the Settings PIN."]]]],
     note: ["Bật và tắt cho từng máy ở trang Màn Lumio.", "Turn it on and off for each panel on the Lumio panels page."], go: [["Mở trang Màn Lumio", "Open Lumio panels"], "panels"]},
+  {id: "hazard", all: true, icon: "sensor_smoke_alarm", title: ["Khi báo khói, gas, rò nước", "When there is smoke, gas or water"],
+    text: ["Mọi màn Lumio kêu lặp lại và điện thoại được nhắc, tới khi có người bấm.", "Every Lumio panel sounds again and again and the phones are told, until somebody answers."],
+    shots: [["hazard", ["Màn báo có khói trên máy", "The smoke alert on the panel"],
+      [["Xem báo gì, ở đâu, từ lúc nào.", "See what it is, where, and since when."], ["Chạm Đã biết. Mọi màn và điện thoại thôi kêu.", "Touch I know. Every panel and phone stops sounding."]]]],
+    note: ["Chọn cảm biến, điện thoại và nghe thử ở trang Màn Lumio.", "Choose sensors and phones, and try it, on the Lumio panels page."], go: [["Mở trang Màn Lumio", "Open Lumio panels"], "panels"]},
   {id: "energy", all: true, icon: "energy_home", title: ["Xem tiền điện", "See the cost of electricity"],
     shots: [["energy", ["Trang Năng lượng trên máy", "The Energy page on the panel"],
       [["Tiền điện tháng này, tính theo bậc thang EVN.", "The cost this month, by the EVN price tiers."]]]],

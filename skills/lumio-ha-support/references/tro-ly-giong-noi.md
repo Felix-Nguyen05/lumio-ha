@@ -14,6 +14,23 @@ Chạm nút micro trên màn rồi nói: "tắt hết đèn", "nhiệt độ ph�
 
 Trợ lý chỉ thấy thiết bị đã **chia sẻ với Assist**: Cài đặt › Trợ lý giọng nói › Lộ diện (Expose). Khóa cửa, báo động, camera không chia sẻ sẵn. Nói tên thiết bị đúng như trong Home Assistant; đặt thêm tên gọi khác (bí danh) nếu nhà quen gọi khác.
 
+## Hẹn giờ bằng giọng nói
+
+Cần tiện ích 0.9.0, ứng dụng 1.2.1 và **Home Assistant 2026.12 trở lên**. Nói với màn nào thì màn đó đếm và kêu: "hẹn giờ 10 phút", "hẹn giờ một tiếng rưỡi", "nhắc tôi sau nửa tiếng", "thêm 5 phút", "còn bao lâu", "hủy hẹn giờ". Đặt tên ("hẹn giờ luộc trứng 7 phút") thì cần trợ lý Gemini của Lumio.
+
+- Đồng hồ đếm ngược ở cạnh dưới màn chính, chạm để tạm dừng hoặc hủy. Hết giờ kêu tối đa 3 phút, chạm **Tắt** để dừng.
+- Mất kết nối hay khởi động lại đều không mất hẹn giờ.
+- Trợ lý nói không hẹn giờ được: xem phiên bản Home Assistant trước, rồi tới ứng dụng trên màn.
+- Tự động hóa dùng thực thể **Hẹn giờ** của màn.
+
+## Thông báo cho cả nhà
+
+"Thông báo cả nhà xuống ăn cơm": xem `thong-bao-nhan-goi.md`.
+
+## Biết trợ lý đang làm gì
+
+Từ tiện ích 0.9.0, mỗi màn đã cài trợ lý có thực thể **Trợ lý** (`assist_satellite`): đang chờ, đang nghe, đang xử lý, đang trả lời. Dùng để giảm tiếng tivi lúc có người nói với màn.
+
 ## Trợ lý không trả lời hoặc báo lỗi
 
 | Báo gì | Làm gì |

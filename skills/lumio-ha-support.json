@@ -1,7 +1,17 @@
 {
- "version": "1.0.0",
- "sha256": "98e1562065b7f4144d69acf35c7e1c3daa57a1f1f38e8b823ffed903ea84efe9",
+ "version": "1.1.0",
+ "sha256": "797bbd16405b81c567b0d3ade6060ac052b063ebf01fa8570399588726e4b026",
  "news": {
+  "1.1.0": {
+   "vi": [
+    "Kho kiến thức theo tiện ích 0.9.0: báo khói, gas, rò nước tới khi bấm Đã biết, hẹn giờ bằng giọng nói, thông báo cho cả nhà, một hay nhiều biến tần Luxpower, thẻ Điện mặt trời tự sắp, thiết bị Tuya trong mạng nhà, tự kiểm tra máy và chụp màn hình.",
+    "Chọn đúng cảm biến năng lượng khi màn Lumio đọc thẳng biến tần."
+   ],
+   "en": [
+    "Knows Lumio Panel 0.9.0: smoke, gas and water alerts until somebody presses I know, timers by voice, telling everybody at home, one or more Luxpower inverters, a Solar tile you arrange yourself, Tuya devices inside the home network, the self test and the picture of the screen.",
+    "Picks the right energy sensors when a Lumio panel reads the inverter itself."
+   ]
+  },
   "1.0.0": {
    "vi": [
     "Bản đầu tiên: kiểm và sửa lỗi Home Assistant với từng mục bạn đồng ý, cài và cập nhật Lumio Panel, nối thẻ năng lượng, phác thảo giao diện từng phòng, trả lời câu hỏi, trang tổng kết, gói báo cáo lỗi."

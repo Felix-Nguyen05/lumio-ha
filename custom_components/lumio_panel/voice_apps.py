@@ -37,6 +37,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from . import voice
 from .const import DOMAIN
+from .entries import panel_entries
 from .voice_defaults import LOCAL_TTS_VOICE, suggest_local_voice
 
 if TYPE_CHECKING:
@@ -123,7 +124,7 @@ async def _async_install(hass: HomeAssistant, app: App, language: str) -> Outcom
         _LOGGER.exception("Unexpected error while setting up the %s app", app.name)
         result = Outcome.FAILED
     async_check_issue(hass)
-    if any(voice.VOICE in e.data for e in hass.config_entries.async_entries(DOMAIN)):
+    if any(voice.VOICE in e.data for e in panel_entries(hass)):
         suggest_local_voice(hass)
     return result
 
@@ -226,7 +227,7 @@ def async_check_issue(hass: HomeAssistant) -> None:
     """Say it once for the house when a wake word is on and nothing can hear it."""
     wanted = any(
         voice.wake_word_settings(entry.data.get(voice.VOICE, {}))["enabled"]
-        for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+        for entry in panel_entries(hass, include_ignore=False)
     )
     # One that is only not running now was set up by the user, who knows about it.
     there = voice.wake_engine(hass) or any(

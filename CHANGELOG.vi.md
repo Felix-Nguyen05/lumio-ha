@@ -4,6 +4,29 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.9.0] - 2027-01-01
+
+### Thêm mới
+
+- **Báo khói, gas, khí CO và rò nước lặp lại tới khi có người bấm Đã biết.** Mọi màn Lumio sáng lên và kêu, kể cả đang ở màn chờ hay trong giờ im lặng; điện thoại dùng app Home Assistant nhận tin lại nhiều lần, có nút Đã biết. Bấm ở một chỗ là cả nhà ngừng báo. Trang Nhà hiện thẻ báo động có cùng nút đó. Chọn cảm biến, điện thoại và bấm thử ở trang Màn Lumio, mục Báo khói, gas, rò nước. Mặc định bật với mọi cảm biến khói, gas, CO, nước trong nhà, trừ cảm biến mưa và tưới cây. Màn cần app Lumio Panel 1.2.1; app cũ hơn vẫn hiện một thông báo đỏ.
+- **Hẹn giờ bằng giọng nói.** Nói "hẹn giờ 10 phút", "hẹn giờ một tiếng rưỡi" hay "nhắc tôi sau nửa tiếng" với màn nào thì màn đó đếm ngược và kêu khi hết giờ, kể cả khi đang mất kết nối Home Assistant. Nói "thêm 5 phút", "còn bao lâu", "hủy hẹn giờ" cũng được. Chạm vào đồng hồ đếm ngược ở cạnh dưới màn chính để tạm dừng hoặc hủy. Mỗi màn có thêm thực thể Hẹn giờ cho tự động hóa. Khởi động lại Home Assistant hay màn đều không mất. Cần app Lumio Panel 1.2.1 và Home Assistant 2026.12 trở lên.
+- **Thông báo cho cả nhà.** Nói "thông báo cả nhà xuống ăn cơm" hay "nhắn cho phòng bếp là tôi về muộn" với một màn, các màn kia hiện câu đó bằng chữ lớn và đọc to. Trợ lý Gemini cũng nhắn giúp được. Loa trợ lý của hãng khác, nếu đọc được thông báo, cũng đọc câu này. Trong tự động hóa dùng hành động **Thông báo cho cả nhà**, ví dụ khi máy giặt xong. Cần ứng dụng 1.2.0 trở lên để hiện chữ lớn.
+- **Thực thể Trợ lý cho mỗi màn** cho biết trợ lý đang chờ, đang nghe, đang xử lý hay đang trả lời, để dùng trong tự động hóa như giảm tiếng tivi lúc có người nói với màn.
+- **Đủ số của biến tần điện mặt trời, từ màn Lumio đọc thẳng biến tần (thử nghiệm).** Nhập biến tần Luxpower trên màn, Home Assistant tự có một thiết bị cho nó: công suất, mức pin, điện áp, dòng sạc và xả, điện năng hôm nay và tổng, nhiệt độ, trạng thái, mã lỗi. Nhà có nhiều biến tần thì nhập từng cái, tối đa 10: mỗi cái là một thiết bị riêng, thẻ năng lượng trên màn hiện tổng cả nhà. Dùng được trong bảng Năng lượng của Home Assistant. Lumio chưa chạy thử với biến tần thật, nên hãy so số với màn của biến tần. Cần Lumio Panel 1.2.1 trở lên.
+- **Điện áp và dòng của pin lưu trữ, cho thẻ Điện mặt trời bạn tự sắp.** Trên màn, sửa thẻ Điện mặt trời, chọn *Sắp ô số* rồi kéo vào các số bạn muốn: phần trăm pin, điện áp, dòng xả, công suất, số kWh hôm nay và các số khác. Home Assistant tự tìm hai cảm biến này trên thiết bị của pin; không thấy hoặc lấy nhầm thì chọn ở Cấu hình › Cảm biến năng lượng, kể cả khi bạn dùng bảng Năng lượng. Cần Lumio Panel 1.2.1 trở lên.
+- **Biết màn có ổn không, từng phần một.** Người đứng trước màn chạy bài tự kiểm tra trong Cài đặt › Máy và cập nhật › Thông tin máy. Bài này mất chưa đầy một phút, thử cảm ứng, loa, micro, camera, Wi-Fi, Home Assistant, nguồn điện và nhiệt độ. Home Assistant hiện kết quả ở trang của màn, mục Máy và cập nhật › Kiểm tra máy, và ở một cảm biến chẩn đoán. Tiếng và hình của bài kiểm không lưu, không gửi đi. Cần app Lumio Panel 1.2.1.
+- **Chụp màn hình của panel** để gửi kèm khi báo lỗi. Quản trị viên bấm nút ở cùng trang đó. Màn nhập PIN, mã ghép và ô mật khẩu bị che trước khi ảnh rời panel, và panel báo cho người đứng trước biết. Home Assistant chỉ giữ ảnh gần nhất trong bộ nhớ. Cần app Lumio Panel 1.2.1.
+- **Thiết bị Tuya chạy ngay trong mạng nhà (thử nghiệm).** Đèn, công tắc, ổ cắm, rèm, cửa cuốn, điều hòa và cảm biến Tuya nhận lệnh thẳng từ Home Assistant, không qua máy chủ Tuya và không cần cài thêm tiện ích nào. Mở **Thêm thiết bị** ở mục Lumio Panel, chọn **Thiết bị Tuya trong nhà**, rồi quét một mã bằng app Smart Life hoặc Tuya Smart. Internet chỉ cần lúc đó, và khi bạn mua thêm hoặc ghép lại thiết bị. Thiết bị hiện trên dashboard và trên màn như mọi thiết bị khác trong nhà. Không thêm tài khoản thì không có gì chạy. Camera, khóa cửa, điều khiển hồng ngoại và cảm biến Wi-Fi chạy pin vẫn dùng app Tuya. Phần này mới chạy với thiết bị giả lập, chưa thử đủ thiết bị thật.
+- **Giúp Lumio biết tính năng nào được dùng, chỉ khi bạn đồng ý.** Bật *Gửi số liệu sử dụng định kỳ* thì Home Assistant gửi tới máy chủ Lumio, mỗi ngày một lần, số đếm theo loại: trang nào mở, loại thẻ nào chạm, tính năng nào dùng hoặc bỏ dở, tùy chọn nào đang bật. Không gửi tên thiết bị, tên phòng, giờ bấm hay lời nói. Chính sách riêng tư có phiên bản 2, nên màn đã đồng ý từ trước được hỏi lại; chưa đồng ý lại thì không gửi gì, và số liệu cũ chưa gửi bị xóa. Cần Lumio Panel 1.2.1 trở lên.
+
+### Đã sửa
+
+- **Vài câu nói có chữ "cho" nay được hiểu,** như "gọi cho phòng bếp". Trước đây các tệp câu lệnh của Lumio đè lên nhau nên Home Assistant bỏ mất một phần.
+- **Bảng Lumio không mời cài bản tiện ích cũ hơn bản đang chạy.** Trước đây khi bản mới được chép thẳng vào Home Assistant, trang Màn Lumio vẫn mời bản mà Marketplace biết.
+- **Thẻ quạt trên bảng điều khiển chỉ quay cánh.** Trước đây cả hình quạt xoay, chân đế bay vòng quanh cánh. Quạt trần nay có hình riêng, nhìn từ dưới lên: nhận theo biểu tượng `ceiling-fan` trong Home Assistant hoặc theo tên, như "Quạt trần phòng khách".
+- **Góp ý và báo cáo lỗi bạn bấm Gửi nay tới được Lumio.** Trước đây chỗ nhận chưa chạy, nên báo cáo nằm lại trong hộp thư đi.
+- Một mục số liệu lạ không còn làm mất cả ngày số liệu hay cả báo cáo lỗi của màn.
+
 ## [0.8.1] - 2027-01-01
 
 ### Đã sửa

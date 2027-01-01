@@ -12,9 +12,9 @@
 //   placed_domains         domains it draws only where somebody put them, such as "person"; with it, a binary_sensor of any class too (C-052)
 //   widgets                cards of its own besides the clock, the weather and energy: "lumio_house" (C-048), "lumio_call" (C-059)
 // Humidifiers are the one thing it does not say. Panel 1.0.0 is the first to draw them, so there its version tells.
-import {arranged, needsNoRoom} from "./lumio-home-rule.js?v=5";
-import {CALL, HOUSE, ownTiles, panelSelects, parseWidget, widgetForms, widgetNames, widgetStart} from "./lumio-room-core.js?v=13";
-import {isOn, kindOf} from "./lumio-room-tiles.js?v=19";
+import {arranged, needsNoRoom} from "./lumio-home-rule.js?v=6";
+import {CALL, HOUSE, ofPanel, ownTiles, panelSelects, parseWidget, widgetForms, widgetNames, widgetStart} from "./lumio-room-core.js?v=14";
+import {isOn, kindOf} from "./lumio-room-tiles.js?v=20";
 import {CARDS, VIA_WORDS} from "./lumio-manage-text.js?v=5";
 
 // Every function that takes `ctx` reads {labels, registry, panel} from it, all optional:
@@ -137,9 +137,13 @@ const taggedScenes = memo((hass, labels) => {
 });
 const taggedOf = (hass, ctx) => taggedScenes([hass.entities, ctx.labels], hass, ctx.labels);
 
+/** A number of the inverter a panel reads (C-068): a device of the house like any other, but no card comes by itself. */
+const ofInverter = entry => entry?.platform === "lumio_panel" && !!entry.translation_key?.startsWith("inverter_");
+
 /** DomainMap.kind 60-93 / 66-99 and HaRegistry.tileKind 247 / 283: 2 = arranged by the panel itself, 1 = only once placed, 0 = never. */
 function drawn(hass, id, ctx) {
   const domain = domainOf(id), kind = hass.states?.[id]?.attributes?.device_class;
+  if (ofInverter(hass.entities?.[id])) return domain === "sensor" ? 1 : 0;
   if (CONTROLS.has(domain) || domain === "humidifier" && ctx.panel?.humidifier || ctx.panel?.domains?.includes(domain) || AUTO_CLASSES[domain]?.includes(kind)) return 2;
   if (domain === "binary_sensor" && ctx.panel?.binary?.includes(kind) || domain === "sensor" && ctx.panel?.sensors?.includes(kind)) return 2;
   // C-052: a panel that names such domains also takes a binary_sensor of any class, and both only where they were put.
@@ -381,9 +385,9 @@ function buildTree(hass, ctx) {
   }
   const add = (id, entry, disabled) => {
     const device = devices[entry?.device_id];
-    if (entry?.platform === "lumio_panel" || ours(device) || !device && NOT_THINGS.has(domainOf(id)) && !ctx.panel?.placed?.includes(domainOf(id))) return;
+    if (ofPanel(entry) && !ofInverter(entry) || ours(device) || !device && NOT_THINGS.has(domainOf(id)) && !ctx.panel?.placed?.includes(domainOf(id))) return;
     const item = itemOf(hass, id, entry, disabled);
-    item.via = entry?.platform;
+    item.via = entry?.platform === "lumio_panel" && !ofInverter(entry) ? entry.translation_key : entry?.platform;  // what is left of ours is Tuya, or an inverter
     if (!device) { loose.push([item, entry]); return; }
     const row = byRoot.get(rootOf(device));
     row.items.push(item);

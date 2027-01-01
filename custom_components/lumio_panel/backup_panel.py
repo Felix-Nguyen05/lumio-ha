@@ -55,6 +55,7 @@ from .const import (
     RESTORED,
     RESTORED_TITLE,
 )
+from .entries import panel_entries
 from .protocol import PACK_DEFAULTS
 from .screensaver import ImageError
 from .services import entry_for_device, fail, panel_caps, send_control
@@ -117,7 +118,7 @@ def _entries(hass: HomeAssistant) -> dict[str, LumioConfigEntry]:
     """By Link id."""
     return {
         entry.unique_id: entry
-        for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+        for entry in panel_entries(hass, include_ignore=False)
         if entry.unique_id
     }
 

@@ -10,9 +10,9 @@ import re
 import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
-from . import card_tap, media_cmd, saver_config, wallpaper
+from . import card_tap, inverter, media_cmd, saver_config, self_test, wallpaper
 from .const import API_VERSION
 
 _LOGGER = logging.getLogger(__name__)
@@ -58,6 +58,7 @@ CONTROL_COMMANDS = {
     CAP_MESSAGE,
     "camera_stills",  # contract C-028
     "camera_stream",  # contract C-029
+    "screenshot",  # contract C-063
 }
 _ENUM_COMMANDS = {"set_channel": ("channel", ("stable", "beta"))}
 # PLAN-048 cap `analytics_v1` (one flag, not a cap per command).
@@ -81,6 +82,12 @@ CAP_VOICE_TURN_ON = "voice_turn_on"
 # C-059: the app can talk to other panels; whether it may is turned on there. No
 # command: what a microphone does is never asked for over the Link.
 CAP_CALL = "calls"
+# C-061: the app sounds for smoke, gas and water until somebody says they know. Whether
+# it does is turned on there; the cap tells it from an app that is too old.
+CAP_HAZARD = "hazards"
+# C-065: the app counts the timers of its own list and sounds when one is over, also
+# without Home Assistant. An app that cannot gets no list, so nobody trusts in it.
+CAP_TIMERS = "timers"
 UPDATE_CHANNELS = ("stable", "beta")  # C-022a, the app only
 # C-036 cap `packs`: themes, icon, sound and card sets the panel downloads by itself.
 CAP_PACKS = "packs"
@@ -199,6 +206,8 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     "area_id": (str, type(None)),  # C-045: the room chosen on the panel
     "maintenance": dict,  # C-046, checked in merge_state
     "card_tap": dict,  # C-053, checked in merge_state
+    self_test.STATE: (dict, type(None)),  # C-062, checked in merge_state
+    inverter.STATE: (list, type(None)),  # C-068, the same
     "panel_name": str,  # C-045: and the name typed there
     **_CONFIG_TYPES,
     **dict.fromkeys(_CHOICES.values(), list),
@@ -893,6 +902,8 @@ _LOOSE_KEYS: dict[str, Callable[[Any], bool]] = {
     "area_id": lambda value: value is None or isinstance(value, str),  # C-045
     "maintenance": valid_maintenance,
     "card_tap": card_tap.valid,
+    self_test.STATE: self_test.valid,
+    inverter.STATE: inverter.valid,
     "panel_name": lambda value: (
         isinstance(value, str) and 0 < len(value.strip()) <= _MAX_PANEL_NAME
     ),
@@ -1044,6 +1055,7 @@ _EMPTY_COMMANDS = frozenset(
         "reset_pin",
         "media_stop",
         "camera_snapshot",
+        "screenshot",
         "backup_now",
         "restore_backup",
         "voice_end",
@@ -1379,7 +1391,7 @@ _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _ENERGY_ITEM_KEYS = {
     "solar": {"name", "w", "neg"},
     "grid": {"name", "w", "neg", "buy", "sell"},
-    "battery": {"name", "w", "neg", "soc"},
+    "battery": {"name", "w", "neg", "soc", "volt", "amp"},
 }
 _ENERGY_SUMS = {"solar", "home", "buy", "sell", "charge", "discharge"}
 
@@ -1396,7 +1408,9 @@ def _valid_energy_items(items: object, group: str) -> bool:
     def valid(key: str, value: object) -> bool:
         if key == "name":
             return isinstance(value, str) and 0 < len(value) <= MAX_ENERGY_NAME
-        return valid_sensor_id(value) if key in ("w", "soc") else type(value) is bool
+        if key in ("w", "soc", "volt", "amp"):
+            return valid_sensor_id(value)
+        return type(value) is bool
 
     return (
         isinstance(items, list)
@@ -1482,18 +1496,16 @@ CRASH_KINDS = ("crash", "anr", "ota_error", "boot_loop")
 # Page keys are fixed names: area pages report "room" so area names never leave.
 PAGE_KEYS = frozenset(
     {
+        "camera",
+        "energy",
         "home",
-        "rooms",
+        "house",
+        "message",
+        "other",
         "room",
         "scenes",
-        "security",
-        "energy",
-        "camera",
-        "media",
         "settings",
-        "voice",
-        "screensaver",
-        "other",
+        "store",
     }
 )
 HA_DOMAINS = frozenset(
@@ -1605,10 +1617,73 @@ _VOICE_TTFA = frozenset(
 _VOICE_STAGES = frozenset(
     f"{route}_{stage}" for route in VOICE_ROUTES for stage in ("ttfa", "stt", "intent")
 )
+# C-064: the counts of `usage` that have names. A panel sends these names only, never
+# one the user gave; tests/fixtures/usage_fields.json keeps app and server alike.
+USAGE_KEYS: dict[str, frozenset[str]] = {
+    "page_views": PAGE_KEYS,
+    "card_taps": HA_DOMAINS | {"other"},
+    "settings_tabs": frozenset(
+        {
+            "assistant",
+            "cards",
+            "datetime",
+            "device",
+            "home",
+            "language",
+            "light",
+            "modules",
+            "network",
+            "night",
+            "power",
+            "privacy",
+            "restart",
+            "saver",
+            "sensor",
+            "speech",
+            "text",
+            "theme",
+            "update",
+            "volume",
+        }
+    ),
+    "features": frozenset(
+        {
+            "call_in",
+            "call_out",
+            "card_edit",
+            "guide_done",
+            "quick_edit",
+            "season_theme",
+            "self_test",
+            "text_change",
+            "theme_try",
+            "theme_use",
+            "voice_pick",
+        }
+    ),
+    "given_up": frozenset(
+        {"call_out", "card_edit", "guide", "quick_edit", "self_test", "theme_try"}
+    ),
+    # 1 or 0, as the panel is set now: replaced, never summed.
+    "choices": frozenset(
+        {
+            "auto_update",
+            "calls",
+            "motion_off",
+            "night",
+            "saver_off",
+            "season",
+            "simple",
+            "sound_off",
+            "text_own",
+            "theme_own",
+            "wake_word",
+        }
+    ),
+}
 ANALYTICS_FIELDS: dict[str, dict[str, _Check]] = {
     "usage": {
-        "page_views": _counts(lambda k: k in PAGE_KEYS),
-        "card_taps": _counts(lambda k: k in HA_DOMAINS),
+        **{name: _counts(keys.__contains__) for name, keys in USAGE_KEYS.items()},
         "scene_runs": _count,
         "voice_sessions": _count,
         "voice_errors": _counts(_VALID_CODE, 32),
@@ -1745,6 +1820,7 @@ def valid_analytics_record(record: Any) -> bool:
         and type(record["seq"]) is int
         and 1 <= record["seq"] <= _MAX_REVISION
         and _match(_DAY)(record["day"])
+        and isinstance(record["type"], str)
         and record["type"] in ANALYTICS_FIELDS
         and isinstance(record["data"], dict)
     ):
@@ -1753,6 +1829,37 @@ def valid_analytics_record(record: Any) -> bool:
     return all(
         key in fields and fields[key](value) for key, value in record["data"].items()
     )
+
+
+def known_analytics_record(record: Any) -> dict[str, Any] | None:
+    """What this version knows of a pulled record, None when that is nothing.
+
+    Panels are updated before Home Assistant is: a new counter must not cost the whole
+    day. A crash or an update is one thing and is taken whole or not at all.
+    """
+    if valid_analytics_record(record):
+        return cast(dict[str, Any], record)
+    if not (
+        isinstance(record, dict)
+        and isinstance(record.get("data"), dict)
+        and isinstance(record.get("type"), str)
+        and record["type"] in ANALYTICS_FIELDS.keys() - {"crash", "ota"}
+    ):
+        return None
+    fields = ANALYTICS_FIELDS[record["type"]]
+    data: dict[str, Any] = {}
+    for key, value in record["data"].items():
+        if (check := fields.get(key)) is None:
+            continue
+        kept = (
+            {k: v for k, v in value.items() if check({k: v})}
+            if isinstance(value, dict)
+            else value
+        )
+        if kept != {} and check(kept):
+            data[key] = kept
+    known = {**record, "data": data}
+    return known if data and valid_analytics_record(known) else None
 
 
 def parse_analytics_pull(
@@ -1774,7 +1881,7 @@ def parse_analytics_pull(
         for line in result.get("logs", [])[:_MAX_LOG_LINES]
         if isinstance(line, str)
     ]
-    records = [r for r in result["records"] if valid_analytics_record(r)]
+    records = [r for x in result["records"] if (r := known_analytics_record(x))]
     return records, result["next_seq"], result["more"], lines
 
 
@@ -1788,7 +1895,14 @@ _W = "A-Za-z0-9_"
 _SP = "\t\n\x0b\f\r "
 _HEX4 = "[0-9A-Fa-f]{1,4}"
 # Redaction covers every HA domain, wider than the entity domains the panel accepts.
-_REDACT_DOMAINS = HA_DOMAINS | {"assist_satellite", "conversation", "stt", "sun", "tts"}
+_REDACT_DOMAINS = HA_DOMAINS | {
+    "assist_satellite",
+    "conversation",
+    "stt",
+    "sun",
+    "timer_list",
+    "tts",
+}
 REDACT_RULES: tuple[tuple[str, str], ...] = (
     (f"(?<![{_W}])(?i:bearer)[{_SP}]+[^{_SP}]+", "<redacted:token>"),
     (

@@ -21,7 +21,7 @@ Nói thật khi khách hỏi. Nút Đồng ý và mã 6 số ngăn việc **sử
 
 ## Lumio thu gì
 
-- **Số liệu ẩn danh**: chỉ khi khách đồng ý trên màn. Số đếm theo ngày, phiên bản, loại lỗi. Không có tên thiết bị, phòng, địa chỉ, hình, tiếng. Tắt ở Cài đặt › Hệ thống › PIN và riêng tư, hoặc công tắc **Gửi số liệu sử dụng** trong Home Assistant.
+- **Số liệu ẩn danh**: chỉ khi khách đồng ý trên màn. Số đếm theo ngày (loại trang, loại thẻ, tính năng đã dùng, tùy chọn đang bật), phiên bản, loại lỗi. Không có tên thiết bị, phòng, địa chỉ, giờ bấm, hình, tiếng. Từ ứng dụng 1.2.1 chính sách có bản 2 nên màn hỏi lại một lần; chưa đồng ý lại thì không gửi gì. Tắt ở Cài đặt › Hệ thống › PIN và riêng tư, hoặc công tắc **Gửi số liệu sử dụng** trong Home Assistant.
 - **Phản hồi, báo cáo sự cố**: chỉ khi bấm Gửi.
 - **Đăng ký máy với Lumio**: mặc định tắt. Bật thì gửi số sê-ri, MAC, phiên bản, tình trạng máy để hỗ trợ từ xa. Tắt ở Cài đặt › Máy và cập nhật › Thông tin máy.
 - **Chương trình Beta**: mặc định tắt, gửi nhật ký hệ thống đã che.

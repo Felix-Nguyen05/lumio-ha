@@ -3,7 +3,7 @@
 // Tile markup per kind × size, ported from the PLAN-033 panel design (design/ha-ui/TILES-SPEC.md).
 // Controls carry data-* attributes; the card turns them into service calls.
 import {ICONS} from "./lumio-room-icons.js?v=4";
-import {CALL, HOUSE, bucket, lunar, lunarYearName, parseWidget, widgetNames} from "./lumio-room-core.js?v=13";
+import {CALL, HOUSE, bucket, lunar, lunarYearName, parseWidget, widgetNames} from "./lumio-room-core.js?v=14";
 
 export const WORDS = {
   on: ["Bật", "On"], onNow: ["Đang bật", "On"], off: ["Tắt", "Off"], unavailable: ["Mất kết nối", "Offline"], unknown: ["Chưa có dữ liệu", "Unknown"],
@@ -60,12 +60,9 @@ export const word = (key, lang, ...args) =>
 
 const ESC = {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"};
 export const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ESC[c]);
-export function svg(name, size = 24) {
-  const g = ICONS[name];
-  if (!g) return "";
-  return `<svg class="i" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor"` +
-    ` stroke-width="${g[0]}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${g[1]}</svg>`;
-}
+const stroked = ([width, paths], size, part = "") => `<svg class="i${part}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor"` +
+  ` stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+export const svg = (name, size = 24) => ICONS[name] ? stroked(ICONS[name], size) : "";
 const attr = (name, value) => value === undefined ? "" : ` ${name}="${esc(typeof value === "string" ? value : JSON.stringify(value))}"`;
 // One control. act = "domain.service"; data is merged with {entity_id}.
 const btn = (cls, content, label, act, data, extra = "") =>
@@ -148,10 +145,10 @@ const NAMED = [
   [/ (den|light|lamp) /, on => "dev_bulb_" + (on ? "on" : "off")],
   [/ (tivi|tv) /, on => "dev_tv_" + (on ? "on" : "off")],
 ];
-function iconByName(name, on) {
-  const words = ` ${String(name || "").toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, " ").trim()} `;
-  return NAMED.find(([say]) => say.test(words))?.[1](on);
-}
+const wordsOf = name => ` ${String(name || "").toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, " ").trim()} `;
+const iconByName = (name, on) => NAMED.find(([say]) => say.test(wordsOf(name)))?.[1](on);
+/** As on the panel (DeviceModel.Shape): by its icon in HA, or by its name, since most people never set an icon. */
+const ceilingFan = a => String(a.icon || "").includes("ceiling-fan") || / (quat tran|ceiling fan) /.test(wordsOf(a.friendly_name));
 
 // The panel's own (IconMap.sensor), as far as the set here has them.
 const SENSOR_ICONS = {temperature: "sensor_temperature", humidity: "sensor_humidity", water: "sensor_humidity", moisture: "sensor_humidity", illuminance: "sensor_illuminance", carbon_dioxide: "sensor_co2",
@@ -167,7 +164,7 @@ export function iconFor(kind, state, id) {
     case "light": return lightIcon(id, on);
     case "cover": return a.device_class === "garage" ? "room_garage" : (COVER_ICONS[a.device_class] || "dev_curtain_") + (on ? "open" : "closed");
     case "climate": return on ? "dev_ac_on" : "dev_ac_off";
-    case "fan": return "dev_fan";
+    case "fan": return ceilingFan(a) ? "dev_ceiling_fan" : "dev_fan";
     case "humidifier": return "sensor_humidity";
     case "media_player": return a.device_class === "speaker" ? (on ? "dev_speaker_on" : "dev_speaker_off") : (on ? "dev_tv_on" : "dev_tv_off");
     case "lock": return on ? "dev_lock_locked" : "dev_lock_unlocked";
@@ -389,10 +386,20 @@ K.climate = (c, size) => {
   return `<div class="split"><div class="dialbox">${dial}</div><div class="col narrow">${nudge(1, true)}${nudge(-1, true)}</div><div class="col"><b class="nm">${esc(c.name)}</b><span class="st">${esc(room)}</span><div class="lbl">${esc(t("mode"))}</div>${modes(5)}` +
     (fans ? `<div class="lbl">${esc(t("fanSpeed"))}</div><div class="row chips">${fans}</div>` : "") + swing + "</div></div>";
 };
+// A fan is two drawings, one on the other: what stands still and the blades, which alone go round. The ceiling fan is seen from below. The same lines as on the panel (FanMark).
+const path = d => `<path d="${d}"/>`;
+const FANS = {
+  stand: [["M19 9.5A7 7 0 0 1 5 9.5A7 7 0 0 1 19 9.5Z", "M13.4 9.5A1.4 1.4 0 0 1 10.6 9.5A1.4 1.4 0 0 1 13.4 9.5Z", "M12 16.5L12 20.5", "M7.5 20.8L16.5 20.8"],
+    ["M12.39 8.05C10.66 6.76 10.66 4.07 12.68 3.88C14.76 3.82 14.84 6.64 13.47 8.65", "M13.06 10.56C15.04 9.71 17.37 11.06 16.53 12.89C15.54 14.73 13.06 13.39 12 11.2", "M10.55 9.89C10.3 12.03 7.97 13.38 6.8 11.72C5.7 9.95 8.1 8.47 10.53 8.65"]],
+  ceiling: [["M14.6 12A2.6 2.6 0 0 1 9.4 12A2.6 2.6 0 0 1 14.6 12Z"],
+    ["M14.4 11L19.6 9.9C21.2 9.6 22.4 10.7 22.4 12C22.4 13.3 21.2 14.4 19.6 14.1L14.4 13", "M13 14.4L14.1 19.6C14.4 21.2 13.3 22.4 12 22.4C10.7 22.4 9.6 21.2 9.9 19.6L11 14.4",
+      "M9.6 13L4.4 14.1C2.8 14.4 1.6 13.3 1.6 12C1.6 10.7 2.8 9.6 4.4 9.9L9.6 11", "M11 9.6L9.9 4.4C9.6 2.8 10.7 1.6 12 1.6C13.3 1.6 14.4 2.8 14.1 4.4L13 9.6"]],
+};
+const fanMark = (ceiling, size) => FANS[ceiling ? "ceiling" : "stand"].map((lines, i) => stroked(["1.75", lines.map(path).join("")], size, i ? " blades" : "")).join("");
 K.fan = (c, size) => {
-  const a = c.state.attributes, t = k => word(k, c.lang), pct = c.on ? clamp(num(a.percentage, 100), 0, 100) : 0;
+  const a = c.state.attributes, t = k => word(k, c.lang), pct = c.on ? clamp(num(a.percentage, 100), 0, 100) : 0, ceiling = ceilingFan(a);
   const stepPct = a.percentage_step || 20, steps = clamp(Math.round(100 / stepPct), 1, 6), level = Math.round(pct / (100 / steps));
-  const spin = px => `<span class="spin${c.on ? " on" : ""}" style="--spd:${c.on ? (1.6 - level / steps * 1.25).toFixed(2) : 0}s">${svg("dev_fan", px)}</span>`;
+  const spin = px => `<span class="spin${c.on ? " on" : ""}${ceiling ? " ceiling" : ""}" style="--spd:${c.on ? (1.6 - level / steps * 1.25).toFixed(2) : 0}s">${fanMark(ceiling, px)}</span>`;
   const row = `<div class="row steps">${Array.from({length: steps}, (_, i) => i + 1).map(i => btn("mini" + (c.on && i <= level ? " sel" : ""), String(i), word("level", c.lang, i) + " · " + c.name,
     "fan.set_percentage", {percentage: Math.round(i * 100 / steps)})).join("")}</div>`;
   if (size === "s") return `<span class="ic">${spin(24)}</span>${more(c.lang, c.id)}${foot(c)}`;

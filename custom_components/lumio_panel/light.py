@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import LumioConfigEntry
 from .entity import LumioEntity
+from .entries import is_tuya
 
 PARALLEL_UPDATES = 0
 
@@ -20,6 +21,9 @@ async def async_setup_entry(
     entry: LumioConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    if is_tuya(entry):
+        entry.runtime_data.async_add("light", async_add_entities)
+        return
     async_add_entities([LumioBacklight(entry.runtime_data.coordinator, "backlight")])
 
 

@@ -11,10 +11,21 @@ Mở tệp này khi: khách muốn màn báo khi có chuyện, đọc thành ti�
 | Chỉ ghi vào danh sách, không kêu | `priority: silent` | màn có hỗ trợ |
 | Đọc thành tiếng | `lumio_panel.speak`, hoặc `tts.speak` tới loa của màn | mọi bản |
 | Chữ lớn giữa màn, chờ có người chạm Đã xem | **Nhắn chữ** trên màn hoặc ở trang Màn Lumio | 1.2.0 |
+| Báo cho cả nhà: các màn hiện chữ lớn và đọc to | Nói "thông báo cả nhà …" với một màn, hoặc `lumio_panel.broadcast` | 1.2.0, tiện ích 0.9.0 |
 | Nói chuyện hai chiều | **Gọi phòng** | 1.2.1, cả hai màn |
 | Hiện camera | `lumio_panel.show_camera` | màn có hỗ trợ |
 
 `tag` giống nhau thì thông báo sau thay thông báo trước, ví dụ `door.front`. Đừng dùng `critical` cho chuyện thường: nó kêu cả trong giờ đêm.
+
+## Thông báo cho cả nhà
+
+Cần tiện ích 0.9.0. Nói với màn: "thông báo cả nhà xuống ăn cơm", "nhắn cho phòng bếp là tôi về muộn". Màn đang nghe câu đó không nhận lại. Cần đã cài trợ lý giọng nói; dùng hành động `lumio_panel.broadcast` thì không cần.
+
+- Màn có người đang nói với trợ lý thì đợi rồi mới đọc; đang gọi phòng thì chỉ hiện chữ.
+- Loa trợ lý của hãng khác, nếu đọc được thông báo, cũng đọc câu này.
+- Trợ lý trả lời "Bếp chưa có màn Lumio nào để nhắn": màn chưa gán khu vực Bếp. Gán ở trang thiết bị của màn.
+- Câu "broadcast" có sẵn của Home Assistant không tới màn Lumio. Dùng câu hoặc hành động ở trên.
+- Nghe chữ mà không có tiếng: chưa có bộ đọc giọng nào, hoặc âm lượng màn bằng 0.
 
 ## Gọi phòng
 
@@ -37,3 +48,13 @@ Tự động hóa: khi nút chuông được bấm thì bật màn, mở camera,
 ## Báo khói, gas, rò nước
 
 Luôn hiện trên màn, kể cả khi cảm biến chưa có phòng. Đây là lớp nhắc thêm, **không thay cho thiết bị báo cháy có còi riêng**.
+
+Từ tiện ích 0.9.0 và ứng dụng 1.2.1, báo động lặp lại tới khi có người bấm **Đã biết**:
+- Mọi màn sáng lên và kêu, kể cả đang ở màn chờ hay trong giờ im lặng. Điện thoại dùng app Home Assistant nhận tin nhiều lần, có nút Đã biết. Bấm ở một chỗ là cả nhà ngừng.
+- **Đã biết chỉ tắt tiếng, không có nghĩa là hết nguy hiểm.** Nhắc khách đi xem chỗ báo trước. Có khói, có mùi gas: ra ngoài, gọi 114.
+- Cảm biến im hơn một phút rồi báo lại thì mọi thứ kêu lại.
+- Chọn cảm biến, điện thoại và bấm thử: trang Màn Lumio › **Báo khói, gas, rò nước**, chỉ quản trị viên. Bấm thử thì mọi màn kêu to, hỏi khách trước.
+- Mặc định bật với mọi cảm biến khói, gas, CO, nước; trừ cảm biến mưa, đất, cây, vườn.
+- Tắt riêng một màn: Cài đặt › Âm thanh trên màn đó.
+- Màn có ứng dụng cũ hơn 1.2.1 chỉ hiện một thông báo đỏ.
+- Cảm biến không có trong danh sách: loại thiết bị (`device_class`) phải là khói, gas, khí CO hoặc độ ẩm (rò nước). Đổi ở phần cài đặt của thực thể.

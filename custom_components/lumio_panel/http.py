@@ -24,6 +24,7 @@ from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
 
 from . import backup_store, manifest_store, packs, screensaver, wallpaper
 from .const import CONF_CHANNEL, CONF_GITHUB_TOKEN, DOMAIN, ROM_CHANNELS
+from .entries import panel_entries
 from .firmware import source_name, store_roots
 from .fleet import FleetRelayView
 
@@ -70,9 +71,7 @@ def _source(hass: HomeAssistant, channel: str, remote: str | None) -> str:
     sources: set[str] = set()
     matches: set[str] = set()
     address = _address(remote)
-    entries = hass.config_entries.async_entries(
-        DOMAIN, include_ignore=False, include_disabled=False
-    )
+    entries = panel_entries(hass, include_ignore=False, include_disabled=False)
     for entry in entries:
         if (
             channel not in ("voice", *ROM_CHANNELS)
@@ -313,8 +312,8 @@ class BackupView(HomeAssistantView):
         if not _PANEL_ID.fullmatch(panel_id) or not any(
             entry.data.get("device_id") == panel_id
             and entry.data.get("panel_user_id") == user.id
-            for entry in hass.config_entries.async_entries(
-                DOMAIN, include_ignore=False, include_disabled=False
+            for entry in panel_entries(
+                hass, include_ignore=False, include_disabled=False
             )
         ):
             raise web.HTTPNotFound
@@ -389,8 +388,8 @@ def _screensaver_entry(hass: HomeAssistant, panel_id: str) -> Any:
     return next(
         (
             entry
-            for entry in hass.config_entries.async_entries(
-                DOMAIN, include_ignore=False, include_disabled=False
+            for entry in panel_entries(
+                hass, include_ignore=False, include_disabled=False
             )
             if entry.unique_id == panel_id
         ),
@@ -529,9 +528,7 @@ def _pack_store(request: web.Request) -> packs.PackStore:
     user = request[KEY_HASS_USER]
     if not user.is_admin and not any(
         entry.data.get("panel_user_id") == user.id
-        for entry in hass.config_entries.async_entries(
-            DOMAIN, include_ignore=False, include_disabled=False
-        )
+        for entry in panel_entries(hass, include_ignore=False, include_disabled=False)
     ):
         raise web.HTTPForbidden
     store: packs.PackStore = hass.data[packs.DATA_KEY]

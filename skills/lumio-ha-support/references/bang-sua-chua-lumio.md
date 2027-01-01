@@ -2,7 +2,7 @@
 
 Mở tệp này khi: Home Assistant hiện một mục sửa chữa của Lumio Panel. Tệp dài: tìm bằng mã hoặc vài chữ trong câu, đừng đọc hết.
 
-Lấy từ tiện ích 0.8.1.
+Lấy từ tiện ích 0.9.0.
 Chữ trong ngoặc nhọn là chỗ Home Assistant điền tên màn, số bản.
 
 ## {name}: một panel khác đang ở {host} · wrong_device
@@ -112,3 +112,9 @@ Trợ lý đang đọc bằng giọng qua Internet. Piper là ứng dụng của
 “Okay Nabu” needs openWakeWord
 
 Đã bật câu gọi cho một máy Lumio, nhưng Home Assistant này chưa có gì để nghe câu gọi. Bản cài đặt này không có kho ứng dụng: hãy chạy openWakeWord bằng container rồi thêm vào bằng tích hợp **Wyoming Protocol**. Lumio tự dùng khi có. Trong lúc chờ, dùng nút micro trên máy.
+
+## {name} nhận kết nối nhưng không trả lời · tuya_silent
+
+{name} accepts a connection but does not answer
+
+Lumio nối được tới {name} trong mạng nhà nhưng thiết bị không trả lời. Thường do một trong hai lý do: - Thiết bị vừa được ghép lại trong app Tuya nên khóa đã đổi. Mở `Cài đặt › Thiết bị & dịch vụ › Lumio Panel`, ở mục Tuya chọn **Cấu hình lại** và quét lại mã. - LocalTuya, Tuya Local hoặc một app khác đang giữ kết nối. Tắt bên đó, vì phần lớn thiết bị chỉ nhận một kết nối. Thông báo này tự mất khi thiết bị trả lời lại.

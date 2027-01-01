@@ -21,9 +21,11 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from . import inverter_entities, self_test
 from .const import DOMAIN
 from .coordinator import LumioConfigEntry, LumioCoordinator
 from .entity import LumioControlEntity, LumioEntity, discover_controls, panel_time
+from .entries import is_tuya
 
 SENSORS = (
     SensorEntityDescription(
@@ -70,6 +72,12 @@ REPORTED = (
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
+    SensorEntityDescription(
+        key=self_test.STATE,  # C-062
+        device_class=SensorDeviceClass.ENUM,
+        options=[*self_test.MARKS, self_test.NEVER],
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
 )
 _STATE_KEY = {"voltage": "voltage_mv", "wifi_signal": "wifi_rssi"}
 # C-013: what a sensor of the panel measures, by driver type. The same names on all
@@ -92,6 +100,9 @@ async def async_setup_entry(
     entry: LumioConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    if is_tuya(entry):
+        entry.runtime_data.async_add("sensor", async_add_entities)
+        return
     discover_controls(
         entry, async_add_entities, LumioSSID, {"wifi_ssid": ("set_wifi", "wifi_ssid")}
     )
@@ -139,6 +150,7 @@ async def async_setup_entry(
     discover_zones()
     entry.async_on_unload(coordinator.async_add_listener(discover_zones))
     async_add_entities(LumioSensor(coordinator, desc) for desc in SENSORS)
+    inverter_entities.async_setup_sensors(entry, async_add_entities)  # C-068
     pending = {desc.key: desc for desc in REPORTED}
 
     @callback
@@ -146,12 +158,17 @@ async def async_setup_entry(
         found = [
             desc
             for key, desc in pending.items()
-            if coordinator.data.get(_STATE_KEY.get(key, key)) is not None
+            if _STATE_KEY.get(key, key) in coordinator.data
         ]
         for desc in found:
             del pending[desc.key]
         if found:
-            async_add_entities(LumioSensor(coordinator, desc) for desc in found)
+            async_add_entities(
+                (LumioSelfTest if desc.key == self_test.STATE else LumioSensor)(
+                    coordinator, desc
+                )
+                for desc in found
+            )
 
     discover_reported()
     if pending:
@@ -210,6 +227,29 @@ class LumioSensor(LumioEntity, SensorEntity):
                 return None
             return stamp if stamp.tzinfo is not None else None
         return value
+
+
+class LumioSelfTest(LumioSensor):
+    """C-062: how the last test on the panel went, with every part of it."""
+
+    @property
+    def _last(self) -> dict[str, Any] | None:
+        last: dict[str, Any] | None = self.coordinator.data.get(self_test.STATE)
+        return last
+
+    @property
+    def native_value(self) -> str | None:
+        if self_test.STATE not in self.coordinator.data:
+            return None
+        return self._last["result"] if self._last else self_test.NEVER
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        return self._last and {
+            "tested_at": panel_time(self._last["at"]),
+            "seconds": self._last["took"],
+            "parts": self._last["parts"],
+        }
 
 
 class LumioSSID(LumioControlEntity, SensorEntity):

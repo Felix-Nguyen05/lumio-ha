@@ -1,0 +1,17 @@
+# Lumio · thông báo cho cả nhà bằng giọng nói (C-066).
+# Chép vào /config/custom_sentences/vi/ rồi tải lại "Conversation" (hoặc khởi động lại HA).
+# Các màn khác hiện chữ lớn và đọc to. Màn đang nghe câu này thì không.
+language: vi
+intents:
+  LumioBroadcast:
+    data:
+      - sentences:
+          - "(<bao>|bảo|báo|nói|nói với) <ca_nha> [biết] [là|rằng] {lumio_message:message}"
+          - "<bao> [<nhan_toi>] [phòng] {area} [biết] [là|rằng] {lumio_message:message}"
+lists:
+  lumio_message:
+    wildcard: true
+expansion_rules:
+  bao: "([phát|đọc] thông báo|nhắn [tin]|báo tin)"
+  nhan_toi: "(cho|tới|đến|sang|qua|xuống|lên|vào|ra|về)"
+  ca_nha: "[<nhan_toi>] (cả nhà|mọi người [trong nhà|ở nhà]|(tất cả|mọi) [các] (phòng|màn [hình]))"

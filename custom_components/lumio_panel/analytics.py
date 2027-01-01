@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
-"""PLAN-048: consented panel analytics and user feedback, sent to the owner's relay.
+"""PLAN-048, C-064: consented usage counts and user feedback, sent to the Lumio server.
 
 Nothing leaves HA unless a panel consented (analytics) or a user pressed Send
 (feedback). The integration holds no write secret: each install signs with its
-own Ed25519 key and the relay keeps the GitHub App key.
+own Ed25519 key and the server keeps the key of the private repository.
 """
 
 import base64
@@ -80,6 +80,9 @@ _PROBLEM_EVERY = 24 * 3600
 _PROMPT_AFTER = 3 * 24 * 3600
 _BACKOFF = (3600, 4 * 3600, 12 * 3600, 24 * 3600)
 _HTTP_TIMEOUT = 20
+_MAX_PANELS = 16  # of one report; the server refuses more
+# The server will never take this one: it is not away, the report is not good.
+_REFUSED = frozenset({"http_400", "http_413", "http_422"})
 FEEDBACK_KINDS = ("bug", "idea", "rating")
 # Only these state readings go with feedback, to say which build had the problem.
 _VERSION_KEYS = ("app_version", "core_version", "rom_version")
@@ -105,10 +108,12 @@ def _new_identity() -> dict[str, str]:
 
 
 def _merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
-    """Sum counters per day; versions, enums and peak readings keep latest/max."""
+    """Sum counters per day; versions, enums, choices and peaks keep latest/max."""
     out = dict(old)
     for key, value in new.items():
-        if isinstance(value, dict):
+        if key == "choices":
+            out[key] = value
+        elif isinstance(value, dict):
             counts = dict(out.get(key) or {})
             for name, count in value.items():
                 counts[name] = counts.get(name, 0) + count
@@ -125,7 +130,7 @@ def _merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
 def sign_request(
     private_key: bytes, install_id: str, method: str, path: str, body: bytes
 ) -> dict[str, str]:
-    """Headers the relay verifies; the public key registers the install on first use."""
+    """Headers the server verifies; the first report registers the public key."""
     key = Ed25519PrivateKey.from_private_bytes(private_key)
     stamp = str(int(_now()))
     digest = hashlib.sha256(body).hexdigest()
@@ -157,6 +162,10 @@ class Analytics:
             data.setdefault(key, {})
         data.setdefault("pending_deletes", [])
         data.setdefault("prompted", [])
+        if data.get("policy") != POLICY_VERSION:
+            # Collected under other words than those of today: it goes nowhere.
+            data.update(policy=POLICY_VERSION, days={}, crashes={})
+            await self.hass.async_add_executor_job(self._remove_outbox, "analytics")
         self.data = data
         self._save()
 
@@ -319,7 +328,8 @@ class Analytics:
             or (self.allowed(device_id, CRASH) and self.data["crashes"].get(device_id))
         ]
 
-    def analytics_bundle(self, version: str) -> dict[str, Any] | None:
+    def analytics_bundles(self, version: str) -> list[dict[str, Any]]:
+        """One report for every sixteen panels that have something to tell."""
         panels: list[dict[str, Any]] = []
         for device_id in self._bundle_devices():
             days = (
@@ -339,17 +349,22 @@ class Analytics:
                         "crashes": crashes,
                     }
                 )
-        if not panels:
-            return None
-        return {**self._base("analytics", version), "panels": panels}
+        return [
+            {
+                **self._base("analytics", version),
+                "panels": panels[first : first + _MAX_PANELS],
+            }
+            for first in range(0, len(panels), _MAX_PANELS)
+        ]
 
     async def _post(
         self, method: str, path: str, body: bytes, key: dict[str, Any] | None
     ) -> bool:
         identity = key or self.data["identity"]
         headers = {
-            "Content-Type": "application/json",
-            "Content-Encoding": "gzip",
+            # Not Content-Encoding: a proxy could unpack it, and the signature
+            # is of the packed body.
+            "Content-Type": "application/gzip",
             **sign_request(
                 base64.b64decode(identity["private_key"]),
                 identity["install_id"],
@@ -416,7 +431,10 @@ class Analytics:
         for path in files:
             body = await self.hass.async_add_executor_job(path.read_bytes)
             if not await self._post("POST", "/v1/report", body, None):
-                return
+                if self.data["last_error"] not in _REFUSED:
+                    return
+                if "-analytics-" not in path.name:
+                    continue  # the words of a person: there to be sent by hand
             await self.hass.async_add_executor_job(path.unlink)
         for pending in list(self.data["pending_deletes"]):
             url = f"/v1/install/{pending['install_id']}"
@@ -516,7 +534,7 @@ class Analytics:
         self, entries: list[LumioConfigEntry], everything: bool
     ) -> None:
         """Wipe panels' data here and on the panel; `everything` also asks the
-        relay to delete this install and starts a new identity."""
+        server to delete this install and starts a new identity."""
         for entry in entries:
             # unique_id is the Link device id; callers pass only entries with one.
             self.wipe_local(cast(str, entry.unique_id))
@@ -549,14 +567,18 @@ class Analytics:
             self.data["retry_at"] = now + _BACKOFF[step] if failed else 0
         if now >= self.data.get("next_daily", 0):
             self.data["next_daily"] = now + random.uniform(20, 28) * 3600
-            sent = self._bundle_devices()
-            bundle = self.analytics_bundle(await self._version())
-            if bundle is not None and await self.async_send(bundle):
-                for device_id in sent:
-                    if self.allowed(device_id):
-                        self.data["days"].pop(device_id, None)
-                    if self.allowed(device_id, CRASH):
-                        self.data["crashes"].pop(device_id, None)
+            bundles = self.analytics_bundles(await self._version())
+            # Handed over once: what cannot be sent now waits in the outbox, and the
+            # server adds up what it gets. Before the first await, so that a record
+            # that comes in meanwhile is not lost.
+            for device_id in self._bundle_devices():
+                if self.allowed(device_id):
+                    self.data["days"].pop(device_id, None)
+                if self.allowed(device_id, CRASH):
+                    self.data["crashes"].pop(device_id, None)
+            for bundle in bundles:
+                with contextlib.suppress(ValueError):  # a month of a hundred panels
+                    await self.async_send(bundle)
             await self.async_prune()
             await self._prompt(await self._version())
         self._save()

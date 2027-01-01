@@ -81,6 +81,7 @@ from .const import (
     ROMS_TOLD,
 )
 from .credentials import async_revoke
+from .entries import is_tuya, panel_entries
 from .firmware import valid_token
 from .frontend_setup import async_hint_dashboard, async_serve
 from .http import move_backup
@@ -88,6 +89,7 @@ from .manifest_store import voice_packs
 from .protocol import ENERGY_GROUPS, VOICE_SESSION
 from .services import SECURITY, send_control
 from .setup_flow import START, VOICE_ERRORS, WAKE_WORD, SetupSteps
+from .tuya_flow import TuyaSteps
 from .voice_guard import VOICE_UNLOCK
 from .voice_readers import AUTO
 from .voice_readers import options as voice_options
@@ -170,7 +172,7 @@ def _error(err: BaseException) -> str:
     return "unknown"
 
 
-class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class LumioConfigFlow(TuyaSteps, domain=DOMAIN):
     VERSION = 1
     MINOR_VERSION = 3
 
@@ -178,6 +180,11 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> LumioOptionsFlow:
         return LumioOptionsFlow()
+
+    @classmethod
+    @callback
+    def async_supports_options_flow(cls, config_entry: ConfigEntry) -> bool:
+        return not is_tuya(config_entry)
 
     def _endpoint(
         self, host: str, port: int, tls: bool, device_id: str | None = None
@@ -196,6 +203,8 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if user_input is None and panel_entries(self.hass, include_ignore=False):
+            return await self.async_step_add()
         errors = {}
         # Discovery flows keep the endpoint in extra context keys (set below).
         discovered: dict[str, dict[str, Any]] = {
@@ -298,6 +307,8 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Move a paired panel to a new address. The pinned identity must match."""
         entry = self._get_reconfigure_entry()
+        if is_tuya(entry):
+            return await self.async_step_tuya()
         errors = {}
         if user_input is not None:
             data = entry.data
@@ -362,6 +373,8 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_on_create_entry(self, result: ConfigFlowResult) -> ConfigFlowResult:
         """Go on with the questions that make everything work, in the same dialog."""
+        if is_tuya(result["result"]):
+            return result
         try:
             setup = await self.hass.config_entries.options.async_init(
                 result["result"].entry_id,
@@ -381,7 +394,7 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Offline Lumio entries a re-flashed panel (new Link id) may take over."""
         return [
             entry
-            for entry in self._async_current_entries(include_ignore=False)
+            for entry in panel_entries(self.hass, include_ignore=False)
             if entry.unique_id != self.unique_id
             and not (
                 entry.state is ConfigEntryState.LOADED
@@ -572,6 +585,8 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 class LumioOptionsFlow(SetupSteps):
     _battery: set[str]
+    _battery_meters = False  # the two fields of the battery are in the form
+    _own: dict[str, Any]
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -874,11 +889,23 @@ class LumioOptionsFlow(SetupSteps):
     ) -> ConfigFlowResult:
         """C-033: where the energy tiles get their data, for the whole house."""
         field = energy_roles.CONF_SOURCE
+        errors: dict[str, str] = {}
+        name = ""
+        own = energy_roles.own_sensors(self.hass)
         if user_input is not None:
+            meters = energy_roles.METER_FIELDS if self._battery_meters else ()
+            # Left empty, a field is not there: then it is no longer chosen.
+            own = {key: value for key, value in own.items() if key not in meters}
+            own |= {key: user_input[key] for key in meters if user_input.get(key)}
             if user_input[field] == energy_roles.MANUAL:
+                self._own = own
                 return await self.async_step_energy_roles_manual()
-            await energy_roles.async_save(self.hass, user_input[field])
-            return self.async_abort(reason="energy_roles_saved")
+            if problem := energy_roles.rejected(self.hass, own, meters):
+                wrong, error, name = problem
+                errors[wrong] = error
+            else:
+                await energy_roles.async_save(self.hass, user_input[field], own)
+                return self.async_abort(reason="energy_roles_saved")
         source = SelectSelector(
             SelectSelectorConfig(
                 options=[energy_roles.DASHBOARD, energy_roles.MANUAL],
@@ -887,9 +914,35 @@ class LumioOptionsFlow(SetupSteps):
             )
         )
         stored = energy_roles.stored_source(self.hass)
+        schema: dict[vol.Marker, Any] = {vol.Required(field, default=stored): source}
+        # The dashboard has no place for these two; without a battery nobody needs them.
+        now = None
+        if stored == energy_roles.DASHBOARD:
+            now = await energy_roles.async_meters(self.hass)
+        self._battery_meters = now is not None
+        if now is not None:
+            for key in energy_roles.METER_FIELDS:
+                schema[vol.Optional(key)] = self._energy_sensor(key)
         return self.async_show_form(
             step_id="energy_roles",
-            data_schema=vol.Schema({vol.Required(field, default=stored): source}),
+            data_schema=self.add_suggested_values_to_schema(vol.Schema(schema), own),
+            errors=errors,
+            description_placeholders={
+                "entity": name,
+                "volt_now": "—",
+                "amp_now": "—",
+                **(now or {}),
+            },
+        )
+
+    @staticmethod
+    def _energy_sensor(key: str) -> EntitySelector:
+        units = [*energy_roles.UNITS[key]]
+        return EntitySelector(
+            EntitySelectorConfig(
+                filter={"domain": "sensor", "unit_of_measurement": units},
+                multiple=key in energy_roles.MULTIPLE_FIELDS,
+            )
         )
 
     async def async_step_energy_roles_manual(
@@ -899,7 +952,7 @@ class LumioOptionsFlow(SetupSteps):
         name = ""
         own = user_input
         if own is None:
-            own = energy_roles.own_sensors(self.hass)
+            own = self._own
         elif problem := energy_roles.rejected(self.hass, own):
             field, error, name = problem
             errors[field] = error
@@ -918,22 +971,21 @@ class LumioOptionsFlow(SetupSteps):
             "battery_power",
             "battery_invert",
             "battery_soc",
+            "battery_voltage",
+            "battery_current",
             "battery_charge",
             "battery_discharge",
             "home_power",
             "home_energy",
         ):
-            units = energy_roles.UNITS.get(key)
             schema[vol.Optional(key)] = (
-                EntitySelector(
-                    EntitySelectorConfig(
-                        filter={"domain": "sensor", "unit_of_measurement": [*units]},
-                        multiple=key in energy_roles.MULTIPLE_FIELDS,
-                    )
-                )
-                if units
+                self._energy_sensor(key)
+                if key in energy_roles.UNITS
                 else BooleanSelector()
             )
+        meters: dict[str, str] = {}
+        if energy_roles.stored_source(self.hass) == energy_roles.MANUAL:
+            meters = await energy_roles.async_meters(self.hass) or {}
         return self.async_show_form(
             step_id="energy_roles_manual",
             data_schema=self.add_suggested_values_to_schema(vol.Schema(schema), own),
@@ -943,6 +995,9 @@ class LumioOptionsFlow(SetupSteps):
                 "battery_now": energy_roles.reading(
                     self.hass, own.get("battery_power")
                 ),
+                "volt_now": "—",
+                "amp_now": "—",
+                **meters,
                 "entity": name,
                 "max": str(ENERGY_GROUPS["solar"]),
             },

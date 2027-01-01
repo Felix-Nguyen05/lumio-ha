@@ -45,6 +45,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from . import panel_room
 from .const import DOMAIN
+from .entries import panel_entries
 from .firmware import API, headers
 
 if TYPE_CHECKING:
@@ -225,7 +226,7 @@ class OwnUpdate:
 @callback
 def _caller(hass: HomeAssistant, user: User) -> str | None:
     """Who asks: a panel, or an administrator. None: nobody who may."""
-    for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False):
+    for entry in panel_entries(hass, include_ignore=False):
         if entry.data.get("panel_user_id") == user.id:
             return panel_room.full_names(hass)[entry.entry_id]
     return (user.name or "Home Assistant") if user.is_admin else None

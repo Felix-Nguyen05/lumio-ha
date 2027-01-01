@@ -2,6 +2,18 @@
 
 Trợ lý `lumio-ha-support`. Bản mới nằm trên cùng. · Newest first.
 
+## 1.1.0 · 2027-01-01
+
+Tiếng Việt
+
+- Kho kiến thức theo tiện ích 0.9.0: báo khói, gas, rò nước tới khi bấm Đã biết, hẹn giờ bằng giọng nói, thông báo cho cả nhà, một hay nhiều biến tần Luxpower, thẻ Điện mặt trời tự sắp, thiết bị Tuya trong mạng nhà, tự kiểm tra máy và chụp màn hình.
+- Chọn đúng cảm biến năng lượng khi màn Lumio đọc thẳng biến tần.
+
+English
+
+- Knows Lumio Panel 0.9.0: smoke, gas and water alerts until somebody presses I know, timers by voice, telling everybody at home, one or more Luxpower inverters, a Solar tile you arrange yourself, Tuya devices inside the home network, the self test and the picture of the screen.
+- Picks the right energy sensors when a Lumio panel reads the inverter itself.
+
 ## 1.0.0 · 2027-01-01
 
 Tiếng Việt

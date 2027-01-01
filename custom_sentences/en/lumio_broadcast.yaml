@@ -1,0 +1,15 @@
+# Lumio · telling everybody at home with the voice (C-066).
+# Copy to /config/custom_sentences/en/ and reload "Conversation" (or restart HA).
+# The other panels show it in large letters and read it. The one that hears it does not.
+# The first sentence is Home Assistant's own, which reaches no Lumio panel.
+language: en
+intents:
+  LumioBroadcast:
+    data:
+      - sentences:
+          - "(broadcast|announce) [everywhere] [that] {lumio_message:message}"
+          - "tell (everybody|everyone) [at home|in the house] [that] {lumio_message:message}"
+          - "(broadcast|announce) (in|to) [the] {area} [that] {lumio_message:message}"
+lists:
+  lumio_message:
+    wildcard: true

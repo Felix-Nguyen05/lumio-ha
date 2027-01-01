@@ -31,6 +31,7 @@ from . import panel_room
 from .call_floor import Floor
 from .call_voice import StopWord
 from .const import DOMAIN
+from .entries import panel_entries
 from .protocol import CAP_CALL, MAX_SENDER
 from .services import check_control, panel_caps
 
@@ -286,7 +287,7 @@ _DATA: HassKey[_House] = HassKey(f"{DOMAIN}_calls")
 
 def _panel_of(hass: HomeAssistant, user_id: str) -> tuple[LumioConfigEntry, str] | None:
     """The panel whose account this is, and its device."""
-    for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False):
+    for entry in panel_entries(hass, include_ignore=False):
         if entry.data.get("panel_user_id") == user_id:
             device = panel_room.device_of(hass, entry)
             return (entry, device.id) if device else None
@@ -327,7 +328,7 @@ def others(
 ) -> Iterator[tuple[dict[str, Any], LumioConfigEntry]]:
     """Every panel but this one: how to show it, and whether it can be called."""
     full = panel_room.full_names(hass)
-    for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False):
+    for entry in panel_entries(hass, include_ignore=False):
         device = panel_room.device_of(hass, entry)
         if device is None or entry.entry_id == me.entry_id:
             continue

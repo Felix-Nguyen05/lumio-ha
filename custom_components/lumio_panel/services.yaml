@@ -5,6 +5,7 @@ install_rom:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
 set_layout:
   fields:
     device_id:
@@ -12,6 +13,7 @@ set_layout:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     layout:
       required: true
       example: '{"revision": 4, "style": "minimal"}'
@@ -24,6 +26,7 @@ set_screensaver:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     config:
       required: false
       example: '{"preset": "photo"}'
@@ -47,6 +50,7 @@ add_screensaver_image:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     media_content_id:
       required: true
       selector:
@@ -68,6 +72,7 @@ remove_screensaver_image:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     image_id:
       required: true
       example: h-0123456789abcdef.jpg
@@ -80,6 +85,7 @@ speak:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     message:
       required: true
       selector:
@@ -142,6 +148,7 @@ set_edit_visible:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     visible:
       required: true
       selector:
@@ -153,6 +160,7 @@ set_settings_visible:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     visible:
       required: true
       selector:
@@ -169,6 +177,7 @@ set_kiosk:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     enabled:
       required: true
       selector:
@@ -187,6 +196,7 @@ reset_pin:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
 reboot:
   fields:
     device_id:
@@ -194,6 +204,7 @@ reboot:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
 set_channel:
   fields:
     device_id:
@@ -201,6 +212,7 @@ set_channel:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     channel:
       required: true
       selector:
@@ -214,6 +226,7 @@ send_notification:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     message:
       required: true
       example: "Cửa trước mở 5 phút"
@@ -243,6 +256,7 @@ backup_config:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
 restore_config:
   fields:
     device_id:
@@ -250,6 +264,7 @@ restore_config:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     previous:
       required: false
       default: false
@@ -262,6 +277,7 @@ configure_voice:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     api_key:
       required: false
       selector:
@@ -327,6 +343,20 @@ configure_voice:
       example: '{"follow_up": true, "follow_up_window_s": 8, "end_silence_ms": 700, "max_turns": 10, "session_idle_s": 60, "chime": true}'
       selector:
         object: {}
+broadcast:
+  fields:
+    message:
+      required: true
+      selector:
+        text:
+          multiline: false
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: lumio_panel
+          model: Lumio Panel
+          multiple: true
 end_voice_session:
   fields:
     device_id:
@@ -334,6 +364,7 @@ end_voice_session:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
 alarm_disarm:
   fields:
     entity_id:
@@ -346,6 +377,7 @@ alarm_disarm:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
 show_camera:
   fields:
     device_id:
@@ -353,6 +385,7 @@ show_camera:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     entity_id:
       required: true
       selector:
@@ -366,6 +399,7 @@ send_feedback:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     text:
       required: true
       selector:
@@ -397,6 +431,7 @@ delete_analytics_data:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
 # PLAN-050 B11 (C-012): simple mode with 4–6 owner-picked tiles.
 set_simple_mode:
   fields:
@@ -405,6 +440,7 @@ set_simple_mode:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     enabled:
       required: true
       selector:
@@ -433,6 +469,7 @@ set_maintenance:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     enabled:
       required: true
       selector:
@@ -453,6 +490,7 @@ set_card_tap:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     groups:
       required: false
       example: '{"switch": false}'
@@ -470,6 +508,7 @@ set_wallpaper:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     type:
       required: false
       selector:
@@ -513,6 +552,7 @@ add_wallpaper_image:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     media_content_id:
       required: false
       selector:
@@ -539,6 +579,7 @@ remove_wallpaper_image:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     image_id:
       required: true
       example: h-0123456789abcdef.jpg
@@ -551,11 +592,13 @@ copy_settings:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     target_device_id:
       required: true
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
           multiple: true
     parts:
       required: false
@@ -585,6 +628,7 @@ undo_copy:
       selector:
         device:
           integration: lumio_panel
+          model: Lumio Panel
     force:
       required: false
       default: false

@@ -14,6 +14,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 
 from .const import DOMAIN
+from .entries import panel_entries
 
 if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry
@@ -43,7 +44,7 @@ def room(hass: HomeAssistant, entry: LumioConfigEntry) -> ar.AreaEntry | None:
 def labels(hass: HomeAssistant) -> dict[str, dict[str, str | None]]:
     """Entry id -> how to name the panel: as the owner did, and never two alike."""
     names = {}
-    for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False):
+    for entry in panel_entries(hass, include_ignore=False):
         device, area = device_of(hass, entry), room(hass, entry)
         name = (device and (device.name_by_user or device.name)) or entry.title
         names[entry] = (name, area.name if area else None)
@@ -71,6 +72,23 @@ def full_names(hass: HomeAssistant) -> dict[str, str]:
             for entry_id, found in labels(hass).items()
         )
     }
+
+
+def _plain(text: str) -> str:
+    """Without "room", which one says and the other writes, or the other way round."""
+    words = " ".join(text.casefold().split())
+    return words.removeprefix("phòng ").removesuffix(" room")
+
+
+@callback
+def is_meant(
+    hass: HomeAssistant, entry: LumioConfigEntry, name: str, said: str
+) -> bool:
+    """What was said is the name of the panel, or of its room."""
+    names = {name}
+    if area := room(hass, entry):
+        names |= {area.name, *(a for a in area.aliases if isinstance(a, str))}
+    return _plain(said) in map(_plain, names)
 
 
 @callback

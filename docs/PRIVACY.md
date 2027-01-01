@@ -1,30 +1,35 @@
 # Lumio privacy policy
 
-`policy_version: 1` · effective 2026-12-01 · [Tiếng Việt](PRIVACY.vi.md)
+`policy_version: 2` · effective 2027-01-01 · [Tiếng Việt](PRIVACY.vi.md)
 
 Lumio is a Home Assistant panel by Felix Nguyễn (Nguyễn Tiến Thành). This policy covers three things: **anonymous analytics** (only if you agree), **feedback** (only when you press Send) and **registering your panel with Lumio** (only if you turn it on, from Lumio 1.0.0).
 
 ## Your choice
 - The panel asks once during setup: **Agree** or **Do not agree**. Nothing is preselected and nothing is collected until you choose.
 - You can turn sharing off at any time in the panel's Settings › System › PIN and privacy (Lumio 1.1.1 or earlier: Settings › Device info) or with the Home Assistant switch *Send periodic usage stats*. Home Assistant can turn it off, but it can only turn it back on for the same policy version you already accepted on the panel.
-- If the analytics part changes, its version goes up and the panel asks again. Home Assistant stops sending until you agree to the new version.
+- If the analytics part changes, its version goes up and the panel asks again. The panel stops counting and Home Assistant stops sending until you agree to the new version. Figures gathered under version 1 are not sent: the panel and Home Assistant delete what they still hold.
 - Feedback is separate: each press of Send is one consent, even with analytics off. Without analytics, only what you wrote and the version numbers are sent.
 
 ## What is collected (only with consent)
-- A random install ID for your Home Assistant and a panel ID derived from it. Neither reveals a serial number or MAC address.
-- Versions: app, core, ROM, board (J2/J3), Home Assistant, integration, language.
+- A random install ID for your Home Assistant and a panel ID derived from it. Neither reveals a serial number or MAC address, and neither is linked to the registration of a panel.
+- Versions: app, core, ROM, panel model (V1s Ver 1, V1s Ver 2, P1 Ver 1, P1 Ver 2), Home Assistant, integration, language.
 - Daily totals: uptime, screen-on minutes, restarts, Link reconnects and offline minutes, Wi-Fi signal band, free memory, peak temperature, overheat count.
-- Daily usage counts: which page types were opened (home, room, scenes…), card taps per device **type** (light, switch…), scene runs, voice sessions and error codes, minutes of camera and screensaver, settings opens.
+- Daily usage counts: which kinds of pages were opened (home, a room, scenes…) and which Settings pages, card taps per device **type** (light, switch…), scene runs, minutes of camera and screensaver, how often the pull-down was opened.
+- Voice assistant: number of sessions, error codes, whether Home Assistant handled the sentence or the AI was asked, and how long the answer took.
+- Features used or left unfinished, as daily counts only: editing cards, editing the pull-down, trying and using a theme, changing the text, picking the voice of the assistant, calls between panels, the self test, the guided tour.
+- Which options are on, yes or no only: a theme or text other than the default, wake word, night mode, seasonal themes, simple mode, calls, automatic updates, tap sounds off, motion off, screensaver off.
 - Errors: app crash type and the Lumio/Android/Java stack frames (never the error message), "not responding" counts, update result codes.
 - Logs, only when you tick "Attach logs" on a feedback: recent warnings from Lumio and from the Lumio Home Assistant integration.
 
-## What analytics and feedback never collect
-Pictures, camera frames, video, sound or recordings, voice text, notification text, screenshots; IP, MAC, Wi-Fi names, your Home Assistant address, tokens, PINs, passwords, keys, serial numbers, IMEI, Android ID; device names, entity IDs, area or room names, people's names; location, time zone, calendars, contacts; your layouts and templates; logs of other apps or the system.
+## What analytics never collect
+Pictures, camera frames, video, sound or recordings, voice text, notification text, screenshots; IP, MAC, Wi-Fi names, your Home Assistant address, tokens, PINs, passwords, keys, serial numbers, IMEI, Android ID; device names, entity IDs, area or room names, people's names; the time of any single tap; location, time zone, calendars, contacts; your layouts and templates; logs of other apps or the system.
 
 Before anything is stored or sent, the panel and Home Assistant both remove IP and MAC addresses, emails, phone numbers, URLs, tokens, Wi-Fi names, file paths and entity IDs from free text and logs, and drop any field not on the list above.
 
+Feedback is text you write yourself, so it can hold names or details you put in it. The items above are masked automatically in your text and in the logs you attach, but masking by pattern can miss some, such as the name of a person or a room. Leave out anything you do not want to send.
+
 ## Where your voice goes
-The voice assistant works only after a Google AI Studio key is set up in Home Assistant. Nothing you say reaches Lumio's author; if you agreed to analytics, only the number of voice sessions and their error codes are counted.
+The voice assistant works only after a Google AI Studio key is set up in Home Assistant. Nothing you say reaches Lumio's author; if you agreed to analytics, only the number of voice sessions, their error codes and the waiting time are counted.
 
 | Step | Where it goes |
 |---|---|
@@ -42,15 +47,23 @@ If you choose other engines for the Lumio pipeline in Home Assistant, those engi
 - Announcements sent to a panel may be read by Home Assistant's default speech engine, which can be a cloud one.
 - What Google does with the data follows [Google's terms](https://aistudio.google.com/docs/terms), which differ between free and paid keys. To stop sending it, remove the Google Gemini entry in Home Assistant.
 
+## Screen pictures and the self test
+- An administrator of your Home Assistant can take a picture of the panel's screen (app and integration after 1.2.1). Each press takes one picture. PIN entry, pairing codes, the code that adds the panel to an account and password fields are covered on the panel itself, before anything is sent. The panel shows a notice after each picture.
+- The picture goes straight to your Home Assistant and stays in its memory only: a new one replaces the old one, and restarting Home Assistant removes it. It is never sent to Lumio. Any Home Assistant user who can see that image entity can see the picture.
+- The self test opens the speaker, microphone and camera while it runs. Sound and pictures are neither kept nor sent; Home Assistant only receives the result of each part.
+
 ## Why
-To find and fix bugs and to decide what to improve. Not for advertising, not sold, not shared.
+To find and fix bugs and to decide what to improve. The author of Lumio reads it, and so does Claude, an AI assistant by Anthropic that works for the author. Not for advertising, not sold, not shared with anyone else.
 
 ## Where it goes and how long
 1. The panel keeps at most 256 KB for up to 7 days.
 2. Your Home Assistant keeps at most 5 MB for up to 30 days (`.storage/lumio_panel.analytics`, `/config/lumio_panel/feedback/`).
-3. Once a day, Home Assistant sends the totals to the author's relay (a Cloudflare Worker), which stores them in a **private** GitHub repository only the author can read. Raw daily totals are deleted after **30 days**; problem reports and feedback after **90 days**.
+3. Once a day, Home Assistant sends the daily totals to the Lumio server (`lumio.felixnguyen.tech`). The daily figures of each panel are deleted after about **30 days**. After that only weekly totals of all homes together and the kinds of errors remain, without any home or panel ID, for at most **24 months**. Feedback you send, with the logs if you attached them, is deleted after **90 days**.
+4. The server writes the tables of totals and the feedback to a **private** GitHub repository for the author and Claude to read. The tables carry no home or panel ID. GitHub itself may keep old copies inside that repository for a time Lumio cannot set.
 
-If the relay cannot be reached, reports wait in the outbox. You can download them from the Lumio dashboard (Feedback › Download unsent reports) and send them yourself.
+The server sees the IP address of your home network when it receives a report but does not store it with the figures. It keeps only a hashed form for one to two days, to stop abuse. The connection passes through Cloudflare, which sees the IP address and could technically read the figures. GitHub and Claude are services in the United States.
+
+If the server cannot be reached, reports wait in the outbox. You can download them from the Lumio dashboard (Feedback › Download unsent reports) and send them yourself.
 
 ## Registering your panel with Lumio
 
@@ -71,7 +84,7 @@ When it is on, unlike analytics, the data sent **identifies your panel**. It is 
 
 ## Delete your data
 - Turning sharing off deletes the panel's buffer and that panel's data in Home Assistant.
-- The action `lumio_panel.delete_analytics_data` (or "Delete collected data" on the panel) deletes local data. Without a panel chosen it also asks the relay to delete everything for your install and starts a new anonymous ID.
+- The action `lumio_panel.delete_analytics_data` (or "Delete collected data" on the panel) deletes local data. Without a panel chosen it also asks the Lumio server to delete the daily figures and the feedback of your home, and starts a new anonymous ID. The weekly totals and the kinds of errors carry no ID, so they cannot be told apart and stay until their 24 months are over.
 
 ## Legal basis
 Your free, specific, informed and withdrawable consent (Vietnam Law on Personal Data Protection 91/2025/QH15, in force since 2026-01-01; compatible with GDPR article 7).

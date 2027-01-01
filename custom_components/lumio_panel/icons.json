@@ -1,5 +1,10 @@
 {
   "entity": {
+    "assist_satellite": {
+      "assistant": {
+        "default": "mdi:account-voice"
+      }
+    },
     "select": {
       "theme": {
         "default": "mdi:palette"
@@ -241,16 +246,113 @@
       "update_checked_at": {
         "default": "mdi:cloud-check-outline"
       },
+      "self_test": {
+        "default": "mdi:clipboard-check-outline",
+        "state": {
+          "check": "mdi:clipboard-alert-outline",
+          "fail": "mdi:clipboard-remove-outline"
+        }
+      },
       "power_mode": {
         "default": "mdi:power-plug"
       },
       "voltage": {
         "default": "mdi:sine-wave"
+      },
+      "inverter_status": {
+        "default": "mdi:solar-power-variant"
+      },
+      "inverter_solar_power": {
+        "default": "mdi:solar-power"
+      },
+      "inverter_solar_1_power": {
+        "default": "mdi:solar-panel"
+      },
+      "inverter_solar_2_power": {
+        "default": "mdi:solar-panel"
+      },
+      "inverter_solar_3_power": {
+        "default": "mdi:solar-panel"
+      },
+      "inverter_solar_today": {
+        "default": "mdi:white-balance-sunny"
+      },
+      "inverter_solar_total": {
+        "default": "mdi:white-balance-sunny"
+      },
+      "inverter_grid_power": {
+        "default": "mdi:transmission-tower"
+      },
+      "inverter_bought_today": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "inverter_bought_total": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "inverter_sold_today": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "inverter_sold_total": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "inverter_battery_power": {
+        "default": "mdi:home-battery"
+      },
+      "inverter_battery_capacity": {
+        "default": "mdi:battery-high"
+      },
+      "inverter_battery_health": {
+        "default": "mdi:battery-heart-variant"
+      },
+      "inverter_charged_today": {
+        "default": "mdi:battery-arrow-up"
+      },
+      "inverter_charged_total": {
+        "default": "mdi:battery-arrow-up"
+      },
+      "inverter_discharged_today": {
+        "default": "mdi:battery-arrow-down"
+      },
+      "inverter_discharged_total": {
+        "default": "mdi:battery-arrow-down"
+      },
+      "inverter_home_power": {
+        "default": "mdi:home-lightning-bolt"
+      },
+      "inverter_home_today": {
+        "default": "mdi:home-lightning-bolt-outline"
+      },
+      "inverter_home_total": {
+        "default": "mdi:home-lightning-bolt-outline"
+      },
+      "inverter_backup_power": {
+        "default": "mdi:power-plug-battery"
+      },
+      "inverter_backup_today": {
+        "default": "mdi:power-plug-battery-outline"
+      },
+      "inverter_backup_total": {
+        "default": "mdi:power-plug-battery-outline"
+      },
+      "inverter_inverter_power": {
+        "default": "mdi:current-ac"
+      },
+      "inverter_rectifier_power": {
+        "default": "mdi:battery-charging"
+      },
+      "inverter_fault": {
+        "default": "mdi:alert-octagon-outline"
+      },
+      "inverter_warning": {
+        "default": "mdi:alert-outline"
       }
     },
     "button": {
       "wake": {
         "default": "mdi:monitor-eye"
+      },
+      "screenshot": {
+        "default": "mdi:monitor-screenshot"
       },
       "restart_app": {
         "default": "mdi:application-cog"
@@ -291,6 +393,11 @@
     "camera": {
       "picture": {
         "default": "mdi:camera"
+      }
+    },
+    "image": {
+      "screen_picture": {
+        "default": "mdi:image-outline"
       }
     }
   },
@@ -339,6 +446,9 @@
     },
     "configure_voice": {
       "service": "mdi:account-voice"
+    },
+    "broadcast": {
+      "service": "mdi:bullhorn"
     },
     "end_voice_session": {
       "service": "mdi:microphone-off"

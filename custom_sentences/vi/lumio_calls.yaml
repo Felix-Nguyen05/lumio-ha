@@ -7,25 +7,25 @@ intents:
   LumioCallRoom:
     data:
       - sentences:
-          - "<goi> [<toi>] [phòng] {area} <cuoi>"
-          - "<goi> [<toi>] (phòng|màn [hình] [ở] [phòng]) {lumio_room:room}"
-          - "<goi> <toi> {lumio_room:room}"
-          - "nói chuyện với [phòng] {area} <cuoi>"
+          - "<goi> [<goi_toi>] [phòng] {area} <goi_cuoi>"
+          - "<goi> [<goi_toi>] (phòng|màn [hình] [ở] [phòng]) {lumio_room:room}"
+          - "<goi> <goi_toi> {lumio_room:room}"
+          - "nói chuyện với [phòng] {area} <goi_cuoi>"
           - "nói chuyện với (phòng|màn [hình] [ở] [phòng]) {lumio_room:room}"
   LumioAnswerCall:
     data:
       - sentences:
-          - "(nghe|nhận|bắt|trả lời) (máy|cuộc gọi|điện thoại) <cuoi>"
+          - "(nghe|nhận|bắt|trả lời) (máy|cuộc gọi|điện thoại) <goi_cuoi>"
   LumioEndCall:
     data:
       - sentences:
-          - "(tắt|kết thúc|dừng|ngắt|từ chối|hủy|huỷ) [cái] cuộc gọi <cuoi>"
-          - "(cúp|ngắt|gác) máy <cuoi>"
+          - "(tắt|kết thúc|dừng|ngắt|từ chối|hủy|huỷ) [cái] cuộc gọi <goi_cuoi>"
+          - "(cúp|ngắt|gác) máy <goi_cuoi>"
 lists:
   lumio_room:
     wildcard: true
 expansion_rules:
   goi: "(gọi [điện] [thoại]|kết nối thoại)"
   # Nhà nhiều tầng: "gọi xuống bếp", "gọi lên phòng ngủ".
-  toi: "(cho|tới|đến|sang|qua|xuống|lên|vào|ra|về)"
-  cuoi: "[nhé|nha|đi|với|giùm|dùm|hộ|giúp tôi|giùm tôi|hộ tôi]"
+  goi_toi: "(cho|tới|đến|sang|qua|xuống|lên|vào|ra|về)"
+  goi_cuoi: "[nhé|nha|đi|với|giùm|dùm|hộ|giúp tôi|giùm tôi|hộ tôi]"

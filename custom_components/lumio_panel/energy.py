@@ -27,6 +27,7 @@ from homeassistant.util import dt as dt_util
 
 from .client import LinkCommandError
 from .const import DOMAIN
+from .entries import panel_entries
 
 if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry
@@ -132,8 +133,8 @@ def entries_on_cut_vat(
 ) -> list[LumioConfigEntry]:
     """Entries that saved 8 % and whose owner has not answered the repair yet."""
     found = []
-    for entry in hass.config_entries.async_entries(
-        DOMAIN, include_ignore=False, include_disabled=include_disabled
+    for entry in panel_entries(
+        hass, include_ignore=False, include_disabled=include_disabled
     ):
         stored = entry.options.get(CONF_ELECTRICITY) or {}
         if (

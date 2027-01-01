@@ -41,6 +41,7 @@ from .const import (
     PICTURES_URL,
     RESTORE_WAITING,
 )
+from .entries import of_panel
 from .protocol import CAP_VOICE_TURN_ON
 
 if TYPE_CHECKING:
@@ -419,7 +420,7 @@ class SetupSteps(OptionsFlowWithReload):
         if not any(
             async_should_expose(self.hass, "conversation", row.entity_id)
             for row in er.async_get(self.hass).entities.values()
-            if row.platform != DOMAIN
+            if not of_panel(row)
         ):
             lines.append(("exposed_none", {}))
         wake = status["wake_word"]

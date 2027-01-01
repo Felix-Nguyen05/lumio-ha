@@ -3,10 +3,10 @@
 // PLAN-098 Q6: the panel's side of the Devices page: its pages as tabs, a sketch of one page, and the list of that page's
 // cards, where everything is done. The layout is only ever read from and changed in app.draft.
 import {CardTaps} from "./lumio-card-tap.js?v=1";
-import {PAGE_TILES, boards, canPlace, ownPage} from "./lumio-manage-data.js?v=11";
-import {ALL_TILES} from "./lumio-manage-draft.js?v=11";
-import {h, icon, iconOf, isOn, notice, pageIcon, pageName, rowName, setAttr, setText, statusOf, sync, tileName} from "./lumio-manage-ui.js?v=11";
-import {SIZES, parseWidget, widgetSize} from "./lumio-room-core.js?v=13";
+import {PAGE_TILES, boards, canPlace, ownPage} from "./lumio-manage-data.js?v=12";
+import {ALL_TILES} from "./lumio-manage-draft.js?v=12";
+import {h, icon, iconOf, isOn, notice, pageIcon, pageName, rowName, setAttr, setText, statusOf, sync, tileName} from "./lumio-manage-ui.js?v=12";
+import {SIZES, parseWidget, widgetSize} from "./lumio-room-core.js?v=14";
 
 export const LOT = 60;  // cards drawn at a time, in the list and in the sketch
 const RAIL = 5;  // pages the sketch's rail has room for

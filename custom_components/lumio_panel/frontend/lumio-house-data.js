@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // What the Home page of the dashboard knows, as pure functions without DOM. Names in the results come from the house: put them on
 // the page as text, never as HTML. A `say` is a key of lumio-pages-text.js.
-import {ON_DOMAINS, groupByArea, isRunning, isThing, roomReading} from "./lumio-room-core.js?v=13";
+import {ON_DOMAINS, groupByArea, isRunning, isThing, ofPanel, roomReading} from "./lumio-room-core.js?v=14";
 
 const domainOf = id => id.split(".")[0];
 const number = state => {
@@ -47,9 +47,8 @@ function concern(id, state) {
 }
 
 // Phones and tablets run low every evening, and their owner sees that on the device.
-const NOT_OURS = ["mobile_app", "lumio_panel"];
 function lowBattery(id, state, entry) {
-  if (state.attributes?.device_class !== "battery" || NOT_OURS.includes(entry?.platform)) return false;
+  if (state.attributes?.device_class !== "battery" || entry?.platform === "mobile_app" || ofPanel(entry)) return false;
   const domain = domainOf(id);
   return domain === "binary_sensor" ? state.state === "on" : domain === "sensor" && state.attributes.unit_of_measurement === "%" && number(state) !== null && number(state) <= LOW_BATTERY;
 }
@@ -78,7 +77,7 @@ export function attention(hass, shown = every) {
   const items = [], seen = {openings: 0, locks: 0, danger: 0}, lost = new Map();
   for (const [id, state] of Object.entries(hass.states || {})) {
     const entry = hass.entities?.[id];
-    if (hiddenBy(entry) || entry?.platform === "lumio_panel" || repeats(hass, state) || !shown(id)) continue;
+    if (hiddenBy(entry) || ofPanel(entry) || repeats(hass, state) || !shown(id)) continue;
     if (lowBattery(id, state, entry)) items.push({level: "note", say: number(state) === null ? "battery" : "battery_at", id, args: number(state) === null ? [] : [Math.round(number(state))]});
     if (entry?.entity_category) continue;
     const found = concern(id, state);

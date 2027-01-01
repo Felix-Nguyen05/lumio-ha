@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // "Backup" on the Lumio panels page (C-060): the copies Home Assistant keeps of every panel, a file to take along, and the way to
 // put one back, on the same panel, on another one or in another Home Assistant. Loaded by lumio-panels.js for administrators.
-import {h, icon} from "./lumio-dom.js?v=5";
-import {panelNames} from "./lumio-room-core.js?v=13";
+import {h, icon} from "./lumio-dom.js?v=6";
+import {panelNames} from "./lumio-room-core.js?v=14";
 
 const FILE = "/api/lumio_panel/backup_file", PARTS = ["layout", "accent", "screensaver", "wallpaper"];
 const GOOD = ["same", "ok"], LINK = 60;  // seconds that the address of a file works

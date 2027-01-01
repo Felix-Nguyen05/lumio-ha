@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 """Common identity and availability for Lumio entities."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from typing import Any
 
@@ -68,17 +68,19 @@ class LumioEntity(CoordinatorEntity[LumioCoordinator]):
         args: dict[str, Any],
         *,
         control: str | None = None,
+        errors: Mapping[str, str] | None = None,
         **kwargs: Any,
-    ) -> None:
+    ) -> Any:
         """Dispatch a Link command and report failures through HA translations.
 
-        `control` names the ACCESS row when it is not the entity's own.
+        `control` names the ACCESS row when it is not the entity's own; `errors` the
+        words for what this command alone can answer.
         """
         await self.async_check_caller(control)
         try:
-            await self.coordinator.client.command(command, args, **kwargs)
+            return await self.coordinator.client.command(command, args, **kwargs)
         except LinkCommandError as err:
-            code = (
+            code = (errors or {}).get(err.code) or (
                 err.code
                 if err.code
                 in {
@@ -87,6 +89,7 @@ class LumioEntity(CoordinatorEntity[LumioCoordinator]):
                     "disconnected",
                     "timeout",
                     "stale_revision",
+                    "screen_off",
                 }
                 else "command_failed"
             )
@@ -132,6 +135,24 @@ class LumioControlEntity(LumioEntity):
 
     async def async_configure(self, value: Any) -> None:
         await self.async_command("config", {self.state_key: value})
+
+
+def discover_cap(
+    entry: LumioConfigEntry, capability: str, add: Callable[[], None]
+) -> None:
+    """Call `add` once, now or when an updated app first says it can do this."""
+    coordinator, done = entry.runtime_data.coordinator, False
+
+    @callback
+    def look() -> None:
+        nonlocal done
+        if not done and capability in coordinator.hello.caps:
+            done = True
+            add()
+
+    look()
+    if not done:
+        entry.async_on_unload(coordinator.async_add_listener(look))
 
 
 def discover_controls(

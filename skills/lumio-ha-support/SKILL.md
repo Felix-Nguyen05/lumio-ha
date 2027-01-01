@@ -122,15 +122,17 @@ Sau đó hỏi hai câu:
 | Xin ý tưởng cho một phòng | `references/goi-y-tung-phong.md` |
 | Thẻ năng lượng, mặt trời, biến tần, pin lưu trữ | `references/the-nang-luong.md` |
 | Tiền điện, bậc thang EVN | `references/tien-dien-evn.md` |
-| Trợ lý, Okay Nabu, giọng đọc | `references/tro-ly-giong-noi.md` |
+| Trợ lý, Okay Nabu, giọng đọc, hẹn giờ | `references/tro-ly-giong-noi.md` |
 | Màn chờ, đồng hồ, ảnh gia đình | `references/man-cho.md` |
-| Thông báo lên màn, nhắn chữ, gọi giữa các màn | `references/thong-bao-nhan-goi.md` |
+| Thông báo lên màn, báo cả nhà, nhắn chữ, gọi giữa các màn, báo khói, gas, nước | `references/thong-bao-nhan-goi.md` |
 | Camera, chuông cửa | `references/camera.md` |
 | Tự động hóa, bản mẫu | `references/tu-dong-hoa.md` |
+| Thiết bị Tuya, Smart Life | `references/thiet-bi-tuya.md` |
 | MQTT, Zigbee2MQTT | `references/mqtt.md` |
 | Sao lưu, đổi màn, đổi Home Assistant | `references/sao-luu-doi-may.md` |
 | Cập nhật ROM và ứng dụng của màn | `references/cap-nhat-rom.md` |
 | Nạp máy bằng cáp, LumioFlasher | `references/nap-may-flasher.md` |
+| Loa, micro, camera, cảm ứng có hỏng không; chụp màn hình | `references/kiem-tra-may.md` |
 | Nguồn điện, pin, không lên nguồn | `references/nguon-dien.md` |
 | Khóa màn, mã PIN, bảo trì | `references/khoa-pin-bao-tri.md` |
 | Router, Wi-Fi, IP, homelab, Docker | `references/mang-homelab.md` |
@@ -158,7 +160,7 @@ Câu có dính nhà thông minh thì hiểu theo hướng đó: "trời mưa kh�
 
 ```json
 {"title": "Thẻ điều hòa không đổi được quạt", "problem": "Bấm đổi quạt thì thẻ quay về mức cũ",
- "expected": "Quạt đổi theo mức đã bấm", "since": "Từ khi lên 0.8.1",
+ "expected": "Quạt đổi theo mức đã bấm", "since": "Từ khi lên 0.9.0",
  "steps": ["Mở phòng ngủ", "Bấm Quạt", "Chọn Cao"], "tried": ["Tải lại tích hợp", "Khởi động lại màn"],
  "thinks": "Thẻ gửi tên mức quạt khác với tên máy lạnh nhận", "about": ["climate.phong_ngu"]}
 ```

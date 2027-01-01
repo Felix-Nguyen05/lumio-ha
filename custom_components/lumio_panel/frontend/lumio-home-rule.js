@@ -3,7 +3,7 @@
 // C-044: only devices that are set up come to the main screen by themselves: the Home page of the panels, which home_rule.py keeps, and
 // the Home page of the dashboard. Set up: it has a room in Home Assistant, or somebody put it on a page of a panel. Pure functions but for
 // the rule itself, one for the whole house, which the backend stores.
-import {isThing, panelSelects} from "./lumio-room-core.js?v=13";
+import {isThing, ofPanel, panelSelects} from "./lumio-room-core.js?v=14";
 
 const COMMAND = "lumio_panel/home_rule/";
 let last = false;  // of this page load: a page starts with it instead of changing in front of the user
@@ -34,7 +34,7 @@ const DANGER = ["smoke", "gas", "carbon_monoxide", "moisture"];
 export const needsNoRoom = (hass, id) => id.startsWith("alarm_control_panel.") || id.startsWith("binary_sensor.") && DANGER.includes(hass.states?.[id]?.attributes?.device_class);
 
 /** Is anything in a room? Until then there is nothing to choose by, and everything shows. */
-export const anyRoom = hass => Object.entries(hass.entities || {}).some(([id, entry]) => entry.platform !== "lumio_panel" && isThing(id, entry) && hasRoom(hass, id));
+export const anyRoom = hass => Object.entries(hass.entities || {}).some(([id, entry]) => !ofPanel(entry) && isThing(id, entry) && hasRoom(hass, id));
 
 const layouts = hass => panelSelects(hass).filter(([, entry]) => entry.translation_key === "layout_style").map(([id, entry]) => ({id: entry.device_id, attrs: hass.states?.[id]?.attributes || {}}));
 const ownPages = ({attrs}) => Object.entries(attrs.pages || {}).filter(([page]) => page !== "home" || !attrs.home_auto);
@@ -45,7 +45,7 @@ export const arranged = hass => new Set(layouts(hass).flatMap(layout => ownPages
 export const ownHomes = hass => layouts(hass).filter(layout => ownPages(layout).some(([page]) => page === "home")).map(({id}) => id);
 
 // Scenes, scripts and the weather have no room to be given: whoever put them there meant it. So with what a panel sees and plays itself.
-const roomless = (hass, id) => hass.states?.[id] && hass.entities?.[id]?.platform !== "lumio_panel" && !["scene", "script", "weather"].includes(id.split(".")[0])
+const roomless = (hass, id) => hass.states?.[id] && !ofPanel(hass.entities?.[id]) && !["scene", "script", "weather"].includes(id.split(".")[0])
   && !hasRoom(hass, id) && !needsNoRoom(hass, id);
 /** What the rule would not have put on the Home pages somebody arranged. @returns {{id: string, ids: string[]}[]} by device id of the panel */
 export const leftovers = hass => !anyRoom(hass) ? [] : layouts(hass)

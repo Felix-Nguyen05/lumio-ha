@@ -17,6 +17,11 @@ def flat(text) -> str:
     return " ".join("".join(c if c.isalnum() else " " for c in text if not unicodedata.combining(c)).split())
 
 
+def of_panel(row: dict) -> bool:
+    """Part of a panel itself. Tuya devices that Lumio runs at home (from 0.9.0 on) are things in the house."""
+    return row.get("platform") == LUMIO and row.get("translation_key") != "tuya"
+
+
 def version(text) -> tuple:
     """2026.12.4 -> (2026, 12, 4); a beta counts as the version it leads to."""
     numbers = []

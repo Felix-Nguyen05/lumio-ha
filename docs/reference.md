@@ -12,19 +12,19 @@ Other Android tablets, phones or kiosk browsers are not supported.
 
 ## Supported functions
 
-Entity names start with the name of their group, so on the device page of Home Assistant the settings that belong together stand together. **Visit** on that page opens the Lumio page of the panel: the same settings in the six groups of Settings on the panel, chosen by picture.
+Entity names start with the name of their group, so on the device page of Home Assistant the settings that belong together stand together. **Visit** on that page opens the Lumio page of the panel: the same settings in six groups, named as in Settings on the panel, chosen by picture.
 
 | Group | Entities | Notes |
 | --- | --- | --- |
-| Everyday use | Screen brightness, Speaker, Wake screen, Message on the panel, Panel touch, Motion, Camera picture, Screen state | The speaker plays TTS and audio from Home Assistant media sources. Panel touch reports a tapped card, an activated scene, an unlock held and a page change. |
+| Everyday use | Screen brightness, Speaker, Wake screen, Message on the panel, Panel touch, Motion, Camera picture, Screen state, Timers, Assistant | The speaker plays TTS and audio from Home Assistant media sources. Panel touch reports a tapped card, an activated scene, an unlock held and a page change. Timers needs app 1.2.1 and Home Assistant 2026.12. Assistant is there on panels with the voice assistant and tells whether it is idle, listening, processing or responding. |
 | Home screen | Layout, Simple mode, Microphone button, Motion icon, Allow editing on the panel, Layout style, Spacing, First page | Layout style is a diagnostic. The last two are disabled by default: the app stores them but draws nothing by them. |
 | Theme, Wallpaper | Theme, Colour, Hue shift, Lightness; Wallpaper, Blur, Dim | |
 | Screensaver | Screensaver, Scene, Preset, Background, Clock, Starts after, Photo interval | Preset, background and clock only on panels with a customizable screensaver ([Screensaver](#screensaver)). |
 | Screen, Sound, Camera | Rotate 180°; Volume, Touch sounds; Camera, Mode, Frame rate | |
 | Update | App, Updater, System, Last check | Stable or beta channel, public mirror or private repository. |
-| Admin | Maintenance mode, Show Settings on the panel, Restart app, Reboot panel, Revoke panel access; PIN set, PIN reset pending, App lock, Settings shown, Emergency gesture | The last five are diagnostics. |
+| Admin | Maintenance mode, Show Settings on the panel, Restart app, Reboot panel, Take a picture of the screen, Revoke panel access; PIN set, PIN reset pending, App lock, Settings shown, Emergency gesture | The last five are diagnostics. |
 | Privacy | Send usage stats, Send crash reports | |
-| Network, Device | Wi-Fi, Wi-Fi signal (disabled by default); Temperature, five detailed temperatures, Power source, Supply voltage, Last boot | Which ones exist depends on what the panel reports. The temperature inside the case comes from the NTC sensor on the battery pads: with a battery fitted it is that of the battery, without a sensor it is missing. |
+| Network, Device | Wi-Fi, Wi-Fi signal (disabled by default); Temperature, five detailed temperatures, Power source, Supply voltage, Last boot, Self test, Picture of the screen | Which ones exist depends on what the panel reports. The temperature inside the case comes from the NTC sensor on the battery pads: with a battery fitted it is that of the battery, without a sensor it is missing. |
 
 Panels paired with 0.6.0 or earlier keep their entity IDs, only the displayed names change. Names you gave yourself stay.
 
@@ -97,9 +97,13 @@ All Lumio actions, as listed in **Developer tools → Actions**. Each takes the 
 | `lumio_panel.install_rom` | Install ROM | Install the latest ROM on the selected panel. |
 | `lumio_panel.set_layout` | Set panel layout | Apply changes to the panel layout at the observed revision. |
 | `lumio_panel.set_screensaver` | Set screensaver | Change the screensaver of a panel. Send either a preset alone or the fields to change, with the current revision. |
+| `lumio_panel.set_wallpaper` | Set home wallpaper | Change the wallpaper behind the home screen of the panel. Photos are always darkened at least 55% so the cards stay readable. |
+| `lumio_panel.add_wallpaper_image` | Add wallpaper photo | Add a photo to the home wallpaper of the panel. Home Assistant resizes it to 1280×720 JPEG. |
+| `lumio_panel.remove_wallpaper_image` | Remove wallpaper photo | Remove a photo Home Assistant stored for the home wallpaper of the panel. |
 | `lumio_panel.add_screensaver_image` | Add screensaver photo | Add a photo from the media browser to the panel screensaver. Home Assistant resizes it to 1280×720 JPEG. |
 | `lumio_panel.remove_screensaver_image` | Remove screensaver photo | Delete a photo that Home Assistant stored for the panel screensaver. |
 | `lumio_panel.speak` | Speak | Read a message on the selected panel. |
+| `lumio_panel.broadcast` | Tell everybody at home | Show a short message in large letters on the Lumio panels and read it aloud there. With no panel chosen it goes to every panel, and to voice assistants of other makers that can announce. The response names the panels that got it and those that missed it. |
 | `lumio_panel.save_template` | Save ARGB template | Create or replace a shared lighting template. |
 | `lumio_panel.delete_template` | Delete ARGB template | Remove a lighting template from all panels. |
 | `lumio_panel.reorder_templates` | Reorder ARGB templates | Apply a complete ordering to the shared lighting templates. |
@@ -116,8 +120,8 @@ All Lumio actions, as listed in **Developer tools → Actions**. Each takes the 
 | `lumio_panel.end_voice_session` | End voice session | Close the open voice session on one panel, or on every panel when no panel is chosen. The panel stops listening and forgets the conversation. |
 | `lumio_panel.alarm_disarm` | Disarm alarm | Disarm an alarm with the code stored in Lumio security settings. The panel calls it only after its Lumio admin PIN is entered. |
 | `lumio_panel.show_camera` | Show camera on panel | Turn on the panel screen and show the camera full screen. The panel must support show_camera. |
-| `lumio_panel.send_feedback` | Send feedback | Send your feedback to the Lumio author. Only what you write, the app/HA versions and, if chosen, filtered logs are sent. If the author's relay cannot be reached, the report waits in the outbox under `/config/lumio_panel/feedback/outbox` and can be downloaded from the Lumio dashboard. |
-| `lumio_panel.delete_analytics_data` | Delete analytics data | Delete analytics collected for one panel, here and on the panel. With no panel chosen, delete everything for every panel, ask the author's relay to delete this home's data and start a new anonymous ID. |
+| `lumio_panel.send_feedback` | Send feedback | Send your feedback to the Lumio author. Only what you write, the app/HA versions and, if chosen, filtered logs are sent. If the Lumio server cannot be reached, the report waits in the outbox under `/config/lumio_panel/feedback/outbox` and can be downloaded from the Lumio dashboard. |
+| `lumio_panel.delete_analytics_data` | Delete analytics data | Delete analytics collected for one panel, here and on the panel. With no panel chosen, delete everything for every panel, ask the Lumio server to delete this home's data and start a new anonymous ID. |
 | `lumio_panel.set_simple_mode` | Set simple mode | Turn the panel's simple (guest) screen on or off and choose its 4–6 tiles. |
 | `lumio_panel.set_maintenance` | Set maintenance mode | Lock the panel behind a page that says Under maintenance, with a reason and an expected end, or end that. Warnings and the doorbell still show; the Settings PIN of the panel ends it, too. |
 | `lumio_panel.set_card_tap` | Choose what opens when touched | Choose which cards open their full screen page when touched, by kind or one by one. A card that does not open keeps its own buttons. |

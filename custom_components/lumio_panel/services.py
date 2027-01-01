@@ -32,6 +32,7 @@ from .analytics import FEEDBACK_KINDS
 from .client import LinkCommandError
 from .const import DOMAIN
 from .credentials import async_check_caller
+from .entries import of_panel, panel_entries
 from .protocol import (
     CAP_SAVER,
     CAP_SAVER_CLOCK,
@@ -299,7 +300,7 @@ async def check_control(
         user = await hass.auth.async_get_user(context.user_id)
         entities = er.async_entries_for_device(er.async_get(hass), device_id)
         if user is None or not any(
-            entity.platform == DOMAIN
+            of_panel(entity)
             and user.permissions.check_entity(entity.entity_id, POLICY_CONTROL)
             for entity in entities
         ):
@@ -323,7 +324,7 @@ async def _caller_entry(call: ServiceCall) -> LumioConfigEntry:
         entry = next(
             (
                 e
-                for e in hass.config_entries.async_entries(DOMAIN)
+                for e in panel_entries(hass)
                 if user and e.data.get(_PANEL_USER) == user.id
             ),
             None,
@@ -392,7 +393,7 @@ async def end_voice_session(call: ServiceCall) -> None:
     if "device_id" in call.data:
         entries = [entry_for_device(hass, call.data["device_id"])]
     else:
-        entries = hass.config_entries.async_loaded_entries(DOMAIN)
+        entries = panel_entries(hass, loaded=True)
     for entry in entries:
         client = (
             entry.runtime_data.client
@@ -427,12 +428,12 @@ async def send_feedback(call: ServiceCall) -> ServiceResponse:
 
 
 async def delete_analytics_data(call: ServiceCall) -> None:
-    """One panel: wipe here and on it. No device: also the relay copy and identity."""
+    """One panel: wipe here and on it. No device: also the server and the identity."""
     hass = call.hass
     if "device_id" in call.data:
         entries = [entry_for_device(hass, call.data["device_id"])]
     else:
-        entries = hass.config_entries.async_entries(DOMAIN)
+        entries = panel_entries(hass)
     await hass.data[ANALYTICS].async_delete(
         [e for e in entries if e.unique_id], "device_id" not in call.data
     )
