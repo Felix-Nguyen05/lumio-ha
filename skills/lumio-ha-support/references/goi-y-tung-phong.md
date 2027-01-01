@@ -20,7 +20,7 @@ Rồi chạy `design --look` để biết phòng có gì. **Không vẽ thiết 
 - Cổng, khóa không đặt cạnh nút đèn.
 - Người lớn tuổi, trẻ nhỏ: ít nút, nút to, chữ rõ.
 
-## Từng phòng
+## Gợi ý cho từng phòng: phòng khách, phòng ngủ, bếp, phòng tắm, cửa, sân
 
 | Phòng | Người ta làm gì ở đó | Nhóm nên có | Tự động hóa hợp |
 |---|---|---|---|

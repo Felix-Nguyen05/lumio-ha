@@ -42,6 +42,10 @@ def panel_entries(
     return [entry for entry in found if not is_tuya(entry)]
 
 
+def tuya_entries(hass: HomeAssistant) -> list[ConfigEntry[Any]]:
+    return [e for e in hass.config_entries.async_entries(DOMAIN) if is_tuya(e)]
+
+
 def of_panel(row: RegistryEntry) -> bool:
     """This entity is part of a panel, not a thing in the house the panel shows."""
     return row.platform == DOMAIN and row.translation_key != TUYA

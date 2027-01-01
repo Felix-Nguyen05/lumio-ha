@@ -132,7 +132,6 @@ Chữ trong ngoặc nhọn là chỗ Home Assistant điền tên màn, số bả
 | `reconfigure_successful` | Đã cập nhật địa chỉ panel. Lumio sẽ tự kết nối lại. | The panel address was updated. Lumio reconnects automatically. |
 | `panel_replaced` | Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên. | The panel took over its previous setup. Entity IDs are unchanged. |
 | `panel_replaced_voice` | Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên. Mở cửa bằng giọng nói đã được tắt. Muốn dùng lại, mở **Lumio** ở thanh bên rồi bấm **Giọng nói**. | The panel took over its previous setup. Entity IDs are unchanged. Opening doors by voice was turned off. To use it again, open **Lumio** in the sidebar and select **Voice**. |
-| `tuya_already` | Tài khoản Tuya này đã có. Muốn đọc lại thiết bị thì mở mục Tuya, chọn Cấu hình lại. | This Tuya account is already here. To read its devices again, open the Tuya entry and choose Reconfigure. |
 | `tuya_other` | Đây là tài khoản Tuya khác. Hãy quét bằng đúng tài khoản đã thêm. | This is a different Tuya account. Scan with the account you added. |
 | `tuya_none` | Tài khoản này chưa có thiết bị nào Lumio chạy được trong mạng nhà. | This account has no device that Lumio can run in your home network yet. |
 | `tuya_read_again` | Đã đọc lại thiết bị từ tài khoản Tuya. | The devices were read again from the Tuya account. |

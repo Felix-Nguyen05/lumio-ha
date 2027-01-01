@@ -114,7 +114,6 @@
       "reconfigure_successful": "The panel address was updated. Lumio reconnects automatically.",
       "panel_replaced": "The panel took over its previous setup. Entity IDs are unchanged.",
       "panel_replaced_voice": "The panel took over its previous setup. Entity IDs are unchanged. Opening doors by voice was turned off. To use it again, open **Lumio** in the sidebar and select **Voice**.",
-      "tuya_already": "This Tuya account is already here. To read its devices again, open the Tuya entry and choose Reconfigure.",
       "tuya_other": "This is a different Tuya account. Scan with the account you added.",
       "tuya_none": "This account has no device that Lumio can run in your home network yet.",
       "tuya_read_again": "The devices were read again from the Tuya account."

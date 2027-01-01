@@ -50,6 +50,7 @@ Từ tiện ích 0.9.0, mỗi màn đã cài trợ lý có thực thể **Trợ 
 3. Home Assistant có bộ nghe chưa: Home Assistant OS thì mục Sửa chữa có nút cài openWakeWord; bản Container thì chạy `wyoming-openwakeword` rồi thêm **Wyoming Protocol** với địa chỉ và cổng 10400.
 4. Lumio **chưa có câu gọi riêng**: "Okay Lumio" không có tác dụng, chọn câu có sẵn.
 5. Mỗi màn đang nghe tốn khoảng một phần ba nhân CPU của máy Home Assistant.
+6. Từ Lumio 1.2.1, màn có công tắc **Chờ câu gọi kiểu nhẹ, đỡ nóng máy** (Cài đặt › Âm thanh › Trợ lý giọng nói, mặc định tắt, thử nghiệm). Đang bật mà gọi khó nghe thì tắt đi rồi thử lại.
 
 ## Trả lời chậm
 

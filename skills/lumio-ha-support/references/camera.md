@@ -32,4 +32,6 @@ Trang tự chia ô theo số camera. Thêm hoặc bỏ một thẻ rồi lưu l�
 
 ## Camera của chính màn
 
+Từ ứng dụng 1.2.1, mỗi lần ảnh của camera này được gửi tới Home Assistant, mép trên màn hiện "Camera đang gửi hình" khoảng 12 giây. Khách hỏi vì sao hiện: có thẻ, tự động hóa hoặc người đang xem camera của màn. Tắt dấu ở Cài đặt › Màn hình › Cảm biến.
+
 Màn cũng có camera, dùng để phát hiện chuyển động và chụp ảnh. Bật tắt bằng công tắc Camera ở trang của màn. Camera này dựa trên ảnh chụp, không phải RTSP liên tục. Máy treo trong phòng ngủ thì nên tắt.

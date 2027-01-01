@@ -12,6 +12,8 @@ Khách tự làm, cần app Smart Life hoặc Tuya Smart trên điện thoại:
 3. Trong app Tuya bấm **+** › **Quét**, quét mã đang hiện, xác nhận. Quay lại Home Assistant bấm **Gửi**.
 4. Trang cuối cho biết thiết bị nào chạy được.
 
+Từ app Lumio Panel 1.2.1, khách làm được ngay trên màn: **Cài đặt › Thiết bị trong nhà › Thiết bị Tuya**. Trang đó quét mã, báo thiết bị nào đang nối hay không trả lời, tìm lại trong mạng, đổi tên, chọn phòng. Không thấy mục này thì app cũ hơn 1.2.1, hoặc màn đang dùng không có Home Assistant. Trang ghi cần cập nhật tiện ích thì tiện ích cũ hơn 0.9.0.
+
 Internet chỉ cần lúc quét. Lumio đọc khóa của từng thiết bị một lần rồi đăng xuất khỏi tài khoản Tuya; khóa chỉ nằm trong Home Assistant của khách.
 
 ## Loại nào chạy
@@ -27,7 +29,7 @@ Quạt mới bật tắt được, chưa chỉnh tốc độ. Cầu dao thông m
 - Thiết bị **chưa thấy trong mạng**: phải cùng mạng với Home Assistant. Mạng khách hoặc VLAN riêng thì Lumio không tự thấy.
 - Đang dùng **LocalTuya** hoặc **Tuya Local**: phần lớn thiết bị chỉ nhận một kết nối. Chọn một, tắt cái kia.
 - Mỗi thiết bị hiện **hai lần**: đang cài song song tích hợp Tuya của Home Assistant.
-- Mới mua thêm, hoặc ghép lại thiết bị trong app Tuya: khóa đã đổi. Mở mục Tuya › **Cấu hình lại**, quét lần nữa.
+- Mới mua thêm, hoặc ghép lại thiết bị trong app Tuya: khóa đã đổi. Mở mục Tuya › **Cấu hình lại**, quét lần nữa, hoặc bấm **Quét mã lại** trên màn.
 - Rèm chạy ngược: đổi chiều động cơ trong app Tuya.
 
 ## Còn gửi gì về Tuya không

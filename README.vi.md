@@ -80,6 +80,7 @@ Cột cuối là bản ứng dụng Lumio Panel thấp nhất trên màn; dấu 
 - **Thực thể Trợ lý cho mỗi màn** để tự động hóa biết lúc nào có người đang nói với màn.
 - **Đủ số của một hay nhiều biến tần điện mặt trời Luxpower,** do màn đọc thẳng (thử nghiệm, ứng dụng 1.2.1). [Cách nối](#biến-tần-điện-mặt-trời)
 - **Thẻ Điện mặt trời tự sắp:** kéo thả phần trăm pin, điện áp, dòng xả và các số khác theo ý bạn (ứng dụng 1.2.1). [Cách sắp](#thẻ-điện-mặt-trời-tự-sắp)
+- **Ngôi nhà của riêng bạn trên thẻ Điện mặt trời:** chọn một trong tám kiểu, rồi tấm pin, tủ pin, xe, ngày đêm, màu tường và mái (ứng dụng 1.2.1). [Cách đổi](#thẻ-điện-mặt-trời-tự-sắp)
 - **Thiết bị Tuya chạy ngay trong mạng nhà** (thử nghiệm). [Cách thêm](#thiết-bị-tuya-trong-mạng-nhà-thử-nghiệm)
 - **Tự kiểm tra máy** trong chưa đầy một phút, kết quả hiện ở trang của màn (ứng dụng 1.2.1).
 - **Chụp màn hình của panel** để gửi kèm khi báo lỗi; chỗ nhập PIN và mật khẩu bị che (ứng dụng 1.2.1).
@@ -358,13 +359,21 @@ Lumio nhắc lại những gì cảm biến báo về Home Assistant, không tha
 
 ## Thẻ điện mặt trời tự sắp
 
-Bạn chọn thẻ **Điện mặt trời** hiện số nào, số nào to nhất, thứ tự ra sao. Trên màn: giữ thẻ để sửa màn hình, bấm **Sửa**, rồi **Sắp ô số**.
+Bạn chọn thẻ **Điện mặt trời** hiện số nào, số nào to nhất, thứ tự ra sao. Trên màn: giữ thẻ để sửa màn hình, bấm **Sửa**, rồi **Tùy chỉnh**.
 
 - **Chạm** một ô ở hàng dưới để thêm, chạm lần nữa để bỏ.
 - **Kéo** ô vào thẻ, hoặc từ chỗ này sang chỗ khác. Thả vào ô lớn thì số đó thành số to nhất. Kéo ra ngoài thẻ để bỏ.
-- **Pin**, **Dòng điện**, **Mặt trời** ở trên cùng là mẫu có sẵn để bắt đầu. Thẻ càng to càng nhiều chỗ, nhiều nhất chín ô.
+- **Pin**, **Dòng điện**, **Mặt trời**, **Ngôi nhà** ở trên cùng là mẫu có sẵn để bắt đầu. Thẻ càng to càng nhiều chỗ, nhiều nhất chín ô.
 
 Có thể hiện: phần trăm pin, điện áp pin, dòng xả hoặc dòng sạc, công suất pin, mặt trời, nhà dùng, lưới điện, sơ đồ dòng điện và số kWh hôm nay. Số nào nhà bạn không có cảm biến thì ô đó mờ.
+
+**Ngôi nhà của riêng bạn.** Bấm **Ngôi nhà** ở trên cùng, hoặc thêm ô **Ngôi nhà** ở hàng ô số; thẻ phải từ cỡ 2×2. Dưới thẻ hiện thêm ba mục:
+
+- **Kiểu nhà:** tám kiểu, từ nhà phố 3 tầng tới căn hộ.
+- **Chi tiết nhà:** tấm pin, tủ pin, cột điện, xe điện, đường điện, ngày đêm và tông màu. Chạm vào một mục để đổi. *Theo nhà bạn* là theo cảm biến nhà đang có.
+- **Màu sơn:** bảy màu tường, bảy màu mái, đẹp cả ngày lẫn đêm.
+
+Các mục này chỉ đổi hình, không đổi số liệu.
 
 **Điện áp và dòng của pin.** Lumio tự tìm hai cảm biến này trên thiết bị của pin trong bảng Năng lượng. Không thấy hoặc lấy nhầm thì mở **Cấu hình › Cảm biến năng lượng** rồi chọn. Không có cảm biến dòng thì màn tính từ công suất và điện áp, ghi dấu ≈ ở trước.
 
@@ -412,7 +421,9 @@ Phần này là **thử nghiệm**: mới chạy với thiết bị giả lập,
 3. Trong app Tuya, bấm dấu **+**, chọn **Quét**, quét mã đang hiện và bấm xác nhận. Quay lại Home Assistant bấm **Gửi**.
 4. Trang cuối cho biết thiết bị nào chạy được, thiết bị nào chưa thấy trong mạng, loại nào chưa hỗ trợ.
 
-Lumio đọc khóa của từng thiết bị một lần rồi đăng xuất khỏi tài khoản Tuya. Khóa chỉ nằm trong Home Assistant của bạn, không vào nhật ký, tệp chẩn đoán hay báo cáo gửi đi. Mua thêm hoặc ghép lại thiết bị thì mở mục Tuya, chọn **Cấu hình lại** và quét lần nữa.
+**Làm ngay trên màn Lumio.** Từ app Lumio Panel 1.2.1, mở **Cài đặt › Thiết bị trong nhà › Thiết bị Tuya** trên màn. Ở đó bạn quét mã để thêm, xem thiết bị nào đang nối, thiết bị nào không trả lời, tìm lại trong mạng, đổi tên và chọn phòng. Quét mã cần mã PIN Cài đặt nếu màn đã đặt PIN. Màn chỉ nhận tên, phòng và trạng thái; khóa vẫn nằm trong Home Assistant. Gỡ tài khoản thì làm trong Home Assistant.
+
+Lumio đọc khóa của từng thiết bị một lần rồi đăng xuất khỏi tài khoản Tuya. Khóa chỉ nằm trong Home Assistant của bạn, không vào nhật ký, tệp chẩn đoán hay báo cáo gửi đi. Mua thêm hoặc ghép lại thiết bị thì mở mục Tuya, chọn **Cấu hình lại** và quét lần nữa, hoặc bấm **Quét mã lại** trên màn.
 
 | Chạy trong nhà | Vẫn dùng app Tuya |
 | --- | --- |

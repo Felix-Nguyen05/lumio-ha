@@ -224,7 +224,7 @@ class OwnUpdate:
 
 
 @callback
-def _caller(hass: HomeAssistant, user: User) -> str | None:
+def caller(hass: HomeAssistant, user: User) -> str | None:
     """Who asks: a panel, or an administrator. None: nobody who may."""
     for entry in panel_entries(hass, include_ignore=False):
         if entry.data.get("panel_user_id") == user.id:
@@ -235,7 +235,7 @@ def _caller(hass: HomeAssistant, user: User) -> str | None:
 async def _answer(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any], do: str
 ) -> None:
-    if (name := _caller(hass, connection.user)) is None:
+    if (name := caller(hass, connection.user)) is None:
         connection.send_error(msg["id"], "unauthorized", "Not a Lumio panel")
         return
     own = hass.data[_OWN]

@@ -37,3 +37,10 @@ Cổng, gara, khóa phải giữ một giây mới mở. Không có cách tắt 
 ## Màn bị khóa từ xa
 
 Màn đăng ký với Lumio có thể bị khóa từ xa (ví dụ máy báo mất). Trợ lý không mở được và không tìm cách vượt. Khách liên hệ đội Lumio.
+
+## Lau màn, Wi-Fi cho khách
+
+Cần ứng dụng 1.2.1. Cả hai có ô trong bảng kéo xuống (chưa thấy thì bấm bút chì để thêm).
+
+- **Lau màn hình**: khóa chạm 30 giây rồi tự mở. Mở sớm: giữ yên một ngón 2 giây. Màn "không nhận chạm" mà có vòng đếm là đang ở chế độ này.
+- **Wi-Fi cho khách**: Cài đặt › Kết nối, nhập tên và mật khẩu một lần, khách quét mã QR để vào mạng. Nên dùng mạng khách của bộ phát. Ai đứng trước màn cũng xem được mã, không hỏi PIN. Mật khẩu không nằm trong bản sao lưu, đổi máy phải nhập lại.

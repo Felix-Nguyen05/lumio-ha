@@ -80,6 +80,7 @@ The last column is the oldest Lumio Panel app that has the feature; – means no
 - **An Assistant entity for each panel,** so automations know when somebody is talking to it.
 - **Every number of one or more Luxpower solar inverters,** read by the panel itself (experimental, app 1.2.1). [How to connect](#solar-inverter)
 - **A Solar tile you arrange yourself:** drag in battery percentage, voltage, discharge current and more (app 1.2.1). [How to arrange it](#a-solar-tile-of-your-own)
+- **Your own house on the Solar tile:** pick one of eight, then its solar panels, battery box, car, day or night, and the colors of its walls and roof (app 1.2.1). [How to change it](#a-solar-tile-of-your-own)
 - **Tuya devices inside your home network** (experimental). [How to add them](#tuya-devices-at-home-experimental)
 - **A self test of the panel** in less than a minute, with the result on the page of the panel (app 1.2.1).
 - **A picture of the screen of a panel** to go with a report of a problem; PIN and password fields are covered (app 1.2.1).
@@ -358,13 +359,21 @@ Lumio repeats what the sensors tell Home Assistant. It does not replace smoke al
 
 ## A Solar tile of your own
 
-Choose which numbers the **Solar** tile shows, which one is large, and in what order. On the panel, hold the tile to edit the screen, press **Edit**, then **Arrange**.
+Choose which numbers the **Solar** tile shows, which one is large, and in what order. On the panel, hold the tile to edit the screen, press **Edit**, then **Customize**.
 
 - **Tap** a number in the row below to add it, tap again to take it off.
 - **Drag** a number onto the tile, or from one place to another. Drop it on the large place to make it the large one. Drag it off the tile to remove it.
-- **Battery**, **Flow** and **Solar** at the top are ready-made tiles to start from. A larger tile has room for more numbers, up to nine.
+- **Battery**, **Flow**, **Solar** and **House** at the top are ready-made tiles to start from. A larger tile has room for more numbers, up to nine.
 
 You can show the battery percentage, its voltage, charge or discharge current and power, solar, home use, the grid, a drawing of the power flow, and today's kWh. A number without a sensor in your home stays grey.
+
+**Your own house.** Press **House** at the top, or add **House** from the row of numbers; the tile must be 2×2 or larger. Three more tabs then show below the tile:
+
+- **House type:** eight houses, from a 3-storey townhouse to an apartment.
+- **House details:** solar panels, battery box, power pole, electric car, power lines, day and night, and the tone of the colors. Tap one to change it. *As in your home* follows your sensors.
+- **Paint:** seven colors for the walls and seven for the roof, by day and by night.
+
+These change the picture only, never the numbers.
 
 **Voltage and current of the battery.** Lumio looks for both on the device of the battery in your Energy dashboard. If it finds none or the wrong ones, open **Configure › Energy sensors** and pick them. Without a current sensor, the panel works it out from power and voltage and writes ≈ in front.
 
@@ -412,7 +421,9 @@ This is **experimental**: so far it ran with simulated devices, not with enough 
 3. In the Tuya app, press **+**, choose **Scan**, scan the code shown and confirm. Go back to Home Assistant and press **Submit**.
 4. The last page says which devices are ready, which ones are not on your network yet, and which kinds are not supported.
 
-Lumio reads the key of each device once and then signs out of the Tuya account. The keys stay in your Home Assistant; they are not in logs, diagnostics or reports. After buying or pairing a device again, open the Tuya entry, choose **Reconfigure** and scan once more.
+**Or do it on a Lumio panel.** From Lumio Panel app 1.2.1, open **Settings › Home devices › Tuya devices** on the panel. There you scan the code to add devices, see which ones are connected and which do not answer, look for them on the network again, rename them and choose their room. Scanning asks for the Settings PIN if the panel has one. The panel gets names, rooms and states only; the keys stay in Home Assistant. Remove the account in Home Assistant.
+
+Lumio reads the key of each device once and then signs out of the Tuya account. The keys stay in your Home Assistant; they are not in logs, diagnostics or reports. After buying or pairing a device again, open the Tuya entry, choose **Reconfigure** and scan once more, or press **Scan again** on the panel.
 
 | Runs at home | Stays in the Tuya app |
 | --- | --- |

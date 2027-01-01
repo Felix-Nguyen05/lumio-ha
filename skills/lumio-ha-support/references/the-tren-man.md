@@ -41,6 +41,7 @@ Cột "Ứng dụng" là bản Lumio Panel thấp nhất **trên màn** (không 
 | Lịch âm | Ngày âm lịch | | 1.2.0 |
 | Đếm ngược | Tới Tết, Trung thu, Giáng sinh, chín ngày lễ khác hoặc ngày riêng | Ngày riêng đặt trên máy | 1.2.0 |
 | Điện mặt trời, Điện nhà dùng | Xem `the-nang-luong.md` | Cảm biến công suất | 1.0.0 |
+| Điện mặt trời kiểu Tự sắp | Các số khách tự chọn và xếp, xem `chinh-the-dien-mat-troi.md` | Cảm biến của từng số | 1.2.1 |
 | Gọi phòng | Gọi sang màn khác | Hai màn, bật ở Cài đặt › Kết nối | 1.2.1 |
 
 ## Cỡ thẻ
@@ -53,7 +54,7 @@ Giới hạn: 256 thẻ mỗi trang, 512 thẻ cả màn, 64 trang tự xếp.
 
 Ứng dụng 1.2.1: trang của màn › Giao diện › Màn chính, tắt theo nhóm; hoặc từng thẻ ở trang Thiết bị. Nút trên thẻ vẫn dùng được. Tự động hóa dùng `lumio_panel.set_card_tap`.
 
-## Vì sao thiết bị không lên màn
+## Vì sao màn không hiện thiết bị
 
 | Màn ghi gì | Lý do | Cách làm |
 |---|---|---|

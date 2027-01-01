@@ -32,15 +32,9 @@ Cần ứng dụng 1.2.1 và tiện ích 0.9.0 trở lên. Mới có hãng Luxpo
 
 Từ ứng dụng 1.0.0 có thẻ **Điện mặt trời** (9 kiểu) và **Điện nhà dùng** (6 kiểu). Thêm thẻ ở trang Thiết bị hoặc ngay trên màn, đổi kiểu trong trình sửa bố cục. Đổi kiểu không đổi số liệu.
 
-### Kiểu Tự sắp: % pin, điện áp, dòng xả theo ý khách
+### Chọn số nào hiện, số nào to nhất
 
-Cần ứng dụng 1.2.1. Trên màn: giữ thẻ Điện mặt trời để sửa màn hình, bấm **Sửa**, rồi **Sắp ô số**. Chạm để thêm hoặc bỏ, kéo để đổi chỗ, thả vào ô lớn thì số đó to nhất. Chỉ sắp được trên màn, chưa sắp được trong Home Assistant.
-
-- Điện áp và dòng của pin cần tiện ích 0.9.0. Lumio tự tìm trên thiết bị của pin trong bảng Năng lượng.
-- Ô ghi **Chưa có cảm biến**, hoặc số sai: mở Cấu hình của màn › **Cảm biến năng lượng**, chọn **Pin lưu trữ: điện áp** và **Pin lưu trữ: dòng điện**. Dưới mỗi ô có ghi Lumio đang đọc cảm biến nào. Hai ô này chỉ hiện khi bảng Năng lượng đã khai pin.
-- Đừng chọn cảm biến cài đặt như điện áp ngắt, điện áp thả nổi, dòng sạc tối đa.
-- Dấu **≈** trước số A: không có cảm biến dòng, hoặc cảm biến lệch quá xa, nên màn tính từ công suất và điện áp.
-- Thẻ nhỏ thì ít ô: 1×1 một ô, 2×2 bảy ô, to nhất chín ô. Ô ghi **Chờ chỗ** sẽ hiện khi thẻ to ra.
+Thẻ Điện mặt trời có kiểu **Tự sắp** (ứng dụng 1.2.1): % pin, điện áp, dòng xả và mười hai số khác theo ý khách. Lệnh `solar` vẽ phác thảo rồi sắp giúp. Cách làm, cách chọn cảm biến điện áp và dòng, ô trống: `chinh-the-dien-mat-troi.md`.
 
 ## Hai loại số, đừng nhầm
 
@@ -71,7 +65,7 @@ Lumio và Home Assistant hiểu: **lưới dương = đang mua**, âm = đang b�
 
 Cách kiểm trong một phút: buổi tối, không có nắng, nhà đang dùng điện thì số lưới phải dương. Ngược lại thì chọn kiểu **Đảo ngược** (Inverted) ở mục đo công suất trong bảng Năng lượng, hoặc bật **Đảo chiều công suất lưới/pin** khi tự chọn cảm biến.
 
-## Thẻ trống, "chưa có dữ liệu"
+## Thẻ điện mặt trời, điện nhà dùng trống, ghi "chưa có dữ liệu"
 
 1. `energy --status` hoặc mở Cài đặt › Bảng điều khiển › Năng lượng: đã khai nguồn chưa.
 2. Nguồn phải có **cảm biến công suất**, không chỉ kWh. Thiếu công suất thì biểu đồ Home Assistant vẫn có số nhưng thẻ trên màn không có số đang chạy.

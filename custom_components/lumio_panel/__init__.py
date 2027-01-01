@@ -282,6 +282,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         import_module, ".own_update", __package__
     )
     own_update.async_setup(hass)
+    tuya_panel = await hass.async_add_import_executor_job(
+        import_module, ".tuya_panel", __package__
+    )
+    tuya_panel.async_setup(hass)
     return True
 
 

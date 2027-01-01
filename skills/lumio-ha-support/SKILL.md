@@ -1,6 +1,6 @@
 ---
 name: lumio-ha-support
-description: "Use when a home owner asks for help with Home Assistant or a Lumio wall panel: kiểm tra hoặc sửa lỗi Home Assistant, cài hay cập nhật tiện ích Lumio, tự cập nhật ban đêm, ghép màn, màn mất kết nối, thẻ năng lượng, điện mặt trời, biến tần, tiền điện EVN, sắp xếp giao diện theo từng phòng, gợi ý dashboard, trợ lý giọng nói, Okay Nabu, camera, chuông cửa, màn chờ, MQTT, Zigbee, sao lưu, đổi router, nạp máy, báo cáo lỗi. Also: check my Home Assistant, smart home health check, unavailable devices, install or update Lumio Panel, pair a Lumio panel, energy card empty or wrong, arrange my dashboard by room."
+description: "Use when a home owner asks for help with Home Assistant or a Lumio wall panel: kiểm tra hoặc sửa lỗi Home Assistant, cài hay cập nhật tiện ích Lumio, tự cập nhật ban đêm, ghép màn, màn mất kết nối, thẻ năng lượng, điện mặt trời, sắp ô số % pin, điện áp, dòng xả, hình ngôi nhà, biến tần, tiền điện EVN, sắp xếp giao diện theo từng phòng, gợi ý dashboard, trợ lý giọng nói, Okay Nabu, camera, chuông cửa, màn chờ, MQTT, Zigbee, sao lưu, đổi router, nạp máy, báo cáo lỗi. Also: check my Home Assistant, smart home health check, unavailable devices, install or update Lumio Panel, pair a Lumio panel, energy card empty or wrong, choose the numbers on the solar card, arrange my dashboard by room."
 license: Apache-2.0
 compatibility: Python 3.9 or newer, a computer on the same network as Home Assistant, a web browser.
 ---
@@ -76,6 +76,8 @@ Lần đầu cài, Home Assistant đòi chủ nhà bấm nhận cảnh báo củ
 
 `energy --status` xem nhà có cảm biến nào. `energy` mở trang đã chọn sẵn cảm biến hợp nhất; khách xem số đang chạy, sửa, bấm lưu. Rồi `wait energy`. Số âm dương, thẻ trống, biến tần: `references/the-nang-luong.md`. Tiền điện: `references/tien-dien-evn.md`.
 
+Khách muốn đổi số hiện trên thẻ Điện mặt trời (% pin, điện áp, dòng xả, số nào to nhất): `solar --status` xem số nào đã có cảm biến, hỏi khách số nào quan trọng nhất, rồi `solar --parts soc,volt,amp` mở phác thảo có nút Đồng ý. `wait solar`. Muốn hình ngôi nhà giống nhà họ: `solar --parts house,home,grid,soc`, khách chọn kiểu nhà và chi tiết trên trang. Gợi ý theo nhà và chọn cảm biến: `references/chinh-the-dien-mat-troi.md`.
+
 ### 6. Giao diện từng phòng
 
 1. `design --look` để biết phòng, thiết bị, ngữ cảnh dùng.
@@ -121,6 +123,7 @@ Sau đó hỏi hai câu:
 | Dashboard, trang phòng, Trang chính của màn, chủ đề | `references/bo-cuc-giao-dien.md` |
 | Xin ý tưởng cho một phòng | `references/goi-y-tung-phong.md` |
 | Thẻ năng lượng, mặt trời, biến tần, pin lưu trữ | `references/the-nang-luong.md` |
+| Sắp ô số, ngôi nhà trên thẻ Điện mặt trời, điện áp và dòng của pin, ô "Chưa có cảm biến" | `references/chinh-the-dien-mat-troi.md` |
 | Tiền điện, bậc thang EVN | `references/tien-dien-evn.md` |
 | Trợ lý, Okay Nabu, giọng đọc, hẹn giờ | `references/tro-ly-giong-noi.md` |
 | Màn chờ, đồng hồ, ảnh gia đình | `references/man-cho.md` |
@@ -193,7 +196,7 @@ Khách hỏi "skill có bản mới không": `update`.
 
 ## Việc chạy lâu
 
-`connect`, `review`, `fix`, `energy`, `design`, `report` chạy nền và trả lời ngay. Theo dõi bằng `wait <login|review|fix|energy|design|report> --seconds 60`; `state` là `waiting` hoặc `running` thì gọi lại. Khách đang xem trang thì cứ chờ, đừng mở trang lần hai. Trang sống 45 phút: khách đi vắng thì kết thúc lượt bằng liên kết và câu "bấm xong nhắn tôi", lượt sau `wait` tiếp. `wait` báo `failed`, "đã dừng giữa chừng" ngay sau khi mở trang nghĩa là môi trường này giết tiến trình nền: chạy lại lệnh đó kèm `--stay`.
+`connect`, `review`, `fix`, `energy`, `solar`, `design`, `report` chạy nền và trả lời ngay. Theo dõi bằng `wait <login|review|fix|energy|solar|design|report> --seconds 60`; `state` là `waiting` hoặc `running` thì gọi lại. Khách đang xem trang thì cứ chờ, đừng mở trang lần hai. Trang sống 45 phút: khách đi vắng thì kết thúc lượt bằng liên kết và câu "bấm xong nhắn tôi", lượt sau `wait` tiếp. `wait` báo `failed`, "đã dừng giữa chừng" ngay sau khi mở trang nghĩa là môi trường này giết tiến trình nền: chạy lại lệnh đó kèm `--stay`.
 
 | Gặp | Làm |
 |---|---|

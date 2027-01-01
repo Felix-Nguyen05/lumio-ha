@@ -9,7 +9,7 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import VERSION, checks, consent, design, energy, fixes, login, pages, report, update, web
+from . import VERSION, checks, consent, design, energy, fixes, login, pages, report, solar, update, web
 from .ask import ask
 from .core import Problem, connection, hide, load, running, save, set_lang, t
 from .find import find
@@ -30,7 +30,7 @@ def _review_job(job):
         job.set(state="done", result=told, say=told["say"])
 
 
-JOBS = {"login": login.job, "review": _review_job, "fix": fixes.job, "energy": energy.job, "design": design.job, "report": report.job}
+JOBS = {"login": login.job, "review": _review_job, "fix": fixes.job, "energy": energy.job, "design": design.job, "solar": solar.job, "report": report.job}
 
 
 def _find(a):
@@ -118,6 +118,18 @@ def _design(a):
     return web.start("design", a.stay)
 
 
+def _solar(a):
+    """The Solar tile the customer arranges. Nothing changes before Agree on the page."""
+    if a.status:
+        ha = running()
+        try:
+            return solar.status(ha, a.panel)
+        finally:
+            ha.close()
+    save("solar-ask.json", {"parts": solar.parse(a.parts) if a.parts else [], "look": solar.parse_look(a.look) if a.look else {}, "panel": a.panel, "where": a.page, "volt": a.volt, "amp": a.amp})
+    return web.start("solar", a.stay)
+
+
 def _report(a):
     """A file for the makers of Lumio, about a problem that could not be fixed here."""
     ask = json.loads(sys.stdin.read() if a.ask == "-" else Path(a.ask).read_text(encoding="utf-8"))
@@ -201,6 +213,15 @@ def main() -> int:
     q.add_argument("--stay", action="store_true")
     q = add("energy", _energy, "connect the energy cards: a page with the best sensors chosen already")
     q.add_argument("--status", action="store_true", help="only tell what is connected and which sensors there are")
+    q.add_argument("--stay", action="store_true")
+    q = add("solar", _solar, "arrange the numbers of the Solar tile on a panel; a sketch with Agree and Decline opens first")
+    q.add_argument("--status", action="store_true", help="only tell how it is arranged, which numbers are ready and what the others need")
+    q.add_argument("--parts", help="numbers in order, the first is the large one: " + ",".join(solar.PARTS))
+    q.add_argument("--look", help="how the house looks, such as type=nha-mai-doc,car=shown; see house_choices in --status")
+    q.add_argument("--panel", help="name of the panel, when there are several")
+    q.add_argument("--page", help="name of the page, when several have a Solar tile")
+    q.add_argument("--volt", metavar="SENSOR", help="the battery voltage sensor the customer confirmed")
+    q.add_argument("--amp", metavar="SENSOR", help="the battery current sensor the customer confirmed")
     q.add_argument("--stay", action="store_true")
     q = add("design", _design, "sketch the dashboard room by room and let the customer choose")
     q.add_argument("--look", action="store_true", help="only tell the rooms, devices and how each room is used")

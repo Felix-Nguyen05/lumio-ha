@@ -131,6 +131,10 @@ def undo(ha: HA) -> dict:
         from . import energy
 
         energy.take_back(ha, data)
+    elif row["action"] == "solar":
+        from . import solar
+
+        solar.take_back(ha, data)
     elif row["action"] == "design":
         from .design import take_back
 

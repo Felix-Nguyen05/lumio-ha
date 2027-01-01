@@ -267,7 +267,7 @@ def gather(ha: HA, ask: dict) -> tuple:
         "devices": [_device(h, mask, d, True) for d in devices] + [_entity(h, mask, e) for e in lone],
         "inventory": _models([_device(h, mask, d, False) for d in h.devices.values() if d.get("entry_type") != "service"]),
         "checks": [{"id": i["id"], "severity": i["severity"], "title": i["title"], "evidence": i.get("evidence", [])[:10]} for i in past["items"]],
-        "changes": [r for r in done if r["what"] in ("fix", "decided", "undone", "energy", "design")],
+        "changes": [r for r in done if r["what"] in ("fix", "decided", "undone", "energy", "solar", "design")],
         "logs": [{"at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(r["timestamp"])), "level": r["level"], "from": r["name"], "times": r["count"], "text": " ".join(map(str, r["message"])), "trace": "\n".join(str(r.get("exception") or "").strip().splitlines()[-12:])} for r in logs[:40]],
         "diagnostics": _diagnostics(h, devices),
     }
@@ -501,6 +501,8 @@ def summary(ha: HA) -> dict:
             done.append(("design", at, t(f"Làm giao diện: {', '.join(r['rooms'])}", f"Made the dashboard: {', '.join(r['rooms'])}") if r.get("rooms") else t("Tạo tự động hóa hoặc xếp màn Lumio", "Made automations or arranged a panel")))
         elif r["what"] == "energy":
             done.append(("energy", at, t("Nối bảng Năng lượng", "Connected the Energy dashboard")))
+        elif r["what"] == "solar":
+            done.append(("solar", at, t("Sắp lại thẻ Điện mặt trời trên màn ", "Arranged the Solar tile on ") + r["panel"]))
         elif r["what"] == "undone":
             last = next((i for i in range(len(done) - 1, -1, -1) if done[i][0] == r["action"]), None)
             if last is not None:

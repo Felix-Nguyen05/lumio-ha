@@ -33,6 +33,8 @@ from .tuya_model import Record, is_hub, runs
 _USER_CODE = "user_code"
 _LOOK = 12.0  # seconds; devices call every five or so, newer ones when asked
 _NAMED = 12  # device names in one line of the summary
+# A code still waiting for the phone: another picture would end what was begun there.
+_CODE_LASTS = 100.0
 
 
 def _names(records: list[Record]) -> str:
@@ -50,6 +52,7 @@ class TuyaSteps(ConfigFlow):
 
     _user_code = ""
     _code = ""
+    _code_at = 0.0
     _session: dict[str, Any]
     _reading: asyncio.Task[Kept] | None = None
     _kept: Kept
@@ -71,6 +74,10 @@ class TuyaSteps(ConfigFlow):
     ) -> ConfigFlowResult:
         raise NotImplementedError
 
+    async def _ask_code(self) -> None:
+        self._code = await async_code(self.hass, self._user_code)
+        self._code_at = self.hass.loop.time()
+
     async def async_step_tuya(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -78,7 +85,7 @@ class TuyaSteps(ConfigFlow):
         if user_input is not None:
             self._user_code = user_input[_USER_CODE].strip()
             try:
-                self._code = await async_code(self.hass, self._user_code)
+                await self._ask_code()
             except NoLibrary:
                 errors = "tuya_library"
             except Refused:
@@ -108,8 +115,8 @@ class TuyaSteps(ConfigFlow):
                     self._session = session
                     return await self.async_step_tuya_read()
                 errors["base"] = "tuya_not_scanned"
-                # A code works once and not for long.
-                self._code = await async_code(self.hass, self._user_code)
+                if self.hass.loop.time() - self._code_at > _CODE_LASTS:
+                    await self._ask_code()
             except NoLibrary, Refused:
                 errors["base"] = "tuya_refused"
         picture = QrCodeSelector(
@@ -161,21 +168,18 @@ class TuyaSteps(ConfigFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         account = account_id(self._session)
-        again = self.source == SOURCE_RECONFIGURE
-        await self.async_set_unique_id(account)
-        if again:
+        known = await self.async_set_unique_id(account)
+        if self.source == SOURCE_RECONFIGURE:
             self._abort_if_unique_id_mismatch(reason="tuya_other")
-        else:
-            self._abort_if_unique_id_configured(error="tuya_already")
         records, where = self._kept["devices"], self._kept["where"]
         can = [record for record in records if runs(record)]
         if not can:
             return self.async_abort(reason="tuya_none")
         if user_input is not None:
             await async_keep(self.hass, account, self._kept)
-            if again:
+            if known:
                 return self.async_update_reload_and_abort(
-                    self._get_reconfigure_entry(), reason="tuya_read_again"
+                    known, reason="tuya_read_again"
                 )
             return self.async_create_entry(title="Tuya", data={KIND: TUYA})
         ready = [
