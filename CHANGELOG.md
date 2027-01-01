@@ -2,6 +2,33 @@
 
 This file records user-facing changes to Lumio Panel for Home Assistant. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Lumio Panel uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [0.8.0] - 2027-01-01
+
+### Added
+
+- **Backups of every panel, for a new panel or another Home Assistant.** Home Assistant now keeps copies of the settings and the cards of each panel by itself, each day and after every change. When a panel breaks, pair the new one, pick the old panel from the list, and the new one gets its settings and its cards within a minute or so.
+- **Moving to another Home Assistant:** on the Lumio panels page, under **Backup**, press **Download file**, and open that file on the same page over there. Lumio finds your devices again even when their entity IDs are different, first by the device itself, then by name and room. A preview shows which ones it found, which ones to check and which ones are missing, and you can pick another device or remove the card before anything changes. What is missing keeps its place. **Undo** brings the panel back.
+- The file has the names of your devices and rooms. It has no PIN, Wi-Fi password, access token or key of the assistant. Photos added directly on a panel are not in it. What needs your consent, such as the wake phrase, is not switched on by a restore. For administrators. Works with Lumio Panel 1.1 or later; 1.2.1 saves a few more settings.
+- **More kinds of cards for the Lumio panel.** Lawn mowers, sirens, buttons, selects, numbers, timers, people, calendars, to-do lists, doorbells and sensors of any kind can be added from the Devices page. Only mowers and sirens come to the screen by themselves; the others show where you put them. Needs Lumio Panel 1.2.1 or later.
+- **Pick the voice of the assistant from one list, and hear it first.** The page of a panel, under Sound, lists every voice Home Assistant has for the language of the assistant: Piper, the voices of Gemini, Google Cloud, Google Translate and any other engine you have set up. Press **Listen** to hear a voice on your phone or computer, filter by women or men, tap to choose. **Automatic** stays the default and reads with the fastest voice there is; the Gemini voices sound more natural but take a few seconds longer for each answer and count towards the quota of your key.
+- The same list is in the panel's options, and on the panel itself from Lumio Panel 1.2.1 on. Change the voice in any of them, or on the Assist page of Home Assistant, and the others follow. For automations, `lumio_panel.configure_voice` takes the field `reader`; the old fields still work.
+- **Choose which cards open full screen when tapped.** Turn it off for all plugs and switches, or another group, on the page of the panel under Appearance › Main screen; or card by card on the Devices page and under Device tiles, where you also resize and arrange them. With it off, a stray touch opens nothing and switches nothing, and the buttons on the card still work. Change it on the panel or in Home Assistant and the other side follows at once. By default every card opens as before. Also as the action `lumio_panel.set_card_tap`. For administrators. Needs Lumio Panel 1.2.1 or later.
+- **Update the integration and restart Home Assistant right on the panel.** Settings › Device and updates › Updates shows the version of the integration that runs and the newest one. Both buttons ask for the PIN and ask again before they act; after an update the panel does not restart Home Assistant by itself. Needs Lumio Panel 1.2.1 or later, and the integration installed from the Marketplace or HACS.
+- **Call another room from a Lumio panel.** Talk from one panel to another through your own Home Assistant, which passes the sound on, does not keep it and sends none of it out of your home. Call from the pull-down of the panel, from the new **Call a room** card, or tell the assistant "call the kitchen". The other panel rings, and its microphone opens only after somebody there taps **Answer**. One side speaks at a time so that two panels near each other do not howl; hold a button to go first. To hang up by voice, say the wake word and then "end the call". It is off until you turn it on at both panels, under Settings › Connections. Needs Lumio Panel 1.2.1 or later on both.
+- **See what is new before you update the ROM.** The ROM update in Home Assistant now links to the page of that release.
+
+### Changed
+
+- In the panel's options one field, **Voice of the assistant**, takes the place of **Reading voice** (fast or natural) and **Gemini voice**. What you had chosen stays.
+- Sensors, people, calendars and timers on Lumio's pages have the icons and the words of the cards on the panel.
+
+### Fixed
+
+- **No card is cut at the edge of a main screen that arranges itself.** Wide cards, such as lights, covers and cameras, now come before the small ones. A main screen you arranged yourself stays as it is.
+- **Dialogs on the Lumio dashboard no longer close by themselves** when a room, a device or an entity changes in Home Assistant. The whole dashboard used to load again after every such change, so copying settings to several panels, or updating them one after the other, could stop halfway.
+
 ## [0.7.0] - 2027-01-01
 
 ### Added

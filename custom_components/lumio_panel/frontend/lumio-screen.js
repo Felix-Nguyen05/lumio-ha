@@ -4,16 +4,18 @@
 // lumio-screen-data.js says what is where; here each kind of row gets its control. The editors for the screensaver and the tiles are the
 // ones of lumio-panel-card, one part of that card each. Loaded by lumio-screen-card (dashboard) and lumio-screen-page.js (the link on
 // the device page of Home Assistant).
-import {h, icon, openHa, setAttr} from "./lumio-dom.js?v=4";
-import {shot} from "./lumio-help.js?v=1";
-import {Page} from "./lumio-page.js?v=6";
-import {panels} from "./lumio-panels-data.js?v=4";
-import {PHOTO, bubble, picture, poster} from "./lumio-screen-art.js?v=1";
-import {COLORS, DELAYS, UNLOCKS, callFor, contextOf, health, heatsOf, known, outline, search, valueOf} from "./lumio-screen-data.js?v=1";
-import {wordsFor} from "./lumio-screen-text.js?v=1";
-import {endWork, startWork} from "./lumio-work.js?v=1";
+import {tapApart} from "./lumio-card-tap.js?v=1";
+import {h, icon, openHa, setAttr} from "./lumio-dom.js?v=5";
+import {shot} from "./lumio-help.js?v=2";
+import {Page} from "./lumio-page.js?v=7";
+import {panels} from "./lumio-panels-data.js?v=5";
+import {PHOTO, bubble, picture, poster} from "./lumio-screen-art.js?v=2";
+import {COLORS, DELAYS, UNLOCKS, callFor, contextOf, health, heatsOf, known, outline, search, tapOf, valueOf} from "./lumio-screen-data.js?v=3";
+import {wordsFor} from "./lumio-screen-text.js?v=3";
+import {Voices} from "./lumio-voices.js?v=2";
+import {endWork, startWork} from "./lumio-work.js?v=2";
 
-const CSS = new URL("./lumio-screen.css?v=1", import.meta.url).href;
+const CSS = new URL("./lumio-screen.css?v=2", import.meta.url).href;
 const INTEGRATION = "/config/integrations/integration/lumio_panel";
 const HOLD_MS = 2500;  // a control keeps the user's value until the panel has reported it
 const PLACE = "lumio-screen";  // sessionStorage: the group and page that were open last
@@ -40,12 +42,14 @@ class Screen extends Page {
     this.el.onsubmit = event => { event.preventDefault(); this.#speak(event.target); };
     this.el.onkeydown = event => this.#keys(event);
     this.look?.get().then(on => { this.dashLook = on; this.redraw(); }, () => {});
-    import("./lumio-manage-data.js?v=9").then(data => { this.data = data; this.redraw(); }, () => {});
+    import("./lumio-manage-data.js?v=11").then(data => { this.data = data; this.redraw(); }, () => {});
+    if (this.admin) this.voices = new Voices(this);
     if (this.admin) this.hass.callWS?.({type: "lumio_panel/packs/list"}).then(list => { this.packs = list.packs || []; this.redraw(); }, () => {});
     this.draw();
   }
   destroy() {
     super.destroy();
+    this.voices?.stop();
     for (const url of this.thumbs.values()) if (url) URL.revokeObjectURL(url);
   }
 
@@ -56,7 +60,7 @@ class Screen extends Page {
     this.list = panels(this.hass);
     this.panel = this.list.find(({id}) => id === this.id);
     if (!this.panel) return;
-    this.c = contextOf(this.panel, {admin: this.admin, alone: this.alone, addon: this.addon(this.hass), heats: heatsOf(this.hass, this.id)});
+    this.c = contextOf(this.panel, {admin: this.admin, alone: this.alone, addon: this.addon(this.hass), heats: heatsOf(this.hass, this.id), voices: !!this.voices?.list});
     this.groups = outline(this.c);
     this.group = this.groups.find(({id}) => id === this.place.group) || this.groups[0];
     this.page = this.group?.pages.find(({id}) => id === this.place.page) || this.group?.pages[0];
@@ -90,7 +94,7 @@ class Screen extends Page {
     say: () => this.#say(),
     work: () => this.panel.work ? endWork(this, [this.panel]) : startWork(this, this.panel, this.list),
     copy: async () => {
-      const {copyFrom} = await import("./lumio-copy.js?v=1");
+      const {copyFrom} = await import("./lumio-copy.js?v=2");
       if (!this.gone) copyFrom(this, this.panel, async () => {});
     },
     info: el => this.info(el.dataset.id),
@@ -112,6 +116,10 @@ class Screen extends Page {
     },
     picture: () => this.info(this.panel.states.picture.entity_id),
     voice_open: () => openHa(INTEGRATION),
+    reader: el => this.voices.choose(el.dataset.id),
+    hear: el => this.voices.hear(el.dataset.id),
+    readers: el => { this.voices.open.add(el.dataset.id); this.draw(); },
+    who: el => { this.voices.who = el.dataset.id; this.draw(); },
     address: () => openHa(INTEGRATION),
     pin_new: () => openHa(INTEGRATION),
     wifi_change: async () => { if (await this.ask(this.s("wifi_change"), this.s("open"), [h("small", {}, this.s("wifi_change_d"))])) openHa(INTEGRATION); },
@@ -127,6 +135,8 @@ class Screen extends Page {
   #go(group, page) {
     this.place = {group, page};
     this.showing = null;
+    this.voices?.stop();
+    if (page === "voice") this.voices?.load();  // it may have been changed on the panel meanwhile
     try { sessionStorage.setItem(PLACE, JSON.stringify(this.place)); } catch { /* it opens at the first page then */ }
   }
   #top() { if (this.narrow) window.scrollTo(0, 0); }
@@ -364,7 +374,10 @@ class Screen extends Page {
     const off = !live || !item.own && ["switch", "range", "pics", "colors", "delay"].includes(kind) && value === null;
     const line = (control, more = "", text = s(key + "_d")) => h("div.s-row" + more, {"data-k": key}, h("div.s-what", {}, h("b", {}, s(key)), text && h("small", {}, text)), control);
     switch (kind) {
-      case "switch": return line(h("button.switch", {"data-a": "toggle", "data-id": key, role: "switch", "aria-checked": String(value === "on"), "aria-label": s(key), disabled: off || key === "dash_look" && value === null}, h("i")));
+      case "switch": {
+        const apart = key.startsWith("tap_") && tapApart(tapOf(panel), key.slice(4));
+        return line(h("button.switch", {"data-a": "toggle", "data-id": key, role: "switch", "aria-checked": String(value === "on"), "aria-label": s(key), disabled: off || key === "dash_look" && value === null}, h("i")), "", apart ? s("tap_apart", apart) : undefined);
+      }
       case "range": return line(this.#scale(item, value, off), ".wide");
       case "pics": return this.#pics(item, value, off);
       case "colors": return this.#colors(item, value, off);
@@ -375,6 +388,7 @@ class Screen extends Page {
         return item.bare ? h("div.s-only", {"data-k": key}, button) : line(button);
       }
       case "embed": return this.#part(key);
+      case "reader": return this.voices.view(this.voices.saving);
       case "photos": return this.#photos();
       case "color": return line(h("input", {type: "color", "data-key": key, "aria-label": s(key), disabled: !live, "data-now": (panel.states.wallpaper?.attributes?.color || "#1a1e25").toLowerCase()}));
       case "speak": return h("form.say", {"data-k": key}, h("input", {type: "text", maxlength: 200, placeholder: s("speak_hint"), "aria-label": s("speak"), autocomplete: "off", disabled: !live}), h("button.btn", {type: "submit", disabled: !live}, s("speak_go")));

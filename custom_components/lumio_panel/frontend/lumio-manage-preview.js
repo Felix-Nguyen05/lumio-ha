@@ -2,10 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q6: the panel's side of the Devices page: its pages as tabs, a sketch of one page, and the list of that page's
 // cards, where everything is done. The layout is only ever read from and changed in app.draft.
-import {PAGE_TILES, boards, canPlace, ownPage} from "./lumio-manage-data.js?v=9";
-import {ALL_TILES} from "./lumio-manage-draft.js?v=9";
-import {h, icon, iconOf, isOn, notice, pageIcon, pageName, rowName, setAttr, setText, statusOf, sync, tileName} from "./lumio-manage-ui.js?v=9";
-import {SIZES, parseWidget, widgetSize} from "./lumio-room-core.js?v=12";
+import {CardTaps} from "./lumio-card-tap.js?v=1";
+import {PAGE_TILES, boards, canPlace, ownPage} from "./lumio-manage-data.js?v=11";
+import {ALL_TILES} from "./lumio-manage-draft.js?v=11";
+import {h, icon, iconOf, isOn, notice, pageIcon, pageName, rowName, setAttr, setText, statusOf, sync, tileName} from "./lumio-manage-ui.js?v=11";
+import {SIZES, parseWidget, widgetSize} from "./lumio-room-core.js?v=13";
 
 export const LOT = 60;  // cards drawn at a time, in the list and in the sketch
 const RAIL = 5;  // pages the sketch's rail has room for
@@ -37,6 +38,7 @@ class Preview {
   #pieces = new Map();   // card id: {el, svg, icon}
   #rows = new Map();     // card id: {el, nodes, svg, icon}
   #strips = "";
+  #taps = new CardTaps();
 
   constructor(app) {
     this.app = app;
@@ -243,16 +245,23 @@ class Preview {
     say(words[1], of);
     say(words[2], wrong ? t("wrong_page") : "");
     say(nodes.card.lastElementChild, grid ? "" : times(size));  // cells of a fine grid are no sizes the user knows
-    const opens = edit && !grid;
+    // What a touch does is no part of the layout: also on a fine grid, and on a page that is too long to be taken over.
+    const tap = app.canEdit && !gone ? this.#taps.opens(ctx.panel.tap, id) : null, sizes = edit && !grid, opens = sizes || tap !== null;
     node("card", "", {"aria-expanded": opens ? String(lit) : null, "aria-pressed": opens ? null : String(lit), onclick: () => app.set({card: lit ? null : id})});
     const tools = [];
-    if (lit && opens) {
+    if (lit && sizes) {
       const {all, only} = this.#sizes(tile), group = node("sizes", "span.sizes", {role: "radiogroup", "aria-label": `${t("size")} ${name}`, onkeydown: arrows});
       sync(group, all.map(({size: other, fits}) => node("size:" + other, "button", {role: "radio", "aria-checked": String(other === size), tabindex: other === size ? 0 : -1,
         disabled: fits ? null : "", onclick: () => this.#resize(id, other)}, times(other))));
       tools.push(group, node("up", "button.sq", {"aria-label": `${t("up")} ${name}`, disabled: i ? null : "", onclick: () => this.#move(id, -1)}, icon("ui_arrow_up", 18)),
         node("down", "button.sq", {"aria-label": `${t("down")} ${name}`, disabled: i < this.tiles.length - 1 ? null : "", onclick: () => this.#move(id, 1)}, icon("ui_arrow_down", 18)));
       if (only) { tools.push(node("only", "small", {})); setText(nodes.only, t("only_sizes", only)); }
+    }
+    if (lit && tap !== null) {
+      tools.push(node("tap", "button.fitem.switch", {role: "switch", "aria-checked": String(tap), "aria-label": `${t("tap")} ${name}`, disabled: ctx.panel.online ? null : "",
+        onclick: () => this.#tap(id, !tap)}, h("span", {}, h("span"), h("small")), h("i")));
+      setText(nodes.tap.firstChild.firstChild, t("tap"));
+      setText(nodes.tap.firstChild.lastChild, t(tap ? "tap_on" : "tap_off"));
     }
     if (moves) { tools.push(node("home", "button.btn", {onclick: () => this.#moveHome(id, home)})); setText(nodes.home, t("move_to", pageName(app, home))); }
     if (tools.length) sync(node("edit", "div.edit", {}), tools);
@@ -331,6 +340,12 @@ class Preview {
     const {app} = this, name = this.#name(id), focus = this.#after([id]), why = app.draft.moveTo(id, this.page, to);
     if (why) { this.#done(null, app.t(why, pageName(app, why === "auto_long" ? this.page : to)), false); return; }
     this.#done(focus, app.t("moved", name, pageName(app, to)));
+  }
+  /** At once, not with Save: see lumio-card-tap.js. */
+  async #tap(id, opens) {
+    const {app} = this, {panelId, tap} = app.ctx.panel;
+    const went = await this.#taps.set(tap, panelId, id, opens, (...call) => app.hass.callService(...call, undefined, false), () => { this.#key = []; app.update(); });
+    if (!went) app.act.say(app.t("tap_fail"));
   }
   #backToAuto() {
     this.app.draft.backToAuto(this.page);

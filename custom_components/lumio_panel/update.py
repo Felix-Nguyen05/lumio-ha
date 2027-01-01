@@ -24,7 +24,9 @@ from .const import (
     CORE_ID,
     DOMAIN,
     INSTALL_TIMEOUT,
+    MIRROR_REPO,
     ROM_INSTALL_TIMEOUT,
+    ROM_RELEASE_TAGS,
     START_TIMEOUT,
     UPDATE_ACTIVE,
 )
@@ -35,6 +37,7 @@ from .manifest_store import held_back, needs_newer_core, package, rom_artifact
 if TYPE_CHECKING:
     from .firmware import FirmwareStore
 
+_RELEASES = f"https://github.com/{MIRROR_REPO}/releases/tag"
 # Core 0.5.0 RomPolicy: the ROMs it can compare; anything else it refuses.
 _ROM_INSTALLED = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(-dev)?")
 _ROM_TARGET = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
@@ -252,6 +255,17 @@ class LumioUpdateEntity(LumioEntity, UpdateEntity):
     async def async_release_notes(self) -> str | None:
         notes: str | None = self._artifact().get("notes")
         return notes
+
+    @property
+    def release_url(self) -> str | None:
+        """What is new, on the page of the release; a manifest often has no notes."""
+        item = self._artifact()
+        if self.kind != "rom" or "board" not in item:
+            return None
+        board = item["board"]
+        # The P1 (4G) has releases of its own, see ROM_RELEASE_TAGS.
+        suffix = f"-p1-{board}" if f"rom-{board}" in ROM_RELEASE_TAGS else ""
+        return f"{_RELEASES}/v{item['versionName']}{suffix}"
 
     @property
     def in_progress(self) -> bool:

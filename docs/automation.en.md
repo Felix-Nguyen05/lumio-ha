@@ -70,5 +70,6 @@ The panel's **Scenes** page lists `scene.*` and `script.*` from HA.
 - `lumio_panel.backup_config`: asks the panel to back up now, returns `saved_at`.
 - `lumio_panel.restore_config`: the panel downloads its HA backup and applies it, returns `restored` (item count). No backup yet → `backup_missing` error.
 - HA keeps the last two backups that differ. After a backup made by mistake, call `lumio_panel.restore_config` with `previous: true` to restore the one before the latest. The two then trade places: call it again with `previous: true` to go back to the one you just replaced. A second call while it runs → `busy` error. Only one backup → `backup_previous_missing` error, and that one stays as it is.
+- Besides these two, HA keeps daily copies by itself, with a file to download and devices matched again on a new panel or another Home Assistant: the Lumio panels page, section Backup (C-060).
 - Once the panel has restored it, HA shows a notification with the time that backup was saved. A backup from before HA kept the time gets a notification without one.
 - Both are admin-only and need panel support (`backup_now`/`restore_backup`).

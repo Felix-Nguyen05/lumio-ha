@@ -55,6 +55,7 @@ ACCESS = {
             "accent_shade",
             "accent_tone",
             "backlight",
+            "call",  # C-059: it only rings; somebody there has to answer
             "message",  # C-050, says who it is from
             "notify",  # shown on the screen, never read aloud
             "screen_off",

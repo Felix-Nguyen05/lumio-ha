@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from . import media_cmd, saver_config, wallpaper
+from . import card_tap, media_cmd, saver_config, wallpaper
 from .const import API_VERSION
 
 _LOGGER = logging.getLogger(__name__)
@@ -75,8 +75,12 @@ ACCENT_COMMANDS = frozenset({"set_accent"})
 # LM-2612-0304 cap `wallpaper`: home screen wallpaper (wallpaper.py).
 CAP_WALLPAPER = wallpaper.CAP_WALLPAPER
 WALLPAPER_COMMANDS = frozenset({wallpaper.COMMAND})
+CARD_TAP_COMMANDS = frozenset({card_tap.COMMAND})  # C-053, cap `card_tap`
 # C-045: `voice_config` may carry `turn_on`, the user's yes to the assistant.
 CAP_VOICE_TURN_ON = "voice_turn_on"
+# C-059: the app can talk to other panels; whether it may is turned on there. No
+# command: what a microphone does is never asked for over the Link.
+CAP_CALL = "calls"
 UPDATE_CHANNELS = ("stable", "beta")  # C-022a, the app only
 # C-036 cap `packs`: themes, icon, sound and card sets the panel downloads by itself.
 CAP_PACKS = "packs"
@@ -120,6 +124,7 @@ _COMMANDS = (
     | SAVER_COMMANDS
     | ACCENT_COMMANDS
     | WALLPAPER_COMMANDS
+    | CARD_TAP_COMMANDS
     | PACK_COMMANDS
 )
 _CONFIG_TYPES = {
@@ -193,6 +198,7 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     "screensaver_clocks": list,
     "area_id": (str, type(None)),  # C-045: the room chosen on the panel
     "maintenance": dict,  # C-046, checked in merge_state
+    "card_tap": dict,  # C-053, checked in merge_state
     "panel_name": str,  # C-045: and the name typed there
     **_CONFIG_TYPES,
     **dict.fromkeys(_CHOICES.values(), list),
@@ -274,6 +280,8 @@ class Hello:
     day_tiles: dict[str, list[str]] | None = None
     # C-048: cards of its own besides clock, weather and energy, such as lumio_house.
     widgets: list[str] | None = None
+    # C-052: domains drawn only where a layout puts them, such as person.
+    placed_domains: list[str] | None = None
 
 
 def fingerprint(cert_der: bytes) -> str:
@@ -382,6 +390,7 @@ def parse_hello(msg: Any) -> Hello:
         _names(msg.get("sensor_classes")),
         _own_tiles("day", msg.get("day_tiles")),
         _names(msg.get("widgets")),
+        _names(msg.get("placed_domains")),
     )
 
 
@@ -883,6 +892,7 @@ _LOOSE_KEYS: dict[str, Callable[[Any], bool]] = {
     "pack_job": valid_pack_job,
     "area_id": lambda value: value is None or isinstance(value, str),  # C-045
     "maintenance": valid_maintenance,
+    "card_tap": card_tap.valid,
     "panel_name": lambda value: (
         isinstance(value, str) and 0 < len(value.strip()) <= _MAX_PANEL_NAME
     ),
@@ -1017,6 +1027,8 @@ def validate_args(  # noqa: PLR0912 -- one branch per command family
         valid = _valid_accent_args(args)
     elif cmd in WALLPAPER_COMMANDS:
         valid = args.keys() == {"config"} and wallpaper.check_patch(args["config"])
+    elif cmd in CARD_TAP_COMMANDS:
+        valid = card_tap.check_args(args)
     elif cmd in PACK_COMMANDS:
         valid = _valid_pack_args(cmd, args)
     else:
@@ -1141,6 +1153,15 @@ MAX_WAKE_WORDS = 50
 _VOICE_TEXT = {"name": 40, "rules": 4000, "language": 2}
 
 
+def _valid_reader(reader: object) -> bool:
+    """The voice the assistant reads with: the id of the list and its name (C-054)."""
+    return (
+        isinstance(reader, dict)
+        and reader.keys() == {"id", "name"}
+        and all(isinstance(text, str) for text in reader.values())
+    )
+
+
 def _valid_wake_words(words: object) -> bool:
     return (
         isinstance(words, list)
@@ -1158,7 +1179,8 @@ def _valid_voice_config(args: dict[str, Any]) -> bool:
     pipeline = args.get("pipeline_id")
     return (
         args.keys()
-        - {"wake_word", "offline_voice", "turn_on", "wake_words", *_VOICE_TEXT}
+        - {"wake_word", "offline_voice", "turn_on", "wake_words", "reader"}
+        - _VOICE_TEXT.keys()
         == {"configured", "pipeline_id", "tts_mode", "session"}
         and all(
             isinstance(args[key], str) and 0 < len(args[key]) <= most
@@ -1166,6 +1188,7 @@ def _valid_voice_config(args: dict[str, Any]) -> bool:
             if key in args
         )
         and ("wake_words" not in args or _valid_wake_words(args["wake_words"]))
+        and ("reader" not in args or _valid_reader(args["reader"]))
         and ("wake_word" not in args or _valid_pushed_wake(args["wake_word"]))
         and ("turn_on" not in args or _valid_turn_on(args["turn_on"]))
         and (
@@ -1768,8 +1791,14 @@ _HEX4 = "[0-9A-Fa-f]{1,4}"
 _REDACT_DOMAINS = HA_DOMAINS | {"assist_satellite", "conversation", "stt", "sun", "tts"}
 REDACT_RULES: tuple[tuple[str, str], ...] = (
     (f"(?<![{_W}])(?i:bearer)[{_SP}]+[^{_SP}]+", "<redacted:token>"),
-    (f"(?<![{_W}])([A-Za-z][A-Za-z0-9+.-]*)://[^{_SP}\"'<>]+", r"\1://<redacted:url>"),
-    ("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "<redacted:email>"),
+    (
+        f"(?<![{_W}])([A-Za-z][A-Za-z0-9+.-]{{0,30}})://[^{_SP}\"'<>]+",
+        r"\1://<redacted:url>",
+    ),
+    (
+        "(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+        "<redacted:email>",
+    ),
     (
         f"(?<![{_W}])((?i:b?ssid)(?:[{_SP}]*[=:][{_SP}]*|[{_SP}]+)(?=[\"'])"
         f"|(?i:b?ssid)[{_SP}]*[=:][{_SP}]*)"

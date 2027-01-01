@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // What the Lumio panels page knows about all panels of the house, as pure functions without DOM. A `say` is a key of lumio-pages-text.js.
-import {panelNames} from "./lumio-room-core.js?v=12";
+import {panelNames} from "./lumio-room-core.js?v=13";
 
 const DOMAIN = "lumio_panel";
 const known = state => !!state && !["unknown", "unavailable"].includes(state.state);

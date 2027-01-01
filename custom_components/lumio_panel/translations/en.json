@@ -54,9 +54,13 @@
       },
       "replace": {
         "title": "New panel or a replacement?",
-        "description": "{name} is paired. If this panel was paired here before and then re-flashed or reset, pick the old panel: the line with an address in brackets. It keeps its entity IDs, and you can restore the settings you backed up. If you pick **New panel**, its **old settings cannot be restored**.",
+        "description": "{name} is paired. If this panel was paired here before and then re-flashed or reset, pick the old panel: the line with an address in brackets. It keeps its entity IDs and gets its settings back. Pick **New panel** for a panel that was never paired here.",
         "data": {
-          "replace": "This panel is"
+          "replace": "This panel is",
+          "restore": "Restore its settings and the arrangement of its cards"
+        },
+        "data_description": {
+          "restore": "For an old panel from the list. Home Assistant keeps a copy of every panel and puts the newest one on this panel within a minute or so."
         }
       }
     },
@@ -150,7 +154,7 @@
           "wake_word": "Start with a wake phrase",
           "wake_word_id": "Wake phrase",
           "follow_up": "Continuous conversation",
-          "tts": "Reading voice",
+          "reader": "Voice of the assistant",
           "name": "Assistant name",
           "language": "Language"
         },
@@ -159,7 +163,7 @@
           "wake_word": "The panel keeps its microphone open and sends the sound to this Home Assistant, which only listens for the phrase. Nothing goes to Google before the phrase is heard.",
           "wake_word_id": "Ready to use, nothing to train.",
           "follow_up": "After an answer the panel listens again, so you can ask the next thing without the phrase.",
-          "tts": "Fast answers in under a second with the local Piper voice when it is installed, otherwise the Google Translate voice. Natural uses the Gemini voice, sounds more human but takes about 4 seconds longer.",
+          "reader": "**Automatic** takes the fastest voice there is. Voices that run in your home answer soonest; Gemini voices sound more human, and each answer takes a few seconds longer. To listen first, open the page of this panel in the Lumio dashboard: **Sound › Speech and assistant**.",
           "name": "What the panel calls the assistant, 1–40 characters. Example: Lumio.",
           "language": "The language used for listening and speaking."
         },
@@ -171,7 +175,6 @@
               "api_key": "New Google AI Studio API key",
               "rules": "Rules",
               "restore_rules": "Put the Lumio rules back",
-              "tts_voice": "Gemini voice",
               "offline_voice": "Offline voice pack",
               "cloud_stt": "Google Cloud speech-to-text",
               "end_silence_ms": "Silence that ends a question (ms)",
@@ -184,7 +187,6 @@
               "api_key": "Leave empty to keep the saved key. A new key is checked with Google when you submit.",
               "rules": "How the assistant answers and behaves. Keep the mark where the name goes.",
               "restore_rules": "Replaces the rules above with the Lumio template when you submit.",
-              "tts_voice": "Only used with the Natural reading voice. Pick from the list or type a Gemini voice name, for example Zephyr. Leave empty for the default voice.",
               "offline_voice": "Voice the panel uses to read answers when it has no Internet. Leave empty to let the panel choose.",
               "cloud_stt": "Use the Google Cloud integration's speech-to-text (set its model to latest_short) instead of Gemini.",
               "end_silence_ms": "Raise it if the assistant cuts you off, 300–2000 ms. A higher value answers later.",
@@ -294,6 +296,16 @@
         "data_description": {
           "area": "“Turn off all the lights” said to the panel means this room. Not in the list? Type its name to add it.",
           "everything": "{placed} devices have a room, {waiting} have none yet. When this is off, only devices with a room are on the home page. The rest appear once you give them a room."
+        }
+      },
+      "setup_restore": {
+        "title": "Take over from another panel?",
+        "description": "Home Assistant has copies of panels that are not here now, or that came in a file. This panel can have the settings and the arrangement of the cards of one of them.",
+        "data": {
+          "copy": "This panel"
+        },
+        "data_description": {
+          "copy": "Devices are found again by their identity, or by name and room. Whatever is not found can be chosen later: Lumio dashboard, Lumio panels page, Backup."
         }
       },
       "setup_assistant": {
@@ -890,6 +902,9 @@
     "backup_missing": {
       "message": "There is no backup for this panel yet."
     },
+    "backup_copy_missing": {
+      "message": "That copy is not there any more. Reload the page and choose another one."
+    },
     "backup_previous_missing": {
       "message": "This panel has only one backup, so there is no previous one. Turn off \"Use the previous backup\" to restore the one it has."
     },
@@ -910,6 +925,9 @@
     },
     "voice_not_ready": {
       "message": "The voice assistant is not ready yet. Wait a moment and try again."
+    },
+    "voice_reader_gone": {
+      "message": "Home Assistant no longer has this voice. Open the list again and pick another one."
     },
     "voice_gemini_read_only": {
       "message": "This Google Gemini entry is yours, so Lumio does not change it. Edit the assistant's instructions in Settings › Devices & services › Google Gemini, or enter a key that has no Gemini entry yet."
@@ -1268,6 +1286,10 @@
           "name": "Offline voice pack",
           "description": "Offline voice pack id, for example lumio-voice-vi-north. An empty string lets the panel choose."
         },
+        "reader": {
+          "name": "Voice of the assistant",
+          "description": "`auto` for the fastest voice, or the id of a voice as `lumio_panel/voice_readers` lists it, for example tts.google_ai_tts|kore. Replaces tts_mode and tts_voice."
+        },
         "tts_voice": {
           "name": "Gemini voice",
           "description": "Gemini voice name used with natural, for example Zephyr. Empty string removes it."
@@ -1352,6 +1374,24 @@
         "device_id": {
           "name": "Panel",
           "description": "Leave empty to delete everything."
+        }
+      }
+    },
+    "set_card_tap": {
+      "name": "Choose what opens when touched",
+      "description": "Choose which cards open their full screen page when somebody touches them. A card that does not open stays as it is, and the buttons on it go on working. Only what is named here changes.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Lumio panel to change."
+        },
+        "groups": {
+          "name": "Kinds of card",
+          "description": "For all cards of a kind: on opens them, off does not. Kinds: switch, light, cover, climate, media, watch, sensor, info, other."
+        },
+        "cards": {
+          "name": "Single cards",
+          "description": "For one card, by its entity ID. Empty gives it back to its kind."
         }
       }
     },
@@ -1698,7 +1738,10 @@
         "dashboard": "👉 [Add the Lumio page to the sidebar]({url}) to manage panels and rooms here.",
         "voice_test_ok": "🔊 The assistant answered: “{answer}” If you heard it from the panel, everything works.",
         "voice_test_no_answer": "⚠️ The assistant did not answer. Wait a minute and try again. If it stays like this, check the key and its quota in Google AI Studio.",
-        "voice_test_no_sound": "⚠️ The assistant answered, but the panel could not play it. Check the connection and the volume of the panel."
+        "voice_test_no_sound": "⚠️ The assistant answered, but the panel could not play it. Check the connection and the volume of the panel.",
+        "start": "starts anew",
+        "copy": "takes over from {name} · copy of {time}, {cards} cards",
+        "restoring": "⏳ The settings and cards from the copy go to the panel within a minute or so. A notification says how it went."
       }
     },
     "copy_parts": {

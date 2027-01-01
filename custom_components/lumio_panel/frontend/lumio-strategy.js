@@ -3,7 +3,7 @@
 // PLAN-084: registers the Lumio dashboard strategy first and small. HA waits only 5 s for the element
 // (frontend get-strategy.ts MAX_WAIT_STRATEGY_LOAD) and shows its own English error card for any error from
 // generate(); this file loads the large module itself and always answers with a Lumio view.
-const PANEL = new URL("lumio-panel.js?v=41", import.meta.url).href;
+const PANEL = new URL("lumio-panel.js?v=44", import.meta.url).href;
 const WAIT = 30000;
 
 export function fallbackView(hass) {
@@ -17,6 +17,11 @@ export function fallbackView(hass) {
 }
 
 export class LumioStrategy extends HTMLElement {
+  /** Does a changed registry need a new dashboard? HA makes one after every change unless asked here, and that closes open dialogs. */
+  static shouldRegenerate(config, before, now) {
+    if (["entities", "devices", "areas", "floors"].every(key => before[key] === now[key])) return false;
+    try { return globalThis.lumioDashboard.shouldRegenerate(config, before, now); } catch { return true; }
+  }
   static async generate(config, hass) {
     try {
       if (!globalThis.lumioDashboard) {

@@ -21,6 +21,7 @@ from homeassistant.helpers.hassio import is_hassio
 from homeassistant.helpers.selector import (
     AreaSelector,
     BooleanSelector,
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -29,9 +30,17 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.util import dt as dt_util
 
 from . import home_rule, panel_room
-from .const import ADD_DASHBOARD_URL, API_KEY_URL, DOMAIN, HELP, PICTURES_URL
+from .const import (
+    ADD_DASHBOARD_URL,
+    API_KEY_URL,
+    DOMAIN,
+    HELP,
+    PICTURES_URL,
+    RESTORE_WAITING,
+)
 from .protocol import CAP_VOICE_TURN_ON
 
 if TYPE_CHECKING:
@@ -68,6 +77,7 @@ class SetupSteps(OptionsFlowWithReload):
     _wait: asyncio.Task[Any] | None = None
     _said = ""
     _missing: tuple[App, ...] = ()  # what "Install what is missing" installs
+    _copies: dict[str, tuple[Any, dict[str, Any]]] = {}  # noqa: RUF012 -- replaced, never changed
 
     @property
     def _hello(self) -> Hello | None:
@@ -110,10 +120,7 @@ class SetupSteps(OptionsFlowWithReload):
                 panel_room.async_set(self.hass, self.config_entry, area_id)
             if user_input["everything"] is not rule.everything:
                 await rule.async_allow_all(user_input["everything"])
-            hello = self._hello
-            if hello and "voice_config" not in hello.caps:  # an app without assistant
-                return await self.async_step_setup_done()
-            return await self.async_step_setup_assistant()
+            return await self.async_step_setup_restore()
         hello = self._hello
         placed, waiting = (
             home_rule.room_counts(self.hass, hello) if hello else (None, None)
@@ -142,6 +149,43 @@ class SetupSteps(OptionsFlowWithReload):
             },
             last_step=False,
         )
+
+    async def async_step_setup_restore(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """C-060: a panel may stand in for one that is gone, or come from elsewhere."""
+        backups = (await self._module("backup_panel")).backups(self.hass)
+        if user_input is None:
+            copies = await backups.async_candidates(self.config_entry)
+            self._copies = {"/".join(ref): (ref, about) for ref, about in copies}
+        if user_input is None and self._copies and self._hello:
+            first, (_, about) = next(iter(self._copies.items()))
+            options = [SelectOptionDict(value="new", label=await self._text("start"))]
+            for key, (_, copy) in self._copies.items():
+                when = dt_util.as_local(dt_util.utc_from_timestamp(copy["at"]))
+                label = await self._text(
+                    "copy",
+                    name=copy["name"] or "Lumio",
+                    time=f"{when:%H:%M %d/%m/%Y}" if copy["at"] else "–",
+                    cards=str(copy["cards"]),
+                )
+                options.append(SelectOptionDict(value=key, label=label))
+            # A file somebody brought is there for this.
+            default = first if about["imported"] else "new"
+            select = SelectSelectorConfig(options=options, mode=SelectSelectorMode.LIST)
+            return self.async_show_form(
+                step_id="setup_restore",
+                data_schema=vol.Schema(
+                    {vol.Required("copy", default=default): SelectSelector(select)}
+                ),
+                last_step=False,
+            )
+        if user_input and user_input["copy"] in self._copies:
+            backups.async_wait(self.config_entry, self._copies[user_input["copy"]][0])
+        hello = self._hello
+        if hello and "voice_config" not in hello.caps:  # an app without assistant
+            return await self.async_step_setup_done()
+        return await self.async_step_setup_assistant()
 
     async def async_step_setup_assistant(
         self, user_input: dict[str, Any] | None = None
@@ -347,6 +391,8 @@ class SetupSteps(OptionsFlowWithReload):
             lines.append(("room", {"room": found.name}))
         else:
             lines.append(("room_none", {}))
+        if RESTORE_WAITING in self.config_entry.data:
+            lines.append(("restoring", {}))
         if hello:
             placed, waiting = home_rule.room_counts(self.hass, hello)
             counts = {"placed": str(placed), "waiting": str(waiting)}

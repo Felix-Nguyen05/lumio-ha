@@ -37,8 +37,21 @@ On Home Assistant OS the questions after pairing (**Quick setup and check** in t
    language: vi
    ```
 
-3. With the **Fast** voice (the default), Lumio picks Piper by itself when it has a voice for the assistant's language (`vi_VN-vais1000-medium` or `en_US-lessac-medium` when Piper offers them), and falls back to Google Translate, then Gemini, when it has none. When Piper becomes ready later, or is removed, Lumio changes the voice by itself; there is nothing to save again. A voice you picked yourself in the Assist pipeline is kept.
+3. With the voice on **Automatic** (the default), Lumio picks Piper by itself when it has a voice for the assistant's language (`vi_VN-vais1000-medium` or `en_US-lessac-medium` when Piper offers them), and falls back to Google Translate, then Gemini, when it has none. When Piper becomes ready later, or is removed, Lumio changes the voice by itself; there is nothing to save again. A voice you picked yourself is kept.
 4. Optional, faster speech-to-text: set up the **Google Cloud** integration with speech-to-text, choose the `latest_short` model in its options, then turn on **Google Cloud speech-to-text** on Lumio's assistant page, under **More settings**. The switch only appears once that integration is set up; it is off by default.
+
+## Choosing a voice
+
+Open the page of the panel (**Lumio** in the sidebar, or **Visit** on its device page) › **Sound** › **Voice and assistant**. The list has every voice your speech engines offer for the language of the assistant. **Listen** plays one sentence on the device in your hand and saves nothing; tap a voice to choose it.
+
+| Engine | Voices | Speed |
+| --- | --- | --- |
+| Piper | Few in Vietnamese, more in English. Runs in your home | Fastest |
+| Gemini | 30 voices that speak every language; Home Assistant 2026.11.3 and later add voices of native speakers (40 Vietnamese ones in 2026.12.4) | About 2.9 to 4.6 s for a short sentence: three voices, once each, on 2026.12.4 |
+| Google Cloud | Those of the Google Cloud integration, if you set it up | Not measured |
+| Google Translate | One | 0.2 to 0.8 s for each sentence |
+
+A Piper voice that is used for the first time is downloaded first, so the first try can stay silent; press **Listen** again after a minute. When the engine of the chosen voice is removed, the assistant goes back to **Automatic**.
 
 ## Wake word
 

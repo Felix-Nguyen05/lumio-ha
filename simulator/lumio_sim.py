@@ -78,6 +78,32 @@ CAP_VOICE_TURN_ON = "voice_turn_on"  # C-045
 CAP_MAINTENANCE = "maintenance"  # C-046, the command and the state key
 CAP_HOME = "ha_home"  # C-018: ha_credentials may carry the home's id (app 1.2.0)
 MAINTENANCE_OFF = {"on": False, "reason": None, "until": None, "since": None}
+CAP_CARD_TAP = "card_tap"  # C-053, also the state key
+CAP_CALL = "calls"  # C-059, of the same app
+# As the app sends it: kinds of card, what belongs to them, and single cards.
+CARD_TAP = {
+    "groups": [
+        {"id": "switch", "open": True, "domains": ["switch", "input_boolean"]},
+        {"id": "light", "open": True, "domains": ["light"]},
+        {"id": "cover", "open": True, "domains": ["cover", "lock", "valve"]},
+        {
+            "id": "climate",
+            "open": True,
+            "domains": ["climate", "fan", "humidifier", "water_heater"],
+        },
+        {"id": "media", "open": True, "domains": ["media_player"]},
+        {"id": "watch", "open": True, "domains": ["alarm_control_panel", "camera"]},
+        {"id": "sensor", "open": True, "domains": ["sensor", "binary_sensor"]},
+        {
+            "id": "info",
+            "open": True,
+            "domains": [],
+            "widgets": ["lumio_house", "energy_"],
+        },
+        {"id": "other", "open": True, "domains": ["input_number", "vacuum"]},
+    ],
+    "cards": {},
+}
 
 
 def _load_saver_config():
@@ -1087,7 +1113,9 @@ class SimPanel:
         voice = ["voice_config", CAP_VOICE_TURN_ON] if "area_id" in self.state else []
         maintenance = [CAP_MAINTENANCE] if CAP_MAINTENANCE in self.state else []
         home = [CAP_HOME] if self.ha_home else []
+        tap = [CAP_CARD_TAP, CAP_CALL] if CAP_CARD_TAP in self.state else []
         optional = [*saver, *accent, *wallpaper, *channel, *voice, *maintenance, *home]
+        optional += tap
         return [*CONTROL_COMMANDS, *optional]
 
     def _wallpaper_error(self, args):
@@ -1124,6 +1152,48 @@ class SimPanel:
             return None
         merged["color"] = merged["color"].upper()
         return merged
+
+    def _card_tap_error(self, args):
+        if CAP_CARD_TAP not in self.state:
+            return "unknown_command"
+        return None if self._card_tap_merge(args) else "invalid_args"
+
+    def _card_tap_merge(self, args):
+        """C-053: the state after set_card_tap, or None (invalid_args)."""
+        groups, cards = args.get("groups", {}), args.get("cards", {})
+        kinds = {kind["id"]: dict(kind) for kind in self.state[CAP_CARD_TAP]["groups"]}
+        if (
+            not args
+            or args.keys() - {"groups", "cards"}
+            or not all(isinstance(part, dict) and part for part in args.values())
+            or groups.keys() - kinds.keys()
+            or not all(type(opens) is bool for opens in groups.values())
+        ):
+            return None
+        for group, opens in groups.items():
+            kinds[group]["open"] = opens
+        own = dict(self.state[CAP_CARD_TAP]["cards"])
+        for tile, opens in cards.items():
+            card = tile.split("@")[0]
+            kind = next(
+                (
+                    kind
+                    for kind in kinds.values()
+                    if card.split(".")[0] in kind["domains"]
+                    or any(
+                        card.startswith(w) if w.endswith("_") else card == w
+                        for w in kind.get("widgets", [])
+                    )
+                ),
+                None,
+            )
+            if kind is None or (opens is not None and type(opens) is not bool):
+                return None
+            # The same as its kind is no choice of its own.
+            own.pop(card, None)
+            if opens not in (None, kind["open"]):
+                own[card] = opens
+        return {"groups": list(kinds.values()), "cards": own}
 
     def _accent_error(self, args):
         if "accent" not in self.state:
@@ -1232,8 +1302,9 @@ class SimPanel:
             return (
                 "unknown_command" if self.no_control else self._control_error(cmd, args)
             )
-        if cmd in ("set_saver_config", "set_accent", "set_wallpaper"):
+        if cmd in ("set_saver_config", "set_accent", "set_wallpaper", "set_card_tap"):
             return {
+                "set_card_tap": self._card_tap_error,
                 "set_accent": self._accent_error,
                 "set_wallpaper": self._wallpaper_error,
             }.get(cmd, lambda _args: self._saver_error())(args)
@@ -1316,6 +1387,9 @@ class SimPanel:
         elif cmd == CAP_MAINTENANCE:
             await ws.send_json(dict(type="result", id=number, ok=True))
             await self._apply_maintenance(args)
+        elif cmd == "set_card_tap":
+            await self.set_state(card_tap=self._card_tap_merge(args))
+            await ws.send_json(dict(type="result", id=number, ok=True))
         else:
             await self._execute_command(ws, number, cmd, args)
         return number

@@ -5,8 +5,10 @@ export const DOMAINS = ["light", "cover", "climate", "fan", "humidifier", "media
   "binary_sensor", "weather", "scene", "camera", "vacuum", "alarm_control_panel"];
 /** The panel's card "Whole home": only panels that announce it draw it (C-048). */
 export const HOUSE = "lumio_house";
+/** Its card "Call a room", for the panels that have it (C-059). */
+export const CALL = "lumio_call";
 // Panel blocks that the HA card can draw without an entity of the same id (C-001).
-export const WIDGETS = ["clock", "weather", HOUSE];
+export const WIDGETS = ["clock", "weather", HOUSE, CALL];
 
 // C-034: `<form>[@<style>[.<variant>]]`, split at the first "@", then at the first ".". The id itself is never rewritten:
 // a missing or malformed style reads as the default, and forms and styles newer than this file still parse. Same vectors as

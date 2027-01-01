@@ -131,6 +131,7 @@ class VoiceRun:
     stt_winner: int = 0  # and which of them gave the text
     stt_early: float = 0  # and how long before the end of the sentence that one left
     stt_refused: set[int] = field(default_factory=set)  # and which got a 429
+    call: dict[str, Any] | None = None  # C-059: what the panel is to do after it
 
 
 @dataclass(slots=True)

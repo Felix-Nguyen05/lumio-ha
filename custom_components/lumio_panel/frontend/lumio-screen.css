@@ -101,6 +101,25 @@
 .s-chips button { min-height: 44px; padding: 0 15px; border-radius: 14px; border: 1px solid var(--line); background: var(--ctl); }
 .s-chips [aria-checked=true] { background: var(--grad); color: var(--on-grad); border-color: transparent; font-weight: 600; }
 
+/* the voices of the assistant */
+.v-who { justify-content: start; max-width: none; margin-top: 12px; }
+.v-group { margin-top: 20px; }
+.v-group:first-child { margin-top: 12px; }
+.v-group h4 { margin: 0; font-size: 15px; font-weight: 600; }
+.v-group p { max-width: 64ch; margin: 2px 0 8px; color: var(--dim); font-size: 14px; }
+.v-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; border-top: 1px solid var(--line); }
+.v-group:first-child > .v-row:first-child { border-top: 0; }
+.v-pick { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 60px; padding: 8px 0; border-radius: 12px; text-align: start; }
+.v-pick i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 38%, #0000); }
+.v-pick[aria-checked=true] i { box-shadow: inset 0 0 0 7px var(--amber); }
+.v-pick[aria-checked=true] b { font-weight: 600; }
+.v-hear { min-width: 112px; }
+.v-hear.on { border-color: var(--amber); }
+.v-hear[aria-busy] svg { animation: v-wait 1s ease-in-out infinite alternate; }
+@keyframes v-wait { to { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .v-hear[aria-busy] svg { animation: none; } }
+.v-more { margin-top: 12px; }
+
 /* chosen by picture */
 .s-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; margin-top: 14px; }
 .s-pics.few { grid-template-columns: repeat(3, minmax(0, 1fr)); }

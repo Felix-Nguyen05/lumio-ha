@@ -26,7 +26,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.util import dt as dt_util
 
-from . import screensaver, wallpaper
+from . import card_tap, screensaver, wallpaper
 from .analytics import DATA_KEY as ANALYTICS
 from .analytics import FEEDBACK_KINDS
 from .client import LinkCommandError
@@ -43,6 +43,7 @@ from .protocol import (
 from .saver_config import CLOCK_STYLES, MAX_IMAGES
 from .templates import STORE_KEY, TemplateCatalog
 from .update import LumioUpdateEntity
+from .voice_readers import MAX_ID as MAX_READER_ID
 
 if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry
@@ -92,12 +93,19 @@ ACTIONS: dict[str, tuple[str, dict[vol.Marker, Any]]] = {
         },
     ),
     "set_layout": ("set_layout", {vol.Required("layout"): dict}),
+    # C-053: which cards open full screen when touched; the Link validator checks both.
+    "set_card_tap": (
+        card_tap.COMMAND,
+        {vol.Optional("groups"): dict, vol.Optional("cards"): dict},
+    ),
     "reboot": ("reboot", {}),
     "set_channel": (
         "set_channel",
         {vol.Required("channel"): vol.In(("stable", "beta"))},
     ),
 }
+# Commands that come with a cap of another name.
+_COMMAND_CAPS = {card_tap.COMMAND: card_tap.CAP}
 _PANEL_USER = "panel_user_id"
 SECURITY = "security"  # entry.data: {"alarm_code": str} set by an admin in options
 VOICE_SCHEMA = vol.Schema(
@@ -111,6 +119,7 @@ VOICE_SCHEMA = vol.Schema(
         vol.Optional("tts"): vol.In(TTS_MODES),
         vol.Optional("tts_mode"): vol.In(TTS_MODES),
         vol.Optional("tts_voice"): vol.All(str, vol.Length(max=64)),
+        vol.Optional("reader"): vol.All(str, vol.Length(min=1, max=MAX_READER_ID)),
         vol.Optional("offline_voice"): vol.All(str, vol.Length(max=64)),
         vol.Optional("wake_word"): vol.Schema(
             {
@@ -173,7 +182,7 @@ def require_command(entry: LumioConfigEntry, cmd: str) -> None:
         or not entry.runtime_data.coordinator.available
     ):
         raise fail("not_loaded")
-    if cmd not in panel_caps(entry):
+    if _COMMAND_CAPS.get(cmd, cmd) not in panel_caps(entry):
         raise fail("unsupported")
 
 

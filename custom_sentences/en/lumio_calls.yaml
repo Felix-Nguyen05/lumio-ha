@@ -1,0 +1,24 @@
+# Lumio · voice calls between panels (C-059).
+# Copy to /config/custom_sentences/en/ and reload "Conversation" (or restart HA).
+# Only a Lumio panel with calls turned on acts on these. During a call Lumio itself
+# listens for "hang up"; that does not come from this file.
+language: en
+intents:
+  LumioCallRoom:
+    data:
+      - sentences:
+          - "(call|ring|intercom|talk to) [the] {area} [room] [panel] [please]"
+          - "(call|ring|intercom|talk to) [the] {lumio_room:room} (room|panel) [please]"
+  LumioAnswerCall:
+    data:
+      - sentences:
+          - "(answer|take|pick up) [the] (call|phone) [please]"
+          - "pick up [please]"
+  LumioEndCall:
+    data:
+      - sentences:
+          - "(end|stop|decline|cancel) [the] call [please]"
+          - "hang up [please]"
+lists:
+  lumio_room:
+    wildcard: true

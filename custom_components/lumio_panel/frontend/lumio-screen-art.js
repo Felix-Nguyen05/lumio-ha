@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // The small pictures one chooses by on the page of one panel: the 1280 × 720 screen at a quarter, drawn with Lumio's own icons, so they
 // carry the words of the house's language and the accent of this panel. Each is an <img> of its own; a photo behind it is a second one.
-import {ICONS} from "./lumio-room-icons.js?v=3";
+import {ICONS} from "./lumio-room-icons.js?v=4";
 
 const file = path => new URL(path, import.meta.url).href;
 export const SCENES = ["glass", "shapes", "liquid", "cosmos", "bubble", "crystal", "dune", "helix", "kinetic", "lantern", "lotus", "silk", "terrazzo", "tourbillon"];

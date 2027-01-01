@@ -118,8 +118,10 @@ class LumioLayoutSelect(LumioControlEntity, SelectEntity):
             "binary_sensor_classes",
             "entity_domains",
             "sensor_classes",
+            "placed_domains",
             "widgets",
             "home_auto",
+            "card_tap",
         }
     )
 
@@ -164,8 +166,12 @@ class LumioLayoutSelect(LumioControlEntity, SelectEntity):
                 attrs["entity_domains"] = hello.entity_domains
             if hello.sensor_classes is not None:
                 attrs["sensor_classes"] = hello.sensor_classes
+            if hello.placed_domains is not None:  # C-052
+                attrs["placed_domains"] = hello.placed_domains
             if hello.widgets is not None:  # C-048
                 attrs["widgets"] = hello.widgets
+            if "card_tap" in self.coordinator.data:  # C-053
+                attrs["card_tap"] = self.coordinator.data["card_tap"]
             if is_automatic(self.hass, self.coordinator.config_entry, layout):  # C-044
                 attrs["home_auto"] = True
             return attrs

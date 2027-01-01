@@ -141,8 +141,9 @@ class Look:
     states: dict[str, dict[str, Any]]  # by part
     home_auto: bool  # its Home page is the one Home Assistant writes (C-044)
     folders: dict[str, Path]  # of its pictures, by their key in the panel's state
-    source: LumioConfigEntry | None = None  # None: from an undo point
+    source: LumioConfigEntry | None = None  # None: from an undo point or a backup
     size: int = 0  # bytes of a state frame that is known to work
+    back: bool = False  # the panel returns to what it showed itself
 
 
 def _online(entry: LumioConfigEntry) -> bool:
@@ -277,7 +278,7 @@ class _Copy:
         lost = {i for i in mine["images"] if i.startswith("d-")} - set(back["images"])
         if lost and not self._lose:
             return Step(BLOCKED, "target_device_images", len(lost))
-        if lost and self._look.source:
+        if lost and not self._look.back:
             step.warnings.append(("device_images_lost", len(lost)))
         self._clock(want, now)
         if want == _content("screensaver", now):
@@ -300,11 +301,11 @@ class _Copy:
             i for i in back["images"] if i.startswith("h-") or i in mine["images"]
         ]
         left_out = len(back["images"]) - len(photos)
-        if left_out and self._look.source:
+        if left_out and not self._look.back:
             step.warnings.append(("device_images_skipped", left_out))
         shown = back["image"] in photos if back["type"] == "image" else bool(photos)
         if back["type"] in ("image", "album") and not shown:
-            if self._look.source:
+            if not self._look.back:
                 # Nothing to show here: the panel keeps its background, and with it
                 # the arrangement that goes with one (C-019 §1.2).
                 if (mine["type"] == "scene") != (want["layout"] == "stack"):
@@ -567,6 +568,7 @@ class _Undo:
             self.point["home_auto"],
             {kind: folder / kind for kind in screensaver.LIBRARIES},
             size=self.point["size"],
+            back=True,
         )
 
 
@@ -605,6 +607,63 @@ def _answer(texts: dict[str, str], steps: dict[str, Step]) -> dict[str, Any]:
         }
         for part, step in steps.items()
     }
+
+
+# ---- for backup_panel.py, which restores a look from a file (C-060) ----
+
+
+@callback
+def lock(hass: HomeAssistant) -> asyncio.Lock:
+    """One change of a whole look at a time, in the house."""
+    return hass.data[_LOCK]
+
+
+@callback
+def frame_bytes(entry: LumioConfigEntry) -> int:
+    return _frame(entry.runtime_data.coordinator.data)
+
+
+@callback
+def look_of(
+    states: Mapping[str, dict[str, Any]],
+    home_auto: bool,
+    pictures: Path,
+    size: int,
+    *,
+    back: bool,
+) -> Look:
+    """A look from the states of a panel, as far as they are whole."""
+    parts = {}
+    for part, about in PARTS.items():
+        if state := states.get(about.state):
+            try:
+                _content(part, state)
+            except KeyError:
+                continue
+            parts[part] = state
+    folders = dict.fromkeys(screensaver.LIBRARIES, pictures)
+    return Look(parts, home_auto, folders, size=size, back=back)
+
+
+async def async_apply(
+    hass: HomeAssistant,
+    look: Look,
+    entry: LumioConfigEntry,
+    *,
+    lose: bool,
+    dry_run: bool,
+) -> dict[str, Step]:
+    """Everything `look` has, to one panel. The caller holds the lock."""
+    copy = _Copy(hass, look, entry, lose=lose)
+    steps = await copy.async_plan(list(look.states))
+    for part, step in steps.items():
+        if step.status == WOULD and not dry_run:
+            steps[part] = await copy.async_send(part, step)
+    return steps
+
+
+async def async_answer(hass: HomeAssistant, steps: dict[str, Step]) -> dict[str, Any]:
+    return _answer(await _texts(hass), steps)
 
 
 # ---- the two actions ----

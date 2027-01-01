@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q4a: what every part of the Devices page shares: one App with the state of the page, and small DOM helpers.
-import {boards, defaultGroup, deviceTree, filterTree, onScreen, placement, rowNow, rowStatus} from "./lumio-manage-data.js?v=9";
-import {draftFor} from "./lumio-manage-draft.js?v=9";
-import {CARDS, PAGES, textsFor} from "./lumio-manage-text.js?v=4";
+import {boards, defaultGroup, deviceTree, filterTree, onScreen, placement, rowNow, rowStatus} from "./lumio-manage-data.js?v=11";
+import {draftFor} from "./lumio-manage-draft.js?v=11";
+import {CARDS, PAGES, textsFor} from "./lumio-manage-text.js?v=5";
 import {VoiceDoors} from "./lumio-manage-voice-data.js?v=1";
-import {panelNames, panelSelects, widgetTitle} from "./lumio-room-core.js?v=12";
-import {iconFor, isOn as stateIsOn, kindOf, statusText} from "./lumio-room-tiles.js?v=18";
-import {areaIcon, h, setAttr, setText} from "./lumio-dom.js?v=4";
+import {panelNames, panelSelects, widgetTitle} from "./lumio-room-core.js?v=13";
+import {iconFor, isOn as stateIsOn, kindOf, statusText} from "./lumio-room-tiles.js?v=19";
+import {areaIcon, h, setAttr, setText} from "./lumio-dom.js?v=5";
 
-export {h, setAttr, setText, sync, icon, notice, openHa, setTone, fold, areaIcon} from "./lumio-dom.js?v=4";
+export {h, setAttr, setText, sync, icon, notice, openHa, setTone, fold, areaIcon} from "./lumio-dom.js?v=5";
 
 // ---- names ----
 
@@ -119,13 +119,21 @@ class App {
     this.#chosen = this.view.panelId;
     this.#take(hass);
     hass.loadBackendTranslation?.("title");  // names of integrations; they come with a later hass
-    Promise.resolve(hass.callWS({type: "config/label_registry/list"})).then(labels => { this.labels = labels; }, () => {})
-      .then(() => { this.ready = true; this.update(); });
+    this.#loadLabels().then(() => { this.ready = true; this.update(); });
   }
+  #loadLabels() { return Promise.resolve(this.hass.callWS({type: "config/label_registry/list"})).then(labels => { this.labels = labels; }, () => {}); }
 
   /** The shell calls it with every hass, a part after it changed the draft. */
   update(hass = this.hass) {
+    const before = this.hass;
     this.#take(hass);
+    if (before.entities !== hass.entities || before.devices !== hass.devices) {
+      clearTimeout(this.again);  // one edit often changes several
+      this.again = setTimeout(() => {
+        this.#loadLabels().then(() => this.update());
+        if (this.asked) { this.asked = null; this.loadRegistry(); }
+      }, 500);
+    }
     for (const part of this.parts) part.update();
   }
 

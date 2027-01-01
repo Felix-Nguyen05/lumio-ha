@@ -308,6 +308,11 @@ configure_voice:
       required: false
       selector:
         text:
+    reader:
+      required: false
+      example: auto
+      selector:
+        text:
     tts_voice:
       required: false
       selector:
@@ -440,6 +445,24 @@ set_maintenance:
       required: false
       selector:
         datetime:
+# C-053: which cards open full screen when touched, by kind and one by one.
+set_card_tap:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+    groups:
+      required: false
+      example: '{"switch": false}'
+      selector:
+        object:
+    cards:
+      required: false
+      example: '{"light.living_room": true}'
+      selector:
+        object:
 set_wallpaper:
   fields:
     device_id:

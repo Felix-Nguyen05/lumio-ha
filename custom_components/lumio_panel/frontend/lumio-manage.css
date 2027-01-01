@@ -224,11 +224,14 @@ code { display: block; font: 13px/1.4 ui-monospace, Consolas, monospace; color: 
 .cname svg { color: var(--dim); }
 .cname .csize { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 .edit { order: 3; flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 2px 4px 6px 34px; }
+.edit .switch { flex: 1 0 100%; margin-top: 2px; padding-inline-start: 0; }
+.edit .switch small { display: block; color: var(--dim); }
 .sizes { display: inline-flex; margin-inline-end: auto; padding: 2px; border-radius: 11px; background: var(--ctl); }
 .cards li.lit .sizes { background: var(--card); }
 .sizes button { min-width: max(42px, var(--tap)); height: var(--tap); text-align: center; font-size: 13px; border-radius: 9px; font-variant-numeric: tabular-nums; }
 .sizes [aria-checked=true] { background: var(--main); color: var(--on-main); font-weight: 600; }
 [data-w=phone] .edit { gap: 0; padding-inline: 0; }  /* five sizes, up and down: 340 px in one line */
+[data-w=phone] .edit .switch { padding-inline-start: 12px; }
 
 /* opening doors by voice (D-037) */
 .flip { display: flex; align-items: center; gap: 14px; flex: 1; width: 100%; min-width: 0; min-height: 56px; padding: 6px 0; }
