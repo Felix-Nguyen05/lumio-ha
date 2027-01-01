@@ -600,6 +600,7 @@ Gọi bằng `/lumio`, rồi gõ luôn việc cần làm:
 | `/lumio quét toàn bộ nhà` | Tìm lỗi, thiết bị mất kết nối, pin yếu. Chỉ xem, không đổi gì |
 | `/lumio màn bếp ban đêm sáng quá` | Mở phác thảo độ sáng mới cho màn bếp, bạn đồng ý mới đổi |
 | `/lumio thẻ năng lượng trống` | Tìm nguyên nhân rồi đề nghị sửa |
+| `/lumio tôi cắm màn vào máy tính rồi, kiểm giúp` | Mở bảng yêu cầu; bạn đồng ý thì xem tình trạng màn qua cáp |
 
 Codex gõ `$lumio`. Trợ lý không có lệnh gạch chéo thì gõ `lumio`. Đang dùng bản 1.0.0 thì cứ cập nhật khi được hỏi, trợ lý sẽ hỏi để bật `/lumio`.
 
@@ -612,6 +613,7 @@ Trợ lý làm được:
 - **Phòng và tên.** Xếp thiết bị vào phòng, đặt lại tên khó hiểu; tự động hóa cũ vẫn chạy.
 - **Giao diện từng phòng.** Vẽ phác thảo từ thiết bị thật của nhà, bạn chọn rồi mới tạo.
 - **Chỉnh màn.** Độ sáng, màn chờ, âm lượng, màu, chế độ đơn giản cho người lớn tuổi; xem trước rồi mới đổi.
+- **Cắm cáp kiểm màn.** Nối màn với máy tính bằng cáp USB-C. Trợ lý tự cài công cụ ADB của Google nếu thiếu, xem Wi-Fi, nhiệt độ, bộ nhớ, lỗi; chép ảnh, gõ hộ mật khẩu Wi-Fi, khởi động lại màn. Mỗi việc hỏi riêng trong một bảng yêu cầu, và bạn nhập PIN ngay trên màn. Không nạp ROM, không cài hay gỡ ứng dụng.
 - **Xem ở đâu tùy bạn.** Phác thảo hiện cạnh cuộc trò chuyện, trong trình duyệt của trợ lý, hoặc trong trình duyệt bạn hay dùng.
 - **Hỏi đáp và báo cáo.** Tra hướng dẫn Lumio; lỗi khó thì gói một báo cáo đã che thông tin riêng để bạn xem và tự gửi.
 
@@ -621,7 +623,7 @@ Cần biết trước:
 - Bạn tự gõ mật khẩu trên trang của Home Assistant. Quyền truy cập nằm trong một tệp trên máy bạn và hết hạn sau 7 ngày; nói "thu hồi quyền truy cập Home Assistant" để xóa ngay.
 - Tên thiết bị và lỗi mà trợ lý đọc sẽ đi qua dịch vụ AI bạn đang dùng; phác thảo bạn chọn xem cạnh cuộc trò chuyện cũng nằm ở đó. Trợ lý không gửi gì về Lumio.
 - Mỗi ngày một lần, trợ lý xem kho này có bản mới không và hỏi bạn có cho cập nhật không. Nói "đừng hỏi cập nhật nữa" để tắt.
-- Đã thử với Claude trên Home Assistant 2026.12.4 và một nhà mẫu. OpenCode, Gemini CLI, Copilot CLI mới thử tới bước nhận skill. Chưa thử Codex, Antigravity, Cursor, VS Code, Windows, macOS và Home Assistant OS.
+- Đã thử với Claude trên Home Assistant 2026.12.4 và một nhà mẫu. OpenCode, Gemini CLI, Copilot CLI mới thử tới bước nhận skill. Chưa thử Codex, Antigravity, Cursor, VS Code, Windows, macOS và Home Assistant OS. Phần cắm cáp mới thử trên Linux với ROM 1.2.0 trong máy ảo, chưa thử trọn đường với màn thật.
 
 ## Khắc phục sự cố
 

@@ -9,7 +9,7 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import VERSION, arrange, checks, consent, design, energy, fixes, login, pages, panel, report, solar, start, update, view, web
+from . import VERSION, arrange, cable, checks, consent, design, energy, fixes, login, pages, panel, report, solar, start, update, view, web
 from .ask import ask
 from .core import Problem, blocked, connection, hide, load, running, save, set_lang, t
 from .find import find
@@ -30,7 +30,7 @@ def _review_job(job):
         job.set(state="done", result=told, say=told["say"])
 
 
-JOBS = {"login": login.job, "review": _review_job, "fix": fixes.job, "energy": energy.job, "design": design.job, "solar": solar.job, "rooms": arrange.job, "panel": panel.job, "report": report.job}
+JOBS = {"login": login.job, "review": _review_job, "fix": fixes.job, "energy": energy.job, "design": design.job, "solar": solar.job, "rooms": arrange.job, "panel": panel.job, "cable": cable.job, "report": report.job}
 
 
 def _find(a):
@@ -159,6 +159,17 @@ def _panel(a):
     return web.start("panel", a.stay)
 
 
+def _cable(a):
+    """A panel on a USB cable. Nothing is installed, read or changed before Agree on the page."""
+    if a.status:
+        return cable.status()
+    if a.forget:
+        return cable.forget()
+    cable.adb.where_am_i()
+    save("cable-ask.json", {"shot": a.shot, "photos": cable.pictures(a.photos) if a.photos else [], "type": a.type, "restart": a.restart})
+    return web.start("cable", a.stay)
+
+
 def _view(a):
     return view.choose(a.set) if a.set else view.tell()
 
@@ -181,6 +192,8 @@ def _summary(a):
 
 
 def _undo(a):
+    if ((load("undo.json") or [{}])[-1]).get("action") == "cable":
+        return fixes.undo(None)  # the cable is enough
     ha = connection()
     try:
         return fixes.undo(ha)
@@ -273,6 +286,15 @@ def main() -> int:
     q.add_argument("--panel", help="name of the panel or its room, when there are several")
     q.add_argument("--recipe", choices=panel.RECIPES, help="start from a ready-made set")
     q.add_argument("--set", nargs="*", default=[], metavar="SETTING=VALUE", help="what the customer asked for, already chosen on the page")
+    q.add_argument("--stay", action="store_true")
+    q = add("cable", _cable, "a Lumio panel on a USB cable: how it is, and small jobs on it; a request with Agree and Decline opens first")
+    how = q.add_mutually_exclusive_group()
+    how.add_argument("--status", action="store_true", help="only tell whether ADB is there and something is plugged in")
+    how.add_argument("--forget", action="store_true", help="remove what this command installed on this computer")
+    q.add_argument("--shot", action="store_true", help="also ask for one picture of the screen")
+    q.add_argument("--photos", nargs="+", metavar="PATH", help="also ask to copy these pictures or folders, for the screensaver")
+    q.add_argument("--type", action="store_true", help="also ask to type for the customer: a Wi-Fi password, a long address")
+    q.add_argument("--restart", nargs="+", choices=cable.AGAIN, default=[], help="also ask to restart this")
     q.add_argument("--stay", action="store_true")
     q = add("view", _view, "where pages are shown: beside the chat, in the assistant's browser, or in the customer's")
     q.add_argument("--set", choices=view.WAYS, help="what the customer chose; remembered")

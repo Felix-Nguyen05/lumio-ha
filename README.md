@@ -600,6 +600,7 @@ Call it with `/lumio`, followed by what you need:
 | `/lumio look at my whole home` | Finds errors, lost devices and low batteries. It only looks and changes nothing |
 | `/lumio the kitchen panel is too bright at night` | Opens a sketch of the new brightness for that panel; it changes after you agree |
 | `/lumio the energy card is empty` | Finds the reason and offers to fix it |
+| `/lumio my panel is plugged into this computer, please check it` | Opens a request page; once you agree, it reads how the panel is over the cable |
 
 In Codex type `$lumio`. Where there are no slash commands, just type `lumio`. Coming from version 1.0.0, update when it asks, and it will offer to turn on `/lumio`.
 
@@ -612,6 +613,7 @@ What it does:
 - **Rooms and names.** Puts devices into rooms and replaces unclear names; your automations keep working.
 - **Dashboards by room.** Sketches drawn from the devices you have; nothing is created until you pick one.
 - **Panel settings.** Brightness, screensaver, volume, colours, simple mode for grandparents; you see a preview first.
+- **Panel on a cable.** Connect the panel to the computer with a USB-C cable. It installs Google's ADB tools if they are missing, reads Wi-Fi, temperature, memory and errors, copies pictures, types a Wi-Fi password for you and restarts the panel. Every step is asked separately on one request page, and you enter the PIN on the panel itself. It never writes firmware and never installs or removes apps.
 - **Shown where you like.** Sketches open beside the chat, in the assistant's browser, or in the browser you always use.
 - **Questions and reports.** Answers from the Lumio guides. For a hard problem it packs a report with private details masked, for you to read and send yourself.
 
@@ -621,7 +623,7 @@ Good to know:
 - You type your password on Home Assistant's own page. The access is kept in a file on your computer and ends after 7 days; say "revoke access to Home Assistant" to end it at once.
 - Names of devices and the problems it reads pass through the AI service you use; so do sketches you choose to see beside the chat. It sends nothing to Lumio.
 - Once a day it looks in this repository for a newer version and asks whether to update. Say "stop asking about updates" to turn that off.
-- Tried with Claude on Home Assistant 2026.12.4 and a sample home. OpenCode, Gemini CLI and Copilot CLI were tried only as far as finding the skill. Not yet tried with Codex, Antigravity, Cursor or VS Code, on Windows, on macOS, or with Home Assistant OS.
+- Tried with Claude on Home Assistant 2026.12.4 and a sample home. OpenCode, Gemini CLI and Copilot CLI were tried only as far as finding the skill. Not yet tried with Codex, Antigravity, Cursor or VS Code, on Windows, on macOS, or with Home Assistant OS. The cable part was tried on Linux with firmware 1.2.0 in an emulator, not yet from start to end with a real panel.
 
 ## Troubleshooting
 

@@ -143,6 +143,10 @@ def undo(ha: HA) -> dict:
         from . import panel
 
         panel.take_back(ha, data)
+    elif row["action"] == "cable":
+        from . import cable
+
+        cable.take_back(data)
     elif row["action"] == "design":
         from .design import take_back
 
