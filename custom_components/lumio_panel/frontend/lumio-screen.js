@@ -7,7 +7,7 @@
 import {tapApart} from "./lumio-card-tap.js?v=1";
 import {h, icon, openHa, setAttr} from "./lumio-dom.js?v=5";
 import {shot} from "./lumio-help.js?v=2";
-import {Page} from "./lumio-page.js?v=7";
+import {Page} from "./lumio-page.js?v=8";
 import {panels} from "./lumio-panels-data.js?v=5";
 import {PHOTO, bubble, picture, poster} from "./lumio-screen-art.js?v=2";
 import {COLORS, DELAYS, UNLOCKS, callFor, contextOf, health, heatsOf, known, outline, search, tapOf, valueOf} from "./lumio-screen-data.js?v=3";

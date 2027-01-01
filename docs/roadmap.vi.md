@@ -6,7 +6,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | | |
 |---|---|
-| **Phiên bản hiện tại** | [0.8.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.8.0), phát hành 01/01/2027 |
+| **Phiên bản hiện tại** | [0.8.1](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.8.1), phát hành 01/01/2027 |
 | **Yêu cầu** | Home Assistant Core 2026.11.0 trở lên |
 | **Bản mới tới bạn bằng cách nào** | Home Assistant báo ở **Cài đặt → Cập nhật** khi Lumio Panel được cài từ Marketplace |
 | **Cập nhật ROM qua Home Assistant** | Mở cho cả bốn đời máy đang chạy ROM 1.0.0 trở lên, cần Lumio Panel 0.6.0 trở lên. V1s Ver 2 đã thử trên máy thật; V1s Ver 1, P1 (4G) Ver 1 và P1 (4G) Ver 2 mới thử trong máy ảo |
@@ -28,6 +28,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
+| [0.8.1](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.8.1) | 01/01/2027 | Màn không còn bị đòi ghép lại khi địa chỉ mạng của nó chuyển sang màn khác |
 | [0.8.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.8.0) | 01/01/2027 | Sao lưu từng màn để đổi máy hoặc đổi Home Assistant; gọi thoại giữa các màn; danh sách giọng trợ lý, nghe thử rồi mới chọn; thêm được nhiều loại thẻ hơn; chọn thẻ nào chạm vào thì mở toàn màn hình; cập nhật tiện ích ngay trên màn; màn chính tự xếp không còn thẻ bị cắt ở mép. Nhiều mục cần Lumio Panel 1.2.1 |
 | [0.7.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.7.0) | 01/01/2027 | Mỗi màn có trang quản lý riêng, chọn bằng hình; chép cài đặt và nhắn chữ giữa các màn; chế độ bảo trì; trợ lý giọng nói tự cài, trả lời nhanh hơn, chọn được câu gọi có sẵn; mục Hay dùng ở trang Nhà; trang Hướng dẫn và ảnh minh họa; nhiệt độ của máy; trang Lumio không còn lúc mở được lúc không |
 | [0.6.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.6.0) | 31/12/2026 | Trang Nhà và trang Màn Lumio, quản lý mọi panel một chỗ; thiết bị chưa gán phòng không tự lên màn chính, có công tắc Cho phép tất cả; kho giao diện có thêm bộ tiếng; Tắt tất cả không còn tắt nhầm màn Lumio; cổng và gara giữ nút một giây mới mở |

@@ -1756,7 +1756,7 @@
   "issues": {
     "wrong_device": {
       "title": "{name}: a different panel answers at {host}",
-      "description": "Home Assistant reached {host}, but the panel there is not {name}. This usually happens after the router gave the panel a new IP address. Read the current address on the panel under `Settings › Panel and updates › Device info`, then open the Lumio Panel integration, choose **Reconfigure** and enter it.\n\n![The Device info page on the panel: 3 is the IP address]({help}address-en.webp)"
+      "description": "Home Assistant reached {host}, but the panel there is not {name}. This usually happens after the router gave the panel a new IP address. Leave {name} switched on: Home Assistant normally finds it again by itself within a few minutes, and this message goes away.\n\nStill here after 10 minutes? Read the current address on the panel under `Settings › Panel and updates › Device info`, then open the Lumio Panel integration, choose **Reconfigure** and enter it. If {name} was just re-flashed, press **Add** on the newly discovered Lumio Panel card instead and pick {name} when asked.\n\n![The Device info page on the panel: 3 is the IP address]({help}address-en.webp)"
     },
     "panel_problem_feedback": {
       "title": "{name} had a problem ({problem})",

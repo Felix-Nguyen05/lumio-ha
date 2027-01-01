@@ -4,7 +4,7 @@
 // for all of them. Loaded by lumio-panels-card in lumio-panel.js. Who is no administrator sees no updates and no setup.
 import {h, icon, openHa} from "./lumio-dom.js?v=5";
 import {anyRoom, lastRule, leftovers, ownHomes, readRule, review, writeRule} from "./lumio-home-rule.js?v=5";
-import {Page, fold, line} from "./lumio-page.js?v=7";
+import {Page, fold, line} from "./lumio-page.js?v=8";
 import {levelOf, panels, reach, setting, shared, todo, updatesOf} from "./lumio-panels-data.js?v=5";
 import {endWork, startWork} from "./lumio-work.js?v=2";
 
@@ -15,7 +15,7 @@ const HOLD_MS = 2500;     // a slider keeps the user's value until the panel has
 const SLIDERS = ["backlight", "volume"];
 
 const COPY = "./lumio-copy.js?v=2", STORE = "./lumio-store-data.js?v=5";
-const BACKUP = "./lumio-backup.js?v=1";
+const BACKUP = "./lumio-backup.js?v=2";
 const LOOKS = [["theme", "house_theme"], ["sfx", "house_sounds"]];  // types of packs that make the panels of a house look and sound alike
 const away = panel => panel.status === "off" || panel.status === "wait";
 

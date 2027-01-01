@@ -210,7 +210,7 @@ Thêm ví dụ và các blueprint kèm sẵn trong [automation.md](automation.md
 | Hiện tượng | Cách xử lý |
 | --- | --- |
 | Không tự phát hiện panel | Thêm bằng địa chỉ. Kiểm multicast trên router hoặc cầu mạng máy ảo ([troubleshooting.md](troubleshooting.md)). |
-| Mục sửa chữa "panel khác trả lời" | Router đã cấp địa chỉ mới cho panel. Đọc địa chỉ ở Cài đặt › Máy và cập nhật › Thông tin máy trên panel rồi dùng **Cấu hình lại**. |
+| Mục sửa chữa "panel khác trả lời" | Router đã cấp địa chỉ mới cho panel. Cứ để panel bật, Home Assistant thường tự tìm lại sau vài phút. Sau 10 phút vẫn còn thì đọc địa chỉ ở Cài đặt › Máy và cập nhật › Thông tin máy trên panel rồi dùng **Cấu hình lại**. |
 | Mã ghép bị từ chối | Mã hết hạn nhanh. Mở lại màn ghép trên panel và nhập mã mới. |
 | Thực thể không khả dụng | Panel tắt, ngủ mất Wi-Fi hoặc ở mạng khác. Tự trở lại khi kết nối lại. Sau 30 phút có mục sửa chữa mời gửi báo cáo. |
 | Mục "App panel quá cũ" | Cài bản cập nhật app Lumio từ thực thể cập nhật của panel. |

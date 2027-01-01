@@ -113,7 +113,7 @@ Marketplace replaced HACS in Home Assistant 2026.11. **Add from link** is the fo
 For a local build, run these commands from the directory containing `hacs.json` to create `lumio_panel.zip`.
 
 ```text
-python -I scripts/check_version.py v0.8.0
+python -I scripts/check_version.py v0.8.1
 python -I scripts/package_release.py
 ```
 
@@ -198,7 +198,7 @@ In the Lumio Panel entry's **Configure** options, **stable** is for normal use. 
 
 ## Roadmap
 
-Current version: **0.8.0** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
+Current version: **0.8.1** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
 
 | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|

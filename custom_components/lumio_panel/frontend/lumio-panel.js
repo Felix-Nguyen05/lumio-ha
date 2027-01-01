@@ -2953,12 +2953,12 @@ class LumioPageCard extends HTMLElement {
 }
 class LumioHouseCard extends LumioPageCard {
   title = ["Không mở được trang Nhà", "The Home page did not load"];
-  load() { return import(new URL("lumio-house.js?v=8", assetBase).href); }
+  load() { return import(new URL("lumio-house.js?v=9", assetBase).href); }
   options() { return {fail: error => this.fail(error)}; }
 }
 class LumioPanelsCard extends LumioPageCard {
   title = ["Không mở được trang Màn Lumio", "The Lumio panels page did not load"];
-  load() { return import(new URL("lumio-panels.js?v=8", assetBase).href); }
+  load() { return import(new URL("lumio-panels.js?v=9", assetBase).href); }
   options() { return {fail: error => this.fail(error), addon: lumioUpdate}; }
 }
 // The page of one panel. On other dashboards people keep using lumio-panel-card, which this page takes its editors from.
@@ -2969,7 +2969,7 @@ class LumioScreenCard extends LumioPageCard {
     this.config = config;
     super.setConfig(config);
   }
-  load() { return import(new URL("lumio-screen.js?v=4", assetBase).href); }
+  load() { return import(new URL("lumio-screen.js?v=5", assetBase).href); }
   options() { return screenOptions(this, this.config.device_id, {go: arrival(this.config.device_id)}); }
 }
 // BUG-1207-142: the Lumio look is for Lumio dashboards only; the switch never touches HA's own theme settings.
@@ -2982,7 +2982,7 @@ const screenOptions = (card, panelId, more = {}) => ({fail: error => card.fail(e
   }}, ...more});
 class LumioGuideCard extends LumioPageCard {
   title = ["Không mở được trang Hướng dẫn", "The Guide page did not load"];
-  load() { return import(new URL("lumio-guide.js?v=2", assetBase).href); }
+  load() { return import(new URL("lumio-guide.js?v=3", assetBase).href); }
   options() { return {fail: error => this.fail(error)}; }
 }
 class LumioManageCard extends LumioPageCard {

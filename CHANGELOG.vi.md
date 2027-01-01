@@ -4,6 +4,15 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.8.1] - 2027-01-01
+
+### Đã sửa
+
+- **Màn không còn bị đòi ghép lại khi địa chỉ mạng của nó chuyển sang màn khác.** Nhà có hai màn, router có thể đưa địa chỉ cũ của màn này cho màn kia. Trước đây Home Assistant gọi nhầm rồi báo màn cũ cần ghép lại, mọi thực thể của nó mất tới khi khởi động lại Home Assistant. Nay Home Assistant chờ, tự tìm ra địa chỉ mới và nối lại.
+- Mục đang báo lỗi cũng tự nạp lại khi Home Assistant thấy màn ở địa chỉ mới, và lời đòi ghép lại tự mất.
+- Mục **Sao lưu** gọi tên hai màn trùng tên bằng phòng hoặc số thứ tự, giống phần còn lại của trang.
+- Màn chưa có bản lưu nào thì trang cho biết bản đầu tiên tự có khoảng 10 phút sau khi màn kết nối.
+
 ## [0.8.0] - 2027-01-01
 
 ### Thêm mới

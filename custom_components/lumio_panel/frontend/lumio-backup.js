@@ -3,6 +3,7 @@
 // "Backup" on the Lumio panels page (C-060): the copies Home Assistant keeps of every panel, a file to take along, and the way to
 // put one back, on the same panel, on another one or in another Home Assistant. Loaded by lumio-panels.js for administrators.
 import {h, icon} from "./lumio-dom.js?v=5";
+import {panelNames} from "./lumio-room-core.js?v=13";
 
 const FILE = "/api/lumio_panel/backup_file", PARTS = ["layout", "accent", "screensaver", "wallpaper"];
 const GOOD = ["same", "ok"], LINK = 60;  // seconds that the address of a file works
@@ -26,6 +27,8 @@ export class Backup {
   async call(command, data = {}) { return this.page.hass.callWS({type: "lumio_panel/backup/" + command, ...data}); }
   async read() {
     try { this.all = await this.call("list"); } catch { this.all = null; }  // the integration may be starting
+    const names = panelNames(this.page.hass);  // the names of the page, which tell apart panels called the same
+    for (const panel of this.all?.panels || []) panel.label = names.get(panel.device_id) || panel.label;
     this.page.redraw();
   }
 
@@ -56,7 +59,7 @@ export class Backup {
   #when({at}) { return at ? this.page.moment(at * 1000) : "–"; }
 
   #row({device_id: id, label, online, supported, waiting, lost, copies}) {
-    const {t} = this.page, text = waiting ? t("b_waiting") : copies.length ? t("b_last", this.#when(copies[0])) : t(online && !supported ? "b_old" : "b_none");
+    const {t} = this.page, text = waiting ? t("b_waiting") : copies.length ? t("b_last", this.#when(copies[0])) : t(!online ? "b_none" : supported ? "b_soon" : "b_old");
     return [h("p.foot.keep", {"data-k": "b" + id}, icon("sys_display"), h("span", {}, h("b", {}, label), h("small", {}, text)),
       supported && h("button.btn", {"data-a": "b_now", "data-id": id, disabled: !!this.busy, "aria-label": `${t("b_now")}: ${label}`}, t("b_now")),
       supported && !waiting && h("button.btn", {"data-a": "b_open", "data-id": id, "aria-label": `${t("b_open")}: ${label}`}, t("b_open"))),
