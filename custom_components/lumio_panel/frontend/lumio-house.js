@@ -5,7 +5,7 @@
 import {areaIcon, h, icon} from "./lumio-dom.js?v=5";
 import {areaOf, attention, greeting, hourAt, indoor, nameOf, rooms, running, scenes, weather} from "./lumio-house-data.js?v=6";
 import {lastRule, onMain, readRule, review} from "./lumio-home-rule.js?v=5";
-import {Page, fold, line} from "./lumio-page.js?v=7";
+import {Page, fold, line} from "./lumio-page.js?v=8";
 import {news, panels} from "./lumio-panels-data.js?v=5";
 import {backCalls, isRunning, offCalls, onCalls} from "./lumio-room-core.js?v=13";
 import {iconFor, kindOf, statusText, weatherIcon} from "./lumio-room-tiles.js?v=19";

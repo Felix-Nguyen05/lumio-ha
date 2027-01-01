@@ -281,12 +281,16 @@ class LumioLinkClient:
                     if peer is None:
                         raise FingerprintMismatch("cannot_connect")
                     fp = protocol.fingerprint(peer.getpeercert(binary_form=True))
-                    if self.fingerprint is not None and self.fingerprint != fp:
-                        raise FingerprintMismatch("cannot_connect")
                 socket = _Socket(ws, signed)
+                # The hello comes first and proves nothing, so another id only means
+                # that the address belongs to another panel now: nothing was sent to
+                # it, and the right one may come back. The same id with another
+                # certificate needs a new pairing.
                 hello = protocol.parse_hello(await socket.receive())
                 if self.device_id is not None and hello.id != self.device_id:
                     raise LinkConnectionError("wrong_device")
+                if self.fingerprint is not None and self.fingerprint != fp:
+                    raise FingerprintMismatch("cannot_connect")
                 self.hello = hello
                 self.device_id = hello.id
                 self.fingerprint = fp

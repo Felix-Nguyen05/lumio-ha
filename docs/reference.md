@@ -210,7 +210,7 @@ More examples and the bundled blueprints are in [automation.en.md](automation.en
 | Symptom | What to do |
 | --- | --- |
 | Panel not discovered | Add it by address. Check multicast on the router or VM bridge ([troubleshooting.md](troubleshooting.md)). |
-| "A different panel answers" repair | The router gave the panel a new address. Read it on the panel under Settings › Panel and updates › Device info and use **Reconfigure**. |
+| "A different panel answers" repair | The router gave the panel a new address. Leave the panel on: Home Assistant normally finds it again within a few minutes. Still there after 10 minutes: read the address on the panel under Settings › Panel and updates › Device info and use **Reconfigure**. |
 | Pairing code rejected | Codes expire quickly. Open the pairing screen again on the panel and enter the new code. |
 | Entities unavailable | The panel is off, asleep without Wi-Fi or on another network. They recover by themselves when it reconnects. A repair offers to send a report after 30 minutes. |
 | "Panel app is too old" repair | Install the Lumio app update from the panel's update entity. |

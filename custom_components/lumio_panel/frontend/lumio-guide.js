@@ -4,7 +4,7 @@
 // in the picture beside it. Loaded by lumio-guide-card in lumio-panel.js.
 import {h, icon, openHa} from "./lumio-dom.js?v=5";
 import {shot} from "./lumio-help.js?v=2";
-import {Page} from "./lumio-page.js?v=7";
+import {Page} from "./lumio-page.js?v=8";
 
 const PANEL = "/config/integrations/integration/lumio_panel";
 const HEAD = {title: ["Hướng dẫn", "Guide"], sub: ["Số trong ảnh là chỗ cần chạm. Chạm vào ảnh để xem to.", "The numbers in a picture show where to touch. Touch a picture to see it larger."]};

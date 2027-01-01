@@ -213,6 +213,7 @@ export const TEXT = {
     "Moving to another Home Assistant: download the file, then open it on this page over there. The file has the names of devices and rooms, but no PIN, Wi-Fi or access token. Photos added directly on a panel and the key of the assistant are not in it."],
   b_last: ["Bản lưu gần nhất: {0}", "Last copy: {0}"],
   b_none: ["Chưa có bản lưu nào", "No copy yet"],
+  b_soon: ["Chưa có bản lưu nào. Bản đầu tiên tự có khoảng 10 phút sau khi màn kết nối.", "No copy yet. The first one is made by itself about 10 minutes after the panel connects."],
   b_old: ["Ứng dụng trên màn chưa sao lưu được. Hãy cập nhật Lumio Panel.", "The app on this panel cannot be backed up yet. Update Lumio Panel."],
   b_waiting: ["Đang chờ nhận lại cài đặt từ bản lưu…", "Waiting to get its settings back from a copy…"],
   b_away: ["Không còn ở đây · bản lưu {0}", "Not here any more · copy of {0}"],

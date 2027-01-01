@@ -14,7 +14,12 @@ import voluptuous as vol
 from aiohttp import ClientError
 from homeassistant import config_entries
 from homeassistant.components.http.const import KEY_HASS_USER
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlowResult
+from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    ConfigEntry,
+    ConfigEntryState,
+    ConfigFlowResult,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import SectionConfig, section
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
@@ -260,8 +265,18 @@ class LumioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         ):
             return self.async_abort(reason="cannot_connect")
         host, port = discovery_info.host, discovery_info.port or DEFAULT_PORT
-        await self.async_set_unique_id(device_id)
-        self._abort_if_unique_id_configured(updates={"host": host, "port": port})
+        entry = await self.async_set_unique_id(device_id)
+        address = {"host": host, "port": port}
+        failed = entry is not None and entry.state is ConfigEntryState.SETUP_ERROR
+        if failed and self.hass.config_entries.async_update_entry(
+            entry, data={**entry.data, **address}
+        ):
+            # Core leaves an entry in error alone. Its error was about whoever
+            # answered at the old address, and so is a question for a new pairing.
+            for flow in entry.async_get_active_flows(self.hass, {SOURCE_REAUTH}):
+                self.hass.config_entries.flow.async_abort(flow["flow_id"])
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        self._abort_if_unique_id_configured(updates=address)
         if tls not in ("0", "1"):
             return self.async_abort(reason="cannot_connect")
         self._name = props.get("name") or device_id

@@ -1756,7 +1756,7 @@
   "issues": {
     "wrong_device": {
       "title": "{name}: một panel khác đang ở {host}",
-      "description": "Home Assistant kết nối được tới {host} nhưng panel ở đó không phải {name}. Thường do router cấp địa chỉ IP mới cho panel. Xem địa chỉ hiện tại trên panel ở `Cài đặt › Máy và cập nhật › Thông tin máy`, rồi mở tích hợp Lumio Panel, chọn **Cấu hình lại** và nhập địa chỉ đó.\n\n![Trang Thông tin máy trên panel: số 3 là địa chỉ IP]({help}address-vi.webp)"
+      "description": "Home Assistant kết nối được tới {host} nhưng panel ở đó không phải {name}. Thường do router cấp địa chỉ IP mới cho panel. Cứ để {name} bật: Home Assistant thường tự tìm lại sau vài phút và thông báo này tự mất.\n\nSau 10 phút vẫn còn? Xem địa chỉ hiện tại trên panel ở `Cài đặt › Máy và cập nhật › Thông tin máy`, rồi mở tích hợp Lumio Panel, chọn **Cấu hình lại** và nhập địa chỉ đó. Nếu {name} vừa được cài lại, hãy bấm **Thêm** ở thẻ Lumio Panel vừa được phát hiện, rồi chọn {name} khi được hỏi.\n\n![Trang Thông tin máy trên panel: số 3 là địa chỉ IP]({help}address-vi.webp)"
     },
     "panel_problem_feedback": {
       "title": "{name} gặp sự cố ({problem})",

@@ -4,6 +4,15 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.8.1] - 2027-01-01
+
+### Fixed
+
+- **A panel no longer asks for a new pairing when its network address goes to another panel.** With two panels in a house, the router may give the old address of one to the other. Home Assistant then called the wrong panel and said that the old one had to be paired again, and its entities were gone until Home Assistant restarted. It now waits, finds the new address by itself and connects again.
+- An entry that shows an error loads again too when Home Assistant sees its panel at a new address, and the request for a new pairing goes away.
+- The **Backup** section tells two panels with the same name apart by room or number, as the rest of the page does.
+- For a panel without a copy, the page says that the first one is made about 10 minutes after the panel connects.
+
 ## [0.8.0] - 2027-01-01
 
 ### Added
