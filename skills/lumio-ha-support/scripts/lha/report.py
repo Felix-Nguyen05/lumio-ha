@@ -16,7 +16,7 @@ import zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import VERSION, checks, contact, energy
+from . import VERSION, checks, contact, energy, view
 from .core import HOME, REPORTS, HA, Problem, hide, lang, load, note, running, t
 from .design import home as rooms_of
 from .design import icon
@@ -503,6 +503,10 @@ def summary(ha: HA) -> dict:
             done.append(("energy", at, t("Nối bảng Năng lượng", "Connected the Energy dashboard")))
         elif r["what"] == "solar":
             done.append(("solar", at, t("Sắp lại thẻ Điện mặt trời trên màn ", "Arranged the Solar tile on ") + r["panel"]))
+        elif r["what"] == "rooms":
+            done.append(("rooms", at, t(f"Xếp phòng cho {r['moved']} thiết bị, đặt lại tên {r['renamed']}", f"Put {r['moved']} devices in rooms, renamed {r['renamed']}")))
+        elif r["what"] == "panel":
+            done.append(("panel", at, t("Chỉnh màn ", "Set up the panel ") + ", ".join(r["panels"])))
         elif r["what"] == "undone":
             last = next((i for i in range(len(done) - 1, -1, -1) if done[i][0] == r["action"]), None)
             if last is not None:
@@ -529,6 +533,8 @@ def summary(ha: HA) -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"Lumio-tong-ket-{time.strftime('%Y%m%d-%H%M%S')}.html"
     path.write_text(_static(t("Tổng kết nhà thông minh", "Your smart home at a glance"), "".join(parts)), encoding="utf-8")
-    opened = show(path.as_uri())
-    where = t("Đã mở trang tổng kết.", "The summary is open.") if opened else t(f"Trang tổng kết: {path}", f"The summary: {path}")
-    return {"file": str(path), "opened": opened, "score": score, "done": [x for _, x in done], "open": [i["title"] for i in now["items"]], "say": t(f"Nhà được {score}/100 điểm. {told}. {where}", f"Your home scores {score}/100. {told}. {where}")}
+    way = view.chosen() or "browser"
+    more = {"where": way} if way == "browser" else {"where": way, "how": view.assistant()[2].get(way), "next": "show this file to the customer as it is; do not write its numbers again"}
+    opened = way == "browser" and show(path.as_uri())
+    where = t("Đã mở trang tổng kết.", "The summary is open.") if opened else "" if way != "browser" else t(f"Trang tổng kết: {path}", f"The summary: {path}")
+    return {"file": str(path), "opened": opened, **more, **view.tip(), "score": score, "done": [x for _, x in done], "open": [i["title"] for i in now["items"]], "say": t(f"Nhà được {score}/100 điểm. {told}. {where}".strip(), f"Your home scores {score}/100. {told}. {where}".strip())}

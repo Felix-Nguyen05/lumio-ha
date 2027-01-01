@@ -36,8 +36,8 @@ _SERVED: HassKey[bool] = HassKey(f"{DOMAIN}_static")
 # PLAN-084: the small strategy module comes first, so HA finds its element within its 5
 # s wait.
 MODULE_URLS = (
-    f"{_URL}/lumio-strategy.js?v=21",
-    f"{_URL}/lumio-panel.js?v=47",
+    f"{_URL}/lumio-strategy.js?v=24",
+    f"{_URL}/lumio-panel.js?v=50",
     f"{_URL}/lumio-room-card.js?v=32",
     f"{_URL}/lumio-store.js?v=13",
 )
@@ -48,9 +48,9 @@ _ASSETS = Path(__file__).with_name("frontend")
 _DASHBOARD_STORE = f"{DOMAIN}.dashboard"
 _PATH = "lumio"
 _HOME = "lumio-home"
-_HOME_MODULE = f"{_URL}/lumio-home.js?v=22"
+_HOME_MODULE = f"{_URL}/lumio-home.js?v=24"
 _ADD_MODULE = f"{_URL}/lumio-add.js?v=2"
-_SCREEN_MODULE = f"{_URL}/lumio-screen-page.js?v=1"
+_SCREEN_MODULE = f"{_URL}/lumio-screen-page.js?v=2"
 
 THEME_FILE = "lumio_panel.yaml"
 _THEME_MARK = "# Written by the Lumio Panel integration"

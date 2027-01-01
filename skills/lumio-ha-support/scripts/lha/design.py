@@ -469,7 +469,7 @@ def job(job) -> None:
             return message(t("Đã nhận. Quay lại cửa sổ trợ lý để nói tiếp.", "Got it. Go back to the assistant to continue."), good=True), answer
         return message(t("Đã nhận. Đang làm, xong trợ lý sẽ mở cho bạn xem.", "Got it. It is being made; the assistant opens it when it is ready."), good=True), answer
 
-    answer = Page(lambda _: page(rooms, choices, offers, panels, old), done).run(job, t("Đã mở bản phác thảo. Hãy chọn một ý cho mỗi phòng rồi bấm nút dưới cùng.", "The sketches are open. Choose one idea per room, then press the button at the bottom."))
+    answer = Page(lambda _: page(rooms, choices, offers, panels, old), done).run(job, t("Đã mở bản phác thảo. Hãy chọn một ý cho mỗi phòng rồi bấm nút dưới cùng.", "The sketches are open. Choose one idea per room, then press the button at the bottom."), sketch=True)
     if not answer:
         return
     made = apply(running(), rooms, choices, offers, panels, answer, job)

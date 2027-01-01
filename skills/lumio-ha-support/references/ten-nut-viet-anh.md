@@ -37,4 +37,4 @@ Mở tệp này khi: Home Assistant của khách để tiếng Anh, hoặc khác
 
 ## Trên màn Lumio
 
-Cài đặt có sáu nhóm: Giao diện, Màn hình, Âm thanh, Kết nối, Hệ thống, Máy và cập nhật (Appearance, Display, Sound, Connections, System, Panel and updates). Mở bằng bánh răng cuối cột trái, có hỏi PIN nếu đã đặt.
+Cài đặt có bảy nhóm: Giao diện, Màn hình, Âm thanh, Kết nối, Thiết bị trong nhà, Hệ thống, Máy và cập nhật (Look, Display, Sound, Connections, Home devices, System, Panel and updates). Trang của màn trong Home Assistant có sáu nhóm cùng tên, không có Thiết bị trong nhà. Mở bằng bánh răng cuối cột trái, có hỏi PIN nếu đã đặt.

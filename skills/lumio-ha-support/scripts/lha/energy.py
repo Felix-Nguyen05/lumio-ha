@@ -426,7 +426,7 @@ def job(job) -> None:
         choice = read_answer({**data, "now": now}, found)
         return message(t("Đã nhận. Đang nối bảng Năng lượng, bạn có thể đóng trang này.", "Got it. Connecting the Energy dashboard, you can close this page."), good=True), choice
 
-    choice = Page(lambda _: page(h, found, now, ideas, prefs), answer).run(job, t("Đã mở trang nối thẻ năng lượng. Hãy xem từng ô rồi bấm Lưu.", "The energy page is open. Look at each box, then press Save."))
+    choice = Page(lambda _: page(h, found, now, ideas, prefs), answer).run(job, t("Đã mở trang nối thẻ năng lượng. Hãy xem từng ô rồi bấm Lưu.", "The energy page is open. Look at each box, then press Save."), sketch=True)
     if not choice:
         return
     result = apply(ha, choice, job)

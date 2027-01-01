@@ -11,7 +11,7 @@ import re
 from .core import HA, Problem, hide, load, note, running, t
 from .energy import _BATTERY, _CSS as _FIELDS, _rate, plain_words, settings
 from .fixes import remember
-from .house import LUMIO, House
+from .house import LUMIO, House, panel_page, version
 from .pages import esc, message, shell
 from .update import SKILL
 from .web import Page
@@ -58,7 +58,8 @@ HOUSES = {  # in the order of the panel, which only grows at its end: the place 
 }
 NO_CAR, ONE_ROOF = ("can-ho",), ("can-ho", "nha-container", "nha-pho-2-tang")  # no place for it in the picture
 _OWN, _SHOWN, _HIDDEN = ("Theo nhà bạn", "As in your home"), ("Hiện", "Shown"), ("Ẩn", "Hidden")
-_BUILT = ("Màu gốc", "As built")
+_BUILT, _BY_POWER = ("Màu gốc", "As built"), ("Theo công suất", "By power")
+_LINE_COLORS = {"usual": ("Màu chuẩn", "Usual color"), "yellow": ("Vàng", "Yellow"), "orange": ("Cam", "Orange"), "red": ("Đỏ", "Red"), "purple": ("Tím", "Purple"), "blue": ("Xanh dương", "Blue"), "green": ("Xanh lá", "Green"), "white": ("Trắng", "White")}
 LOOK = {  # what can be chosen for the house: letter in the id, name, then every choice by its number; 0 is the usual and not written
     "type": ("h", ("Kiểu nhà", "House type"), HOUSES),
     "panels": ("p", ("Tấm pin", "Solar panels"), {"own": _OWN, "one": ("Một dàn", "One array"), "two": ("Hai dàn", "Two arrays"), "hidden": _HIDDEN}),
@@ -70,7 +71,16 @@ LOOK = {  # what can be chosen for the house: letter in the id, name, then every
     "lines": ("l", ("Đường điện", "Power lines"), {"shown": _SHOWN, "hidden": _HIDDEN}),
     "walls": ("w", ("Màu tường", "Walls"), {"built": _BUILT, "white": ("Trắng", "White"), "cream": ("Kem", "Cream"), "yellow": ("Vàng", "Yellow"), "terracotta": ("Cam đất", "Terracotta"), "green": ("Xanh lá nhạt", "Light green"), "blue": ("Xanh dương nhạt", "Light blue"), "grey": ("Xám", "Grey")}),
     "roof": ("r", ("Màu mái", "Roof"), {"built": _BUILT, "red": ("Đỏ ngói", "Tile red"), "terracotta": ("Cam đất", "Terracotta"), "brown": ("Nâu", "Brown"), "green": ("Xanh lá", "Green"), "blue": ("Xanh dương", "Blue"), "silver": ("Xám sáng", "Light grey"), "charcoal": ("Than", "Charcoal")}),
+    "flow": ("a", ("Kiểu chạy", "Motion"), {"lights": ("Tia sáng", "Light trails"), "dots": ("Hạt tròn", "Dots"), "arrows": ("Mũi tên", "Arrows"), "dashes": ("Nét chạy", "Running dashes"), "still": ("Đứng yên", "Still")}),
+    "speed": ("v", ("Tốc độ", "Speed"), {"power": _BY_POWER, "slow": ("Chậm", "Slow"), "medium": ("Vừa", "Medium"), "fast": ("Nhanh", "Fast")}),
+    "stroke": ("k", ("Kiểu nét", "Line style"), {"glow": ("Phát sáng", "Glowing"), "plain": ("Nét trơn", "Plain"), "dashed": ("Nét đứt", "Dashed")}),
+    "thickness": ("d", ("Độ dày", "Thickness"), {"power": _BY_POWER, "thin": ("Mảnh", "Thin"), "medium": ("Vừa", "Medium"), "thick": ("Dày", "Thick")}),
+    "icons": ("i", ("Biểu tượng", "Icons"), {"shown": _SHOWN, "hidden": _HIDDEN}),
+    "solar_color": ("y", ("Đường mặt trời", "Solar line"), _LINE_COLORS),
+    "grid_color": ("e", ("Đường lưới", "Grid line"), _LINE_COLORS),
+    "battery_color": ("q", ("Đường pin", "Battery line"), _LINE_COLORS),
 }
+LINES = ("lines", "flow", "speed", "stroke", "thickness", "icons", "solar_color", "grid_color", "battery_color")  # for the picture of the power flow too
 NEEDS_APP = ("Kiểu Tự sắp cần ứng dụng Lumio Panel 1.2.1 trên màn. Hãy cập nhật màn trước.", "The style “Arrange it yourself” needs the Lumio Panel app 1.2.1 on the panel. Update the panel first.")
 
 
@@ -114,13 +124,13 @@ def no_room(house: str, item: str, choice: str) -> bool:
     return (item, choice) == ("car", "shown") and house in NO_CAR or (item, choice) == ("panels", "two") and house in ONE_ROOF
 
 
-def described(look: dict) -> list:
-    """The house in words: its type, then what is not as usual."""
+def described(look: dict, flow: bool = False) -> list:
+    """The house in words: its type, then what is not as usual. flow: the lines alone, of the other picture."""
     house = chosen_of(look, "type")
-    out = [t(*HOUSES[house])]
+    out = [] if flow else [t(*HOUSES[house])]
     for item, (_, title, choices) in LOOK.items():
         choice = chosen_of(look, item)
-        if item != "type" and choice != next(iter(choices)):
+        if (item in LINES or not flow and item != "type") and choice != next(iter(choices)):
             out.append(f"{t(*title)}: {t('Không có chỗ', 'No room here') if no_room(house, item, choice) else t(*choices[choice])}")
     return out
 
@@ -130,7 +140,7 @@ def with_look(look: dict, asked: dict) -> dict:
     out = dict(look)
     for item, choice in asked.items():
         if item not in LOOK or choice not in LOOK[item][2]:
-            raise Problem("unknown_look", t(f"Ngôi nhà không có mục {item}={choice}.", f"The house has no {item}={choice}."), known={k: list(v[2]) for k, v in LOOK.items()})
+            raise Problem("unknown_look", t(f"Hình không có mục {item}={choice}.", f"The picture has no {item}={choice}."), known={k: list(v[2]) for k, v in LOOK.items()})
         out[LOOK[item][0]] = list(LOOK[item][2]).index(choice)
     house = chosen_of(out, "type")
     for item, choice in asked.items():
@@ -307,6 +317,13 @@ def _look(ha: HA, only: str | None = None) -> tuple:
     return h, boards, form, line, available(line, form.now)
 
 
+def _by_hand(h: House, panel: dict) -> dict:
+    """The link that opens the editor of this tile in Home Assistant (integration 0.9.0), for who likes to drag."""
+    page = panel_page(h, panel["id"])
+    able = page and panel["can"] and panel["tiles"] and version(h.installed(LUMIO)) >= (0, 9)
+    return {"edit_in_home_assistant": f"{page}?card={FORM}"} if able else {}
+
+
 def status(ha: HA, only: str | None = None) -> dict:
     """For the assistant: how the tiles are arranged, and why a number is missing."""
     h, boards, form, line, have = _look(ha, only)
@@ -319,10 +336,10 @@ def status(ha: HA, only: str | None = None) -> dict:
             tiles.append({
                 "where": tile["where"], "size": tile["size"], "room": ROOM[tile["shape"]], "style": "custom" if tile["id"].startswith(CUSTOM) else tile["id"].partition("@")[2] or "minimal",
                 "shows": [name(c) for c in drawn], "chosen_by": "customer" if own else "panel",
-                **({"house": described(look_of(tile["id"]))} if "house" in drawn or tile["id"].startswith(f"{FORM}@house") else {}),
+                **({"house": described(look_of(tile["id"]))} if "house" in drawn or tile["id"].startswith(f"{FORM}@house") else {"lines": described(look_of(tile["id"]), True)} if "flow" in drawn else {}),
                 "waiting": [name(c) for c in own if c in have and c not in drawn], "no_sensor": [name(c) for c in own if c in PARTS and c not in have], "unknown": [c for c in own if c not in PARTS],
             })
-        rows.append({"panel": p["name"], "can_arrange": p["can"], **({} if p["can"] else {"why": t(*NEEDS_APP)}), "tiles": tiles})
+        rows.append({"panel": p["name"], "can_arrange": p["can"], **({} if p["can"] else {"why": t(*NEEDS_APP)}), "tiles": tiles, **_by_hand(h, p)})
     return {
         "panels": rows, "sensors_from": "energy dashboard" if form.source != "manual" else "chosen by hand",
         "numbers": {code: {"name": name(code), **({"ready": True} if code in have else {"ready": False, "needs": t(*PARTS[code][1])})} for code in PARTS},
@@ -388,14 +405,14 @@ _CSS = _FIELDS + (
     ".big{flex:1.1;display:flex;flex-direction:column;justify-content:center;padding:6px 8px;min-width:0}.big b{font-size:30px;line-height:1.15}.small{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;min-width:0}"
     ".small div{background:#262a33;border-radius:10px;padding:6px 8px;min-width:0}.tile span{display:block;font-size:12px;color:#b9c0cc;overflow-wrap:anywhere}.small b{font-size:15px;white-space:nowrap}"
     ".ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}.ideas label{display:block;cursor:pointer}.ideas .card{margin:0;height:100%}.ideas input:checked~.card{outline:3px solid var(--act)}.ideas input{position:absolute;opacity:0}.ideas input:focus-visible~.card{outline:3px dashed var(--act)}"
-    ".big img{display:block;width:100%;max-width:200px;height:auto;margin-top:4px}"
+    "[hidden]{display:none!important}.big img{display:block;width:100%;max-width:200px;height:auto;margin-top:4px}"
     ".homes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.homes label{display:block;cursor:pointer;text-align:center;font-size:14px}.homes input{position:absolute;opacity:0}"
     ".homes img{display:block;width:100%;height:auto;background:#14171d;border-radius:12px;margin-bottom:4px}.homes input:checked~img{outline:3px solid var(--act)}.homes input:focus-visible~img{outline:3px dashed var(--act)}"
 )
 _JS = """
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)],pick=()=>$('[name=idea]:checked'),home=$('#home');
 const look=()=>{const out={type:$('[name=home]:checked').value};all('#home select').forEach(s=>out[s.dataset.item]=s.value);return out};
-const draw=()=>{if(!home)return;home.hidden=!('house' in pick().dataset);const now=$('[name=home]:checked');
+const draw=()=>{if(!home)return;const has=pick().dataset;home.hidden=!('house' in has||'flow' in has);all('#home .house').forEach(e=>e.hidden=!('house' in has));const now=$('[name=home]:checked');
 all('.big img').forEach(i=>i.src=now.parentNode.querySelector('img').src);
 for(const [item,choice,key] of [['car','shown','nocar'],['panels','two','oneroof']]){const s=$(`#home [data-item=${item}]`),o=s.querySelector(`[value=${choice}]`);
 o.disabled=key in now.dataset;if(o.disabled&&o.selected)s.selectedIndex=0}};
@@ -410,7 +427,7 @@ def _picture(house: str) -> str:
 
 
 def _house(look: dict) -> str:
-    """What the customer can choose for the house; shown only with an arrangement that has it."""
+    """What the customer can choose for the picture; of the power flow only its lines."""
     now = chosen_of(look, "type")
     homes = "".join(
         f'<label><input type="radio" name="home" value="{house}"{" checked" if house == now else ""}{" data-nocar" if house in NO_CAR else ""}{" data-oneroof" if house in ONE_ROOF else ""}>'
@@ -418,13 +435,13 @@ def _house(look: dict) -> str:
         for house, title in HOUSES.items()
     )
     rows = "".join(
-        f'<label class="field"><span>{esc(t(*title))}</span><select data-item="{item}">'
+        f'<label class="field{"" if item in LINES else " house"}"><span>{esc(t(*title))}</span><select data-item="{item}">'
         + "".join(f'<option value="{k}"{" selected" if k == chosen_of(look, item) else ""}>{esc(t(*v))}</option>' for k, v in choices.items())
         + "</select></label>"
         for item, (_, title, choices) in LOOK.items()
         if item != "type"
     )
-    return f"<section id='home' hidden><h2>{t('Ngôi nhà', 'The house')}</h2><p class='soft'>{t('Ảnh nhỏ chỉ là mẫu. Trên màn, hình vẽ to và theo đúng các mục chọn dưới đây.', 'The small pictures are samples. The panel draws it large, with what you choose below.')}</p><div class='homes'>{homes}</div><div class='card'><div class='grid2'>{rows}</div></div></section>"
+    return f"<section id='home' hidden><h2>{t('Hình trên thẻ', 'The picture')}</h2><p class='soft house'>{t('Ảnh nhỏ chỉ là mẫu. Trên màn, hình vẽ to và theo đúng các mục chọn dưới đây.', 'The small pictures are samples. The panel draws it large, with what you choose below.')}</p><div class='homes house'>{homes}</div><div class='card'><div class='grid2'>{rows}</div></div></section>"
 
 
 def _sketch(h: House, parts: list, form: str, line: dict, now: dict, look: dict) -> str:
@@ -442,7 +459,7 @@ def ideas(wanted: list, have: set, tile: dict, look: dict) -> list:
     """What the page offers: the assistant's own first, then the ready-made ones this home can show. No two alike."""
 
     def same(drawn, house):
-        return (*drawn, look_code(house) if "house" in drawn else "")
+        return (*drawn, look_code(house) if set(LARGE) & set(drawn) else "")
 
     own = codes(tile["id"])
     rows, seen = [], {same(shown(own, have, tile["shape"]), look_of(tile["id"]))} if own else set()
@@ -468,9 +485,9 @@ def page(h: House, panel: dict, tile: dict, rows: list, line: dict, now: dict, h
     parts.append(f"<h2>{t('Đổi thành', 'Change to')}</h2><div class='ideas'>")
     for i, row in enumerate(rows):
         waits = f'<p class="soft">{t("Chưa hiện được", "Not shown yet")}: {esc(", ".join(name(c) + (t(" (thiếu cảm biến)", " (no sensor)") if c not in have else t(" (chờ thẻ to hơn)", " (needs a larger tile)")) for c in row["waits"]))}</p>' if row["waits"] else ""
-        parts.append(f'<label><input type="radio" name="idea" value="{esc(row["id"])}"{" checked" if not i else ""}{" data-house" if "house" in row["drawn"] else ""}><div class="card"><h3>{esc(row["title"])}</h3><div style="margin-top:10px">{_sketch(h, row["drawn"], tile["shape"], line, now, look)}</div>{waits}</div></label>')
+        parts.append(f'<label><input type="radio" name="idea" value="{esc(row["id"])}"{" checked" if not i else ""}{" data-house" if "house" in row["drawn"] else " data-flow" if "flow" in row["drawn"] else ""}><div class="card"><h3>{esc(row["title"])}</h3><div style="margin-top:10px">{_sketch(h, row["drawn"], tile["shape"], line, now, look)}</div>{waits}</div></label>')
     parts.append("</div>")
-    if any("house" in row["drawn"] for row in rows):
+    if any(set(LARGE) & set(row["drawn"]) for row in rows):
         parts.append(_house(look))
     if chosen:
         items = "".join(f"<li>{esc(t('Điện áp pin', 'Battery voltage') if k == 'battery_voltage' else t('Dòng pin', 'Battery current'))}: {esc(h.name(v))} · {esc(h.states[v]['state'])} {esc(h.states[v]['attributes'].get('unit_of_measurement'))}</li>" for k, v in chosen.items())
@@ -529,8 +546,8 @@ def job(job) -> None:
     places = [(p, tile) for p in able for tile in p["tiles"]]
     if not places:
         raise Problem("no_tile", t("Màn chưa có thẻ Điện mặt trời. Trên màn: giữ một thẻ bất kỳ, bấm Thêm thẻ, chọn Điện mặt trời, rồi làm lại.", "There is no Solar tile on the panel yet. On the panel: hold any tile, choose Add tile, then Solar, and start again."))
-    if ask.get("where"):
-        places = [(p, tile) for p, tile in places if plain_words(ask["where"]) in plain_words(tile["where"])]
+    if ask.get("where"):  # a page that is not there: the question below lists the real ones
+        places = [(p, tile) for p, tile in places if plain_words(ask["where"]) in plain_words(tile["where"])] or places
     if len(places) != 1:
         raise Problem("which_tile", t("Có nhiều thẻ Điện mặt trời, hãy hỏi khách muốn sắp thẻ nào.", "There are several Solar tiles; ask the customer which one."), places=[{"panel": p["name"], "where": tile["where"]} for p, tile in places])
     panel, tile = places[0]
@@ -547,7 +564,8 @@ def job(job) -> None:
     look, wanted = with_look(before, ask.get("look") or {}), ask.get("parts") or []
     if ask.get("look") and not wanted:
         own = codes(tile["id"])
-        wanted = [c for c in own if c in PARTS] if "house" in own else READY["house"][1].split()
+        keeps = "house" in own or "flow" in own and set(ask["look"]) <= set(LINES)
+        wanted = [c for c in own if c in PARTS] if keeps else READY["house"][1].split()
     if wanted and not fits(wanted[0], tile["shape"]):
         raise Problem("tile_too_small", t(f"{PARTS[wanted[0]][0][0]} cần thẻ từ 2 × 2, thẻ này đang {tile['size']}. Nhờ khách phóng to thẻ trên màn rồi làm lại.", f"{PARTS[wanted[0]][0][1]} needs a tile of 2 × 2 or more, this one is {tile['size']}. Ask the customer to enlarge it on the panel, then start again."))
     rows = ideas(wanted, have, tile, look)
@@ -564,10 +582,13 @@ def job(job) -> None:
         row = next((r for r in rows if r["id"] == data["idea"]), None)
         if not row:
             raise Problem("unknown_idea", t("Lựa chọn này không còn. Hãy mở lại trang.", "That choice is gone. Open the page again."))
-        house = with_look(look, {k: v for k, v in (data.get("look") or {}).items() if k not in LOOK or v != chosen_of(look, k)}) if "house" in row["drawn"] else look
+        said = {k: v for k, v in (data.get("look") or {}).items() if k not in LOOK or v != chosen_of(look, k)}
+        if "house" not in row["drawn"]:
+            said = {k: v for k, v in said.items() if k in LINES and "flow" in row["drawn"]}
+        house = with_look(look, said)
         return message(t("Đã nhận. Đang đổi thẻ trên màn.", "Got it. The tile on the panel is being changed."), good=True), {"agree": True, **row, "look": house}
 
-    said = Page(lambda _: page(h, panel, tile, rows, line, form.now, have, chosen, look), answer).run(job, t("Đã mở bản phác thảo thẻ Điện mặt trời. Hãy chọn rồi bấm Đồng ý hoặc Từ chối.", "The sketch of the Solar tile is open. Choose, then press Agree or Decline."))
+    said = Page(lambda _: page(h, panel, tile, rows, line, form.now, have, chosen, look), answer).run(job, t("Đã mở bản phác thảo thẻ Điện mặt trời. Hãy chọn rồi bấm Đồng ý hoặc Từ chối.", "The sketch of the Solar tile is open. Choose, then press Agree or Decline."), sketch=True)
     if not said:
         return
     if not said["agree"]:
@@ -588,4 +609,4 @@ def job(job) -> None:
     finally:
         ha.close()
     note("solar", panel=panel["name"], numbers=said["drawn"], sensors=len(chosen))
-    job.set(state="done", result={"changed": True, "shows": [name(c) for c in said["drawn"]], **({"house": described(said["look"])} if "house" in said["drawn"] else {})}, say=t("Đã đổi thẻ. Nhìn lên màn xem vừa ý chưa; muốn lùi lại thì nói.", "The tile is changed. Look at the panel; say so to take it back."))
+    job.set(state="done", result={"changed": True, "shows": [name(c) for c in said["drawn"]], **({"house": described(said["look"])} if "house" in said["drawn"] else {"lines": described(said["look"], True)} if "flow" in said["drawn"] else {})}, say=t("Đã đổi thẻ. Nhìn lên màn xem vừa ý chưa; muốn lùi lại thì nói.", "The tile is changed. Look at the panel; say so to take it back."))

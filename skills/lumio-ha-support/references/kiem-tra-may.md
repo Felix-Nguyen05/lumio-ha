@@ -22,6 +22,13 @@ Kết quả xem ở trang của màn › Máy và cập nhật › **Kiểm tra 
 
 Tiếng và hình của bài kiểm không lưu, không gửi đi.
 
+## Bộ nhớ trong
+
+Cài đặt › Máy và cập nhật › Thông tin máy › **Bộ nhớ trong** (ứng dụng 1.2.1): còn trống bao nhiêu, máy ghi bao nhiêu mỗi ngày. Số ghi có sau khi máy chạy đủ một ngày.
+
+- Còn dưới 1 GB: có thể không tải được bản cập nhật. Bỏ bớt ảnh màn chờ, theme, gói thẻ đã tải.
+- Ghi quá 3 GB mỗi ngày: khởi động lại màn, vài ngày sau xem lại. Vẫn cao thì làm báo cáo. Mức 3 GB là ước lượng của Lumio, không phải giới hạn của chip.
+
 ## Chụp màn hình
 
 Trang của màn › Máy và cập nhật, hoặc nút **Chụp màn hình** ở trang thiết bị. Chỉ quản trị viên. Chỗ nhập PIN, mã ghép và ô mật khẩu đã bị che; màn báo cho người đứng trước biết. Home Assistant chỉ giữ ảnh gần nhất trong bộ nhớ.

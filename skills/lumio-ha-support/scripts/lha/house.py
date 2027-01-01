@@ -103,3 +103,9 @@ class House:
             return self.ha.ask("manifest/get", integration=domain).get("version") or ""
         except Problem:
             return None
+
+
+def panel_page(h: House, device: str) -> str | None:
+    """The page of one panel in Home Assistant, as its device says it."""
+    link = str((h.devices.get(device) or {}).get("configuration_url") or "")
+    return h.ha.page(f"/{link[16:]}") if link.startswith("homeassistant://lumio-screen/") else None

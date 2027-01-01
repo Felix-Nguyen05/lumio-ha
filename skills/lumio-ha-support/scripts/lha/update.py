@@ -123,7 +123,10 @@ def _unpack(data: bytes, place: Path) -> None:
                 raise ValueError(f"bad name {row.filename!r}")
             path = place.joinpath(*parts[1:])
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(pack.read(row))
+            data = pack.read(row)
+            if parts[1:] == ["SKILL.md"] and SKILL.name == "lumio":  # a skill's name must be its folder's
+                data = data.replace(f"name: {NAME}".encode(), b"name: lumio", 1)
+            path.write_bytes(data)
 
 
 def _fill(source: Path) -> None:

@@ -11,7 +11,7 @@ import {Page} from "./lumio-page.js?v=10";
 import {panels} from "./lumio-panels-data.js?v=6";
 import {PHOTO, bubble, picture, poster} from "./lumio-screen-art.js?v=2";
 import {COLORS, DELAYS, UNLOCKS, callFor, contextOf, health, heatsOf, known, outline, search, tapOf, valueOf} from "./lumio-screen-data.js?v=4";
-import {wordsFor} from "./lumio-screen-text.js?v=4";
+import {wordsFor} from "./lumio-screen-text.js?v=5";
 import {Voices} from "./lumio-voices.js?v=3";
 import {endWork, startWork} from "./lumio-work.js?v=3";
 
@@ -35,14 +35,14 @@ class Screen extends Page {
     root.insertBefore(h("link", {rel: "stylesheet", href: CSS}), this.el);
     let place = {};
     try { place = JSON.parse(sessionStorage.getItem(PLACE)) || {}; } catch { /* first visit, or no storage */ }
-    if (options.go) { place = {group: "look", page: "tiles"}; this.tilePage = options.go.page; this.inside = true; }
+    if (options.go) { place = {group: "look", page: "tiles"}; this.tilePage = options.go.page; this.tileOpen = options.go.card; this.inside = true; }
     this.place = place;
     this.el.oninput = event => this.#input(event.target, false);
     this.el.onchange = event => this.#input(event.target, true);
     this.el.onsubmit = event => { event.preventDefault(); this.#speak(event.target); };
     this.el.onkeydown = event => this.#keys(event);
     this.look?.get().then(on => { this.dashLook = on; this.redraw(); }, () => {});
-    import("./lumio-manage-data.js?v=12").then(data => { this.data = data; this.redraw(); }, () => {});
+    import("./lumio-manage-data.js?v=13").then(data => { this.data = data; this.redraw(); }, () => {});
     if (this.admin) this.voices = new Voices(this);
     if (this.admin) this.hass.callWS?.({type: "lumio_panel/packs/list"}).then(list => { this.packs = list.packs || []; this.redraw(); }, () => {});
     this.draw();
@@ -561,6 +561,7 @@ class Screen extends Page {
       const only = card.dataset.only;
       if (card.config?.device_id !== this.id || card.config.only !== only) {
         if (only === "layout" && this.tilePage) card.tilePage = this.tilePage;
+        if (only === "layout" && this.tileOpen) [card.tileOpen, this.tileOpen] = [this.tileOpen, null];
         card.setConfig({type: "custom:lumio-panel-card", device_id: this.id, only, ...!this.alone && {devices: "devices"}});
       }
       card.hass = this.hass;

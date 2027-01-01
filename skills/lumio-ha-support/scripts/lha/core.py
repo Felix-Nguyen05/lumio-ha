@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import errno
 import hashlib
 import http.client
 import ipaddress
@@ -28,6 +29,15 @@ class Problem(Exception):
     def __init__(self, code: str, text: str, **more):
         super().__init__(text)
         self.code, self.text, self.more = code, text, more
+
+
+def blocked(err: BaseException) -> bool:
+    """Refused by the computer itself: many assistants run commands in a sandbox without network or files."""
+    while err is not None:
+        if isinstance(err, OSError) and err.errno in (errno.EPERM, errno.EACCES, errno.EROFS):
+            return True
+        err = err.__cause__ or err.__context__
+    return False
 
 
 # ---- files ----

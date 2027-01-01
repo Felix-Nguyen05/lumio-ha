@@ -665,12 +665,28 @@ async def async_args(
 ) -> dict[str, Any]:
     """C-033 arguments without `updated`."""
     roles = await _async_roles(hass)
-    args = {"v": 1, **roles.args}
-    measured = any(stat for stats in roles.kwh.values() for stat in stats)
+    return await async_with_day(hass, {"v": 1, **roles.args}, roles.kwh, now)
+
+
+async def async_with_day(
+    hass: HomeAssistant,
+    args: dict[str, Any],
+    kwh: dict[str, list[str | None]],
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """`args` with today's kWh, where a sensor measures them. kwh: as in _Roles."""
+    measured = any(stat for stats in kwh.values() for stat in stats)
     if measured and "recorder" in hass.config.components:
         now = dt_util.as_local(now or dt_util.now())
-        args["day"] = await _async_day(hass, roles, now)
+        args["day"] = await _async_day(hass, _Roles(args, kwh), now)
     return args
+
+
+def set_sums(day: dict[str, Any], known: Mapping[str, float]) -> None:
+    """Newer sums than the statistics have, and what the house used by them."""
+    day["sum"] |= {flow: round(value, 3) for flow, value in known.items()}
+    flows = {flow: value for flow, value in day["sum"].items() if flow != "home"}
+    day["sum"]["home"] = _home(flows)
 
 
 def _watts(hass: HomeAssistant, item: Mapping[str, Any]) -> float | None:

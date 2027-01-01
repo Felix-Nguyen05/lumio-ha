@@ -38,17 +38,18 @@ Cột cuối là bản ứng dụng Lumio Panel thấp nhất trên màn; dấu 
 | [Chế độ bảo trì](#chế-độ-bảo-trì) | Khóa màn trong lúc sửa chữa để không ai bấm nhầm. | 1.2.0 |
 | [Cập nhật từ Home Assistant](#cập-nhật) | Cập nhật ROM của màn và tiện ích này, có đường dẫn xem bản mới có gì. | – |
 | Cập nhật tiện ích từ màn | Cập nhật tiện ích và khởi động lại Home Assistant ngay trên màn, có hỏi mã PIN. | 1.2.1 |
-| Tự kiểm tra máy | Thử cảm ứng, loa, micro, camera, mạng, nguồn điện trong chưa đầy một phút. Kết quả ở trang của màn, mục **Máy và cập nhật**. | 1.2.1 |
-| Chụp màn hình của panel | Lấy ảnh màn để gửi kèm khi báo lỗi. Chỗ nhập PIN và mật khẩu bị che. | 1.2.1 |
+| [Tự kiểm tra máy](#kiểm-tra-máy-và-chụp-màn-hình) | Thử cảm ứng, loa, micro, camera, mạng, nguồn điện trong chưa đầy một phút, biết ngay phần nào cần xem lại. | 1.2.1 |
+| [Chụp màn hình của panel](#kiểm-tra-máy-và-chụp-màn-hình) | Lấy ảnh màn để gửi kèm khi báo lỗi. Chỗ nhập PIN và mật khẩu bị che. | 1.2.1 |
 | Nhiệt độ của máy | Cảm biến cho chip xử lý, khoang máy, bo mạch, chip nguồn và chip Wi-Fi. | – |
-| Trang Hướng dẫn | Tám việc hay hỏi, mỗi việc có ảnh và nút mở đúng chỗ. Bấm dấu hỏi trên cùng dashboard Lumio. | – |
+| Nhắc khi Home Assistant cũ | Home Assistant cũ hơn 2026.12.2 còn lỗ hổng bảo mật nghiêm trọng: mục **Sửa chữa** nhắc và chỉ chỗ cập nhật. Màn có ứng dụng 1.2.1 cũng nhắc, mỗi tuần một lần. | – |
+| Trang Hướng dẫn | Mười hai việc hay hỏi, mỗi việc có ảnh và nút mở đúng chỗ. Bấm dấu hỏi trên cùng dashboard Lumio. | – |
 
 **Giao diện trên màn**
 
 | Tính năng | Dùng để làm gì | Ứng dụng |
 | --- | --- | --- |
 | [Xếp thẻ](#xếp-thẻ-lên-màn) | Chọn thiết bị nào lên màn, ở trang nào, cỡ nào, xem trước ngay bên cạnh. | – |
-| [Thẻ điện mặt trời tự sắp](#thẻ-điện-mặt-trời-tự-sắp) | Chọn số nào hiện, số nào to nhất, kéo thả ngay trên màn. | 1.2.1 |
+| [Thẻ điện mặt trời tự sắp](#thẻ-điện-mặt-trời-tự-sắp) | Chọn số nào hiện, số nào to nhất, ngôi nhà trông ra sao; kéo thả trong Home Assistant hoặc ngay trên màn. | 1.2.1 |
 | Thẻ của Lumio | Cả nhà, mặt đồng hồ, lịch âm, đếm ngược tới Tết và các ngày lễ. | 1.2.0 |
 | Thêm loại thẻ | Máy cắt cỏ, còi, nút bấm, ô số, hẹn giờ, người trong nhà, lịch, việc cần làm, chuông cửa, mọi loại cảm biến. | 1.2.1 |
 | Chạm để mở toàn màn hình | Chọn nhóm thẻ hay từng thẻ không mở trang lớn khi chạm nhầm. | 1.2.1 |
@@ -80,11 +81,14 @@ Cột cuối là bản ứng dụng Lumio Panel thấp nhất trên màn; dấu 
 - **Thực thể Trợ lý cho mỗi màn** để tự động hóa biết lúc nào có người đang nói với màn.
 - **Đủ số của một hay nhiều biến tần điện mặt trời Luxpower,** do màn đọc thẳng (thử nghiệm, ứng dụng 1.2.1). [Cách nối](#biến-tần-điện-mặt-trời)
 - **Thẻ Điện mặt trời tự sắp:** kéo thả phần trăm pin, điện áp, dòng xả và các số khác theo ý bạn (ứng dụng 1.2.1). [Cách sắp](#thẻ-điện-mặt-trời-tự-sắp)
-- **Ngôi nhà của riêng bạn trên thẻ Điện mặt trời:** chọn một trong tám kiểu, rồi tấm pin, tủ pin, xe, ngày đêm, màu tường và mái (ứng dụng 1.2.1). [Cách đổi](#thẻ-điện-mặt-trời-tự-sắp)
+- **Tùy chỉnh thẻ Điện mặt trời ngay trong Home Assistant:** kéo thả trên máy tính hoặc điện thoại, thấy luôn thẻ sẽ hiện trên màn ra sao (ứng dụng 1.2.1). [Cách làm](#thẻ-điện-mặt-trời-tự-sắp)
+- **Ngôi nhà của riêng bạn trên thẻ Điện mặt trời:** chọn một trong tám kiểu, rồi tấm pin, tủ pin, xe, ngày đêm, màu tường, màu mái và kiểu đường điện chạy (ứng dụng 1.2.1). [Cách đổi](#thẻ-điện-mặt-trời-tự-sắp)
 - **Thiết bị Tuya chạy ngay trong mạng nhà** (thử nghiệm). [Cách thêm](#thiết-bị-tuya-trong-mạng-nhà-thử-nghiệm)
-- **Tự kiểm tra máy** trong chưa đầy một phút, kết quả hiện ở trang của màn (ứng dụng 1.2.1).
-- **Chụp màn hình của panel** để gửi kèm khi báo lỗi; chỗ nhập PIN và mật khẩu bị che (ứng dụng 1.2.1).
+- **Tự kiểm tra máy** trong chưa đầy một phút, kết quả hiện ở trang của màn (ứng dụng 1.2.1). [Cách chạy](#kiểm-tra-máy-và-chụp-màn-hình)
+- **Chụp màn hình của panel** để gửi kèm khi báo lỗi; chỗ nhập PIN và mật khẩu bị che (ứng dụng 1.2.1). [Cách chụp](#kiểm-tra-máy-và-chụp-màn-hình)
 - **Gửi số đếm cách dùng cho Lumio, chỉ khi bạn đồng ý.** Không có tên thiết bị, tên phòng hay lời nói.
+- **Nhắc khi Home Assistant cũ hơn 2026.12.2,** bản vá lỗ hổng bảo mật nghiêm trọng, ở mục Sửa chữa và trên màn (ứng dụng 1.2.1). [Cập nhật ở đâu](#khắc-phục-sự-cố)
+- **Trang Hướng dẫn thêm ba việc có ảnh:** nối biến tần điện mặt trời, thêm thiết bị Tuya, kiểm tra máy khi nghi hỏng.
 
 ### 0.8.1
 
@@ -114,7 +118,7 @@ Mọi thay đổi và phần đã sửa: [nhật ký thay đổi](CHANGELOG.vi.m
 
 | Cần có | Thiết lập ở đâu | Thiếu thì |
 |---|---|---|
-| Home Assistant Core **2026.11.0 trở lên**, tài khoản quản trị | — | Không cài được tích hợp. |
+| Home Assistant Core **2026.11.0 trở lên**, tài khoản quản trị. Nên dùng từ **2026.12.2**: bản cũ hơn có lỗ hổng bảo mật nghiêm trọng | **Cài đặt → Hệ thống → Cập nhật** | Không cài được tích hợp. |
 | Một Lumio Panel hoặc [bộ giả lập Lumio Panel](simulator/README.md) trên cùng mạng nội bộ với Home Assistant | [Ghép nối panel](#ghép-nối-panel) | Không có thiết bị để ghép; dashboard Lumio báo chưa có panel. |
 | Khu vực (Areas), thiết bị đã gán vào khu vực | **Cài đặt → Khu vực** | Thẻ phòng báo "Chưa có khu vực nào"; thiết bị chưa gán khu vực không hiện trên thẻ. |
 
@@ -129,6 +133,7 @@ Thiếu các phần dưới đây Lumio Panel vẫn chạy; chỉ mất đúng t
 | Báo có bản mới, cập nhật một chạm, blueprint **tự cập nhật** | Cài Lumio Panel qua **Marketplace** (không phải tệp ZIP) | Không có thực thể `update.lumio_panel`: Home Assistant không báo bản mới, blueprint tự cập nhật không dùng được; phải cập nhật tay bằng ZIP. |
 | Trợ lý giọng nói trên panel | Tích hợp **Google Generative AI** (Gemini) và khóa API Google AI Studio; Lumio tự tạo trợ lý và pipeline Assist. Nếu khóa đã có mục Gemini của bạn, Lumio chỉ dùng trợ lý sẵn ở đó và không sửa mục ấy | Panel báo giọng nói chưa thiết lập. Mọi phần khác vẫn chạy. |
 | Giọng đọc nhanh (0,2–0,8 giây mỗi câu) | Tích hợp **Google Translate text-to-speech**; có **Piper** (dòng dưới) thì không cần. [Chọn giọng](#trợ-lý-giọng-nói) trong một danh sách | Tự chuyển sang giọng Gemini, chậm hơn (khoảng 3,5–4,6 giây mỗi câu). |
+| [Hẹn giờ bằng giọng nói](#hẹn-giờ) | Home Assistant **2026.12 trở lên** và trợ lý giọng nói ở trên | Không nói hẹn giờ được. Mọi phần khác vẫn chạy. |
 | Câu đánh thức | Bộ câu đánh thức, ví dụ ứng dụng **openWakeWord** qua tích hợp **Wyoming**; trên Home Assistant OS, phần hỏi sau khi ghép tự cài. Lumio chưa có câu gọi riêng nên nói "Okay Lumio" chưa có tác dụng: hãy chọn câu có sẵn của bộ đó, ví dụ "Okay Nabu". | Câu đánh thức tự tắt; vẫn bấm nút micro để nói. |
 | Giọng đọc chạy trong nhà, không qua đám mây | Ứng dụng **Piper** qua **Wyoming** ([hướng dẫn](docs/voice-local.vi.md)); trên Home Assistant OS, phần hỏi sau khi ghép tự cài | Home Assistant hiện một cảnh báo; giọng nói vẫn chạy qua Google. |
 | `lumio_panel.speak` trên panel không tự đọc được | Một bộ đọc (TTS) bất kỳ trong Home Assistant | Hành động báo lỗi `tts_unavailable`. |
@@ -337,7 +342,7 @@ Mỗi màn đã cài trợ lý có thực thể **Trợ lý**, cho biết trợ 
 
 ## Nhắn chữ và gọi phòng
 
-**Nhắn chữ.** Gõ một câu trên màn, hoặc ở trang Màn Lumio. Chữ hiện lớn giữa màn nhận tới khi có người chạm **Đã xem** hoặc **Trả lời**. Giờ yên lặng thì tin chờ, không kêu. Lumio không lưu nội dung tin. Màn nhận cần ứng dụng 1.2.0 trở lên; màn cũ hơn nhận như thông báo thường.
+**Nhắn chữ.** Gõ một câu trên màn, hoặc ở trang Màn Lumio. Chữ hiện lớn giữa màn nhận tới khi có người chạm **Đã xem** hoặc **Trả lời**. Quá 10 phút chưa ai xem thì màn chờ lên, chạm màn là tin hiện lại. Giờ yên lặng thì tin chờ, không kêu. Lumio không lưu nội dung tin. Màn nhận cần ứng dụng 1.2.0 trở lên; màn cũ hơn nhận như thông báo thường.
 
 **Gọi phòng.** Bật ở **Cài đặt › Kết nối** trên cả hai màn, mặc định tắt. Gọi từ bảng kéo xuống, từ thẻ **Gọi phòng**, hoặc nói với trợ lý "gọi phòng bếp". Micro bên kia chỉ mở sau khi có người bấm **Nghe**. Tiếng đi qua chính Home Assistant của bạn, không lưu lại và không ra khỏi nhà. Cả hai màn cần ứng dụng 1.2.1 trở lên.
 
@@ -359,19 +364,36 @@ Lumio nhắc lại những gì cảm biến báo về Home Assistant, không tha
 
 ## Thẻ điện mặt trời tự sắp
 
-Bạn chọn thẻ **Điện mặt trời** hiện số nào, số nào to nhất, thứ tự ra sao. Trên màn: giữ thẻ để sửa màn hình, bấm **Sửa**, rồi **Tùy chỉnh**.
+Bạn chọn thẻ **Điện mặt trời** hiện số nào, số nào to nhất, thứ tự ra sao, kèm ngôi nhà giống nhà bạn.
 
-- **Chạm** một ô ở hàng dưới để thêm, chạm lần nữa để bỏ.
+![Hộp Tùy chỉnh thẻ trong Home Assistant: bên trái là thẻ như trên màn, bên phải là các ô số để chạm hoặc kéo vào](docs/img/solar-vi.webp)
+
+**Trong Home Assistant** (quản trị viên):
+
+1. Mở dashboard Lumio, trang **Thiết bị**, chọn màn ở đầu trang.
+2. Ở danh sách **Thẻ trên trang**, chạm **Điện mặt trời**, rồi bấm **Tùy chỉnh thẻ này**. Chưa có thẻ thì bấm **Thêm** trước và lưu.
+3. Sắp xong, bấm **Xong**, rồi **Lưu lên panel**. Thẻ trên màn đổi theo ngay.
+
+**Trên màn:** giữ thẻ để sửa màn hình, bấm **Sửa**, rồi **Tùy chỉnh**.
+
+Hai nơi làm giống nhau:
+
+- **Chạm** một ô số để thêm, chạm lần nữa để bỏ.
 - **Kéo** ô vào thẻ, hoặc từ chỗ này sang chỗ khác. Thả vào ô lớn thì số đó thành số to nhất. Kéo ra ngoài thẻ để bỏ.
 - **Pin**, **Dòng điện**, **Mặt trời**, **Ngôi nhà** ở trên cùng là mẫu có sẵn để bắt đầu. Thẻ càng to càng nhiều chỗ, nhiều nhất chín ô.
 
 Có thể hiện: phần trăm pin, điện áp pin, dòng xả hoặc dòng sạc, công suất pin, mặt trời, nhà dùng, lưới điện, sơ đồ dòng điện và số kWh hôm nay. Số nào nhà bạn không có cảm biến thì ô đó mờ.
 
-**Ngôi nhà của riêng bạn.** Bấm **Ngôi nhà** ở trên cùng, hoặc thêm ô **Ngôi nhà** ở hàng ô số; thẻ phải từ cỡ 2×2. Dưới thẻ hiện thêm ba mục:
+**Ngôi nhà của riêng bạn.** Bấm mẫu **Ngôi nhà** ở trên cùng, hoặc thêm ô **Ngôi nhà** trong các ô số; thẻ phải từ cỡ 2×2. Cạnh mục Ô số hiện thêm các mục:
 
 - **Kiểu nhà:** tám kiểu, từ nhà phố 3 tầng tới căn hộ.
-- **Chi tiết nhà:** tấm pin, tủ pin, cột điện, xe điện, đường điện, ngày đêm và tông màu. Chạm vào một mục để đổi. *Theo nhà bạn* là theo cảm biến nhà đang có.
-- **Màu sơn:** bảy màu tường, bảy màu mái, đẹp cả ngày lẫn đêm.
+- **Chi tiết nhà:** tấm pin, tủ pin, cột điện, xe điện, ngày đêm và tông màu. Chạm vào một mục để đổi. *Theo nhà bạn* là theo cảm biến nhà đang có.
+- **Đường điện:** ánh sáng chạy theo đúng chiều dòng điện, công suất lớn thì chạy nhanh. Chọn tia sáng, hạt tròn, mũi tên, nét chạy hoặc đứng yên; chọn tốc độ, kiểu nét, độ dày và biểu tượng ở đầu đường. Sơ đồ dòng điện cũng có các lựa chọn này.
+- **Màu sắc:** bảy màu tường, bảy màu mái, và màu riêng cho từng đường điện.
+
+![Mục Đường điện: kiểu chạy, tốc độ, kiểu nét, độ dày; ngôi nhà bên trái đang có ánh sáng chạy trên dây](docs/img/solar-lines-vi.webp)
+
+Trên màn, đường điện chạy khi có người dùng và nghỉ sau nửa phút. Máy nóng thì cũng nghỉ.
 
 Các mục này chỉ đổi hình, không đổi số liệu.
 
@@ -383,7 +405,16 @@ Cần ứng dụng 1.2.1 trở lên.
 
 **Thử nghiệm.** Lumio chưa chạy thử với biến tần thật. Hãy so số với màn của biến tần trước khi tin.
 
-Nhập biến tần Luxpower trên màn Lumio, ở **Cài đặt › Thiết bị trong nhà › Điện mặt trời**. Màn đọc biến tần qua mạng trong nhà, rồi Home Assistant tự có một thiết bị mang tên bạn đặt cho biến tần đó:
+Nối biến tần Luxpower ngay trên màn Lumio:
+
+1. Mở **Cài đặt › Thiết bị trong nhà › Điện mặt trời**, bấm **Thêm biến tần**.
+2. Nhập số sê-ri trên tem của cục Wi-Fi và trên tem của biến tần, rồi đặt tên.
+3. Bấm **Tìm và đọc**. Màn phải cùng mạng Wi-Fi với biến tần.
+4. So số hiện ra với màn của biến tần, đúng thì bấm **Lưu**.
+
+![Trang Nối biến tần trên màn: bên trái là hai số sê-ri, địa chỉ và tên; bên phải là cách nối; nút Tìm và đọc ở trên](docs/img/inverter-vi.webp)
+
+Màn đọc biến tần qua mạng trong nhà, rồi Home Assistant tự có một thiết bị mang tên bạn đặt cho biến tần đó:
 
 - **Công suất** của mặt trời, từng dàn, lưới, pin, nhà dùng và ngõ dự phòng.
 - **Pin:** mức pin, dung lượng, điện áp, dòng sạc và xả, độ bền, nhiệt độ.
@@ -423,6 +454,8 @@ Phần này là **thử nghiệm**: mới chạy với thiết bị giả lập,
 
 **Làm ngay trên màn Lumio.** Từ app Lumio Panel 1.2.1, mở **Cài đặt › Thiết bị trong nhà › Thiết bị Tuya** trên màn. Ở đó bạn quét mã để thêm, xem thiết bị nào đang nối, thiết bị nào không trả lời, tìm lại trong mạng, đổi tên và chọn phòng. Quét mã cần mã PIN Cài đặt nếu màn đã đặt PIN. Màn chỉ nhận tên, phòng và trạng thái; khóa vẫn nằm trong Home Assistant. Gỡ tài khoản thì làm trong Home Assistant.
 
+![Trang Thiết bị Tuya trong Cài đặt của màn, có nút Quét mã để thêm](docs/img/tuya-vi.webp)
+
 Lumio đọc khóa của từng thiết bị một lần rồi đăng xuất khỏi tài khoản Tuya. Khóa chỉ nằm trong Home Assistant của bạn, không vào nhật ký, tệp chẩn đoán hay báo cáo gửi đi. Mua thêm hoặc ghép lại thiết bị thì mở mục Tuya, chọn **Cấu hình lại** và quét lần nữa, hoặc bấm **Quét mã lại** trên màn.
 
 | Chạy trong nhà | Vẫn dùng app Tuya |
@@ -446,12 +479,26 @@ Cần biết trước:
 
 Tự động hóa dùng công tắc **Chế độ bảo trì** hoặc hành động `lumio_panel.set_maintenance`.
 
+## Kiểm tra máy và chụp màn hình
+
+**Tự kiểm tra.** Người đứng trước màn mở **Cài đặt › Máy và cập nhật › Thông tin máy**, kéo xuống chọn **Tự kiểm tra máy**, rồi bấm **Bắt đầu**. Bạn vuốt qua khắp màn, máy phát ba tiếng bíp, mở micro và camera vài giây, rồi tự xem Wi-Fi, Home Assistant, nguồn điện và nhiệt độ. Tiếng và hình không lưu, không gửi đi.
+
+![Trang Tự kiểm tra máy trên màn: nút Bắt đầu bên trái, tám phần được thử bên phải](docs/img/self-test-vi.webp)
+
+Kết quả hiện trên màn và ở Home Assistant: mở trang của màn, mục **Máy và cập nhật**, chọn **Kiểm tra máy**.
+
+**Chụp màn hình.** Cũng ở phần **Kiểm tra máy**, quản trị viên bấm **Chụp màn này**, rồi **Tải ảnh** để gửi kèm khi báo lỗi. Chỗ nhập PIN, mã ghép và ô mật khẩu bị che trước khi ảnh rời màn, và màn báo cho người đứng trước biết. Home Assistant chỉ giữ ảnh gần nhất trong bộ nhớ.
+
+Cần ứng dụng 1.2.1 trở lên.
+
 ## Thực thể
 
 | Thực thể | Chức năng |
 | --- | --- |
 | Đèn | Bật, tắt và chỉnh độ sáng đèn nền. |
 | Cảm biến | Trạng thái màn hình, lần khởi động gần nhất, nguồn điện, năm nhiệt độ của máy. Cảm biến chẩn đoán tín hiệu Wi-Fi mặc định bị tắt. |
+| [Hẹn giờ](#hẹn-giờ) | Các hẹn giờ đang chạy trên màn đó. Xem và dùng trong tự động hóa. |
+| [Trợ lý](#thông-báo-cho-cả-nhà) | Trợ lý của màn đang chờ, đang nghe, đang xử lý hay đang trả lời. |
 | Cảm biến nhị phân | Phát hiện chuyển động trên panel. |
 | [Biến tần điện mặt trời](#biến-tần-điện-mặt-trời) | Mỗi biến tần một thiết bị riêng, có khi màn đọc thẳng biến tần. |
 | Nút | Đánh thức màn hình, khởi động lại ứng dụng, khởi động lại panel và chụp màn hình (quản trị viên, app có hỗ trợ). |
@@ -497,8 +544,8 @@ Phiên bản hiện tại: **0.9.0** · [ghi chú phát hành](https://github.co
 | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|
 | Vào danh mục mặc định của Marketplace (HACS) | Ô xem trước dùng cảm biến của chính panel | Popup chuông cửa và cổng |
-| Báo khói, gas, rò nước lặp lại tới khi có người bấm Đã biết | Hẹn giờ bằng giọng nói | Nền theo thời điểm trong ngày |
-| | | Quản lý album, ghép nối bằng QR |
+| Chạy thử với thiết bị Tuya thật và biến tần Luxpower thật | | Nền theo thời điểm trong ngày |
+| | | Ghép nối bằng mã QR trên tem máy |
 
 Mỗi bản sửa được phát hành thành một phiên bản riêng ngay khi qua kiểm thử. Các bản vừa phát hành, dòng thời gian và cách chúng tôi phát hành có ở trang [lộ trình](docs/roadmap.vi.md).
 
@@ -527,42 +574,59 @@ Trong hồ sơ mạng riêng tư của tường lửa Windows, cho phép kết n
 
 ## Trợ lý AI chăm nhà
 
-Dán một câu vào trợ lý AI chạy trên máy tính nhà bạn, như Claude Code, Codex, Gemini CLI, Copilot CLI hay Cursor. Trợ lý sẽ kiểm Home Assistant, nói lỗi bằng lời thường, và chỉ sửa mục bạn bấm **Đồng ý**.
+Dán một câu vào trợ lý AI chạy trên máy tính nhà bạn, như Claude Code, Codex, Antigravity, Gemini CLI, Copilot CLI hay Cursor. Trợ lý sẽ kiểm Home Assistant, nói lỗi bằng lời thường, và chỉ sửa mục bạn bấm **Đồng ý**.
 
-**[Tải trợ lý Lumio (.zip)](https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio-ha-support.zip)** · luôn là bản mới nhất · [hướng dẫn từng bước, có hình](https://lumio.felixnguyen.tech/tro-ly-ai/)
+**[Tải trợ lý Lumio (.zip)](https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio.zip)** · luôn là bản mới nhất · [hướng dẫn từng bước, có hình](https://lumio.felixnguyen.tech/tro-ly-ai/)
 
 Cách nhanh nhất, dán câu này vào trợ lý AI:
 
 ```text
-Tải https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio-ha-support.zip, giải nén vào thư mục skill của bạn trên máy này, đọc SKILL.md trong đó rồi kiểm tra Home Assistant nhà tôi.
+Tải https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio.zip, giải nén thành thư mục lumio trong thư mục skill của bạn trên máy này, đọc SKILL.md trong đó rồi hỏi tôi muốn làm gì.
 ```
 
-Muốn tự cài: giải nén, chép thư mục `lumio-ha-support` vào thư mục skill của trợ lý, mở lại trợ lý rồi nói "kiểm tra Home Assistant nhà tôi".
+Muốn tự cài: giải nén, chép thư mục `lumio` vào thư mục skill của trợ lý, mở lại trợ lý rồi gõ `/lumio`.
 
 | Trợ lý | Thư mục skill, tính từ thư mục người dùng |
 | --- | --- |
 | Claude Code | `.claude/skills` |
 | Codex, Gemini CLI, Copilot CLI, Cursor | `.agents/skills` |
+| Antigravity | `.gemini/config/skills` |
+
+Gọi bằng `/lumio`, rồi gõ luôn việc cần làm:
+
+| Bạn gõ | Trợ lý làm |
+| --- | --- |
+| `/lumio` | Hỏi bạn muốn làm gì. Chưa quét nhà thì mời quét toàn bộ trước; quét rồi thì gợi ý việc nên làm tiếp |
+| `/lumio quét toàn bộ nhà` | Tìm lỗi, thiết bị mất kết nối, pin yếu. Chỉ xem, không đổi gì |
+| `/lumio màn bếp ban đêm sáng quá` | Mở phác thảo độ sáng mới cho màn bếp, bạn đồng ý mới đổi |
+| `/lumio thẻ năng lượng trống` | Tìm nguyên nhân rồi đề nghị sửa |
+
+Codex gõ `$lumio`. Trợ lý không có lệnh gạch chéo thì gõ `lumio`. Đang dùng bản 1.0.0 thì cứ cập nhật khi được hỏi, trợ lý sẽ hỏi để bật `/lumio`.
 
 Trợ lý làm được:
 
 - **Kiểm và sửa.** Mỗi lỗi có nút **Đồng ý** và **Từ chối**. Việc khó lùi lại thì sao lưu trước. Sửa xong, Home Assistant có một thông báo ghi việc đã làm.
 - **Lumio Panel.** Cài, cập nhật, ghép màn, và tự cập nhật ban đêm vào giờ bạn chọn.
 - **Năng lượng.** Chọn cảm biến cho bảng Năng lượng và thẻ trên màn.
+- **Thẻ Điện mặt trời.** Sắp ô số và hình ngôi nhà trên thẻ theo ý bạn (ứng dụng 1.2.1).
+- **Phòng và tên.** Xếp thiết bị vào phòng, đặt lại tên khó hiểu; tự động hóa cũ vẫn chạy.
 - **Giao diện từng phòng.** Vẽ phác thảo từ thiết bị thật của nhà, bạn chọn rồi mới tạo.
+- **Chỉnh màn.** Độ sáng, màn chờ, âm lượng, màu, chế độ đơn giản cho người lớn tuổi; xem trước rồi mới đổi.
+- **Xem ở đâu tùy bạn.** Phác thảo hiện cạnh cuộc trò chuyện, trong trình duyệt của trợ lý, hoặc trong trình duyệt bạn hay dùng.
 - **Hỏi đáp và báo cáo.** Tra hướng dẫn Lumio; lỗi khó thì gói một báo cáo đã che thông tin riêng để bạn xem và tự gửi.
 
 Cần biết trước:
 
 - Máy tính phải ở trong mạng nhà và có Python 3.9 trở lên. Trợ lý chạy trên đám mây không vào được nhà bạn.
 - Bạn tự gõ mật khẩu trên trang của Home Assistant. Quyền truy cập nằm trong một tệp trên máy bạn và hết hạn sau 7 ngày; nói "thu hồi quyền truy cập Home Assistant" để xóa ngay.
-- Tên thiết bị và lỗi mà trợ lý đọc sẽ đi qua dịch vụ AI bạn đang dùng. Trợ lý không gửi gì về Lumio.
+- Tên thiết bị và lỗi mà trợ lý đọc sẽ đi qua dịch vụ AI bạn đang dùng; phác thảo bạn chọn xem cạnh cuộc trò chuyện cũng nằm ở đó. Trợ lý không gửi gì về Lumio.
 - Mỗi ngày một lần, trợ lý xem kho này có bản mới không và hỏi bạn có cho cập nhật không. Nói "đừng hỏi cập nhật nữa" để tắt.
-- Đã thử với Claude trên Home Assistant 2026.12.4 và một nhà mẫu. Chưa thử các trợ lý khác, Windows, macOS và Home Assistant OS.
+- Đã thử với Claude trên Home Assistant 2026.12.4 và một nhà mẫu. OpenCode, Gemini CLI, Copilot CLI mới thử tới bước nhận skill. Chưa thử Codex, Antigravity, Cursor, VS Code, Windows, macOS và Home Assistant OS.
 
 ## Khắc phục sự cố
 
 - **Không thấy panel.** Kiểm tra Home Assistant và panel có thể kết nối với nhau và mạng cho phép multicast mDNS. Nếu dùng bộ giả lập, kiểm tra tường lửa. Nếu panel dùng WSS vẫn chưa xuất hiện, mở [cấu hình thủ công trong Home Assistant](https://my.home-assistant.io/redirect/config_flow_start/?domain=lumio_panel) hoặc **Cài đặt → Thiết bị & dịch vụ → Thêm tích hợp → Lumio Panel**. Nhập địa chỉ panel và cổng (mặc định **8766**), sau đó nhập mã ghép nối.
+- **Mục Sửa chữa ghi Home Assistant có lỗ hổng bảo mật.** Sao lưu, rồi mở **Cài đặt → Hệ thống → Cập nhật** và cập nhật Home Assistant lên 2026.12.2 trở lên. Cập nhật xong, lời nhắc tự mất.
 - **Mã không được chấp nhận.** Mở lại **Cài đặt › Kết nối › Ghép nối với Home Assistant** trên panel để lấy mã mới. Nếu Home Assistant yêu cầu xác thực lại, hãy kiểm tra đúng panel trước khi ghép lại.
 - **Cập nhật panel thất bại.** Kiểm tra panel đang trực tuyến, có thể kết nối tới Home Assistant và có bản phát hành trên kênh firmware đã chọn. Nếu dùng kho riêng, kiểm tra quyền truy cập kho và quyền của token trên GitHub.
 

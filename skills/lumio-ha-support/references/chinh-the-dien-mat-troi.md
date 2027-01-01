@@ -2,7 +2,9 @@
 
 Mở tệp này khi: khách muốn thẻ Điện mặt trời hiện % pin, điện áp, dòng xả hay số khác theo ý họ; đổi số nào to nhất; đổi chỗ các ô; đổi hình ngôi nhà cho giống nhà họ; một ô ghi "Chưa có cảm biến", "Chờ chỗ", gạch ngang hay dấu ≈. Nối cảm biến lần đầu, số âm dương ngược, kWh sai: xem `the-nang-luong.md`.
 
-Cần ứng dụng **1.2.1** trên màn. Điện áp và dòng của pin cần thêm tiện ích **0.9.0**.
+Cần ứng dụng **1.2.1** trên màn. Điện áp, dòng của pin và trình sắp thẻ trong Home Assistant cần thêm tiện ích **0.9.0**.
+
+Ba đường, khách thích đường nào thì theo đường đó: bạn sắp giúp rồi họ đồng ý; họ tự kéo thả trong Home Assistant bằng chuột hoặc điện thoại; họ tự sắp ngay trên màn.
 
 ## Làm giúp khách bằng công cụ
 
@@ -22,6 +24,25 @@ Nhiều màn hoặc nhiều thẻ: thêm `--panel "Tên màn"`, `--page "Tên tr
 
 Công cụ chưa thêm được thẻ mới và chưa đổi được cỡ thẻ: khách làm trên màn.
 
+## Khách tự sắp trong Home Assistant
+
+Cần tài khoản quản trị. `solar --status` có sẵn liên kết mở thẳng trình sắp thẻ của từng màn ở `edit_in_home_assistant`: đưa liên kết đó cho khách.
+
+Bằng tay: dashboard Lumio › **Thiết bị** › chọn màn › chạm **Điện mặt trời** trong "Thẻ trên trang" › **Tùy chỉnh thẻ này**.
+
+1. **Mẫu có sẵn**: Pin, Dòng điện, Mặt trời, Ngôi nhà. Cạnh đó là **Cỡ thẻ**.
+2. **Ô số**: chạm để thêm hoặc bỏ, kéo để đổi chỗ, kéo ra ngoài để bỏ. Trên điện thoại thì giữ một chút rồi kéo.
+3. Có ô Ngôi nhà và thẻ từ 2 × 2 thì hiện thêm **Kiểu nhà**, **Chi tiết nhà**, **Đường điện**, **Màu sắc**. Chọn được đúng như trên màn, xem bảng ở mục Hình ngôi nhà.
+4. **Hoàn tác** lùi từng bước. Xong thì bấm **Xong**, rồi **Lưu lên panel**. Chưa bấm nút cuối thì màn chưa đổi.
+
+| Thấy gì | Vì sao |
+|---|---|
+| Ô mờ | Nhà chưa có cảm biến đó. Bấm **Gán cảm biến** |
+| Thẻ hiện số ví dụ | Chưa gán cảm biến năng lượng nào, xem `the-nang-luong.md` |
+| Không thấy nút Tùy chỉnh thẻ này | Ứng dụng trên màn cũ hơn 1.2.1 |
+| "Lưu lên màn trước, rồi tùy chỉnh thẻ." | Đang có thay đổi khác chưa lưu |
+| "Cập nhật tiện ích Lumio để sửa ở đây" | Thẻ đã được sắp bằng bản mới hơn tiện ích đang cài |
+
 ## Khách tự làm trên màn
 
 1. Giữ thẻ Điện mặt trời tới khi màn vào chế độ sửa, chạm thẻ, bấm **Sửa**.
@@ -34,7 +55,7 @@ Chưa có thẻ: trong chế độ sửa bấm **Thêm thẻ**, chọn Điện m
 
 ### Hình ngôi nhà
 
-Cùng trang **Tùy chỉnh**, thẻ từ 2 × 2: bấm mẫu **Ngôi nhà**, hoặc thêm ô **Ngôi nhà** ở khay. Ba mục mới hiện ra cạnh **Ô số**:
+Cùng trang **Tùy chỉnh**, thẻ từ 2 × 2: bấm mẫu **Ngôi nhà**, hoặc thêm ô **Ngôi nhà** ở khay. Bốn mục mới hiện ra cạnh **Ô số**:
 
 - **Kiểu nhà**: nhà phố 3 tầng, biệt thự mái bằng, nhà mái dốc, nhà một tầng, căn hộ, nhà có cửa hàng, nhà container, nhà phố 2 tầng.
 - **Chi tiết nhà**, chạm từng mục để đổi:
@@ -47,19 +68,33 @@ Cùng trang **Tùy chỉnh**, thẻ từ 2 × 2: bấm mẫu **Ngôi nhà**, ho�
 | Xe điện | Ẩn, Hiện | `car=hidden, shown` |
 | Ngày đêm | Theo mặt trời, Luôn ban ngày, Luôn ban đêm | `time=sun, day, night` |
 | Tông màu | Tự nhiên, Ấm, Mát, Đen trắng | `tone=natural, warm, cool, grey` |
-| Đường điện | Hiện, Ẩn | `lines=shown, hidden` |
 
-- **Màu sơn**, chạm vào màu để chọn, vòng gạch chéo là màu gốc:
+- **Đường điện**, chạm từng mục để đổi. Ô **Sơ đồ dòng điện** cũng có mục này:
+
+| Mục | Chọn được | `--look` |
+|---|---|---|
+| Đường điện | Hiện, Ẩn | `lines=shown, hidden` |
+| Kiểu chạy | Tia sáng, Hạt tròn, Mũi tên, Nét chạy, Đứng yên | `flow=lights, dots, arrows, dashes, still` |
+| Tốc độ | Theo công suất, Chậm, Vừa, Nhanh | `speed=power, slow, medium, fast` |
+| Kiểu nét | Phát sáng, Nét trơn, Nét đứt | `stroke=glow, plain, dashed` |
+| Độ dày | Theo công suất, Mảnh, Vừa, Dày | `thickness=power, thin, medium, thick` |
+| Biểu tượng | Hiện, Ẩn | `icons=shown, hidden` |
+
+- **Màu sắc**, chạm vào màu để chọn, vòng gạch chéo là màu gốc:
 
 | Mục | Chọn được | `--look` |
 |---|---|---|
 | Màu tường | Màu gốc, Trắng, Kem, Vàng, Cam đất, Xanh lá nhạt, Xanh dương nhạt, Xám | `walls=built, white, cream, yellow, terracotta, green, blue, grey` |
 | Màu mái | Màu gốc, Đỏ ngói, Cam đất, Nâu, Xanh lá, Xanh dương, Xám sáng, Than | `roof=built, red, terracotta, brown, green, blue, silver, charcoal` |
+| Đường mặt trời, Đường lưới, Đường pin | Màu chuẩn, Vàng, Cam, Đỏ, Tím, Xanh dương, Xanh lá, Trắng | `solar_color`, `grid_color`, `battery_color` = `usual, yellow, orange, red, purple, blue, green, white` |
 
 - **Theo nhà bạn** là theo cảm biến đã khai: có pin lưu trữ thì vẽ tủ pin, có lưới thì vẽ cột điện.
 - Chỉ đổi hình, không đổi số liệu.
+- **Đường điện đứng yên** là đúng khi: 30 giây không ai chạm màn, máy nóng từ 57 °C, máy thiếu bộ nhớ, đang chọn Đứng yên, hoặc chủ nhà tắt chuyển động trong Cài đặt. Chạm vào màn thì chạy lại; máy nóng thì chờ nguội dưới 53 °C khoảng một phút.
+- Đường không có điện chạy qua thì mờ và đứng yên.
 - **Không có chỗ**: căn hộ không vẽ được xe; căn hộ, nhà container, nhà phố 2 tầng không vẽ được dàn pin thứ hai. Chọn kiểu nhà khác.
 - Mỗi thẻ có một hình lớn: ngôi nhà hoặc sơ đồ dòng điện.
+- Hai thẻ ngôi nhà trên cùng trang: máy chỉ đủ bộ nhớ cho một kiểu nhà. Khác kiểu thì thẻ thứ hai vẽ đường nắng trong ngày. Chọn cùng kiểu nhà, hoặc để thẻ kia dùng sơ đồ dòng điện.
 
 ## Mười sáu ô
 

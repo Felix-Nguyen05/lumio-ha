@@ -15,7 +15,7 @@
 import {arranged, needsNoRoom} from "./lumio-home-rule.js?v=6";
 import {CALL, HOUSE, ofPanel, ownTiles, panelSelects, parseWidget, widgetForms, widgetNames, widgetStart} from "./lumio-room-core.js?v=14";
 import {isOn, kindOf} from "./lumio-room-tiles.js?v=20";
-import {CARDS, VIA_WORDS} from "./lumio-manage-text.js?v=5";
+import {CARDS, VIA_WORDS} from "./lumio-manage-text.js?v=6";
 
 // Every function that takes `ctx` reads {labels, registry, panel} from it, all optional:
 //   labels    answer of config/label_registry/list; without it the house has no labels, as on the panel

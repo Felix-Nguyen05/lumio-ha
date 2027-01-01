@@ -28,7 +28,7 @@ class House extends Page {
     super(root, options, "house");
     readRule(this.hass).then(all => { this.all = all; this.redraw(); });
     Object.assign(this.acts, (this.alerts = new Alerts(this)).acts);
-    if (this.admin) import("./lumio-manage-data.js?v=12").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
+    if (this.admin) import("./lumio-manage-data.js?v=13").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
     this.#ask();
     this.read();
     this.draw();

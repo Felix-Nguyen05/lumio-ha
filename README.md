@@ -38,17 +38,18 @@ The last column is the oldest Lumio Panel app that has the feature; – means no
 | [Maintenance mode](#maintenance-mode) | Locks a panel during repairs so nobody switches anything by mistake. | 1.2.0 |
 | [Updates from Home Assistant](#updates) | Updates the ROM of a panel and this integration, with a link to what is new. | – |
 | Update the integration from a panel | Updates the integration and restarts Home Assistant right on the panel, behind the PIN. | 1.2.1 |
-| Self test | Tries touch, speaker, microphone, camera, network and power in less than a minute. The result is on the page of the panel, under **Device and updates**. | 1.2.1 |
-| Picture of the screen | To go with a report of a problem. PIN and password fields are covered. | 1.2.1 |
+| [Self test](#self-test-and-picture-of-the-screen) | Tries touch, speaker, microphone, camera, network and power in less than a minute, and shows at once what needs a look. | 1.2.1 |
+| [Picture of the screen](#self-test-and-picture-of-the-screen) | To go with a report of a problem. PIN and password fields are covered. | 1.2.1 |
 | Temperatures of the panel | Sensors for the processor, the inside of the case, the circuit board, the power chip and the Wi-Fi chip. | – |
-| Guide page | Eight things people ask most, with pictures and a button that opens the right place. Press the question mark at the top of the Lumio dashboard. | – |
+| Reminder of an old Home Assistant | Versions before 2026.12.2 have critical security holes: **Repairs** says so and where to update. Panels with app 1.2.1 remind you too, once a week. | – |
+| Guide page | Twelve things people ask most, with pictures and a button that opens the right place. Press the question mark at the top of the Lumio dashboard. | – |
 
 **The look of a panel**
 
 | Feature | What it does | App |
 | --- | --- | --- |
 | [Arrange cards](#put-cards-on-a-panel) | Choose which devices a panel shows, on which page and how large, with a preview beside it. | – |
-| [A Solar tile of your own](#a-solar-tile-of-your-own) | Choose which numbers show and which one is largest, by dragging on the panel. | 1.2.1 |
+| [A Solar tile of your own](#a-solar-tile-of-your-own) | Choose which numbers show, which one is largest and how the house looks, by dragging in Home Assistant or on the panel. | 1.2.1 |
 | Cards of Lumio's own | Whole home, clock faces, the lunar calendar, a countdown to Lunar New Year and other holidays. | 1.2.0 |
 | More kinds of cards | Lawn mowers, sirens, buttons, numbers, timers, people, calendars, to-do lists, doorbells and any sensor. | 1.2.1 |
 | Tap to open full screen | Choose the groups or single cards that stay closed when touched by mistake. | 1.2.1 |
@@ -80,11 +81,14 @@ The last column is the oldest Lumio Panel app that has the feature; – means no
 - **An Assistant entity for each panel,** so automations know when somebody is talking to it.
 - **Every number of one or more Luxpower solar inverters,** read by the panel itself (experimental, app 1.2.1). [How to connect](#solar-inverter)
 - **A Solar tile you arrange yourself:** drag in battery percentage, voltage, discharge current and more (app 1.2.1). [How to arrange it](#a-solar-tile-of-your-own)
-- **Your own house on the Solar tile:** pick one of eight, then its solar panels, battery box, car, day or night, and the colors of its walls and roof (app 1.2.1). [How to change it](#a-solar-tile-of-your-own)
+- **Customize the Solar tile in Home Assistant:** drag on a computer or phone and see at once how the tile will look on the panel (app 1.2.1). [How to do it](#a-solar-tile-of-your-own)
+- **Your own house on the Solar tile:** pick one of eight, then its solar panels, battery box, car, day or night, the colors of its walls and roof, and how the power runs (app 1.2.1). [How to change it](#a-solar-tile-of-your-own)
 - **Tuya devices inside your home network** (experimental). [How to add them](#tuya-devices-at-home-experimental)
-- **A self test of the panel** in less than a minute, with the result on the page of the panel (app 1.2.1).
-- **A picture of the screen of a panel** to go with a report of a problem; PIN and password fields are covered (app 1.2.1).
+- **A self test of the panel** in less than a minute, with the result on the page of the panel (app 1.2.1). [How to run it](#self-test-and-picture-of-the-screen)
+- **A picture of the screen of a panel** to go with a report of a problem; PIN and password fields are covered (app 1.2.1). [How to take one](#self-test-and-picture-of-the-screen)
 - **Counts of what you use, sent to Lumio only if you agree.** No device names, room names or speech.
+- **A reminder while Home Assistant is older than 2026.12.2,** the release that closes critical security holes, in Repairs and on the panel (app 1.2.1). [Where to update](#troubleshooting)
+- **Three more things with pictures on the Guide page:** connect a solar inverter, add Tuya devices, test a panel when something seems wrong.
 
 ### 0.8.1
 
@@ -114,7 +118,7 @@ Every change and fix: [changelog](CHANGELOG.md).
 
 | You need | Where to set it up | Without it |
 |---|---|---|
-| Home Assistant Core **2026.11.0 or later** and an administrator account | — | The integration cannot be installed. |
+| Home Assistant Core **2026.11.0 or later** and an administrator account. **2026.12.2** or later is better: older versions have critical security holes | **Settings → System → Updates** | The integration cannot be installed. |
 | A Lumio Panel or the [Lumio Panel simulator](simulator/README.md) on the same local network as Home Assistant | [Pair a panel](#pair-a-panel) | Nothing to pair; the Lumio dashboard reports that no panel is connected. |
 | Areas, with your devices assigned to them | **Settings → Areas** | The room card says "No areas configured"; devices without an area do not appear on it. |
 
@@ -129,6 +133,7 @@ Lumio Panel works without any of these; you only lose the feature named in the r
 | New-release notice, one-tap update, **automatic update** blueprint | Install Lumio Panel from the **Marketplace** (not from a ZIP file) | No `update.lumio_panel` entity: Home Assistant shows no update notice and the automatic update blueprint cannot be used; update by hand from a ZIP. |
 | Voice assistant on the panel | The **Google Generative AI** (Gemini) integration and a Google AI Studio API key; Lumio creates the assistant and Assist pipeline itself. If the key already has a Gemini entry of yours, Lumio only uses the agent there and never changes that entry | The panel reports that voice is not set up. Everything else works. |
 | Fast spoken replies (0.2–0.8 s per sentence) | The **Google Translate text-to-speech** integration; not needed with **Piper** (below). [Choose a voice](#voice-assistant) from one list | Falls back to the Gemini voice, which is slower (about 3.5–4.6 s per sentence). |
+| [Timers by voice](#timers) | Home Assistant **2026.12 or later** and the voice assistant above | No timers by voice. Everything else works. |
 | Wake word | A wake word engine, for example the **openWakeWord** app through **Wyoming**; the questions after pairing install it on Home Assistant OS. There is no Lumio wake phrase yet, so "Okay Lumio" does nothing: pick one the engine already has, such as "Okay Nabu". | Wake word turns itself off; tap the microphone button to talk. |
 | Spoken replies generated at home, not in the cloud | The **Piper** app through **Wyoming** ([guide](docs/voice-local.md)); the questions after pairing install it on Home Assistant OS | Home Assistant shows a warning; voice still runs through Google. |
 | `lumio_panel.speak` on a panel that cannot speak by itself | Any text-to-speech engine in Home Assistant | The action fails with `tts_unavailable`. |
@@ -337,7 +342,7 @@ Each panel with an assistant has an **Assistant** entity that tells whether it i
 
 ## Messages and calls between rooms
 
-**Messages.** Type a line on a panel or on the Lumio panels page. It shows large on the other panel until somebody touches **Got it** or **Reply**. During quiet hours it waits without a sound. Lumio does not keep the text. The receiving panel needs app 1.2.0 or later; an older one shows an ordinary notification.
+**Messages.** Type a line on a panel or on the Lumio panels page. It shows large on the other panel until somebody touches **Got it** or **Reply**. If nobody has read it after 10 minutes, the screensaver comes on, and the message is back when the screen is touched. During quiet hours it waits without a sound. Lumio does not keep the text. The receiving panel needs app 1.2.0 or later; an older one shows an ordinary notification.
 
 **Calls.** Turn them on under **Settings › Connections** on both panels; they are off by default. Call from the pull-down, from the **Call a room** card, or tell the assistant "call the kitchen". The microphone over there opens only after somebody answers. The sound goes through your own Home Assistant, is not kept and does not leave your home. Both panels need app 1.2.1 or later.
 
@@ -359,19 +364,36 @@ Lumio repeats what the sensors tell Home Assistant. It does not replace smoke al
 
 ## A Solar tile of your own
 
-Choose which numbers the **Solar** tile shows, which one is large, and in what order. On the panel, hold the tile to edit the screen, press **Edit**, then **Customize**.
+Choose which numbers the **Solar** tile shows, which one is large, and in what order, with a house that looks like yours.
 
-- **Tap** a number in the row below to add it, tap again to take it off.
+![The Customize dialog in Home Assistant: on the left the tile as it is on the panel, on the right the numbers to tap or drag in](docs/img/solar-en.webp)
+
+**In Home Assistant** (administrators):
+
+1. Open the Lumio dashboard, page **Devices**, and choose the panel at the top.
+2. In the list of cards on the page, touch **Solar**, then press **Customize this tile**. If the tile is not there yet, press **Add** first and save.
+3. When it looks right, press **Done**, then **Save to panel**. The tile on the panel changes at once.
+
+**On the panel:** hold the tile to edit the screen, press **Edit**, then **Customize**.
+
+Both work the same way:
+
+- **Tap** a number to add it, tap again to take it off.
 - **Drag** a number onto the tile, or from one place to another. Drop it on the large place to make it the large one. Drag it off the tile to remove it.
 - **Battery**, **Flow**, **Solar** and **House** at the top are ready-made tiles to start from. A larger tile has room for more numbers, up to nine.
 
 You can show the battery percentage, its voltage, charge or discharge current and power, solar, home use, the grid, a drawing of the power flow, and today's kWh. A number without a sensor in your home stays grey.
 
-**Your own house.** Press **House** at the top, or add **House** from the row of numbers; the tile must be 2×2 or larger. Three more tabs then show below the tile:
+**Your own house.** Press the ready-made tile **House** at the top, or add **House** from the numbers; the tile must be 2×2 or larger. More tabs then show beside Numbers:
 
 - **House type:** eight houses, from a 3-storey townhouse to an apartment.
-- **House details:** solar panels, battery box, power pole, electric car, power lines, day and night, and the tone of the colors. Tap one to change it. *As in your home* follows your sensors.
-- **Paint:** seven colors for the walls and seven for the roof, by day and by night.
+- **House details:** solar panels, battery box, power pole, electric car, day and night, and the tone of the colors. Tap one to change it. *As in your home* follows your sensors.
+- **Power lines:** light runs along them the way the power goes, faster with more power. Choose light trails, dots, arrows or dashes, or let them stand still; their speed, style and thickness; and the icons at their ends. The drawing of the power flow has the same choices.
+- **Colors:** seven for the walls, seven for the roof, and one for each power line.
+
+![Power lines: motion, speed, line style and thickness; light runs along the lines of the house on the left](docs/img/solar-lines-en.webp)
+
+On the panel, the lines move while somebody uses it and rest half a minute later. They also rest while the panel is hot.
 
 These change the picture only, never the numbers.
 
@@ -383,7 +405,16 @@ Needs app 1.2.1 or later.
 
 **Experimental.** Lumio has not been tried with a real inverter yet. Compare the numbers with the screen of the inverter before you rely on them.
 
-Enter a Luxpower inverter on a Lumio panel, under **Settings › Home devices › Solar power**. The panel reads it over your home network, and Home Assistant gets a device with the name you gave the inverter by itself:
+Connect a Luxpower inverter right on a Lumio panel:
+
+1. Open **Settings › Home devices › Solar power** and touch **Add inverter**.
+2. Enter the serial numbers on the label of the Wi-Fi dongle and on the label of the inverter, and give it a name.
+3. Touch **Find and read**. The panel must be on the same Wi-Fi as the inverter.
+4. Compare the numbers with the screen of the inverter. If they match, touch **Save**.
+
+![The Connect an inverter page on the panel: the two serial numbers, the address and the name on the left, how to connect on the right, Find and read at the top](docs/img/inverter-en.webp)
+
+The panel reads the inverter over your home network, and Home Assistant gets a device with the name you gave it by itself:
 
 - **Power** of the sun, each string, the grid, the battery, the house and the backup output.
 - **Battery:** level, capacity, voltage, current in and out, health, temperature.
@@ -423,6 +454,8 @@ This is **experimental**: so far it ran with simulated devices, not with enough 
 
 **Or do it on a Lumio panel.** From Lumio Panel app 1.2.1, open **Settings › Home devices › Tuya devices** on the panel. There you scan the code to add devices, see which ones are connected and which do not answer, look for them on the network again, rename them and choose their room. Scanning asks for the Settings PIN if the panel has one. The panel gets names, rooms and states only; the keys stay in Home Assistant. Remove the account in Home Assistant.
 
+![The Tuya devices page in Settings on the panel, with Scan to add](docs/img/tuya-en.webp)
+
 Lumio reads the key of each device once and then signs out of the Tuya account. The keys stay in your Home Assistant; they are not in logs, diagnostics or reports. After buying or pairing a device again, open the Tuya entry, choose **Reconfigure** and scan once more, or press **Scan again** on the panel.
 
 | Runs at home | Stays in the Tuya app |
@@ -446,12 +479,26 @@ On the **Lumio panels** page, press **Maintenance** at the panel, say why and fo
 
 Automations use the **Maintenance mode** switch or the action `lumio_panel.set_maintenance`.
 
+## Self test and picture of the screen
+
+**Self test.** Somebody in front of the panel opens **Settings › Panel and updates › Device info**, scrolls down to **Self test** and touches **Start**. You swipe over the whole screen, the panel plays three beeps and opens the microphone and the camera for some seconds, then looks at Wi-Fi, Home Assistant, power and temperature by itself. Sound and pictures are neither kept nor sent.
+
+![The Self test page on the panel: Start on the left, the eight parts it tries on the right](docs/img/self-test-en.webp)
+
+The result is on the panel and in Home Assistant: open the page of the panel, **Panel and updates**, tab **Check-up**.
+
+**Picture of the screen.** In the same **Check-up** tab, an administrator presses **Take a picture**, then **Download**, to go with a report of a problem. PIN entry, pairing codes and password fields are covered before the picture leaves the panel, and the panel tells whoever stands in front of it. Home Assistant keeps only the last picture, in memory.
+
+Needs app 1.2.1 or later.
+
 ## Entities
 
 | Entity | What it does |
 | --- | --- |
 | Light | Turns the backlight on or off and adjusts brightness. |
 | Sensors | Screen state, last boot, power source and five temperatures of the panel. The Wi-Fi signal diagnostic is disabled by default. |
+| [Timers](#timers) | The timers that run on that panel. See them and use them in automations. |
+| [Assistant](#tell-everybody-at-home) | Whether the assistant of the panel is waiting, listening, working or answering. |
 | Binary sensor | Panel motion detection. |
 | [Solar inverter](#solar-inverter) | One device for each inverter that the panel reads. |
 | Buttons | Wake the screen, restart the app, reboot the panel, and take a picture of its screen (administrators, with an app that can). |
@@ -497,8 +544,8 @@ Current version: **0.9.0** · [release notes](https://github.com/Felix-Nguyen05/
 | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|
 | Default Marketplace (HACS) catalog listing | Previews read the panel's own sensors | Doorbell and gate pop-up |
-| Smoke, gas and water leak alerts that repeat until somebody answers | Timers by voice | Time-of-day backgrounds |
-| | | Album management, QR pairing |
+| Trials with real Tuya devices and real Luxpower inverters | | Time-of-day backgrounds |
+| | | Pairing by the QR code on the label of the panel |
 
 Each fix ships as its own version as soon as it passes its tests. Recent releases, a timeline and how we ship are in the [roadmap](docs/roadmap.md).
 
@@ -527,42 +574,59 @@ On the Windows private-network firewall profile, allow the simulator's inbound T
 
 ## AI home helper
 
-Paste one sentence into an AI assistant that runs on your own computer, such as Claude Code, Codex, Gemini CLI, Copilot CLI or Cursor. It checks Home Assistant, explains problems in plain words, and fixes only what you answer with **Agree**.
+Paste one sentence into an AI assistant that runs on your own computer, such as Claude Code, Codex, Antigravity, Gemini CLI, Copilot CLI or Cursor. It checks Home Assistant, explains problems in plain words, and fixes only what you answer with **Agree**.
 
-**[Download the Lumio helper (.zip)](https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio-ha-support.zip)** · always the newest version · [step-by-step guide with pictures](https://lumio.felixnguyen.tech/en/ai-assistant/)
+**[Download the Lumio helper (.zip)](https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio.zip)** · always the newest version · [step-by-step guide with pictures](https://lumio.felixnguyen.tech/en/ai-assistant/)
 
 The quickest way is to paste this into your assistant:
 
 ```text
-Download https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio-ha-support.zip, unzip it into your skills folder on this computer, read the SKILL.md inside, then check my Home Assistant.
+Download https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio.zip, unzip it as the folder lumio inside your skills folder on this computer, read the SKILL.md inside, then ask me what I would like to do.
 ```
 
-To install it yourself: unzip it, copy the folder `lumio-ha-support` into your assistant's skills folder, start the assistant again and say "check my Home Assistant".
+To install it yourself: unzip it, copy the folder `lumio` into your assistant's skills folder, start the assistant again and type `/lumio`.
 
 | Assistant | Skills folder, inside your user folder |
 | --- | --- |
 | Claude Code | `.claude/skills` |
 | Codex, Gemini CLI, Copilot CLI, Cursor | `.agents/skills` |
+| Antigravity | `.gemini/config/skills` |
+
+Call it with `/lumio`, followed by what you need:
+
+| You type | What it does |
+| --- | --- |
+| `/lumio` | Asks what you would like to do. A look at the whole home comes first; after that it suggests what to do next |
+| `/lumio look at my whole home` | Finds errors, lost devices and low batteries. It only looks and changes nothing |
+| `/lumio the kitchen panel is too bright at night` | Opens a sketch of the new brightness for that panel; it changes after you agree |
+| `/lumio the energy card is empty` | Finds the reason and offers to fix it |
+
+In Codex type `$lumio`. Where there are no slash commands, just type `lumio`. Coming from version 1.0.0, update when it asks, and it will offer to turn on `/lumio`.
 
 What it does:
 
 - **Check and fix.** Every problem has an **Agree** and a **Decline** button. Changes that are hard to take back are preceded by a backup. Afterwards a notification in Home Assistant lists what was changed.
 - **Lumio Panel.** Install, update, pair a panel, and update at night at the hour you choose.
 - **Energy.** Choose the sensors for the Energy dashboard and the cards on the panel.
+- **Solar tile.** Arranges the numbers and the house on the tile the way you want (app 1.2.1).
+- **Rooms and names.** Puts devices into rooms and replaces unclear names; your automations keep working.
 - **Dashboards by room.** Sketches drawn from the devices you have; nothing is created until you pick one.
+- **Panel settings.** Brightness, screensaver, volume, colours, simple mode for grandparents; you see a preview first.
+- **Shown where you like.** Sketches open beside the chat, in the assistant's browser, or in the browser you always use.
 - **Questions and reports.** Answers from the Lumio guides. For a hard problem it packs a report with private details masked, for you to read and send yourself.
 
 Good to know:
 
 - The computer has to be on your home network, with Python 3.9 or newer. An assistant that runs in the cloud cannot reach your home.
 - You type your password on Home Assistant's own page. The access is kept in a file on your computer and ends after 7 days; say "revoke access to Home Assistant" to end it at once.
-- Names of devices and the problems it reads pass through the AI service you use. It sends nothing to Lumio.
+- Names of devices and the problems it reads pass through the AI service you use; so do sketches you choose to see beside the chat. It sends nothing to Lumio.
 - Once a day it looks in this repository for a newer version and asks whether to update. Say "stop asking about updates" to turn that off.
-- Tried with Claude on Home Assistant 2026.12.4 and a sample home. Not yet tried with other assistants, on Windows, on macOS, or with Home Assistant OS.
+- Tried with Claude on Home Assistant 2026.12.4 and a sample home. OpenCode, Gemini CLI and Copilot CLI were tried only as far as finding the skill. Not yet tried with Codex, Antigravity, Cursor or VS Code, on Windows, on macOS, or with Home Assistant OS.
 
 ## Troubleshooting
 
 - **The panel is missing.** Check that Home Assistant and the panel can reach each other and that the network passes mDNS multicast. Check the firewall when using the simulator. If a WSS panel still does not appear, use [manual setup in Home Assistant](https://my.home-assistant.io/redirect/config_flow_start/?domain=lumio_panel) or **Settings → Devices & services → Add integration → Lumio Panel**. Enter the panel address and port (default **8766**), then enter the pairing code.
+- **Repairs says that Home Assistant has security holes.** Make a backup, then open **Settings → System → Updates** and update Home Assistant to 2026.12.2 or later. The reminder goes away after the update.
 - **The code is rejected.** Reopen **Settings › Connections › Pair with Home Assistant** on the panel to get a fresh code. If Home Assistant requests reauthentication, confirm you have the intended panel before pairing it again.
 - **A panel update fails.** Check that the panel is online, can reach Home Assistant, and has a release available on the configured firmware channel. For the private source, verify the token's repository access and permissions in GitHub.
 

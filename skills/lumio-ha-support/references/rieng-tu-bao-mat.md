@@ -6,6 +6,8 @@ Mở tệp này khi: khách hỏi Lumio hay trợ lý này thu gì, xóa dữ li
 
 Tất cả nằm trên máy tính của khách: token, kết quả kiểm tra, nhật ký việc đã sửa, báo cáo đã đóng gói. Công cụ không gửi gì về đội Lumio. Tên thiết bị và lỗi mà trợ lý đọc thì đi qua dịch vụ AI khách đang dùng, như mọi cuộc trò chuyện khác.
 
+Khách chọn xem phác thảo và tổng kết **trong khung trò chuyện** (Artifacts và các khung tương tự) thì tên phòng, tên thiết bị và số đang chạy trên trang đó nằm trên dịch vụ AI. Trang không có địa chỉ nhà, token hay mật khẩu. Chọn xem trong trình duyệt thì trang không rời máy. Đăng nhập, danh sách sửa lỗi và đóng gói báo cáo luôn ở trong trình duyệt của khách. Đổi: `view`, xem `noi-hien-trang.md`.
+
 Mỗi ngày một lần, công cụ tải một tệp nhỏ từ kho công khai của Lumio trên GitHub để biết có bản skill mới. Yêu cầu đó không kèm gì về nhà khách. Tắt: `update --off`.
 
 `forget` thu hồi token và xóa tệp. Báo cáo nằm trong thư mục `Lumio-bao-cao`, khách xóa bằng tay.
@@ -17,7 +19,7 @@ Nói thật khi khách hỏi. Nút Đồng ý và mã 6 số ngăn việc **sử
 - Chỉ dùng trợ lý AI của hãng mình tin.
 - Token chỉ sống 7 ngày. Xong việc thì bảo trợ lý thu hồi.
 - Sau mỗi lần sửa, Home Assistant có một thông báo ghi việc đã làm và cách đã đồng ý. Thấy thông báo mà mình không hề nhờ: xóa token "Lumio AI …" ở Hồ sơ › Bảo mật, rồi lùi bằng bản sao lưu.
-- Các trang Đồng ý chỉ mở trên máy này, trang web khác và máy khác trong nhà không vào được.
+- Các trang Đồng ý chỉ mở trên máy này, trang web khác và máy khác trong nhà không vào được. Trang trong khung trò chuyện không tự sửa gì: khách chép mã vào chat thì công cụ mới làm, mỗi mã một lần.
 
 ## Lumio thu gì
 

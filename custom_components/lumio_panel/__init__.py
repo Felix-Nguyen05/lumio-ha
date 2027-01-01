@@ -233,6 +233,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         import_module, ".energy_roles", __package__
     )
     await energy_roles.async_setup(hass)
+    energy_card = await hass.async_add_import_executor_job(
+        import_module, ".energy_card", __package__
+    )
+    energy_card.async_setup(hass)
     packs = await hass.async_add_import_executor_job(
         import_module, ".packs", __package__
     )
@@ -282,6 +286,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         import_module, ".own_update", __package__
     )
     own_update.async_setup(hass)
+    ha_safety = await hass.async_add_import_executor_job(
+        import_module, ".ha_safety", __package__
+    )
+    ha_safety.async_setup(hass)
     tuya_panel = await hass.async_add_import_executor_job(
         import_module, ".tuya_panel", __package__
     )

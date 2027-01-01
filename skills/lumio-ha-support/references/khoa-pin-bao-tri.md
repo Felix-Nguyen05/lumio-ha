@@ -28,7 +28,7 @@ Màn chỉ chạy Lumio, không ra được Android. Cần ra tạm để bảo 
 
 ## Chế độ đơn giản
 
-4 tới 6 ô lớn cho khách, trẻ nhỏ, người già: trang của màn › Giao diện, hoặc `lumio_panel.set_simple_mode`.
+4 tới 6 ô lớn cho khách, trẻ nhỏ, người già: `panel --recipe elder` mở trang cho khách xem trước, hoặc trang của màn › Giao diện.
 
 ## Mở cổng, cửa nhầm
 

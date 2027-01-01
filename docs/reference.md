@@ -4,7 +4,7 @@ Vietnamese: [reference.vi.md](reference.vi.md). Installation and pairing steps a
 
 ## Supported devices
 
-- Lumio panels: Sunmi V1s hardware (V1s Ver 1 and V1s Ver 2 boards) running the Lumio ROM with the Lumio app and Lumio Core. One config entry pairs one panel.
+- Lumio panels: Sunmi V1s (V1s Ver 1 and V1s Ver 2) and Sunmi P1 4G (P1 (4G) Ver 1 and P1 (4G) Ver 2) hardware running the Lumio ROM with the Lumio app and Lumio Core. One config entry pairs one panel.
 - The Lumio simulator in `simulator/` behaves like a panel for testing on a PC.
 - Panels with an old Lumio app (Lumio Link v1 only) pair and report status, but have no controls. Home Assistant raises a repair until the app is updated.
 
@@ -25,6 +25,13 @@ Entity names start with the name of their group, so on the device page of Home A
 | Admin | Maintenance mode, Show Settings on the panel, Restart app, Reboot panel, Take a picture of the screen, Revoke panel access; PIN set, PIN reset pending, App lock, Settings shown, Emergency gesture | The last five are diagnostics. |
 | Privacy | Send usage stats, Send crash reports | |
 | Network, Device | Wi-Fi, Wi-Fi signal (disabled by default); Temperature, five detailed temperatures, Power source, Supply voltage, Last boot, Self test, Picture of the screen | Which ones exist depends on what the panel reports. The temperature inside the case comes from the NTC sensor on the battery pads: with a battery fitted it is that of the battery, without a sensor it is missing. |
+
+Besides those entities, the integration has:
+
+- **Smoke, gas, carbon monoxide and water alerts** on every panel and phone, repeated until somebody presses I know: [README](../README.md#smoke-gas-and-water-alerts).
+- **Every Luxpower inverter** that a panel reads is a device of its own, with sensors for the Energy dashboard (experimental): [README](../README.md#solar-inverter).
+- **Every Tuya device** run inside the home network is a device of its own (experimental): [README](../README.md#tuya-devices-at-home-experimental).
+- **A reminder in Repairs** while Home Assistant is older than 2026.12.2.
 
 Panels paired with 0.6.0 or earlier keep their entity IDs, only the displayed names change. Names you gave yourself stay.
 

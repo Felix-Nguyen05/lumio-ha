@@ -5,6 +5,12 @@ Mở tệp này khi: Home Assistant hiện một mục sửa chữa của Lumio 
 Lấy từ tiện ích 0.9.0.
 Chữ trong ngoặc nhọn là chỗ Home Assistant điền tên màn, số bản.
 
+## Home Assistant {version} có lỗ hổng bảo mật · home_assistant_holes
+
+Home Assistant {version} has known security holes
+
+Các bản trước {safe} có lỗ hổng nghiêm trọng trong thư viện đọc dữ liệu. Hãy sao lưu, rồi cập nhật Home Assistant lên {safe} trở lên ở **Cài đặt › Hệ thống › Cập nhật**. Cập nhật xong thông báo này tự mất.
+
 ## {name}: một panel khác đang ở {host} · wrong_device
 
 {name}: a different panel answers at {host}

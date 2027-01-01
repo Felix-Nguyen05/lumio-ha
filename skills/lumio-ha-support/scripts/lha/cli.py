@@ -9,9 +9,9 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import VERSION, checks, consent, design, energy, fixes, login, pages, report, solar, update, web
+from . import VERSION, arrange, checks, consent, design, energy, fixes, login, pages, panel, report, solar, start, update, view, web
 from .ask import ask
-from .core import Problem, connection, hide, load, running, save, set_lang, t
+from .core import Problem, blocked, connection, hide, load, running, save, set_lang, t
 from .find import find
 from .house import House
 
@@ -30,7 +30,7 @@ def _review_job(job):
         job.set(state="done", result=told, say=told["say"])
 
 
-JOBS = {"login": login.job, "review": _review_job, "fix": fixes.job, "energy": energy.job, "design": design.job, "solar": solar.job, "report": report.job}
+JOBS = {"login": login.job, "review": _review_job, "fix": fixes.job, "energy": energy.job, "design": design.job, "solar": solar.job, "rooms": arrange.job, "panel": panel.job, "report": report.job}
 
 
 def _find(a):
@@ -96,6 +96,7 @@ def _decide(a):
 
 def _energy(a):
     if not a.status:
+        view.once(a.where)
         return web.start("energy", a.stay)
     ha = running()
     try:
@@ -114,6 +115,7 @@ def _design(a):
         finally:
             ha.close()
     plan = json.loads(sys.stdin.read() if a.plan == "-" else Path(a.plan).read_text(encoding="utf-8")) if a.plan else {}
+    view.once(a.where)
     save("design-ask.json", {"rooms": only, "plan": plan})
     return web.start("design", a.stay)
 
@@ -126,8 +128,39 @@ def _solar(a):
             return solar.status(ha, a.panel)
         finally:
             ha.close()
+    view.once(a.where)
     save("solar-ask.json", {"parts": solar.parse(a.parts) if a.parts else [], "look": solar.parse_look(a.look) if a.look else {}, "panel": a.panel, "where": a.page, "volt": a.volt, "amp": a.amp})
     return web.start("solar", a.stay)
+
+
+def _rooms(a):
+    """Every device in its room, with a name people use. --plan: what the assistant suggests, as JSON."""
+    if a.status:
+        ha = running()
+        try:
+            return arrange.short(House(ha))
+        finally:
+            ha.close()
+    view.once(a.where)
+    save("rooms-ask.json", json.loads(sys.stdin.read() if a.plan == "-" else Path(a.plan).read_text(encoding="utf-8")) if a.plan else {})
+    return web.start("rooms", a.stay)
+
+
+def _panel(a):
+    """Brightness, screensaver, colours and sounds of one panel."""
+    if a.status:
+        ha = running()
+        try:
+            return panel.status(ha, a.panel)
+        finally:
+            ha.close()
+    view.once(a.where)
+    save("panel-ask.json", {"panel": a.panel, "recipe": a.recipe, "set": panel.parse(a.set)})
+    return web.start("panel", a.stay)
+
+
+def _view(a):
+    return view.choose(a.set) if a.set else view.tell()
 
 
 def _report(a):
@@ -178,11 +211,14 @@ def main() -> int:
     p.add_argument("--version", action="version", version=VERSION)
     sub = p.add_subparsers(dest="command", required=True)
 
-    def add(name, run, text):
+    def add(name, run, text, sketch=False):
         q = sub.add_parser(name, help=text)
         q.set_defaults(run=run)
+        if sketch:
+            q.add_argument("--where", choices=view.WAYS, help="show this page there, this once; see view")
         return q
 
+    add("start", lambda a: start.menu(), "the customer typed /lumio and nothing else: what to offer, from the last look at the home")
     q = add("find", _find, "look for Home Assistant")
     q.add_argument("--scan", action="store_true", help="try every address of the home network; only after the customer agreed")
     q = add("connect", _connect, "the customer signs in, a token goes into a file")
@@ -211,10 +247,10 @@ def main() -> int:
     q.add_argument("--set", nargs="*", default=[], metavar="ID.OPTION=VALUE")
     q = add("fix", lambda a: web.start("fix", a.stay), "do what was agreed to, then check again")
     q.add_argument("--stay", action="store_true")
-    q = add("energy", _energy, "connect the energy cards: a page with the best sensors chosen already")
+    q = add("energy", _energy, "connect the energy cards: a page with the best sensors chosen already", sketch=True)
     q.add_argument("--status", action="store_true", help="only tell what is connected and which sensors there are")
     q.add_argument("--stay", action="store_true")
-    q = add("solar", _solar, "arrange the numbers of the Solar tile on a panel; a sketch with Agree and Decline opens first")
+    q = add("solar", _solar, "arrange the numbers of the Solar tile on a panel; a sketch with Agree and Decline opens first", sketch=True)
     q.add_argument("--status", action="store_true", help="only tell how it is arranged, which numbers are ready and what the others need")
     q.add_argument("--parts", help="numbers in order, the first is the large one: " + ",".join(solar.PARTS))
     q.add_argument("--look", help="how the house looks, such as type=nha-mai-doc,car=shown; see house_choices in --status")
@@ -223,11 +259,25 @@ def main() -> int:
     q.add_argument("--volt", metavar="SENSOR", help="the battery voltage sensor the customer confirmed")
     q.add_argument("--amp", metavar="SENSOR", help="the battery current sensor the customer confirmed")
     q.add_argument("--stay", action="store_true")
-    q = add("design", _design, "sketch the dashboard room by room and let the customer choose")
+    q = add("design", _design, "sketch the dashboard room by room and let the customer choose", sketch=True)
     q.add_argument("--look", action="store_true", help="only tell the rooms, devices and how each room is used")
     q.add_argument("--rooms", help="only these, comma separated")
     q.add_argument("--plan", help="JSON file (or - for stdin) with extra ideas")
     q.add_argument("--stay", action="store_true")
+    q = add("rooms", _rooms, "put devices into rooms and give them names people use; a page with Agree and Decline opens first", sketch=True)
+    q.add_argument("--status", action="store_true", help="only tell what has no room and which names say nothing")
+    q.add_argument("--plan", help='JSON file (or -): {"rooms": {"<key or name>": "<room>"}, "names": {"<key or name>": "<new name>"}}')
+    q.add_argument("--stay", action="store_true")
+    q = add("panel", _panel, "set up one panel: brightness, screensaver, colours, sounds, simple mode; a page with Agree and Decline opens first", sketch=True)
+    q.add_argument("--status", action="store_true", help="only tell how every panel is set and what can be chosen")
+    q.add_argument("--panel", help="name of the panel or its room, when there are several")
+    q.add_argument("--recipe", choices=panel.RECIPES, help="start from a ready-made set")
+    q.add_argument("--set", nargs="*", default=[], metavar="SETTING=VALUE", help="what the customer asked for, already chosen on the page")
+    q.add_argument("--stay", action="store_true")
+    q = add("view", _view, "where pages are shown: beside the chat, in the assistant's browser, or in the customer's")
+    q.add_argument("--set", choices=view.WAYS, help="what the customer chose; remembered")
+    q = add("pick", lambda a: view.pick(" ".join(a.code)), "hand over the line starting with LUMIO that the customer copied from a page beside the chat")
+    q.add_argument("code", nargs="+")
     q = add("ask", lambda a: ask(" ".join(a.question), a.limit), "find the part of references/ that answers a question; works without Home Assistant")
     q.add_argument("question", nargs="+")
     q.add_argument("--limit", type=int, default=4)
@@ -246,11 +296,15 @@ def main() -> int:
     how.add_argument("--on", action="store_true", help="ask again")
     how.add_argument("--back", action="store_true", help="return to the version before the last update")
 
+    q = add("slash", lambda a: start.slash(a.on), "let the customer call a skill installed under its old name with /lumio")
+    how = q.add_mutually_exclusive_group(required=True)
+    how.add_argument("--on", action="store_true", help="the customer agreed: put a small skill called lumio next to this one")
+    how.add_argument("--off", action="store_true", help="do not offer it again")
+
     a = p.parse_args()
     if a.command == "connect" and not (a.url or a.finish):
         p.error("connect needs --url or --finish")
-    set_lang(a.lang)
-    return _print(lambda: a.run(a), a.command in ("status", "find", "check", "ask"))
+    return _print(lambda: set_lang(a.lang) or a.run(a), a.command in ("start", "status", "find", "check", "ask"))
 
 
 def _guard(run):
@@ -260,7 +314,9 @@ def _guard(run):
         return {"ok": False, "error": err.code, "say": err.text, **err.more}
     except (socket.timeout, TimeoutError):
         return {"ok": False, "error": "timeout", "say": t("Home Assistant không trả lời kịp. Hãy kiểm mạng rồi thử lại.", "Home Assistant did not answer in time. Check the network and try again.")}
-    except (OSError, ConnectionError) as err:
+    except OSError as err:
+        if blocked(err):
+            return {"ok": False, "error": "sandbox", "say": t("Phần mềm trợ lý đang chặn lệnh này. Hãy cho phép nó chạy ngoài hộp cát: nó cần vào mạng nhà và ghi tệp trên máy này.", "The assistant's software blocks this command. Please allow it to run outside the sandbox: it needs your home network and files on this computer."), "next": "run the same command again outside the sandbox and ask the customer to approve it", "detail": hide(err)}
         return {"ok": False, "error": "network", "say": t("Không nối được tới Home Assistant. Hãy kiểm máy đang bật và chung mạng.", "Cannot reach Home Assistant. Check that it is on and on the same network."), "detail": hide(err)}
     except Exception as err:  # noqa: BLE001 - the agent must get JSON, whatever happened
         where = traceback.extract_tb(err.__traceback__)[-1]

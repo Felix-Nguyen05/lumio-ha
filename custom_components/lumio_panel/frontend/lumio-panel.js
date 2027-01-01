@@ -66,7 +66,7 @@ function navigate(event, path) {
   history.pushState(null, "", path);
   window.dispatchEvent(new CustomEvent("location-changed", {detail: {replace: false}}));
 }
-// The Devices view and the layout editor open each other at a panel and page: {to: "devices" or a panel's device id, panelId, page}.
+// The Devices view and the layout editor open each other at a panel and page: {to: "devices" or a panel's device id, panelId, page, card}.
 // Used up by the view that opens.
 function arrival(to) {
   const go = globalThis.lumioGo;
@@ -418,6 +418,7 @@ const styles = `
   .estyle { display:grid; gap:8px; margin-bottom:12px; } .estyle > div { display:flex; flex-wrap:wrap; gap:8px; }
   .estyle button { display:grid; justify-items:start; align-content:center; text-align:start; }
   .estyle small { font-weight:400; }
+  .estyle .earrange { justify-self:start; display:flex; align-items:center; gap:10px; border:2px solid var(--lumio-accent); font-weight:600; }
   .savebar .warn { flex-basis:100%; color:var(--warning-color,#b7791f); }
   .tlist { display:flex; flex-direction:column; gap:6px; margin-top:12px; }
   .trow { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:8px 10px; align-items:center; padding:6px 10px;
@@ -582,12 +583,14 @@ class LumioPanelCard extends HTMLElement {
     if (!go) return;
     this.section = "layout";
     this.tilePage = go.page;
+    this.tileOpen = go.card;
     this.tileSelected = null;
     this.layout = null;
     if (this.currentHass) this.hass = this.currentHass;
   }
 
   disconnectedCallback() {
+    this.arranger?.close();
     this.dropSaverDraft();
     this.clearTimers();
     this.cancelConfirmation?.();
@@ -2288,7 +2291,7 @@ class LumioPanelCard extends HTMLElement {
         else delete draft.grids[this.tilePage];
       }
       draft.pages[this.tilePage] = change(current().map(item => ({...item})));
-      this.tileIgnored = null;
+      this.tileIgnored = this.tileSays = null;
       draw(true);
       this.refresh();
     };
@@ -2300,6 +2303,7 @@ class LumioPanelCard extends HTMLElement {
     import(new URL("lumio-room-core.js?v=14", assetBase).href).then(module => {
       core = module;
       draw(true);
+      arrive();
     }).catch(() => {});
     import(new URL("lumio-card-tap.js?v=1", assetBase).href).then(module => {
       tapping = module;
@@ -2422,12 +2426,61 @@ class LumioPanelCard extends HTMLElement {
         t("Tiles overlap or run past the grid (red). Fix them to save.", "Thẻ chồng nhau hoặc tràn lưới (viền đỏ). Sửa lại để lưu.") :
         changed ? t("Unsaved changes", "Có thay đổi chưa lưu") :
         t("In sync with the panel", "Đã đồng bộ với panel");
-      warn.textContent = this.tileIgnored ? t("Panel skipped: ", "Panel bỏ qua: ") + this.tileIgnored.join(", ") : "";
-      warn.hidden = !this.tileIgnored;
+      warn.textContent = this.tileIgnored ? t("Panel skipped: ", "Panel bỏ qua: ") + this.tileIgnored.join(", ") : this.tileSays || "";
+      warn.hidden = !warn.textContent;
       undo.disabled = !editable() || !draft.undo.length;
       discard.hidden = !changed;
       bar.hidden = !this.admin;
       if (focus) [...group.querySelectorAll("[aria-label]")].find(el => el.getAttribute("aria-label") === focus)?.focus({preventScroll: true});
+    };
+    // C-072: the dialog lives beside this card, not in it, so a state that draws the card again does not close it.
+    const says = text => { this.tileSays = text; draw(true); };
+    const arranged = () => current().find(tile => tile.id === this.arranging);
+    const arrange = async item => {
+      if (this.arranger?.isOpen || !editable()) return;
+      const grid = gridOf(this.tilePage), before = item.id, lang = isVi(hass()) ? 0 : 1;
+      this.arranging = before;
+      let solar;
+      try {
+        solar = await import(new URL("lumio-energy-arranger.js?v=1", assetBase).href);
+      } catch (error) {
+        console.error("Lumio tile editor", error);
+      }
+      if (!solar || !solar.canArrange(before)) {
+        says(solar ? t("This tile was arranged by a newer version. Update the Lumio integration to change it here.", "Thẻ này được sắp bằng bản mới hơn. Cập nhật tiện ích Lumio để sửa ở đây.") :
+          t("This could not be opened. Reload the page and try again.", "Chưa mở được phần này. Tải lại trang rồi thử lại."));
+        return;
+      }
+      if (!this.isConnected || this.arranger?.isOpen) return;
+      this.arranger = solar.arrangeSolar({from: this, hass: hass(), lang, panel: this.config.device_id, grid, sizes: SIZES, tile: {...item}, dirty,
+        name: [hass().devices?.[this.config.device_id], boards().find(([id]) => id === this.tilePage)?.[1]].map(part => part?.name_by_user || part?.name || part).filter(part => typeof part === "string").join(" · "),
+        others: () => current().map(tile => tile.id).filter(id => id !== before),
+        apply: (id, w, h) => {
+          const now = arranged();
+          if (!editable() || !now) return t("The panel is offline. Keep this open and try again when it is back.", "Màn đang mất kết nối. Cứ để nguyên đây, có lại thì bấm Xong.");
+          if (widgetStyle(id) === "custom") this.tileArranged = {...this.tileArranged, energy_solar: id};
+          if (id === before && (grid || now.w === w && now.h === h)) return "";
+          this.tileSelected = id;
+          edit(tiles => tiles.map(tile => tile.id === before ? {...tile, id, ...!grid && {w, h}} : tile));
+          return "";
+        },
+        closed: () => { this.arranger = null; }});
+    };
+    const widgetStyle = id => core.parseWidget(id)?.style;
+    // The link /lumio-screen/<panel>?card=energy_solar: to the page that has the tile, and straight into the dialog.
+    const arrive = () => {
+      if (!this.tileOpen || !core || !editable()) return;
+      const form = this.tileOpen, on = [this.tilePage, ...boards().map(([id]) => id)].find(id => (draft.pages[id] ?? style().attributes.pages?.[id] ?? []).some(tile => core.parseWidget(tile.id)?.form === form));
+      this.tileOpen = null;
+      if (!on) {
+        says(t("No page of this panel has the Solar tile yet. Add it first, then customize it.", "Màn này chưa có thẻ Điện mặt trời. Thêm thẻ vào một trang trước, rồi tùy chỉnh."));
+        return;
+      }
+      this.tilePage = on;
+      const item = current().find(tile => core.parseWidget(tile.id)?.form === form);
+      this.tileSelected = item.id;
+      draw(true);
+      arrange(item);
     };
     // C-034, C-049: style (and house, or day) of the selected tile of the panel's own, from its list. Picking one only swaps the tile's id.
     const ownStyle = (grid, items) => {
@@ -2470,6 +2523,16 @@ class LumioPanelCard extends HTMLElement {
       const houses = choices.filter(choice => choice.style === own.style);
       if (houses.length > 1) radios(own.form === "day_count" ? t("Count down to", "Đếm tới ngày nào") : t("Choose a house", "Chọn kiểu nhà"), houses, choice => widget(choice.id).variant,
         choice => widget(choice.id).variant === widget(item.id).variant);
+      if (kinds.some(choice => choice.style === "custom") && own.form === "energy_solar") {  // C-072
+        const open = element(styles, "button", t("Customize this tile", "Tùy chỉnh thẻ này"));
+        open.type = "button";
+        open.className = "earrange";
+        open.insertAdjacentHTML("afterbegin", '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7H10M14 7H20M4 17H8M12 17H20"/><circle cx="12" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>');
+        open.disabled = !editable();
+        open.onclick = () => arrange(item);
+        element(styles, "span", t("Drag the numbers where you want them: battery level, voltage, current. Choose the house and how it looks.",
+          "Kéo thả các ô số theo ý bạn: % pin, điện áp, dòng xả. Chọn ngôi nhà và chi tiết của nó.")).className = "hint";
+      }
       if (!houses.some(choice => choice.fits)) {
         const standard = widget(own.form).style;
         element(styles, "span", t(`The panel shows ${standard} here: it does not have this style at this size.`,
@@ -2699,7 +2762,11 @@ class LumioPanelCard extends HTMLElement {
         navigate(event, `${dashboardPath()}/${this.config.devices}`);
       };
     }
-    this.bindings.push(() => draw(false));
+    this.bindings.push(() => {
+      draw(false);
+      arrive();
+      if (this.arranger) this.arranger.update(hass(), arranged());
+    });
   }
 
   getCardSize() { return 10; }
@@ -2987,7 +3054,7 @@ class LumioScreenCard extends LumioPageCard {
     this.config = config;
     super.setConfig(config);
   }
-  load() { return import(new URL("lumio-screen.js?v=7", assetBase).href); }
+  load() { return import(new URL("lumio-screen.js?v=9", assetBase).href); }
   options() { return screenOptions(this, this.config.device_id, {go: arrival(this.config.device_id)}); }
 }
 // BUG-1207-142: the Lumio look is for Lumio dashboards only; the switch never touches HA's own theme settings.
@@ -3000,13 +3067,13 @@ const screenOptions = (card, panelId, more = {}) => ({fail: error => card.fail(e
   }}, ...more});
 class LumioGuideCard extends LumioPageCard {
   title = ["Không mở được trang Hướng dẫn", "The Guide page did not load"];
-  load() { return import(new URL("lumio-guide.js?v=5", assetBase).href); }
+  load() { return import(new URL("lumio-guide.js?v=6", assetBase).href); }
   options() { return {fail: error => this.fail(error)}; }
 }
 class LumioManageCard extends LumioPageCard {
   // Same words as load_fail and load_fail_d in lumio-manage-text.js, which may be the file that did not come.
   title = ["Không mở được trang Thiết bị", "The Devices page did not load"];
-  load() { return import(new URL("lumio-manage.js?v=12", assetBase).href); }
+  load() { return import(new URL("lumio-manage.js?v=13", assetBase).href); }
   options() { return {grid: {gridSpot, packTiles}, go: arrival("devices")}; }
 }
 

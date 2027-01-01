@@ -39,7 +39,7 @@ class Panels extends Page {
       this.#readLooks();
       import(BACKUP).then(({Backup}) => { if (!this.gone) Object.assign(this.acts, (this.backup = new Backup(this)).acts); }, () => {});
       import(HAZARD).then(({HazardSettings}) => { if (!this.gone) Object.assign(this.acts, (this.hazard = new HazardSettings(this)).acts); }, () => {});
-      import("./lumio-manage-data.js?v=12").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
+      import("./lumio-manage-data.js?v=13").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
     }
     this.draw();
   }

@@ -45,6 +45,12 @@ Gọi không được: một màn chưa bật, ứng dụng cũ hơn 1.2.1, ho�
 
 Tự động hóa: khi nút chuông được bấm thì bật màn, mở camera, đọc một câu. Mẫu có trong `tu-dong-hoa.md`.
 
+Mở cổng ngay trên hình, từ ứng dụng 1.2.1: mở camera trên màn, chạm biểu tượng nhà xe ở thanh dưới, nhập mã PIN Cài đặt, chọn cổng, cửa gara hoặc khóa. Nút hiện trên hình camera đó, kể cả khi chuông mở camera lên; mở và đóng đều phải **giữ 1 giây**, riêng Dừng thì chạm.
+
+- Khu có camera chỉ có đúng một cổng hoặc khóa thì nút tự hiện.
+- Không thấy biểu tượng nhà xe: nhà chưa có cổng, cửa gara, khóa nào trên màn (rơ le thì tên phải có chữ cổng hoặc gara), hoặc màn đang ở chế độ đơn giản, hoặc Home Assistant đang ẩn Cài đặt.
+- Chế độ đơn giản chỉ hiện nút khi cổng đó nằm trên trang đơn giản.
+
 ## Báo khói, gas, rò nước
 
 Luôn hiện trên màn, kể cả khi cảm biến chưa có phòng. Đây là lớp nhắc thêm, **không thay cho thiết bị báo cháy có còi riêng**.

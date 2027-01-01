@@ -3,17 +3,17 @@
 // The words of the page of one panel, [Vietnamese, English]. "<key>_d" is the small print under "<key>". {0} takes an argument.
 const TEXT = {
   // the six groups: the same names as in Settings on the panel (1.2.0)
-  look: ["Giao diện", "Appearance"],
+  look: ["Giao diện", "Look"],
   look_d: ["Màn chính, chủ đề, thẻ", "Main screen, theme, tiles"],
   display: ["Màn hình", "Display"],
   display_d: ["Độ sáng, màn chờ, cảm biến", "Brightness, screensaver, sensors"],
   sound: ["Âm thanh", "Sound"],
   sound_d: ["Âm lượng, giọng đọc, trợ lý", "Volume, speech, assistant"],
-  link: ["Kết nối", "Connection"],
+  link: ["Kết nối", "Connections"],
   link_d: ["Wi-Fi và Home Assistant", "Wi-Fi and Home Assistant"],
   system: ["Hệ thống", "System"],
   system_d: ["Mã PIN, bảo trì, khởi động lại", "PIN, maintenance, restart"],
-  machine: ["Máy và cập nhật", "Device and updates"],
+  machine: ["Máy và cập nhật", "Panel and updates"],
   machine_d: ["Bản mới, thông tin, nguồn điện", "New versions, details, power"],
 
   // the top
@@ -285,7 +285,7 @@ const TEXT = {
   // the self test of C-062: st_<part> names it, st_<part>_<why> is the reason the panel gave, in the words it uses itself
   t_check: ["Kiểm tra máy", "Check-up"],
   self_test: ["Tự kiểm tra", "Self test"],
-  self_test_d: ["Người đứng trước màn chạy: Cài đặt, Máy và cập nhật, Thông tin máy, Tự kiểm tra máy. Mất chưa đầy một phút.", "Somebody in front of the panel runs it: Settings, Device and updates, Device info, Self test. It takes less than a minute."],
+  self_test_d: ["Người đứng trước màn chạy: Cài đặt, Máy và cập nhật, Thông tin máy, Tự kiểm tra máy. Mất chưa đầy một phút.", "Somebody in front of the panel runs it: Settings, Panel and updates, Device info, Self test. It takes less than a minute."],
   st_never: ["Màn này chưa kiểm tra lần nào", "This panel has not been tested yet"],
   st_last: ["Lần gần nhất", "Last time"],
   st_all: ["Kết quả chung", "Overall"],

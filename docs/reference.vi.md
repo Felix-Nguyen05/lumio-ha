@@ -4,7 +4,7 @@ Tiếng Anh: [reference.md](reference.md). Cách cài và ghép nối nằm tron
 
 ## Thiết bị hỗ trợ
 
-- Panel Lumio: phần cứng Sunmi V1s (bo V1s Ver 1 và V1s Ver 2) chạy ROM Lumio cùng app Lumio và Lumio Core. Mỗi config entry ghép một panel.
+- Panel Lumio: phần cứng Sunmi V1s (V1s Ver 1 và V1s Ver 2) và Sunmi P1 4G (P1 (4G) Ver 1 và P1 (4G) Ver 2) chạy ROM Lumio cùng app Lumio và Lumio Core. Mỗi config entry ghép một panel.
 - Bộ giả lập Lumio trong `simulator/` hoạt động như một panel để thử trên PC.
 - Panel có app Lumio cũ (chỉ Lumio Link v1) vẫn ghép nối và báo trạng thái nhưng không có điều khiển. Home Assistant hiện mục sửa chữa cho tới khi cập nhật app.
 
@@ -25,6 +25,13 @@ Tên thực thể mở đầu bằng tên nhóm, nên trên trang thiết bị c
 | Quản trị | Chế độ bảo trì, Hiện Cài đặt trên màn, Khởi động lại ứng dụng, Khởi động lại máy, Chụp màn hình, Thu hồi quyền truy cập; Đã đặt PIN, Chờ đặt lại PIN, Khóa ứng dụng, Cài đặt đang hiện, Mở khẩn cấp bằng cử chỉ | Năm mục cuối là chẩn đoán. |
 | Riêng tư | Gửi số liệu sử dụng, Gửi báo cáo lỗi | |
 | Mạng, Máy | Wi-Fi, Sóng Wi-Fi (tắt sẵn); Nhiệt độ, năm nhiệt độ chi tiết, Nguồn điện, Điện áp, Khởi động lúc, Tự kiểm tra, Ảnh chụp màn hình | Màn báo mục nào thì có mục đó. Nhiệt độ trong khoang máy lấy từ cảm biến NTC ở chân pin: máy còn pin thì đó là nhiệt độ của pin, chưa nối cảm biến thì không có. |
+
+Ngoài các thực thể trên, tích hợp còn có:
+
+- **Báo khói, gas, CO, rò nước** trên mọi màn và điện thoại, lặp tới khi có người bấm Đã biết: [README](../README.vi.md#báo-khói-gas-rò-nước).
+- **Mỗi biến tần Luxpower** mà màn đọc là một thiết bị riêng, kèm cảm biến cho bảng Năng lượng (thử nghiệm): [README](../README.vi.md#biến-tần-điện-mặt-trời).
+- **Mỗi thiết bị Tuya** chạy trong mạng nhà là một thiết bị riêng (thử nghiệm): [README](../README.vi.md#thiết-bị-tuya-trong-mạng-nhà-thử-nghiệm).
+- **Lời nhắc trong Sửa chữa** khi Home Assistant cũ hơn 2026.12.2.
 
 Màn đã ghép từ bản 0.6.0 trở về trước giữ nguyên mã thực thể (entity ID), chỉ tên hiển thị đổi. Tên bạn tự đặt thì không đổi.
 

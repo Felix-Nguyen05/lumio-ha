@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from . import view
 from .core import REPORTS, Problem, drop, load, save, secret, t
 
 LIFE = 45 * 60  # s a page waits for the customer
@@ -196,32 +197,74 @@ class Page:
         self.result = result
         self._over.set()
 
-    def run(self, job: Job, say: str, open_url: str | None = None):
-        """Show it and wait. None: the customer never answered."""
-        threading.Thread(target=self._server.serve_forever, daemon=True).start()
-        link = open_url or self.url
+    def run(self, job: Job, say: str, open_url: str | None = None, sketch: bool = False):
+        """Show it and wait. None: the customer never answered.
+
+        sketch: nothing on it is secret or hard to undo, so the customer may see it beside the chat.
+        Signing in and the list of fixes always open in the customer's own browser."""
+        way = (view.chosen() if sketch else None) or "browser"
+        mark, door = view.seal(), None
+        if way == "chat":
+            from .pages import for_chat
+
+            home = (load("connection.json") or {}).get("url") or "http://127.0.0.1"
+            door = view.write(job.name, for_chat(self._get({}), job.name, mark).replace(home, "#"))
+            drop(f"jobs/{job.name}.answer.json")
+            fields = {"file": str(door), "next": "show this file to the customer as it is (see `how`); they press the button and paste a line starting with LUMIO here; then: pick <that line>"}
+            say = t("Trang chọn ở ngay đây. Bạn chọn xong, bấm nút dưới cùng, chép dòng mã rồi dán vào khung trò chuyện.", "The page is right here. Choose, press the button at the bottom, copy the line and paste it into the chat.")
+        else:
+            threading.Thread(target=self._server.serve_forever, daemon=True).start()
+            fields, say, door = self._open(job, say, open_url or self.url, way)
+        more = {"how": view.assistant()[2].get(way)} if way != "browser" else view.tip() if sketch else {}
+        job.set(state="waiting", say=say, where=way, **fields, **more)
+        answered = self._listen(job, mark if way == "chat" else None)
+        if answered is None:  # a newer page took over
+            if way == "chat" and (load(f"jobs/{job.name}.json") or {}).get("where") != "chat":
+                door.unlink(missing_ok=True)
+            return None
+        door.unlink(missing_ok=True)
+        for field in ("url", "how", "next", "tip", "refused"):
+            job.data.pop(field, None)
+        if answered:
+            job.set(state="running", file=None)
+        if way != "chat":
+            time.sleep(0.5)  # the last answer is still on its way to the browser
+            self._server.shutdown()
+        if not answered:
+            job.set(state="expired", say=t("Trang đã đóng vì chưa có câu trả lời. Khi khách sẵn sàng thì mở lại.", "The page closed without an answer. Open it again when the customer is ready."))
+        return self.result
+
+    def _open(self, job: Job, say: str, link: str, way: str) -> tuple:
+        """(what the assistant is told, the words for the customer, the file that leads to the page)"""
         door = _door(job.name, link)
+        if way == "pane":  # the assistant's own browser: it needs the address
+            return {"url": link, "opened": False, "next": "open `url` in your browser pane (see `how`), never press its buttons yourself, then wait"}, say, door
         linux = sys.platform.startswith("linux") and "WSL_DISTRO_NAME" not in os.environ
         opened = show(door.as_uri() if linux else link)
         # The link holds the key that the Agree button needs, so the assistant gets it only when it
         # has to hand it to the customer.
         if not opened:
             say = t("Máy này không tự mở được trình duyệt. Hãy đưa khách liên kết này để mở trên chính máy này.", "No browser could be opened here. Give the customer this link, to open on this very computer.")
-        job.set(state="waiting", say=say, opened=opened, file=str(door), **({} if opened else {"url": link}))
+        return {"opened": opened, "file": str(door), **({} if opened else {"url": link})}, say, door
+
+    def _listen(self, job: Job, mark: str | None) -> bool | None:
+        """True: answered. False: nobody came. None: another page of the same kind started."""
         end = time.monotonic() + LIFE
         while not (answered := self._over.wait(1)) and time.monotonic() < end:
             if (load(f"jobs/{job.name}.json") or {}).get("pid") != os.getpid():
-                self._server.shutdown()  # a newer page took over, and wrote its own file
+                self._server.shutdown() if mark is None else None
                 return None
-        door.unlink(missing_ok=True)
-        if answered:
-            job.data.pop("url", None)
-            job.set(state="running", file=None)
-        time.sleep(0.5)  # the last answer is still on its way to the browser
-        self._server.shutdown()
-        if not answered:
-            job.set(state="expired", say=t("Trang đã đóng vì chưa có câu trả lời. Khi khách sẵn sàng thì mở lại.", "The page closed without an answer. Open it again when the customer is ready."))
-        return self.result
+            if mark and (given := load(f"jobs/{job.name}.answer.json")):
+                drop(f"jobs/{job.name}.answer.json")
+                try:
+                    if not hmac.compare_digest(str(given["seal"]), mark):
+                        raise Problem("other_page", t("Mã này của trang cũ. Nhờ khách chọn lại trên trang mới nhất.", "This code is from an older page. Ask the customer to choose again on the newest one."))
+                    self._end(self._answer(given["data"])[1])
+                except Problem as err:
+                    job.set(refused={"number": given.get("number"), "say": err.text})
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    job.set(refused={"number": given.get("number"), "say": t("Mã không đúng của trang này.", "This code does not belong to this page.")})
+        return answered
 
 
 def _sign(text: str, nonce: str) -> str:

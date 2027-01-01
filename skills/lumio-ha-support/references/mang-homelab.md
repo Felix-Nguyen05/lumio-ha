@@ -27,6 +27,18 @@ Tìm điểm chung, đừng sửa từng cái:
 - WPA3 thuần làm nhiều thiết bị cũ không vào: chọn WPA2/WPA3.
 - Tắt cách ly thiết bị (AP/client isolation) ở mạng mà Home Assistant dùng.
 
+## Khách muốn tách mạng cho thiết bị thông minh
+
+Home Assistant, màn Lumio và thiết bị Home Assistant điều khiển thẳng phải ở **chung một mạng**. Khuyên theo thứ tự:
+
+1. Hầu hết nhà: bật **mạng khách**, không cho vào mạng nội bộ. Đưa khách và thiết bị chỉ dùng app của hãng sang đó, còn lại giữ nguyên.
+2. Router có mạng IoT hoặc VLAN **và** cho mạng chính vào mạng đó: dời Home Assistant trước, rồi màn, rồi thiết bị. Router cấm cả hai chiều thì điện thoại ở nhà mất Home Assistant, quay về cách 1.
+3. Màn khác mạng với Home Assistant: mở màn → Home Assistant TCP 8123 (hoặc cổng đã đổi), Home Assistant → màn TCP 8766. Muốn tự tìm thấy thì chuyển tiếp mDNS UDP 5353.
+
+Màn chạy Android 6: mạng chỉ WPA3 thì không vào được. V1s chỉ thấy băng 2,4 GHz. Thiết bị Tuya trong nhà (TCP 6668, UDP 6666, 6667, 7000) phải cùng mạng với Home Assistant. Biến tần Luxpower đọc thẳng: màn → TCP 8000. Các màn không nối thẳng với nhau.
+
+Trợ lý không tự đổi cấu hình router. Đưa từng bước, khách làm.
+
 ## Tự tìm thiết bị (mDNS) không chạy
 
 Cần cùng lớp mạng. Hay bị chặn bởi VLAN, mạng khách, Docker chế độ bridge, máy ảo nối kiểu macvtap. Thêm thiết bị bằng địa chỉ là cách đi vòng chắc chắn. Có VLAN thì bật mDNS reflector trên router.
