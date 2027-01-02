@@ -2,7 +2,7 @@
 
 Trợ lý Lumio (`lumio-ha-support`). Bản mới nằm trên cùng. · Newest first.
 
-## 1.3.0 · chưa-phát
+## 1.3.0 · 2027-01-03
 
 Tiếng Việt
 
