@@ -1,7 +1,17 @@
 {
- "version": "1.2.0",
- "sha256": "ff18bdf742949fbec2aeee6edb5aba2d1006f48f9d1450820d64e4e0f793ff76",
+ "version": "1.2.1",
+ "sha256": "4df57bfed7639e894d7b95f4a084a6dd81491d8153fffe7c38262a0956e298dd",
  "news": {
+  "1.2.1": {
+   "vi": [
+    "Cắm cáp: màn P1 (4G) hiện đúng phần trăm pin, trước đây để trống.",
+    "Phần cắm cáp đã chạy với màn P1 (4G) Ver 1 thật trên Windows 11: xem tình trạng và chụp màn. Chưa thử với V1s thật, macOS, bước nhập PIN trên màn."
+   ],
+   "en": [
+    "Cable: a P1 (4G) panel shows its battery level, which was empty before.",
+    "The cable part has run with a real P1 (4G) Ver 1 panel on Windows 11: reading its state and taking a picture of the screen. Not tried yet: a real V1s, macOS, entering the PIN on the panel."
+   ]
+  },
   "1.2.0": {
    "vi": [
     "Cắm màn Lumio vào máy tính bằng cáp USB-C: trợ lý tự cài công cụ ADB của Google nếu máy thiếu, xem màn có ổn không, chụp màn hình, chép ảnh gia đình, gõ hộ mật khẩu Wi-Fi bằng bàn phím máy tính, mở lại ứng dụng hoặc khởi động lại màn. Mọi việc nằm trong một bảng yêu cầu ghi rõ đổi gì, lùi lại thế nào; bạn bấm Đồng ý từng mục và nhập PIN ngay trên màn. Mới thử trên Linux với ROM 1.2.0 trong máy ảo; màn thật, Windows, macOS chưa thử trọn đường."

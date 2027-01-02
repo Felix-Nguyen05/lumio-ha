@@ -623,7 +623,7 @@ Good to know:
 - You type your password on Home Assistant's own page. The access is kept in a file on your computer and ends after 7 days; say "revoke access to Home Assistant" to end it at once.
 - Names of devices and the problems it reads pass through the AI service you use; so do sketches you choose to see beside the chat. It sends nothing to Lumio.
 - Once a day it looks in this repository for a newer version and asks whether to update. Say "stop asking about updates" to turn that off.
-- Tried with Claude on Home Assistant 2026.12.4 and a sample home. OpenCode, Gemini CLI and Copilot CLI were tried only as far as finding the skill. Not yet tried with Codex, Antigravity, Cursor or VS Code, on Windows, on macOS, or with Home Assistant OS. The cable part was tried on Linux with firmware 1.2.0 in an emulator, not yet from start to end with a real panel.
+- Tried with Claude on Home Assistant 2026.12.4 and a sample home. OpenCode, Gemini CLI and Copilot CLI were tried only as far as finding the skill. Not yet tried with Codex, Antigravity, Cursor or VS Code, on macOS, or with Home Assistant OS; on Windows only the cable part was tried. The cable part has read the state and taken a picture of the screen on a real P1 (4G) Ver 1 with firmware 1.2.1. Copying pictures, typing and restarting were tried in an emulator only. Entering the PIN on the panel and a real V1s are not tried yet.
 
 ## Troubleshooting
 

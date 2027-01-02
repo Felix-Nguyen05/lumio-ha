@@ -2,6 +2,18 @@
 
 Trợ lý Lumio (`lumio-ha-support`). Bản mới nằm trên cùng. · Newest first.
 
+## 1.2.1 · 2027-01-02
+
+Tiếng Việt
+
+- Cắm cáp: màn P1 (4G) hiện đúng phần trăm pin, trước đây để trống.
+- Phần cắm cáp đã chạy với màn P1 (4G) Ver 1 thật trên Windows 11: xem tình trạng và chụp màn. Chưa thử với V1s thật, macOS, bước nhập PIN trên màn.
+
+English
+
+- Cable: a P1 (4G) panel shows its battery level, which was empty before.
+- The cable part has run with a real P1 (4G) Ver 1 panel on Windows 11: reading its state and taking a picture of the screen. Not tried yet: a real V1s, macOS, entering the PIN on the panel.
+
 ## 1.2.0 · 2027-01-01
 
 Tiếng Việt
