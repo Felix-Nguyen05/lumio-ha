@@ -2,7 +2,7 @@
 
 Mở tệp này khi: khách muốn một thẻ hiện ít hay nhiều thứ hơn, đổi thứ tự nút trên thẻ điều hòa hay đèn, đổi hình công tắc thành ấm điện hay máy bơm, đặt tên ngắn cho thẻ, đổi màu thẻ, bớt số lẻ của cảm biến, hỏi vì sao không có nút Tùy chỉnh.
 
-Cần ứng dụng **1.2.2** trên màn và tiện ích **mới hơn 0.9.0**. Chưa đủ thì `tile --status` ghi rõ; cập nhật trước rồi hãy hứa. Thẻ Điện mặt trời có trang riêng: `chinh-the-dien-mat-troi.md`. Đổi cỡ thẻ, thêm thẻ, xếp trang: `bo-cuc-giao-dien.md`.
+Cần ứng dụng **1.2.2** trên màn và tiện ích **0.10.0**. Chưa đủ thì `tile --status` ghi rõ; cập nhật trước rồi hãy hứa. Thẻ Điện mặt trời có trang riêng: `chinh-the-dien-mat-troi.md`. Đổi cỡ thẻ, thêm thẻ, xếp trang: `bo-cuc-giao-dien.md`.
 
 Ba đường: bạn chỉnh giúp rồi khách đồng ý; khách tự chỉnh trong Home Assistant; khách tự chỉnh ngay trên màn.
 

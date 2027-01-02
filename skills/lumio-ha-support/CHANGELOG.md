@@ -2,6 +2,20 @@
 
 Trợ lý Lumio (`lumio-ha-support`). Bản mới nằm trên cùng. · Newest first.
 
+## 1.3.1 · 2027-01-03
+
+Tiếng Việt
+
+- Nói rõ đời máy nào lên Lumio 1.2.2 qua mạng được. V1s Ver 1 hiện chỉ nạp bằng cáp, mà nạp cáp xóa cài đặt trên màn, nên trợ lý khuyên chờ.
+- Báo trước khi bạn cập nhật: lúc phát hành, 1.2.2 mới chạy thử trong máy ảo, chưa chạy trên màn thật.
+- Ghi đúng số bản: các phần mới của màn cần tiện ích 0.10.0.
+
+English
+
+- Says which models get Lumio 1.2.2 over the network. V1s Ver 1 installs it by cable only for now, and that erases the settings on the panel, so the assistant suggests waiting.
+- Tells you before you update: at its release, 1.2.2 had run on emulators only, not on a real panel.
+- Names the right version: the new parts of the panel need integration 0.10.0.
+
 ## 1.3.0 · 2027-01-03
 
 Tiếng Việt

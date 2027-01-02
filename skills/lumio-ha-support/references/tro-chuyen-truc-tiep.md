@@ -2,7 +2,7 @@
 
 Mở tệp này khi: khách muốn nói qua lại liên tục với trợ lý, hỏi Gemini Live, không bật được công tắc Trò chuyện trực tiếp, màn báo hết 30 phút hay hết lượt, hỏi tốn bao nhiêu tiền.
 
-Cần ứng dụng 1.2.2, tiện ích mới hơn 0.9.0 và khóa Google đã nhập (`tro-ly-giong-noi.md`). **Tắt sẵn**, mỗi màn bật riêng. Vẫn là một trợ lý: bật thì nói liên tục với Gemini, tắt thì trợ lý thường trả lời như trước.
+Cần ứng dụng 1.2.2, tiện ích 0.10.0 và khóa Google đã nhập (`tro-ly-giong-noi.md`). **Tắt sẵn**, mỗi màn bật riêng. Vẫn là một trợ lý: bật thì nói liên tục với Gemini, tắt thì trợ lý thường trả lời như trước.
 
 Nói thật với khách: phần này mới kiểm trên máy tính, chưa chạy với khóa Google thật, chưa chạy trên màn thật. Đừng hứa nhanh hay hay hơn trợ lý thường.
 

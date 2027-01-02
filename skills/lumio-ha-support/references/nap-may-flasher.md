@@ -2,7 +2,7 @@
 
 Mở tệp này khi: khách hỏi máy nào chạy được Lumio, cách nạp, LumioFlasher báo lỗi, màn treo ở logo sau khi nạp.
 
-Nạp ROM **xóa dữ liệu** trên máy và có thể làm hỏng máy nếu làm sai. Trợ lý chỉ hướng dẫn, **không tự chạy** việc nạp. Việc lạ hoặc lỗi lần hai thì dừng và làm báo cáo.
+Nạp ROM **xóa dữ liệu** trên máy và có thể làm hỏng máy nếu làm sai. Màn đang chạy Lumio thì cập nhật qua mạng trước đã, trừ V1s Ver 1 muốn lên 1.2.2: `cap-nhat-rom.md`. Trợ lý chỉ hướng dẫn, **không tự chạy** việc nạp. Việc lạ hoặc lỗi lần hai thì dừng và làm báo cáo.
 
 ## Máy dùng được
 

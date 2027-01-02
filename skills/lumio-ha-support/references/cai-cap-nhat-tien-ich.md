@@ -2,7 +2,7 @@
 
 Mở tệp này khi: khách chưa có tiện ích Lumio trong Home Assistant, muốn lên bản mới, muốn tự cập nhật ban đêm, hoặc cài bị lỗi.
 
-Theo tiện ích 0.9.0, kho công khai `https://github.com/Felix-Nguyen05/lumio-ha`, giấy phép Apache-2.0.
+Theo tiện ích 0.10.0, kho công khai `https://github.com/Felix-Nguyen05/lumio-ha`, giấy phép Apache-2.0.
 
 ## Cần có gì
 

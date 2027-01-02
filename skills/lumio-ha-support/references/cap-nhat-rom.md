@@ -1,6 +1,6 @@
 # Cập nhật màn Lumio: ROM, ứng dụng, lỗi cập nhật
 
-Mở tệp này khi: có bản ROM mới, cập nhật thất bại, mã E1 tới E5, màn quay về bản cũ, khách hỏi màn đang chạy bản nào, hỏi về chương trình Beta, màn tự cài bản mới ban đêm.
+Mở tệp này khi: có bản ROM mới, cập nhật thất bại, mã E1 tới E5, màn quay về bản cũ, khách hỏi màn đang chạy bản nào, vì sao V1s Ver 1 chưa thấy bản 1.2.2, hỏi về chương trình Beta, màn tự cài bản mới ban đêm.
 
 ## Ba thứ có số bản riêng
 
@@ -21,6 +21,19 @@ Bản mới nhất: `https://github.com/Felix-Nguyen05/lumio-releases/releases`.
 - ROM 0.5.7 trở xuống: nạp bằng cáp với LumioFlasher, xem `nap-may-flasher.md`.
 
 Từng đời máy đã thử tới đâu ghi ở trang phát hành của bản đó. Nói đúng như trang ghi.
+
+## Lumio 1.2.2: đời nào cập nhật bằng cách nào
+
+| Đời máy | Lên 1.2.2 |
+|---|---|
+| V1s Ver 2, P1 (4G) Ver 1, P1 (4G) Ver 2 | Qua mạng, từ ROM 1.0.0 trở lên; hoặc bằng cáp |
+| **V1s Ver 1** | **Chỉ nạp bằng cáp**, chưa cập nhật qua mạng |
+
+- V1s Ver 1 không được mời bản 1.2.2 là đúng, không phải lỗi của màn hay Home Assistant. Đừng tìm cách ép cài.
+- Nạp bằng cáp **xóa hết cài đặt trên màn**. Khuyên khách V1s Ver 1 cứ dùng tiếp bản đang có và chờ. Cần 1.2.2 ngay thì lưu cài đặt của màn trước (`sao-luu-doi-may.md`), rồi làm theo `nap-may-flasher.md`.
+- Không chắc đời máy: LumioFlasher và công cụ `cable` đều ghi tên đời.
+- Lúc phát hành, 1.2.2 mới chạy thử trong máy ảo, chưa chạy trên màn thật nào. **Nói câu này trước khi khách bấm cập nhật**, và để màn điều khiển khóa cửa, báo động cập nhật sau cùng.
+- Các điều trên có thể đã đổi: đọc trang phát hành của 1.2.2 trước khi trả lời.
 
 ## Lỗi và mã
 
