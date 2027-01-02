@@ -136,14 +136,14 @@ function stateBlock(parent, info) {
 function noPanelInfo(hass) {
   const vi = isVi(hass), t = (en, v) => vi ? v : en;
   const admin = hass?.user?.is_admin === true;
-  return {icon: "panel", title: t("No Lumio panel yet", "Chưa có panel Lumio nào"),
-    text: admin ? t("Pair a panel to control it and its rooms from here.", "Ghép một panel để điều khiển panel và các phòng ngay tại đây.") :
-      t("Ask your Home Assistant administrator to pair a Lumio panel.", "Nhờ quản trị viên Home Assistant ghép panel Lumio."),
-    steps: admin ? [t("Turn the panel on and connect it to the same Wi-Fi as Home Assistant.", "Bật panel và kết nối cùng mạng Wi-Fi với Home Assistant."),
-      t("On the panel, open Settings › Home Assistant to show the 6-digit code or QR code.", "Trên panel, mở Cài đặt › Home Assistant để hiện mã 6 số hoặc mã QR."),
-      t("Press Add panel here and enter that code.", "Bấm Thêm panel ở đây rồi nhập mã đó.")] : [],
+  return {icon: "panel", title: t("No Lumio panel yet", "Chưa có màn Lumio nào"),
+    text: admin ? t("Pair a panel to control it and its rooms from here.", "Ghép một màn để điều khiển màn và các phòng ngay tại đây.") :
+      t("Ask your Home Assistant administrator to pair a Lumio panel.", "Nhờ quản trị viên Home Assistant ghép màn Lumio."),
+    steps: admin ? [t("Turn the panel on and connect it to the same Wi-Fi as Home Assistant.", "Bật màn và kết nối cùng mạng Wi-Fi với Home Assistant."),
+      t("On the panel, open Settings › Home Assistant to show the 6-digit code or QR code.", "Trên màn, mở Cài đặt › Home Assistant để hiện mã 6 số hoặc mã QR."),
+      t("Press Add panel here and enter that code.", "Bấm Thêm màn ở đây rồi nhập mã đó.")] : [],
     // The setup guide is linked from the integration's page; this script carries no external URLs.
-    actions: admin ? [{label: t("Add panel", "Thêm panel"), href: ADD_PANEL, primary: true},
+    actions: admin ? [{label: t("Add panel", "Thêm màn"), href: ADD_PANEL, primary: true},
       {label: t("Setup guide", "Hướng dẫn cài đặt"), href: integrationPath}] : []};
 }
 const SIZES = [[1, 1], [2, 1], [2, 2], [4, 2]];
@@ -280,8 +280,8 @@ const SAVER_DIMS = [0, 10, 20, 35, 50, 65, 80];
 const SAVER_UPLOAD_ERRORS = {
   unsupported_type: ["This file is not a supported photo. Use JPEG, PNG or WebP.", "Tệp không phải ảnh được hỗ trợ. Dùng JPEG, PNG hoặc WebP."],
   too_large: ["The photo is too large. Use a photo under 15 MB and 40 megapixels.", "Ảnh quá lớn. Dùng ảnh dưới 15 MB và 40 megapixel."],
-  library_full: ["The panel already has 24 photos. Remove one first.", "Panel đã có 24 ảnh. Xóa bớt một ảnh trước."],
-  not_found: ["The panel was not found in Home Assistant.", "Không tìm thấy panel trong Home Assistant."],
+  library_full: ["The panel already has 24 photos. Remove one first.", "Màn đã có 24 ảnh. Xóa bớt một ảnh trước."],
+  not_found: ["The panel was not found in Home Assistant.", "Không tìm thấy màn Lumio trong Home Assistant."],
 };
 const clone = value => JSON.parse(JSON.stringify(value));
 const sortBlocks = blocks => [...blocks].sort((a, b) => SAVER_ZONES.indexOf(a.zone) - SAVER_ZONES.indexOf(b.zone) ||
@@ -340,19 +340,19 @@ const styles = `
     /* BUG-1207-141: HA's light secondary text is 3.8:1 on its field colour; pulling it towards the text colour keeps 4.5:1. */
     --lumio-text-dim:color-mix(in srgb,var(--secondary-text-color,#8a93a0) 70%,var(--lumio-text));
     --lumio-line:var(--divider-color,#2a303a); --lumio-card-pressed:rgba(127,127,127,.16);
-    --lumio-radius:22px; --lumio-font:var(--ha-font-family-body,var(--paper-font-body1_-_font-family,Roboto,sans-serif));
+    --lumio-radius:22px; --lumio-font:var(--lumio-page-font,var(--ha-font-family-body,var(--paper-font-body1_-_font-family,Roboto,sans-serif)));
     color:var(--lumio-text); font:16px/1.4 var(--lumio-font); }
   * { box-sizing:border-box; } [hidden] { display:none!important; }
   main { max-width:1200px; margin:auto; padding:12px; display:grid; gap:16px; align-items:start; }
   nav.sections { display:flex; gap:6px; overflow:auto; scrollbar-width:none; min-width:0; }
   nav.sections button { flex:none; border:0; background:none; border-radius:16px; min-height:48px; padding:0 14px;
     color:var(--lumio-text-dim); font-weight:500; text-align:start; }
-  nav.sections button[aria-current=page] { background:var(--lumio-grad); color:var(--lumio-on-accent); font-weight:600; }
+  nav.sections button[aria-current=page] { background:var(--lumio-grad); color:var(--lumio-on-accent); font-weight:500; }
   .column,.pane { display:flex; flex-direction:column; gap:16px; min-width:0; }
   section,details.group { min-width:0; background:var(--lumio-card); border:1px solid var(--lumio-line);
     border-radius:var(--lumio-radius); padding:16px 18px; }
-  h2,h3,p,dl,dd { margin:0; } h2 { font-size:22px; overflow-wrap:anywhere; }
-  h3,summary { font-weight:600; } h3 { font-size:13px; letter-spacing:.08em;
+  h2,h3,p,dl,dd { margin:0; } h2,b { font-weight:500; } h2 { font-size:22px; overflow-wrap:anywhere; }
+  h3,summary { font-weight:500; } h3 { font-size:13px; letter-spacing:.08em;
     text-transform:uppercase; color:var(--lumio-text-dim); margin-bottom:8px; }
   summary { cursor:pointer; min-height:48px; align-content:center; }
   .row,.head,.actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; min-height:48px; }
@@ -362,7 +362,7 @@ const styles = `
   .field,.row,.chip,button,a,p,dd { overflow-wrap:anywhere; }
   .addon { border-top:1px solid var(--lumio-line); margin-top:8px; padding-top:8px; } .addon progress { width:100%; accent-color:var(--lumio-accent); } .addon p { margin:6px 0; }
   .metrics { margin-top:6px; } dt,.hint { font-size:14px; color:var(--lumio-text-dim); }
-  dd { font-weight:500; } .chip { font-size:13px; font-weight:600; }
+  dd { font-weight:500; } .chip { font-size:13px; font-weight:500; }
   .lock { border-inline-start:4px solid var(--lumio-accent); padding-inline-start:12px; }
   button,a,select,input,summary { font:inherit; } button,a,select,input:not([type=range]) {
     background:var(--lumio-field); color:var(--lumio-text); border:1px solid var(--lumio-line);
@@ -371,7 +371,7 @@ const styles = `
   textarea { width:100%; min-height:6em; resize:vertical; font:inherit; background:var(--lumio-field);
     color:var(--lumio-text); border:1px solid var(--lumio-line); border-radius:14px; padding:10px 14px; }
   input[type=range] { width:100%; accent-color:var(--lumio-accent); }
-  button,a { font-size:15px; font-weight:600; min-width:48px; min-height:48px; cursor:pointer;
+  button,a { font-size:15px; font-weight:500; min-width:48px; min-height:48px; cursor:pointer;
     transition:background-color 120ms cubic-bezier(.4,0,.2,1), transform 140ms cubic-bezier(.4,0,.2,1); }
   a { display:inline-flex; align-items:center; text-decoration:none; }
   button[aria-checked=true] { background:var(--lumio-grad); color:var(--lumio-on-accent); border-color:transparent; }
@@ -380,7 +380,7 @@ const styles = `
   :disabled { opacity:.45; cursor:default; }
   .danger { border-color:var(--error-color,#ff6b6b); } .error { color:var(--error-color,#ff6b6b); }
   .error.stale { display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:12px; color:#fff;
-    background:var(--error-color,#ff6b6b); font-weight:600; } .error.stale button { margin-left:auto; flex:none; }
+    background:var(--error-color,#ff6b6b); font-weight:500; } .error.stale button { margin-left:auto; flex:none; }
   .skeleton { height:20px; background:var(--lumio-card-pressed); border-radius:8px; }
   .lstate { display:grid; justify-items:start; gap:10px; max-width:640px; }
   .lstate svg { width:44px; height:44px; padding:10px; border-radius:16px; background:var(--lumio-field); fill:none; stroke:var(--lumio-accent);
@@ -407,7 +407,7 @@ const styles = `
     background-image:linear-gradient(90deg,#ffffff14 1px,#0000 1px),linear-gradient(#ffffff14 1px,#0000 1px);
     background-size:var(--cw) var(--ch); touch-action:none; }
   .fboard .ft { position:absolute; box-sizing:border-box; border:1px solid #ffffff33; border-radius:10px; background:#1e222a;
-    color:#f2f4f7; font:600 12px/1.2 system-ui,sans-serif; padding:6px; overflow:hidden; text-align:start; min-height:0; cursor:grab; }
+    color:#f2f4f7; font:500 12px/1.2 system-ui,sans-serif; padding:6px; overflow:hidden; text-align:start; min-height:0; cursor:grab; }
   .fboard .ft small { display:block; font-weight:400; opacity:.7; }
   .fboard .ft.sel { box-shadow:inset 0 0 0 2px var(--lumio-accent); }
   .fboard .ft.bad { border:2px solid var(--error-color,#e5484d); }
@@ -418,7 +418,7 @@ const styles = `
   .estyle { display:grid; gap:8px; margin-bottom:12px; } .estyle > div { display:flex; flex-wrap:wrap; gap:8px; }
   .estyle button { display:grid; justify-items:start; align-content:center; text-align:start; }
   .estyle small { font-weight:400; }
-  .estyle .earrange { justify-self:start; display:flex; align-items:center; gap:10px; border:2px solid var(--lumio-accent); font-weight:600; }
+  .earrange { justify-self:start; display:flex; align-items:center; gap:10px; border:2px solid var(--lumio-accent); font-weight:500; }
   .savebar .warn { flex-basis:100%; color:var(--warning-color,#b7791f); }
   .tlist { display:flex; flex-direction:column; gap:6px; margin-top:12px; }
   .trow { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:8px 10px; align-items:center; padding:6px 10px;
@@ -428,9 +428,10 @@ const styles = `
   .trow > button { justify-self:start; border:0; background:none; padding:0; min-height:44px; text-align:start; font-weight:500; }
   .seg { display:inline-flex; gap:2px; padding:3px; border-radius:14px; background:var(--lumio-card); border:1px solid var(--lumio-line); }
   .seg button { border:0; background:none; min-width:44px; min-height:40px; padding:0 8px; border-radius:11px; font-weight:500; }
-  .seg button[aria-checked=true] { background:var(--lumio-grad); color:var(--lumio-on-accent); font-weight:600; }
+  .seg button[aria-checked=true] { background:var(--lumio-grad); color:var(--lumio-on-accent); font-weight:500; }
   .trow .actions { min-height:0; gap:6px; } .trow .actions button { min-width:44px; min-height:44px; padding:0; }
   .trow .ttap { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; }
+  .trow .earrange { grid-column:1/-1; min-height:44px; padding:0 18px; border-radius:22px; }
   .trow .ttap small { display:block; }
   .trow .ttap input { appearance:none; flex:none; box-sizing:border-box; width:44px; height:26px; min-height:0; padding:0; margin:0 8px; border-radius:13px; border:1px solid var(--lumio-text-dim); cursor:pointer; background:radial-gradient(circle at 12px 50%,var(--lumio-text-dim) 8px,transparent 8.5px) var(--lumio-card); }
   .trow .ttap input:checked { border-color:transparent; background:radial-gradient(circle at 30px 50%,var(--lumio-on-accent) 8px,transparent 8.5px) border-box,var(--lumio-grad) border-box; } .trow .ttap input:disabled { opacity:.5; cursor:default; }
@@ -500,7 +501,7 @@ const styles = `
   .stabbar { display:flex; width:100%; margin-bottom:12px; } .stabbar button { flex:1 0 auto; white-space:nowrap; padding:0 8px; }
   .stabbar { overflow-x:auto; scrollbar-width:none; }
   .saver .seg { flex-wrap:wrap; max-width:100%; }
-  .stabbar button[aria-selected=true] { background:var(--lumio-grad); color:var(--lumio-on-accent); font-weight:600; }
+  .stabbar button[aria-selected=true] { background:var(--lumio-grad); color:var(--lumio-on-accent); font-weight:500; }
   .sbody { display:flex; flex-direction:column; gap:10px; min-width:0; }
   .sscenes { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:8px; }
   .sclocks { display:grid; grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); gap:8px; }
@@ -510,7 +511,7 @@ const styles = `
   .sscenes .stile:not(:has(img))::before { content:""; display:block; aspect-ratio:1; border-radius:10px;
     background:radial-gradient(60% 60% at 50% 45%,#ffffff1f,#0000 70%),#05070a; }
   .stile span { font-size:13px; line-height:1.25; text-align:center; overflow-wrap:anywhere; }
-  .stile[aria-checked=true] { background:var(--lumio-field); color:var(--lumio-text); font-weight:700; border-color:var(--lumio-accent);
+  .stile[aria-checked=true] { background:var(--lumio-field); color:var(--lumio-text); font-weight:500; border-color:var(--lumio-accent);
     box-shadow:inset 0 0 0 2px var(--lumio-accent); }
   .spresets { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   .spreset { display:grid; gap:4px; text-align:start; padding:8px; border-radius:16px; min-height:0; font-weight:500; }
@@ -542,7 +543,7 @@ const styles = `
   .smedia-list button { width:100%; display:grid; gap:4px; padding:6px; text-align:start; font-weight:500; font-size:13px; }
   .smedia-pic { display:grid; place-items:center; aspect-ratio:16/9; border-radius:10px; background:var(--lumio-field); font-size:28px; overflow:hidden; }
   .smedia-pic img { width:100%; height:100%; object-fit:cover; }
-  output { min-width:64px; text-align:center; font-weight:600; }
+  output { min-width:64px; text-align:center; font-weight:500; }
   @container (max-width:1180px) { .saver .sgrid { grid-template-columns:1fr; } .saver .sgrid > div:first-child { max-width:640px; } }
   @container (max-width:520px) { .sblock { grid-template-columns:auto minmax(0,1fr) auto; }
     .sblock select { grid-column:2; grid-row:2; } .a11y-move { grid-row:3; } }
@@ -682,9 +683,9 @@ class LumioPanelCard extends HTMLElement {
     if (!this.entries.length && Object.keys(this.currentHass.entities || {}).length) {
       main.className = "solo";
       const admin = this.admin;
-      stateBlock(element(main, "section"), {icon: "offline", title: t("This panel is not ready", "Panel này chưa sẵn sàng"),
+      stateBlock(element(main, "section"), {icon: "offline", title: t("This panel is not ready", "Màn Lumio này chưa sẵn sàng"),
         text: admin ? t("Home Assistant has not loaded this panel. Open the integration to see why, or reload it.",
-          "Home Assistant chưa tải panel này. Mở tích hợp để xem lý do hoặc tải lại.") :
+          "Home Assistant chưa tải màn này. Mở tích hợp để xem lý do hoặc tải lại.") :
           t("Ask your Home Assistant administrator to check the Lumio integration.", "Nhờ quản trị viên Home Assistant kiểm tra tích hợp Lumio."),
         actions: [...admin ? [{label: t("Open integration", "Mở tích hợp"), href: integrationPath, primary: true}] : [],
           {label: t("Retry", "Thử lại"), onclick: () => window.location.reload()}]});
@@ -715,7 +716,7 @@ class LumioPanelCard extends HTMLElement {
     // Sections mirror Settings on the panel; only the selected one is shown.
     const nav = element(main, "nav");
     nav.className = "sections";
-    nav.setAttribute("aria-label", t("Panel settings", "Cài đặt panel"));
+    nav.setAttribute("aria-label", t("Panel settings", "Cài đặt của màn"));
     const content = element(main, "div");
     content.className = "column";
     const sections = [
@@ -844,9 +845,9 @@ class LumioPanelCard extends HTMLElement {
     this.error.classList.add("stale");
     element(this.error, "span", key === "saver_stale" ?
       this.text("The screensaver changed on the panel meanwhile. Reload to edit the latest version; unsaved changes here are dropped.",
-        "Màn chờ trên panel vừa đổi. Tải lại để sửa trên bản mới nhất; thay đổi chưa lưu ở đây sẽ bị bỏ.") :
+        "Màn chờ vừa được đổi ngay trên màn. Tải lại để sửa trên bản mới nhất; thay đổi chưa lưu ở đây sẽ bị bỏ.") :
       this.text("The panel layout changed meanwhile. Reload to edit the latest version; unsaved changes here are dropped.",
-        "Bố cục trên panel vừa đổi. Tải lại để sửa trên bản mới nhất; thay đổi chưa lưu ở đây sẽ bị bỏ."));
+        "Bố cục trên màn vừa đổi. Tải lại để sửa trên bản mới nhất; thay đổi chưa lưu ở đây sẽ bị bỏ."));
     const reload = element(this.error, "button", this.text("Reload", "Tải lại"));
     reload.type = "button";
     reload.onclick = () => { this.tileDraft = null; this.dropSaverDraft(); this.build(); this.refresh(); };
@@ -870,9 +871,9 @@ class LumioPanelCard extends HTMLElement {
     const title = element(head, "h2");
     const chip = element(head, "span");
     chip.className = "chip";
-    const offline = stateBlock(group, {icon: "offline", title: t("The panel is offline", "Panel đang mất kết nối"),
+    const offline = stateBlock(group, {icon: "offline", title: t("The panel is offline", "Màn Lumio đang mất kết nối"),
       text: t("Check that the panel has power and is on the same Wi-Fi as Home Assistant. Settings below are read-only until it is back.",
-        "Kiểm tra panel còn nguồn và cùng mạng Wi-Fi với Home Assistant. Phần cài đặt bên dưới chỉ xem được cho tới khi panel kết nối lại."),
+        "Kiểm tra màn còn nguồn và cùng mạng Wi-Fi với Home Assistant. Phần cài đặt bên dưới chỉ xem được cho tới khi màn kết nối lại."),
       actions: [{label: t("Retry", "Thử lại"), onclick: () => window.location.reload()}]});
     const seen = element(offline, "small");
     offline.insertBefore(seen, offline.querySelector(".actions"));
@@ -1000,7 +1001,7 @@ class LumioPanelCard extends HTMLElement {
       ["layout_density", t("Density", "Mật độ")], ["default_page", t("Default page", "Trang mặc định")]]
       .filter(([key]) => this.states[key]);
     if (!fields.length) return;
-    const group = this.group(parent, t("Panel layout", "Bố cục panel"), true);
+    const group = this.group(parent, t("Panel layout", "Bố cục trên màn"), true);
     const grid = element(group, "div");
     grid.className = "fields";
     for (const [key, label] of fields) this.optionField(grid, key, label, () => known(this.states[key]));
@@ -1130,13 +1131,13 @@ class LumioPanelCard extends HTMLElement {
       const ssid = this.states.wifi_ssid;
       const phase = this.states.screen?.attributes.wifi_status;
       status.textContent = [known(ssid) ? ssid.state : "—", phase === "pending" ?
-        t("Waiting for confirmation on the panel…", "Đang chờ xác nhận trên panel…") :
+        t("Waiting for confirmation on the panel…", "Đang chờ xác nhận trên màn…") :
         phase === "wifi_reverted" ? t("Reverted to previous WiFi", "Đã quay về WiFi cũ") : ""].filter(Boolean).join(" · ");
     });
     if (this.admin && this.actions.includes("set_wifi")) {
-      this.optionsLink(row, t("Change panel WiFi", "Đổi WiFi cho panel"),
+      this.optionsLink(row, t("Change panel WiFi", "Đổi WiFi cho màn"),
         t("The panel will ask for confirmation for 30 seconds. Stay near the panel.",
-          "Panel sẽ hiện hộp thoại xác nhận trong 30 giây. Hãy đứng gần panel."));
+          "Màn sẽ hiện hộp thoại xác nhận trong 30 giây. Hãy đứng gần màn."));
       element(group, "p", t("Enter the password in integration options. HA does not store it.",
         "Nhập mật khẩu trong tùy chọn tích hợp. HA không lưu mật khẩu.")).className = "hint";
     }
@@ -1260,7 +1261,7 @@ class LumioPanelCard extends HTMLElement {
 
   settingsLock(group) {
     const t = this.text.bind(this);
-    const label = t("Lock panel Settings", "Khóa Cài đặt trên panel");
+    const label = t("Lock panel Settings", "Khóa Cài đặt trên màn");
     const block = element(group, "div");
     block.className = "lock";
     const locked = () => binary(this.states.settings_visible) ? this.states.settings_visible.state === "off" : null;
@@ -1279,15 +1280,15 @@ class LumioPanelCard extends HTMLElement {
       return;
     }
     this.toggle(block, label, locked, {admin: true, valid, group: block,
-      confirm: () => locked() ? t("Show Settings on the panel?", "Hiện Cài đặt trên panel?") :
-        t("Lock Settings on the panel?", "Khóa Cài đặt trên panel?"),
+      confirm: () => locked() ? t("Show Settings on the panel?", "Hiện Cài đặt trên màn?") :
+        t("Lock Settings on the panel?", "Khóa Cài đặt trên màn?"),
       action: () => this.panelAction("set_settings_visible", hasEscape ?
         {visible: locked(), escape: escape()} : {visible: locked()})});
     if (hasEscape) {
       this.toggle(block, t("Allow emergency access by holding the logo + PIN", "Cho phép mở khẩn cấp bằng giữ logo + PIN"),
         escape, {admin: true, valid, group: block, confirm: () => escape() ?
-          t("Disable emergency access on the panel?", "Tắt mở khẩn cấp trên panel?") :
-          t("Allow emergency access on the panel?", "Cho phép mở khẩn cấp trên panel?"),
+          t("Disable emergency access on the panel?", "Tắt mở khẩn cấp trên màn?") :
+          t("Allow emergency access on the panel?", "Cho phép mở khẩn cấp trên màn?"),
         action: () => this.panelAction("set_settings_visible", {visible: !locked(), escape: !escape()})});
     }
     const hint = element(block, "p", t("Hold the logo for 5 seconds, then enter the PIN.",
@@ -1710,7 +1711,7 @@ class LumioPanelCard extends HTMLElement {
           pick.type = "button";
           const onPanel = id.startsWith("d-");
           pick.setAttribute("aria-label", t("Show only this photo", "Chỉ hiện ảnh này") + " · " + (onPanel ?
-            t("photo stored on the panel, no preview in Home Assistant", "ảnh lưu trên panel, Home Assistant không có bản xem") +
+            t("photo stored on the panel, no preview in Home Assistant", "ảnh lưu trên màn, Home Assistant không có bản xem") +
             ` ${images.slice(0, images.indexOf(id) + 1).filter(i => i.startsWith("d-")).length}` : id));
           pick.disabled = !editable();
           const img = element(pick, "img");
@@ -1869,7 +1870,7 @@ class LumioPanelCard extends HTMLElement {
         seg(box, t("At night", "Ban đêm"), Object.entries(nightNames), cfg.night.mode, mode => edit(c => { c.night.mode = mode; }));
         stepper(box, t("Night backlight", "Đèn nền ban đêm"), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], cfg.night.brightness, v => String(v),
           (c, v) => { c.night.brightness = v; });
-        element(box, "p", t("Night hours follow the panel's night setting.", "Giờ đêm theo thiết lập đêm của panel.")).className = "hint";
+        element(box, "p", t("Night hours follow the panel's night setting.", "Giờ đêm theo thiết lập đêm của màn.")).className = "hint";
       },
     };
 
@@ -1911,7 +1912,7 @@ class LumioPanelCard extends HTMLElement {
       }));
       body.replaceChildren();
       panes[draft.tab](body);
-      note.textContent = dirty() ? t("Unsaved changes", "Có thay đổi chưa lưu") : t("In sync with the panel", "Đã đồng bộ với panel");
+      note.textContent = dirty() ? t("Unsaved changes", "Có thay đổi chưa lưu") : t("In sync with the panel", "Đã đồng bộ với màn");
       cancel.hidden = !dirty();
       bar.hidden = !this.admin;
       defaults.hidden = cfg.preset === "scene" && !dirty();
@@ -2224,7 +2225,7 @@ class LumioPanelCard extends HTMLElement {
     const scroll = element(group, "div");
     scroll.className = "row";
     element(scroll, "span", t("Live preview of the 1280×720 panel · 3 rows, scrolls right",
-      "Xem trước đúng màn panel 1280×720 · 3 hàng, tràn sang phải")).className = "hint";
+      "Xem trước đúng như trên màn 1280×720 · 3 hàng, tràn sang phải")).className = "hint";
     const arrows = element(scroll, "div");
     arrows.className = "actions";
     for (const [sign, text] of [[-1, t("Scroll left", "Cuộn trái")], [1, t("Scroll right", "Cuộn phải")]]) {
@@ -2295,7 +2296,7 @@ class LumioPanelCard extends HTMLElement {
       draw(true);
       this.refresh();
     };
-    let icons = [];
+    let icons = [], looks = null;
     import(new URL("lumio-room-icons.js?v=4", assetBase).href).then(module => {
       icons = Object.keys(module.ICONS).map(name => "ic_" + name);
       draw(true);
@@ -2305,11 +2306,23 @@ class LumioPanelCard extends HTMLElement {
       draw(true);
       arrive();
     }).catch(() => {});
-    import(new URL("lumio-card-tap.js?v=1", assetBase).href).then(module => {
+    import(new URL("lumio-card-tap.js?v=2", assetBase).href).then(module => {
       tapping = module;
       this.cardTaps ||= new module.CardTaps();
       draw(true);
     }).catch(() => {});
+    import(new URL("lumio-card-look.js?v=1", assetBase).href).then(module => {
+      looks = module;
+      draw(true);
+    }).catch(() => {});
+    const openButton = (parent, item) => {
+      const open = element(parent, "button", t("Customize this tile", "Tùy chỉnh thẻ này"));
+      open.type = "button";
+      open.className = "earrange";
+      open.insertAdjacentHTML("afterbegin", '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7H10M14 7H20M4 17H8M12 17H20"/><circle cx="12" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>');
+      open.disabled = !editable();
+      open.onclick = () => arrange(item);
+    };
     // C-053: goes to the panel at once, it is no part of the layout that is saved.
     const tapRow = (row, item) => {
       const tap = style().attributes.card_tap, opens = tapping && this.admin ? this.cardTaps.opens(tap, item.id) : null;
@@ -2349,7 +2362,7 @@ class LumioPanelCard extends HTMLElement {
     const draw = force => {
       const key = JSON.stringify([style().attributes.revision, style().attributes.pages, style().attributes.rail,
         style().attributes.grids, style().attributes.layout_version, draft.pages, draft.grids, this.tilePage, this.tileSelected,
-        editable(), isVi(hass()), this.tileIgnored, icons.length, !!core, style().attributes.energy_tiles, style().attributes.day_tiles, style().attributes.entity_domains, style().attributes.placed_domains, style().attributes.widgets, style().attributes.card_tap, this.online]);
+        editable(), isVi(hass()), this.tileIgnored, icons.length, !!core, style().attributes.energy_tiles, style().attributes.day_tiles, style().attributes.entity_domains, style().attributes.placed_domains, style().attributes.widgets, style().attributes.card_tap, !!style().attributes.card_look, this.online]);
       if (!force && key === drawn) return;
       drawn = key;
       const focus = this.shadowRoot.activeElement?.getAttribute("aria-label");
@@ -2409,7 +2422,10 @@ class LumioPanelCard extends HTMLElement {
           button.hidden = !!grid && text !== "✕";
           button.onclick = () => { this.tileSelected = item.id; edit(change); };
         }
-        if (item.id === this.tileSelected) tapRow(row, item);
+        if (item.id === this.tileSelected) {
+          tapRow(row, item);
+          if (this.admin && looks?.kindOf(style().attributes.card_look, item.id)) openButton(row, item);  // C-073
+        }
         return row;
       }));
       if (addSelect) {
@@ -2421,12 +2437,12 @@ class LumioPanelCard extends HTMLElement {
       const changed = dirty();
       const stale = changed && draft.revision !== style().attributes.revision;
       note.textContent = stale ? t("The panel layout changed meanwhile. Discard to edit the new one.",
-        "Bố cục trên panel vừa đổi. Bỏ thay đổi để sửa bản mới.") : emptyGrid() ?
+        "Bố cục trên màn vừa đổi. Bỏ thay đổi để sửa bản mới.") : emptyGrid() ?
         t("Add at least one tile to the fine grid page to save.", "Thêm ít nhất một thẻ vào trang lưới mịn để lưu.") : problems().length ?
         t("Tiles overlap or run past the grid (red). Fix them to save.", "Thẻ chồng nhau hoặc tràn lưới (viền đỏ). Sửa lại để lưu.") :
         changed ? t("Unsaved changes", "Có thay đổi chưa lưu") :
-        t("In sync with the panel", "Đã đồng bộ với panel");
-      warn.textContent = this.tileIgnored ? t("Panel skipped: ", "Panel bỏ qua: ") + this.tileIgnored.join(", ") : this.tileSays || "";
+        t("In sync with the panel", "Đã đồng bộ với màn");
+      warn.textContent = this.tileIgnored ? t("Panel skipped: ", "Màn bỏ qua: ") + this.tileIgnored.join(", ") : this.tileSays || "";
       warn.hidden = !warn.textContent;
       undo.disabled = !editable() || !draft.undo.length;
       discard.hidden = !changed;
@@ -2438,13 +2454,21 @@ class LumioPanelCard extends HTMLElement {
     const arranged = () => current().find(tile => tile.id === this.arranging);
     const arrange = async item => {
       if (this.arranger?.isOpen || !editable()) return;
-      const grid = gridOf(this.tilePage), before = item.id, lang = isVi(hass()) ? 0 : 1;
+      const grid = gridOf(this.tilePage), before = item.id, lang = isVi(hass()) ? 0 : 1, look = core.parseWidget(before)?.form !== "energy_solar";
+      const places = [hass().devices?.[this.config.device_id], boards().find(([id]) => id === this.tilePage)?.[1]].map(part => part?.name_by_user || part?.name || part).filter(part => typeof part === "string");
       this.arranging = before;
-      let solar;
+      let solar, card;
       try {
-        solar = await import(new URL("lumio-energy-arranger.js?v=1", assetBase).href);
+        if (look) card = await import(new URL("lumio-card-arranger.js?v=2", assetBase).href);
+        else solar = await import(new URL("lumio-energy-arranger.js?v=3", assetBase).href);
       } catch (error) {
         console.error("Lumio tile editor", error);
+      }
+      if (card) {  // C-073: no part of the layout, so also with changes that are not saved
+        if (!this.isConnected || this.arranger?.isOpen) return;
+        this.arranger = card.arrangeCard({from: this, hass: hass(), lang, panel: this.config.device_id, name: [nameOf(before), ...places].join(" · "), tile: {...item}, grid, look: style().attributes.card_look,
+          closed: said => { this.arranger = null; if (said) says(said); }});
+        return;
       }
       if (!solar || !solar.canArrange(before)) {
         says(solar ? t("This tile was arranged by a newer version. Update the Lumio integration to change it here.", "Thẻ này được sắp bằng bản mới hơn. Cập nhật tiện ích Lumio để sửa ở đây.") :
@@ -2453,7 +2477,7 @@ class LumioPanelCard extends HTMLElement {
       }
       if (!this.isConnected || this.arranger?.isOpen) return;
       this.arranger = solar.arrangeSolar({from: this, hass: hass(), lang, panel: this.config.device_id, grid, sizes: SIZES, tile: {...item}, dirty,
-        name: [hass().devices?.[this.config.device_id], boards().find(([id]) => id === this.tilePage)?.[1]].map(part => part?.name_by_user || part?.name || part).filter(part => typeof part === "string").join(" · "),
+        name: places.join(" · "),
         others: () => current().map(tile => tile.id).filter(id => id !== before),
         apply: (id, w, h) => {
           const now = arranged();
@@ -2467,17 +2491,18 @@ class LumioPanelCard extends HTMLElement {
         closed: () => { this.arranger = null; }});
     };
     const widgetStyle = id => core.parseWidget(id)?.style;
-    // The link /lumio-screen/<panel>?card=energy_solar: to the page that has the tile, and straight into the dialog.
+    // The link /lumio-screen/<panel>?card=energy_solar, or ?card=light.living_room: to the page that has the tile, and straight into the dialog.
     const arrive = () => {
       if (!this.tileOpen || !core || !editable()) return;
-      const form = this.tileOpen, on = [this.tilePage, ...boards().map(([id]) => id)].find(id => (draft.pages[id] ?? style().attributes.pages?.[id] ?? []).some(tile => core.parseWidget(tile.id)?.form === form));
+      const form = this.tileOpen, is = tile => tile.id === form || core.parseWidget(tile.id)?.form === form, on = [this.tilePage, ...boards().map(([id]) => id)].find(id => (draft.pages[id] ?? style().attributes.pages?.[id] ?? []).some(is));
       this.tileOpen = null;
       if (!on) {
-        says(t("No page of this panel has the Solar tile yet. Add it first, then customize it.", "Màn này chưa có thẻ Điện mặt trời. Thêm thẻ vào một trang trước, rồi tùy chỉnh."));
+        says(form === "energy_solar" ? t("No page of this panel has the Solar tile yet. Add it first, then customize it.", "Màn này chưa có thẻ Điện mặt trời. Thêm thẻ vào một trang trước, rồi tùy chỉnh.") :
+          t("No page of this panel has this tile yet. Add it first, then customize it.", "Màn này chưa có thẻ đó. Thêm thẻ vào một trang trước, rồi tùy chỉnh."));
         return;
       }
       this.tilePage = on;
-      const item = current().find(tile => core.parseWidget(tile.id)?.form === form);
+      const item = current().find(is);
       this.tileSelected = item.id;
       draw(true);
       arrange(item);
@@ -2524,19 +2549,14 @@ class LumioPanelCard extends HTMLElement {
       if (houses.length > 1) radios(own.form === "day_count" ? t("Count down to", "Đếm tới ngày nào") : t("Choose a house", "Chọn kiểu nhà"), houses, choice => widget(choice.id).variant,
         choice => widget(choice.id).variant === widget(item.id).variant);
       if (kinds.some(choice => choice.style === "custom") && own.form === "energy_solar") {  // C-072
-        const open = element(styles, "button", t("Customize this tile", "Tùy chỉnh thẻ này"));
-        open.type = "button";
-        open.className = "earrange";
-        open.insertAdjacentHTML("afterbegin", '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7H10M14 7H20M4 17H8M12 17H20"/><circle cx="12" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>');
-        open.disabled = !editable();
-        open.onclick = () => arrange(item);
+        openButton(styles, item);
         element(styles, "span", t("Drag the numbers where you want them: battery level, voltage, current. Choose the house and how it looks.",
           "Kéo thả các ô số theo ý bạn: % pin, điện áp, dòng xả. Chọn ngôi nhà và chi tiết của nó.")).className = "hint";
       }
       if (!houses.some(choice => choice.fits)) {
         const standard = widget(own.form).style;
         element(styles, "span", t(`The panel shows ${standard} here: it does not have this style at this size.`,
-          `Panel đang vẽ ${standard}: máy không có kiểu này ở cỡ này.`)).className = "hint";
+          `Màn đang vẽ ${standard}: màn không có kiểu này ở cỡ này.`)).className = "hint";
       }
     };
     // The fine grid of the open page: switch and size, a board to drag tiles on, and the selected tile's display options.
@@ -2669,7 +2689,7 @@ class LumioPanelCard extends HTMLElement {
       const input = (attrs = {}) => Object.assign(document.createElement("input"), attrs);
       const select = (options) => {
         const node = document.createElement("select");
-        node.append(new Option(t("Panel default", "Mặc định panel"), ""), ...options.map(([value, text]) => new Option(text, String(value))));
+        node.append(new Option(t("Panel default", "Mặc định của màn"), ""), ...options.map(([value, text]) => new Option(text, String(value))));
         return node;
       };
       const number = (low, high) => control => control.value === "" ? "" : Math.min(high, Math.max(low, Math.round(Number(control.value)) || low));
@@ -2723,7 +2743,7 @@ class LumioPanelCard extends HTMLElement {
     const discard = element(bar, "button", t("Discard", "Bỏ thay đổi"));
     discard.type = "button";
     discard.onclick = () => { draft.pages = {}; draft.grids = {}; draft.undo = []; this.tileIgnored = null; draw(true); this.refresh(); };
-    const save = this.button(bar, t("Save to panel", "Lưu lên panel"), {admin: true,
+    const save = this.button(bar, t("Save to panel", "Lưu lên màn"), {admin: true,
       valid: () => known(style()) && Number.isSafeInteger(style().attributes.revision) && dirty() && !emptyGrid() && !problems().length,
       action: async () => {
         const pagesNow = {...(style().attributes.pages || {}), ...draft.pages};
@@ -2750,7 +2770,7 @@ class LumioPanelCard extends HTMLElement {
           // Both views save the whole layout: what is not saved here would come back as a conflict there.
           warn.hidden = false;
           warn.textContent = t("Save to the panel or discard your changes first, then choose devices.",
-            "Lưu lên panel hoặc bỏ thay đổi trước, rồi chọn thiết bị.");
+            "Lưu lên màn hoặc bỏ thay đổi trước, rồi chọn thiết bị.");
           (save.disabled ? discard : save).focus();
           return false;
         }
@@ -2798,7 +2818,7 @@ class LumioLayoutPreview extends HTMLElement {
       const root = this.shadowRoot;
       const css = document.createElement("link");
       css.rel = "stylesheet";
-      css.href = new URL("lumio-room.css?v=17", data.base).href;
+      css.href = new URL("lumio-room.css?v=18", data.base).href;
       const local = document.createElement("style");
       local.textContent = `:host{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;background:#0e1014}
         .pv{position:absolute;left:0;top:0;width:819.2px;height:460.8px;transform-origin:0 0;overflow:hidden;
@@ -2807,7 +2827,7 @@ class LumioLayoutPreview extends HTMLElement {
           background:#ffffff0d;border-right:1px solid #ffffff0f;color:#aeb6c2;font:500 10.5px/1.2 system-ui,sans-serif}
         .rail .logo{color:#ffb547;margin-bottom:12px} .rail .bs{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px} .rail .b{flex:none;width:64px;height:60px;display:grid;place-items:center;align-content:center;gap:4px;
           border-radius:16px;text-align:center;overflow:hidden} .rail .b span{max-width:62px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .rail .b.on{background:var(--rail-on,#d6dae0);color:var(--rail-ink,#14171d);font-weight:600} .rail .end{display:grid;justify-items:center;gap:14px}
+        .rail .b.on{background:var(--rail-on,#d6dae0);color:var(--rail-ink,#14171d);font-weight:500} .rail .end{display:grid;justify-items:center;gap:14px}
         .rail .mic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#1e222a;color:#d8dee6}
         .rail .set{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;color:#d8dee6}
         .pg .more{display:none}
@@ -2819,7 +2839,7 @@ class LumioLayoutPreview extends HTMLElement {
         .pg .tile{cursor:pointer;animation:none} .pg .tile *{pointer-events:none}
         .pg .tile.sel{box-shadow:inset 0 0 0 2px #ffb547}
         .pg .tile.sel::after{content:"";position:absolute;right:4px;top:50%;width:8px;height:40px;margin-top:-20px;border-radius:4px;background:#ffb547;z-index:3}
-        .box{display:flex;align-items:flex-end;font:600 13px system-ui;color:#f2f4f7}`;
+        .box{display:flex;align-items:flex-end;font:500 13px system-ui;color:#f2f4f7}`;
       this.stage = document.createElement("div");
       this.stage.className = "pv";
       this.stage.innerHTML = '<div class="wp" hidden></div><div class="rail" aria-hidden="true"></div><div class="title"></div><div class="vp"><div class="pg"></div></div>';
@@ -2834,7 +2854,7 @@ class LumioLayoutPreview extends HTMLElement {
       });
       root.append(css, local, this.stage);
       if (!tileModule) {
-        tileModule = import(new URL("lumio-room-tiles.js?v=20", data.base).href).catch(() => null);
+        tileModule = import(new URL("lumio-room-tiles.js?v=21", data.base).href).catch(() => null);
       }
       tileModule.then(module => { this.module = module; if (this.data) this.draw(); });
     }
@@ -3038,12 +3058,12 @@ class LumioPageCard extends HTMLElement {
 }
 class LumioHouseCard extends LumioPageCard {
   title = ["Không mở được trang Nhà", "The Home page did not load"];
-  load() { return import(new URL("lumio-house.js?v=11", assetBase).href); }
+  load() { return import(new URL("lumio-house.js?v=13", assetBase).href); }
   options() { return {fail: error => this.fail(error)}; }
 }
 class LumioPanelsCard extends LumioPageCard {
   title = ["Không mở được trang Màn Lumio", "The Lumio panels page did not load"];
-  load() { return import(new URL("lumio-panels.js?v=11", assetBase).href); }
+  load() { return import(new URL("lumio-panels.js?v=13", assetBase).href); }
   options() { return {fail: error => this.fail(error), addon: lumioUpdate}; }
 }
 // The page of one panel. On other dashboards people keep using lumio-panel-card, which this page takes its editors from.
@@ -3054,7 +3074,7 @@ class LumioScreenCard extends LumioPageCard {
     this.config = config;
     super.setConfig(config);
   }
-  load() { return import(new URL("lumio-screen.js?v=9", assetBase).href); }
+  load() { return import(new URL("lumio-screen.js?v=12", assetBase).href); }
   options() { return screenOptions(this, this.config.device_id, {go: arrival(this.config.device_id)}); }
 }
 // BUG-1207-142: the Lumio look is for Lumio dashboards only; the switch never touches HA's own theme settings.
@@ -3067,13 +3087,13 @@ const screenOptions = (card, panelId, more = {}) => ({fail: error => card.fail(e
   }}, ...more});
 class LumioGuideCard extends LumioPageCard {
   title = ["Không mở được trang Hướng dẫn", "The Guide page did not load"];
-  load() { return import(new URL("lumio-guide.js?v=6", assetBase).href); }
+  load() { return import(new URL("lumio-guide.js?v=8", assetBase).href); }
   options() { return {fail: error => this.fail(error)}; }
 }
 class LumioManageCard extends LumioPageCard {
   // Same words as load_fail and load_fail_d in lumio-manage-text.js, which may be the file that did not come.
   title = ["Không mở được trang Thiết bị", "The Devices page did not load"];
-  load() { return import(new URL("lumio-manage.js?v=13", assetBase).href); }
+  load() { return import(new URL("lumio-manage.js?v=15", assetBase).href); }
   options() { return {grid: {gridSpot, packTiles}, go: arrival("devices")}; }
 }
 

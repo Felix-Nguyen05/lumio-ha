@@ -68,6 +68,7 @@ CORE_CODES = {
     "1.1.1": 27010101,
     "1.2.0": 27010105,
     "1.2.1": 27010110,
+    "1.2.2": 27010302,
 }
 # PLAN-074 B4: one ROM channel per board (rom-<board> from the panel's "board"
 # state). The bare "rom" channel is never published: an old Core asking for it
@@ -103,8 +104,8 @@ PICTURES_WAITING = "pictures_waiting"
 ROM_NOTICE = {
     "vi": (
         "Có bản ROM mới",
-        "ROM {version} đã sẵn sàng. Khi tiện, mở Cài đặt › Cập nhật trên panel để "
-        "cài. Panel vẫn dùng bình thường.",
+        "ROM {version} đã sẵn sàng. Khi tiện, mở Cài đặt › Cập nhật trên màn Lumio để "
+        "cài. Màn vẫn dùng bình thường.",
     ),
     "en": (
         "New ROM available",
@@ -127,8 +128,8 @@ PACKS_DIR = "lumio_panel/packs"
 DASHBOARD_HINT = {
     "vi": (
         "Thêm trang Lumio",
-        f"Panel đã ghép xong. Bấm [Thêm trang Lumio vào thanh bên]"
-        f"({ADD_DASHBOARD_URL}) để quản lý panel và các phòng ở đó.",
+        f"Màn Lumio đã ghép xong. Bấm [Thêm trang Lumio vào thanh bên]"
+        f"({ADD_DASHBOARD_URL}) để quản lý màn và các phòng ở đó.",
     ),
     "en": (
         "Add the Lumio page",
@@ -138,7 +139,10 @@ DASHBOARD_HINT = {
 }
 
 # H-359: said once the panel has restored a settings backup (D-043 D).
-RESTORED_TITLE = {"vi": "Đã khôi phục cấu hình panel", "en": "Panel settings restored"}
+RESTORED_TITLE = {
+    "vi": "Đã khôi phục cấu hình màn Lumio",
+    "en": "Panel settings restored",
+}
 RESTORED = {
     "vi": "{name} đã khôi phục bản sao lưu.",
     "en": "{name} restored the backup.",

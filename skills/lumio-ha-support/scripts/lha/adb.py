@@ -219,6 +219,7 @@ class Cable:
         while True:
             rows = self.rows()
             ready = [serial for serial, state in rows if state == "device" and self._lumio(serial)]
+            ready = [serial for serial in ready if ":" not in serial] or ready  # address:port is a panel over Wi-Fi, often the same one
             if len(ready) > 1:
                 raise Problem("two_panels", t("Đang cắm hai màn Lumio. Hãy rút bớt, để lại đúng một màn cần xem.", "Two Lumio panels are plugged in. Unplug one and keep the one to look at."))
             if ready:

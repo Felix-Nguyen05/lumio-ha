@@ -135,6 +135,10 @@ def undo(ha: HA) -> dict:
         from . import solar
 
         solar.take_back(ha, data)
+    elif row["action"] == "tile":
+        from . import tile
+
+        tile.take_back(ha, data)
     elif row["action"] == "rooms":
         from . import arrange
 

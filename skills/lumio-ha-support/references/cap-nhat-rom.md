@@ -1,6 +1,6 @@
 # Cập nhật màn Lumio: ROM, ứng dụng, lỗi cập nhật
 
-Mở tệp này khi: có bản ROM mới, cập nhật thất bại, mã E1 tới E5, màn quay về bản cũ, khách hỏi màn đang chạy bản nào.
+Mở tệp này khi: có bản ROM mới, cập nhật thất bại, mã E1 tới E5, màn quay về bản cũ, khách hỏi màn đang chạy bản nào, hỏi về chương trình Beta, màn tự cài bản mới ban đêm.
 
 ## Ba thứ có số bản riêng
 
@@ -30,11 +30,11 @@ Từng đời máy đã thử tới đâu ghi ở trang phát hành của bản 
 | E2, E3 | Lỗi lúc khôi phục bản trước. Màn chạy không ổn thì nạp bằng cáp. |
 | E4 | Dở dang vì không đọc được bộ nhớ. Màn chạy không ổn thì nạp bằng cáp. |
 | E5 | Chưa cập nhật qua mạng được. Nạp bằng cáp một lần, sau đó như thường. |
-| Panel chưa có giờ đúng | Vừa mất điện. Nối Internet, màn tự thử lại đêm tới. |
-| Bản này cần ROM mới hơn trên panel | Nạp bằng cáp một lần. |
+| Màn Lumio chưa có giờ đúng | Vừa mất điện. Nối Internet, màn tự thử lại đêm tới. |
+| Bản này cần ROM mới hơn trên màn Lumio | Nạp bằng cáp một lần. |
 | Cũ hơn ROM đang cài | Màn từ chối lùi bản. Bình thường. |
 | Không xác định được đời máy | Cập nhật ứng dụng trên màn rồi thử lại. |
-| Chưa có bản ROM cho panel này | Chờ bản phát hành. Màn vẫn dùng bình thường. |
+| Chưa có bản ROM cho màn Lumio này | Chờ bản phát hành. Màn vẫn dùng bình thường. |
 | Hết thời gian chờ xác nhận | Chờ 10 phút, xem bản đang chạy trên màn trước khi bấm lại. |
 | Không đủ chỗ cho bản ROM Lumio mới | Giải phóng ổ của máy **Home Assistant**, 6 giờ sau nó tự tải. Màn cũng tự tải qua Internet được. |
 
@@ -42,10 +42,23 @@ Từng đời máy đã thử tới đâu ghi ở trang phát hành của bản 
 
 Màn tự bảo vệ: bản mới không cài được, không khởi động được, chạy không ổn hoặc mất liên kết thì về bản trước và **không cài lại bản đó**. Nhà vẫn dùng bình thường, chờ bản sau. Nên làm báo cáo gửi đội Lumio.
 
-## "App panel quá cũ để điều khiển"
+## "App Lumio trên màn quá cũ để điều khiển"
 
 Ứng dụng trên màn chỉ có tính năng cơ bản. Cập nhật ROM của màn.
 
 ## Kênh ổn định và Beta
 
 Cấu hình của màn › **Nguồn cập nhật**. Nhà đang ở thì để **ổn định**. Mục "vẫn dùng kênh cập nhật …": khởi động lại màn. Để trống ô token GitHub; khách không cần token.
+
+## Chương trình Beta
+
+Khác với mục Nguồn cập nhật ở trên. Trên màn: Cài đặt › **Máy và cập nhật** › **Chương trình Beta**. Tắt sẵn, khách tự bật sau khi đọc: bản Beta sẽ có nhiều lỗi, màn có thể treo hoặc phải nạp lại bằng cáp, và màn gửi toàn bộ nhật ký hệ thống (đã che mật khẩu, tên Wi-Fi) về Lumio. Màn duy nhất điều khiển khóa cửa hay báo động thì khuyên đừng bật. Đừng rủ khách tham gia.
+
+Từ Lumio 1.2.2, màn đang tham gia **tự cài ROM mới ban đêm**, cả bản Beta lẫn bản chính thức:
+
+- Màn báo trước số bản, giờ cài, điểm mới. Ba nút: **Đã hiểu**, **Để hôm khác** (bỏ đúng đêm đó, mai báo lại), **Cài ngay**.
+- Cài trong **Khung giờ tự cài** ở trang Cập nhật của màn; mục đó đang Tắt thì từ 2 giờ tới 5 giờ sáng. Chỉ khởi động lại khi mười phút không ai dùng, không gọi, không báo động.
+- Bản mới chạy không ổn thì màn tự về bản trước, báo cho khách và không tự cài lại bản đó.
+- Không muốn tự cài nữa: **Rời chương trình** ở cùng trang. Bản đang cài ở lại tới khi có bản chính thức mới hơn; Lumio xóa nhật ký của màn trong 24 giờ sau khi màn có mạng.
+
+Màn **không tham gia** thì vẫn phải có người bấm mới cập nhật ROM. Màn đã tham gia mà còn chạy 1.2.1 cũng phải tự bấm. Phần tự cài này mới kiểm trên máy tính, chưa thử trên màn thật.

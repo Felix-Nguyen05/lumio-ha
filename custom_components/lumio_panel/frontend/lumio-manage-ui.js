@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q4a: what every part of the Devices page shares: one App with the state of the page, and small DOM helpers.
-import {boards, defaultGroup, deviceTree, filterTree, onScreen, placement, rowNow, rowStatus} from "./lumio-manage-data.js?v=13";
-import {draftFor} from "./lumio-manage-draft.js?v=13";
-import {CARDS, PAGES, textsFor} from "./lumio-manage-text.js?v=6";
+import {boards, defaultGroup, deviceTree, filterTree, onScreen, placement, rowNow, rowStatus} from "./lumio-manage-data.js?v=14";
+import {draftFor} from "./lumio-manage-draft.js?v=14";
+import {CARDS, PAGES, textsFor} from "./lumio-manage-text.js?v=7";
 import {VoiceDoors} from "./lumio-manage-voice-data.js?v=1";
 import {panelNames, panelSelects, widgetTitle} from "./lumio-room-core.js?v=14";
-import {iconFor, isOn as stateIsOn, kindOf, statusText} from "./lumio-room-tiles.js?v=20";
-import {areaIcon, h, setAttr, setText} from "./lumio-dom.js?v=6";
+import {iconFor, isOn as stateIsOn, kindOf, statusText} from "./lumio-room-tiles.js?v=21";
+import {areaIcon, h, setAttr, setText} from "./lumio-dom.js?v=7";
 
-export {h, setAttr, setText, sync, icon, notice, openHa, setTone, fold, areaIcon} from "./lumio-dom.js?v=6";
+export {h, setAttr, setText, sync, icon, notice, openHa, setTone, fold, areaIcon} from "./lumio-dom.js?v=7";
 
 // ---- names ----
 
@@ -103,7 +103,7 @@ class App {
   parts = [];         // {el, update()}: every part of the page on screen
   voice = new VoiceDoors(message => this.hass.callWS(message), () => this.update());  // the doors voice may open, saved at once
   // Who does what is not up to the part that has the button. voice sheet: voice(). sheets: add(rowIds, itemIds?), remove(ids, name), say(text, {undo, action}),
-  // clear(page), diff(), save(). shell: showCard(id, page), pick(page), editor(page, form to arrange), covered(close), uncovered(close).
+  // clear(page), diff(), save(). preview: customize(id, page). shell: showCard(id, page), pick(page), editor(page, form to arrange), covered(close), uncovered(close).
   act = {};
   // Two fixed places for screen readers: the shell puts them in the page once, only their text changes (D-028 §6).
   live = {news: h("div.sr", {"aria-live": "polite"}), count: h("div.sr", {"aria-live": "polite"})};

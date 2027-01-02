@@ -2,14 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q7: where every part of the Devices page stands at each width (D-028 §2, §6), and what no part can do alone: what covers
 // what, where the focus goes, Esc, the browser's Back, places kept while scrolling, the strips on top.
-import {deviceDetail} from "./lumio-manage-detail.js?v=13";
-import {unsavedPanels} from "./lumio-manage-draft.js?v=13";
-import {filterMenus, filterSheet, filterSide, groupPicker, results, searchBox} from "./lumio-manage-filters.js?v=13";
-import {deviceList} from "./lumio-manage-list.js?v=13";
-import {panelPreview} from "./lumio-manage-preview.js?v=13";
-import {bottomBar, giveFocus, keepInside, sheets} from "./lumio-manage-sheets.js?v=13";
-import {h, icon, notice, openHa, rowName, setAttr, setText, setTone, sync} from "./lumio-manage-ui.js?v=13";
-import {voiceSheet} from "./lumio-manage-voice.js?v=12";
+import {deviceDetail} from "./lumio-manage-detail.js?v=14";
+import {unsavedPanels} from "./lumio-manage-draft.js?v=14";
+import {filterMenus, filterSheet, filterSide, groupPicker, results, searchBox} from "./lumio-manage-filters.js?v=14";
+import {deviceList} from "./lumio-manage-list.js?v=14";
+import {panelPreview} from "./lumio-manage-preview.js?v=15";
+import {bottomBar, giveFocus, keepInside, sheets} from "./lumio-manage-sheets.js?v=14";
+import {h, icon, notice, openHa, rowName, setAttr, setText, setTone, sync} from "./lumio-manage-ui.js?v=14";
+import {voiceSheet} from "./lumio-manage-voice.js?v=13";
 
 const PAIR = "/config/integrations/dashboard/add?domain=lumio_panel";
 const widthOf = px => px >= 1320 ? "wide" : px >= 1080 ? "mid" : px >= 700 ? "narrow" : "phone";
@@ -237,6 +237,7 @@ export function pageLayout(app, {base = "/lumio"} = {}) {
   watch.observe(el);
 
   return {el, destroy() {
+    preview.arranger?.close();
     watch.disconnect();
     clearTimeout(timer);
     window.removeEventListener("popstate", went);

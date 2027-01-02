@@ -9,7 +9,7 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import VERSION, arrange, cable, checks, consent, design, energy, fixes, login, pages, panel, report, solar, start, update, view, web
+from . import VERSION, arrange, cable, checks, consent, design, energy, fixes, login, pages, panel, report, solar, start, tile, update, view, web
 from .ask import ask
 from .core import Problem, blocked, connection, hide, load, running, save, set_lang, t
 from .find import find
@@ -30,7 +30,7 @@ def _review_job(job):
         job.set(state="done", result=told, say=told["say"])
 
 
-JOBS = {"login": login.job, "review": _review_job, "fix": fixes.job, "energy": energy.job, "design": design.job, "solar": solar.job, "rooms": arrange.job, "panel": panel.job, "cable": cable.job, "report": report.job}
+JOBS = {"login": login.job, "review": _review_job, "fix": fixes.job, "energy": energy.job, "design": design.job, "solar": solar.job, "tile": tile.job, "rooms": arrange.job, "panel": panel.job, "cable": cable.job, "report": report.job}
 
 
 def _find(a):
@@ -131,6 +131,22 @@ def _solar(a):
     view.once(a.where)
     save("solar-ask.json", {"parts": solar.parse(a.parts) if a.parts else [], "look": solar.parse_look(a.look) if a.look else {}, "panel": a.panel, "where": a.page, "volt": a.volt, "amp": a.amp})
     return web.start("solar", a.stay)
+
+
+def _tile(a):
+    """One tile of a panel, drawn by the panel. --plan: ideas of the assistant, as JSON."""
+    if a.status:
+        ha = running()
+        try:
+            return tile.status(ha, a.panel, a.tile)
+        finally:
+            ha.close()
+    if not a.tile:
+        raise Problem("no_tile", t("Cần --tile: tên thiết bị hoặc mã thẻ. Xem tile --status.", "--tile is needed: the name of the device or the id of the tile. See tile --status."))
+    plan = json.loads(sys.stdin.read() if a.plan == "-" else Path(a.plan).read_text(encoding="utf-8")) if a.plan else {}
+    view.once(a.where)
+    save("tile-ask.json", {"panel": a.panel, "tile": a.tile, "set": tile.parse(a.set), "plain": a.plain, "ideas": plan.get("ideas", [])})
+    return web.start("tile", a.stay)
 
 
 def _rooms(a):
@@ -271,6 +287,14 @@ def main() -> int:
     q.add_argument("--page", help="name of the page, when several have a Solar tile")
     q.add_argument("--volt", metavar="SENSOR", help="the battery voltage sensor the customer confirmed")
     q.add_argument("--amp", metavar="SENSOR", help="the battery current sensor the customer confirmed")
+    q.add_argument("--stay", action="store_true")
+    q = add("tile", _tile, "change one tile of a panel: controls, what it shows, picture, name, colour; the panel draws it, a page with Agree and Decline opens first", sketch=True)
+    q.add_argument("--status", action="store_true", help="only tell which tiles there are and what each kind can be asked for")
+    q.add_argument("--tile", help="name of the device (with its room if needed) or the id of the tile, such as climate.living or clock")
+    q.add_argument("--panel", help="name of the panel, when there are several")
+    q.add_argument("--set", nargs="*", default=[], metavar="FIELD=VALUE", help="what the customer asked for, already on the page: " + ",".join(tile.FIELDS))
+    q.add_argument("--plain", action="store_true", help="start from how Lumio has it")
+    q.add_argument("--plan", help='JSON file (or -): {"ideas": [{"name": "…", "why": "…", "look": {"rows": ["target"]}}]}')
     q.add_argument("--stay", action="store_true")
     q = add("design", _design, "sketch the dashboard room by room and let the customer choose", sketch=True)
     q.add_argument("--look", action="store_true", help="only tell the rooms, devices and how each room is used")

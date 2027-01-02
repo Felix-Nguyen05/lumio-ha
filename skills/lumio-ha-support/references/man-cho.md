@@ -38,10 +38,10 @@ Mục **Sáng và đêm**: đèn nền ban ngày 5 tới 40 %, ban đêm chọn 
 
 | Báo gì | Làm gì |
 |---|---|
-| Màn chờ trên panel vừa đổi | Bấm Tải lại rồi sửa lại. |
-| Panel đã có 24 ảnh | Xóa bớt một ảnh. |
+| Màn chờ vừa được đổi ngay trên màn | Bấm Tải lại rồi sửa lại. |
+| Màn đã có 24 ảnh | Xóa bớt một ảnh. |
 | Ảnh quá lớn, không được hỗ trợ | Đổi sang JPEG nhỏ hơn 15 MB. |
-| Panel hết chỗ chứa ảnh | Xóa bớt ảnh. |
+| Màn hết chỗ chứa ảnh | Xóa bớt ảnh. |
 
 ## Đổi màn chờ theo lúc
 

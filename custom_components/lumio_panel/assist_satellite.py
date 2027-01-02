@@ -109,6 +109,12 @@ class LumioAssistant(LumioEntity, AssistSatelliteEntity):
             )
 
     @callback
+    def async_show(self, state: str) -> None:
+        """What it does in a conversation with Gemini Live (C-076)."""
+        self._clear()
+        self._set_state(AssistSatelliteState(state))
+
+    @callback
     def _rest(self, _now: datetime | None = None) -> None:
         self._clear()
         if self.state != AssistSatelliteState.IDLE:

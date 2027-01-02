@@ -79,12 +79,15 @@ ACCESS = {
             "allow_edit",
             "camera",
             "camera_fps",
+            "camera_light",
+            "camera_light_level",
             "camera_mode",
             "default_page",
             "flip_180",
             "layout",
             "layout_density",
             "layout_style",
+            "live",  # C-076, once somebody has agreed to it
             "notify_critical",  # sounds an alarm
             "rail_mic",
             "rail_motion",

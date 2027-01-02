@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Smoke, gas, carbon monoxide and water until somebody knows (C-061): the alerts on the Home page, and on the Lumio panels page
-// what an administrator chooses for them. Home Assistant keeps the alerts; a press here ends the sound on every panel.
-import {h, icon} from "./lumio-dom.js?v=6";
-import {shot} from "./lumio-help.js?v=3";
-import {fold, line} from "./lumio-page.js?v=10";
+// what an administrator chooses for them. Home Assistant keeps the alerts; a press here ends the sound on every panel. A call for
+// help from a panel (C-071) is one of them: no sensor says when it is over, only a person does.
+import {h, icon} from "./lumio-dom.js?v=7";
+import {shot} from "./lumio-help.js?v=4";
+import {fold, line} from "./lumio-page.js?v=12";
 
 const COMMAND = "lumio_panel/hazard/", AGAIN = 10000;  // ms: Home Assistant may still be starting
-const ICONS = {smoke: "sensor_smoke_alarm", gas: "sensor_gas_alarm", carbon_monoxide: "sensor_gas_alarm", moisture: "sensor_leak_alarm", test: "sys_bell"};
+const ICONS = {smoke: "sensor_smoke_alarm", gas: "sensor_gas_alarm", carbon_monoxide: "sensor_gas_alarm", moisture: "sensor_leak_alarm", help: "ui_warning", test: "sys_bell"};
 const loud = alert => !alert.cleared && !alert.known_at;
 /** What was on before Lumio watched is no alert to answer; the page shows it as it shows an open door. */
 const told = alert => alert.known_by || !alert.known_at;
@@ -50,16 +51,18 @@ export class Alerts {
   #text(alert) {
     const {page} = this, {t} = page, at = key => page.moment(alert[key] * 1000);
     if (loud(alert)) return alert.kind === "test" ? t("h_test_on") : [`${t("h_since", alert.name, at("at"))}.`, t("h_do_" + alert.kind)].join(" ");
-    return [alert.cleared && t("h_over", at("cleared")), alert.known_at ? t("h_by", alert.known_by, at("known_at")) : t("h_nobody"), !alert.cleared && t("h_still")].filter(Boolean).join(". ") + ".";
+    return [alert.cleared && alert.kind !== "help" && t("h_over", at("cleared")), alert.known_at ? t("h_by", alert.known_by, at("known_at")) : t("h_nobody"), !alert.cleared && t("h_still")].filter(Boolean).join(". ") + ".";
   }
   /** One line for each, those that sound first. */
   lines() {
     const {t} = this.page, order = alert => loud(alert) ? 0 : alert.known_at ? 2 : 1;
     const rows = [...this.list].sort((a, b) => order(a) - order(b) || b.at - a.at), open = rows.filter(alert => !alert.known_at);
-    return [...rows.map(alert => line(loud(alert) ? "alarm" : "warn", ICONS[alert.kind], this.title(alert), this.#text(alert),
+    return [...rows.map(alert => alert.known_at && !alert.entity_id ? this.#known(alert) : line(loud(alert) ? "alarm" : "warn", ICONS[alert.kind], this.title(alert), this.#text(alert),
       alert.known_at ? {"data-a": "info", "data-id": alert.entity_id, "data-k": "h" + alert.id} : {"data-a": "h_know", "data-id": alert.id, "data-k": "h" + alert.id}, !alert.known_at && t("h_know"))),
     open.length > 1 && h("button.more", {"data-a": "h_know", "data-k": "h_all"}, t("h_know_all"))].filter(Boolean);
   }
+  /** There is no sensor to look at. */
+  #known(alert) { return h("div.item.warn", {"data-k": "h" + alert.id}, h("span.pic", {}, icon(ICONS[alert.kind])), h("span.what", {}, h("b", {}, this.title(alert)), h("small", {}, this.#text(alert)))); }
   section() {
     const lines = this.lines();
     return lines.length > 0 && h("section.look", {"data-k": "hazards", role: "alert"}, h("h2", {}, this.page.t("h_now")), h("div.items", {}, lines));
@@ -110,8 +113,8 @@ export class HazardSettings extends Alerts {
     return h("section", {"data-k": "hazard"}, h("h2", {}, t("h_title")), h("div.items", {},
       this.lines(),
       h("div.item", {"data-k": "h_on"}, h("span.pic", {}, icon("sensor_smoke_alarm")), h("span.what", {}, h("b", {}, t("h_on")), h("small", {}, t(on ? "h_on_d" : "h_off_d"))), toggle("h_on", "", on, t("h_on"))),
-      on && [...this.#sensors(sensors), ...this.#phones(phones), ...this.#panels(panels), ...this.#past(past),
-        line("note", "sys_volume_high", t("h_test"), t("h_test_d"), {"data-a": "h_test", "data-k": "h_test"}, t("h_test_go"))]));
+      on && this.#sensors(sensors), this.#phones(phones), on && this.#panels(panels), this.#past(past),
+      on && line("note", "sys_volume_high", t("h_test"), t("h_test_d"), {"data-a": "h_test", "data-k": "h_test"}, t("h_test_go"))));
   }
 
   #list(key, name, title, text, rows, note) {

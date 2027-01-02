@@ -210,6 +210,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         import_module, ".voice_guard", __package__
     )
     voice_guard.async_setup(hass)
+    live = await hass.async_add_import_executor_job(import_module, ".live", __package__)
+    await live.async_setup(hass)
     await _async_install_yaml(hass)
     http = await hass.async_add_import_executor_job(import_module, ".http", __package__)
     http.register(hass)
@@ -233,14 +235,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         import_module, ".energy_roles", __package__
     )
     await energy_roles.async_setup(hass)
-    energy_card = await hass.async_add_import_executor_job(
-        import_module, ".energy_card", __package__
-    )
-    energy_card.async_setup(hass)
-    packs = await hass.async_add_import_executor_job(
-        import_module, ".packs", __package__
-    )
-    packs.async_setup(hass)
+    for name in (".energy_card", ".card_draw", ".packs"):
+        module = await hass.async_add_import_executor_job(
+            import_module, name, __package__
+        )
+        module.async_setup(hass)
     home_rule = await hass.async_add_import_executor_job(
         import_module, ".home_rule", __package__
     )

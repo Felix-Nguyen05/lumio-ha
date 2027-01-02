@@ -241,6 +241,9 @@ export const TAP = {
   tap: ["Chạm để mở toàn màn hình", "Tap to open full screen"],
   tap_on: ["Tắt thì chỉ các nút trên thẻ nhận chạm. Áp dụng ngay, ở mọi trang.", "Off: only the buttons on the card take a tap. Applies at once, on every page."],
   tap_off: ["Chỉ các nút trên thẻ nhận chạm. Áp dụng ngay, ở mọi trang.", "Only the buttons on the card take a tap. Applies at once, on every page."],
+  // plugs and switches: an older app leaves the card alone
+  tap_on_switch: ["Tắt thì chạm thẻ là bật tắt thiết bị, cần ứng dụng Lumio 1.2.2. Áp dụng ngay, ở mọi trang.", "Off: a tap turns the device on or off, with Lumio app 1.2.2. Applies at once, on every page."],
+  tap_off_switch: ["Chạm thẻ là bật tắt thiết bị, cần ứng dụng Lumio 1.2.2. Áp dụng ngay, ở mọi trang.", "A tap turns the device on or off, with Lumio app 1.2.2. Applies at once, on every page."],
   tap_fail: ["Chưa đổi được cho thẻ này. Hãy thử lại.", "This card could not be changed. Try again."],
   // C-072, as in lumio-panel.js
   arrange: ["Tùy chỉnh thẻ này", "Customize this tile"],

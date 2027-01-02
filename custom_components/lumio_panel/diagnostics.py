@@ -8,7 +8,7 @@ from typing import Any
 from homeassistant.components.diagnostics import REDACTED, async_redact_data
 from homeassistant.core import HomeAssistant
 
-from . import inverter, self_test
+from . import inverter, panel_battery, self_test
 from .analytics import DATA_KEY as ANALYTICS
 from .const import (
     APP_ID,
@@ -152,6 +152,11 @@ async def async_get_config_entry_diagnostics(
             result["state"] = {key: public_value(value) for key, value in state.items()}
             if tested := data.get(self_test.STATE):  # C-062: marks and measurements
                 result["state"][self_test.STATE] = tested
+            if battery := data.get(panel_battery.STATE):  # C-074: a word and a number
+                result["state"][panel_battery.STATE] = {
+                    "state": panel_battery.charge(data),
+                    "percent": battery.get("percent"),
+                }
             if solar := data.get(inverter.STATE):
                 # C-068: how each runs and which numbers it gives, not how much.
                 result["state"][inverter.STATE] = [

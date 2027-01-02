@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Maintenance of the panels (C-046), for the Lumio panels page and the page of one panel. page: a Page, panel: one of panels(hass).
-import {h} from "./lumio-dom.js?v=6";
-import {shot} from "./lumio-help.js?v=3";
+import {h} from "./lumio-dom.js?v=7";
+import {shot} from "./lumio-help.js?v=4";
 
 const TIMES = [0, 30, 60, 120, 240];  // minutes it may take, 0: not said
 

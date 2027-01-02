@@ -4,6 +4,30 @@ This file records user-facing changes to Lumio Panel for Home Assistant. It foll
 
 ## [Unreleased]
 
+## [0.10.0] - 2027-01-03
+
+### Added
+
+- **A button on the panel to call for help.** Hold the red button for 2 seconds: the other panels sound and the phones are told again and again, until somebody presses I know. Whoever called sees how many panels and phones the call was sent to, and who has answered; when nobody could be told, that panel itself sounds. The button is off at first; turn it on at each panel under Settings › Connections › Calls and help. It only tells your family and does not call the emergency services. Needs Lumio Panel 1.2.2.
+- **Customize any tile, not only the Solar one.** On the Devices page, open a device or touch a card in the column *On the panel*, then press *Customize this tile*: choose which rows of buttons an air conditioner, a light or a fan shows and drag them into order, hide the parts you do not need, give a switch the picture of what is plugged into it, and set a name and a color for this panel only. The panel itself draws the tile you see while you choose, and *Done* changes it at once. It works on a computer, on a phone and on the panel. A tile with an alarm always shows everything. Needs Lumio Panel app 1.2.2. In automations use the action **Customize cards** (`lumio_panel.set_card_look`).
+- **Brightness of the panel's camera: Auto or Manual.** On Auto the camera takes in more light when the room is dark, so it notices who comes near more easily; on Manual you choose one of five levels. Change it on the page of the panel, under Display › Camera and sensor, or on the panel itself; both always show the same. The camera has no infrared light, so in complete darkness it sees nothing. Needs the Lumio Panel app 1.2.2; the level Brightest also needs ROM 1.2.2.
+- **Battery level and charging state of a panel that still has its battery.** Turn on *Show the panel battery* at the panel, under Settings › Panel and updates › Power and heat, and Home Assistant has the battery percentage, the battery status (charging, full, plugged in but not charging, on battery) and a charging sensor, also for automations. The Lumio panels page and the page of each panel show it too. Turn it off at the panel and these sensors leave Home Assistant; Home Assistant cannot turn it on, because that takes reading the fire warning and entering the PIN at the panel. Leave it off where a power circuit replaced the battery: the level would be wrong. Needs Lumio Panel app 1.2.2.
+- **Live conversation with Gemini Live.** The assistant has a second way to talk: back and forth as on a telephone, with answers almost at once; touch the screen to interrupt it. It still turns on lights and plays music. One switch changes the way, on the page of the panel, in the settings of the panel and in its pull-down; change it in one place and the others follow. It can have a voice of its own out of 30, or follow that of the assistant. Off at first. The first time it is turned on it says that your speech goes to Google, that it is charged to your Google key and that it is only for people aged 18 or over. A conversation lasts 5 minutes at most, and the whole home has 30 minutes a day; when Google cannot be reached the standard assistant answers. Not yet tried in many homes. Needs Lumio Panel app 1.2.2.
+- **Type a wake phrase of your own,** when Home Assistant has the Alkove engine through Wyoming. Without it you pick one from the list as before.
+
+### Changed
+
+- **Tapping a plug or switch card on the panel now turns it on or off,** instead of opening a full screen page. To have it open as before, turn that on for the whole group on the page of the panel, under Appearance › Main screen, or for single cards on the Devices page; a good idea for a fridge, a router or anything that must not go off by mistake. A switch named after a gate or a roller door still asks you to hold its button for a second. Needs Lumio Panel app 1.2.2.
+- **The Lumio pages have the letters of the panel.** The Home, Rooms, Lumio panels and Devices pages use Be Vietnam Pro, which comes with the integration and is loaded from your own Home Assistant. Cards you put on a dashboard of your own keep the letters of Home Assistant. The logo of the integration is the one of the current Lumio brand.
+- **On a phone the buttons under "To do" no longer squeeze the words beside them.**
+
+### Fixed
+
+- **Restarting the whole panel from Home Assistant now works.** The *Reboot panel* button and the action `lumio_panel.reboot` were there before, but every panel answered that it could not. The panel is back in about a minute. It refuses, and says why, in the first 5 minutes after a start, while an update is being installed and during an alarm, so an automation cannot keep a panel restarting. Needs the Lumio Panel app 1.2.2 on the panel; for an older one the button is unavailable.
+- **The picture from the camera of the panel is upright and wider than high.** It used to be upside down. With *Flip screen 180°* on, the picture turns too. If you turned this picture in Double Take, CompreFace or a dashboard card, take that turn out again. Needs the Lumio Panel app 1.2.2 on the panel.
+- **The speaker of a panel stays "playing" for as long as the music plays.** It used to turn idle after two minutes of any longer track.
+- **Music that goes on after an announcement shows as playing.** Home Assistant used to show the speaker as idle from there on. Needs the Lumio Panel app 1.2.2 on the panel.
+
 ## [0.9.0] - 2027-01-01
 
 ### Added

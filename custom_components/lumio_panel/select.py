@@ -32,6 +32,8 @@ _OPTIONS = {
     "layout": "layouts",
     "screensaver_theme": "screensaver_themes",
     "camera_mode": "camera_modes",
+    "camera_light": "camera_lights",
+    "camera_light_level": "camera_light_levels",
 }
 
 
@@ -122,6 +124,7 @@ class LumioLayoutSelect(LumioControlEntity, SelectEntity):
             "widgets",
             "home_auto",
             "card_tap",
+            "card_look",
         }
     )
 
@@ -172,6 +175,8 @@ class LumioLayoutSelect(LumioControlEntity, SelectEntity):
                 attrs["widgets"] = hello.widgets
             if "card_tap" in self.coordinator.data:  # C-053
                 attrs["card_tap"] = self.coordinator.data["card_tap"]
+            if "card_look" in self.coordinator.data:  # C-073
+                attrs["card_look"] = self.coordinator.data["card_look"]
             if is_automatic(self.hass, self.coordinator.config_entry, layout):  # C-044
                 attrs["home_auto"] = True
             return attrs

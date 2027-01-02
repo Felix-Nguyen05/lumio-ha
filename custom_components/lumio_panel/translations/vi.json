@@ -3,60 +3,60 @@
     "flow_title": "{name}",
     "step": {
       "user": {
-        "title": "Bước 1/2 · Chọn panel Lumio",
-        "description": "Chọn panel được tìm thấy trong mạng, hoặc để trống và nhập địa chỉ của panel. Trên panel mở `Cài đặt › Kết nối › Ghép nối với Home Assistant`: địa chỉ và cổng nằm ở số **2** trong ảnh.\n\n![Trang ghép nối trên panel: số 1 là mã ghép nối, số 2 là địa chỉ và cổng]({help}pair-code-vi.webp)",
+        "title": "Bước 1/2 · Chọn màn Lumio",
+        "description": "Chọn màn được tìm thấy trong mạng, hoặc để trống và nhập địa chỉ của màn. Trên màn mở `Cài đặt › Kết nối › Ghép nối với Home Assistant`: địa chỉ và cổng nằm ở số **2** trong ảnh.\n\n![Trang ghép nối trên màn: số 1 là mã ghép nối, số 2 là địa chỉ và cổng]({help}pair-code-vi.webp)",
         "data": {
-          "panel": "Panel đã phát hiện",
-          "host": "Địa chỉ panel",
+          "panel": "Màn đã tìm thấy",
+          "host": "Địa chỉ của màn",
           "port": "Cổng"
         },
         "data_description": {
-          "panel": "Chọn panel được tìm thấy tự động. Không chọn thì tự nhập địa chỉ.",
-          "host": "Địa chỉ IP hoặc tên máy của panel. Ví dụ 192.0.2.57.",
-          "port": "Mặc định 8766, chỉ đổi nếu đã đổi trên panel."
+          "panel": "Chọn màn được tìm thấy tự động. Không chọn thì tự nhập địa chỉ.",
+          "host": "Địa chỉ IP hoặc tên máy của màn. Ví dụ 192.0.2.57.",
+          "port": "Mặc định 8766, chỉ đổi nếu đã đổi trên màn."
         }
       },
       "pair": {
         "title": "Bước 2/2 · Nhập mã ghép nối",
-        "description": "Đã phát hiện {name}. Nhập mã 6 số đang hiện trên panel, ở số **1** trong ảnh. Panel không hiện mã thì mở `Cài đặt › Kết nối › Ghép nối với Home Assistant` trên panel.\n\n![Trang ghép nối trên panel: số 1 là mã ghép nối]({help}pair-code-vi.webp)",
+        "description": "Đã phát hiện {name}. Nhập mã 6 số đang hiện trên màn Lumio, ở số **1** trong ảnh. Màn không hiện mã thì mở `Cài đặt › Kết nối › Ghép nối với Home Assistant` trên màn.\n\n![Trang ghép nối trên màn: số 1 là mã ghép nối]({help}pair-code-vi.webp)",
         "data": {
           "code": "Mã ghép nối 6 chữ số",
-          "token": "Khóa panel được cấp ngoài băng"
+          "token": "Khóa của màn được cấp ngoài băng"
         },
         "data_description": {
-          "code": "Mã 6 số hiển thị trên panel. Mã hết hạn sau ít phút.",
-          "token": "Chỉ dùng nếu panel đã được cấp khóa trước. Để trống khi dùng mã."
+          "code": "Mã 6 số hiển thị trên màn. Mã hết hạn sau ít phút.",
+          "token": "Chỉ dùng nếu màn đã được cấp khóa trước. Để trống khi dùng mã."
         }
       },
       "reauth_confirm": {
         "title": "Ghép nối lại",
-        "description": "Kiểm tra danh tính của {name}. Trên panel mở `Cài đặt › Kết nối › Ghép nối với Home Assistant` rồi nhập mã 6 số mới, ở số **1** trong ảnh.\n\n![Trang ghép nối trên panel: số 1 là mã ghép nối]({help}pair-code-vi.webp)",
+        "description": "Kiểm tra danh tính của {name}. Trên màn Lumio mở `Cài đặt › Kết nối › Ghép nối với Home Assistant` rồi nhập mã 6 số mới, ở số **1** trong ảnh.\n\n![Trang ghép nối trên màn: số 1 là mã ghép nối]({help}pair-code-vi.webp)",
         "data": {
           "code": "Mã ghép nối 6 chữ số",
-          "token": "Khóa panel được cấp ngoài băng"
+          "token": "Khóa của màn được cấp ngoài băng"
         },
         "data_description": {
-          "code": "Mã 6 số hiển thị trên panel. Mã hết hạn sau ít phút.",
-          "token": "Chỉ dùng nếu panel đã được cấp khóa trước. Để trống khi dùng mã."
+          "code": "Mã 6 số hiển thị trên màn. Mã hết hạn sau ít phút.",
+          "token": "Chỉ dùng nếu màn đã được cấp khóa trước. Để trống khi dùng mã."
         }
       },
       "reconfigure": {
-        "title": "Đổi địa chỉ panel",
-        "description": "Nhập địa chỉ mới của {name}. Trên panel mở `Cài đặt › Máy và cập nhật › Thông tin máy`; panel cũ hơn bản 1.2.0 thì mở `Cài đặt › Thông tin máy`. Chỉ nhận đúng panel đã ghép nối nên không cần mã ghép mới.\n\n![Trang Thông tin máy trên panel: số 3 là địa chỉ IP]({help}address-vi.webp)",
+        "title": "Đổi địa chỉ màn Lumio",
+        "description": "Nhập địa chỉ mới của {name}. Trên màn mở `Cài đặt › Máy và cập nhật › Thông tin máy`; màn cũ hơn bản 1.2.0 thì mở `Cài đặt › Thông tin máy`. Chỉ nhận đúng màn đã ghép nối nên không cần mã ghép mới.\n\n![Trang Thông tin máy trên màn: số 3 là địa chỉ IP]({help}address-vi.webp)",
         "data": {
-          "host": "Địa chỉ panel",
+          "host": "Địa chỉ của màn",
           "port": "Cổng"
         },
         "data_description": {
-          "host": "Địa chỉ IP hoặc tên máy của panel. Ví dụ 192.0.2.57.",
-          "port": "Mặc định 8766, chỉ đổi nếu đã đổi trên panel."
+          "host": "Địa chỉ IP hoặc tên máy của màn. Ví dụ 192.0.2.57.",
+          "port": "Mặc định 8766, chỉ đổi nếu đã đổi trên màn."
         }
       },
       "replace": {
-        "title": "Panel mới hay thay cho panel cũ?",
-        "description": "Đã ghép {name}. Nếu panel này từng được ghép ở đây rồi nạp lại hoặc đặt lại, hãy chọn panel cũ: dòng có địa chỉ trong ngoặc. Panel sẽ dùng lại entity ID cũ và nhận lại cài đặt. Chỉ chọn **Panel mới** khi panel này chưa từng ghép ở đây.",
+        "title": "Màn mới hay thay cho màn cũ?",
+        "description": "Đã ghép {name}. Nếu màn Lumio này từng được ghép ở đây rồi nạp lại hoặc đặt lại, hãy chọn màn cũ: dòng có địa chỉ trong ngoặc. Màn sẽ dùng lại entity ID cũ và nhận lại cài đặt. Chỉ chọn **Màn mới** khi màn này chưa từng ghép ở đây.",
         "data": {
-          "replace": "Panel này là",
+          "replace": "Màn này là",
           "restore": "Khôi phục cài đặt và cách sắp xếp thẻ của máy cũ"
         },
         "data_description": {
@@ -90,36 +90,36 @@
       }
     },
     "error": {
-      "rate_limited": "Vui lòng chờ 30 giây rồi nhập mã mới đang hiển thị trên panel.",
-      "cannot_connect": "Không thể kết nối đến panel. Kiểm tra địa chỉ và kết nối mạng.",
-      "invalid_code": "Mã ghép nối sai. Nhập mã đang hiển thị trên panel.",
-      "too_many_attempts": "Đã thử sai quá nhiều lần. Nhập mã mới trên panel.",
-      "pairing_closed": "Mở mục Ghép nối với Home Assistant trên panel rồi thử lại.",
-      "invalid_auth": "Panel không chấp nhận khóa. Kiểm tra khóa được cấp cho panel.",
-      "unsupported_api": "Phiên bản Lumio Link của panel chưa được hỗ trợ.",
-      "unknown": "Đã xảy ra lỗi khi kết nối với panel.",
-      "wrong_device": "Địa chỉ này là một panel khác. Nhập địa chỉ hiện trên panel đã ghép ở \"Cài đặt › Máy và cập nhật › Thông tin máy\".",
-      "panel_reflashed": "Panel ở địa chỉ này không còn khớp với mục đang ghép, thường vì panel vừa được cài lại. Hãy đóng ô này, bấm \"Thêm\" ở thẻ Lumio Panel vừa được phát hiện, rồi chọn panel cũ khi được hỏi.",
+      "rate_limited": "Vui lòng chờ 30 giây rồi nhập mã mới đang hiển thị trên màn.",
+      "cannot_connect": "Không thể kết nối đến màn. Kiểm tra địa chỉ và kết nối mạng.",
+      "invalid_code": "Mã ghép nối sai. Nhập mã đang hiển thị trên màn.",
+      "too_many_attempts": "Đã thử sai quá nhiều lần. Nhập mã mới trên màn.",
+      "pairing_closed": "Mở mục Ghép nối với Home Assistant trên màn rồi thử lại.",
+      "invalid_auth": "Màn không chấp nhận khóa. Kiểm tra khóa được cấp cho màn.",
+      "unsupported_api": "Phiên bản Lumio Link của màn chưa được hỗ trợ.",
+      "unknown": "Đã xảy ra lỗi khi kết nối với màn.",
+      "wrong_device": "Địa chỉ này là một màn khác. Nhập địa chỉ hiện trên màn đã ghép ở \"Cài đặt › Máy và cập nhật › Thông tin máy\".",
+      "panel_reflashed": "Màn ở địa chỉ này không còn khớp với mục đang ghép, thường vì màn vừa được cài lại. Hãy đóng ô này, bấm \"Thêm\" ở thẻ Lumio Panel vừa được phát hiện, rồi chọn màn cũ khi được hỏi.",
       "tuya_library": "Chưa tải được thư viện của Tuya. Kiểm tra internet của Home Assistant rồi thử lại.",
       "tuya_refused": "Tuya không nhận. Kiểm tra User Code và internet của Home Assistant rồi thử lại.",
       "tuya_not_scanned": "Tuya chưa báo đã quét. Hãy quét mã mới này, bấm xác nhận trong app, rồi bấm Gửi."
     },
     "abort": {
-      "already_configured": "Panel này đã được thêm.",
-      "reauth_successful": "Đã ghép nối lại với panel.",
-      "already_in_progress": "Đang ghép nối với panel này.",
-      "cannot_connect": "Không thể kết nối đến panel. Kiểm tra địa chỉ và kết nối mạng.",
-      "unsupported_api": "Phiên bản Lumio Link của panel chưa được hỗ trợ.",
-      "unknown": "Đã xảy ra lỗi khi kết nối với panel.",
-      "reconfigure_successful": "Đã cập nhật địa chỉ panel. Lumio sẽ tự kết nối lại.",
-      "panel_replaced": "Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên.",
-      "panel_replaced_voice": "Panel đã dùng lại cấu hình cũ. Entity ID giữ nguyên. Mở cửa bằng giọng nói đã được tắt. Muốn dùng lại, mở **Lumio** ở thanh bên rồi bấm **Giọng nói**.",
+      "already_configured": "Màn Lumio này đã được thêm.",
+      "reauth_successful": "Đã ghép nối lại với màn Lumio.",
+      "already_in_progress": "Đang ghép nối với màn Lumio này.",
+      "cannot_connect": "Không thể kết nối đến màn Lumio. Kiểm tra địa chỉ và kết nối mạng.",
+      "unsupported_api": "Phiên bản Lumio Link trên màn Lumio này chưa được hỗ trợ.",
+      "unknown": "Đã xảy ra lỗi khi kết nối với màn Lumio.",
+      "reconfigure_successful": "Đã cập nhật địa chỉ của màn Lumio. Màn sẽ tự kết nối lại.",
+      "panel_replaced": "Màn Lumio đã dùng lại cấu hình cũ. Entity ID giữ nguyên.",
+      "panel_replaced_voice": "Màn Lumio đã dùng lại cấu hình cũ. Entity ID giữ nguyên. Mở cửa bằng giọng nói đã được tắt. Muốn dùng lại, mở **Lumio** ở thanh bên rồi bấm **Giọng nói**.",
       "tuya_other": "Đây là tài khoản Tuya khác. Hãy quét bằng đúng tài khoản đã thêm.",
       "tuya_none": "Tài khoản này chưa có thiết bị nào Lumio chạy được trong mạng nhà.",
       "tuya_read_again": "Đã đọc lại thiết bị từ tài khoản Tuya."
     },
     "create_entry": {
-      "default": "Đã ghép panel. [Thêm trang Lumio vào thanh bên]({dashboards_url}) để quản lý máy và các phòng ở đó.\n\nMuốn cài trợ lý giọng nói, mở phần cấu hình của panel này, chọn **Cài nhanh và kiểm tra**."
+      "default": "Đã ghép màn Lumio. [Thêm trang Lumio vào thanh bên]({dashboards_url}) để quản lý máy và các phòng ở đó.\n\nMuốn cài trợ lý giọng nói, mở phần cấu hình của màn này, chọn **Cài nhanh và kiểm tra**."
     },
     "progress": {
       "tuya_read": "Đang đọc thiết bị từ tài khoản Tuya và tìm chúng trong mạng nhà. Nhà nhiều thiết bị có thể mất khoảng một phút."
@@ -140,7 +140,7 @@
         }
       },
       "init": {
-        "title": "Tùy chọn panel",
+        "title": "Tùy chọn của màn Lumio",
         "description": "Lumio không tự tạo dashboard. [Thêm trang Lumio vào thanh bên]({dashboards_url}) để quản lý máy và các phòng ở đó.",
         "menu_options": {
           "setup": "Cài nhanh và kiểm tra",
@@ -151,22 +151,22 @@
           "security": "Bảo mật",
           "electricity": "Tiền điện (EVN)",
           "energy_roles": "Cảm biến năng lượng",
-          "camera_stills": "Camera trên panel",
+          "camera_stills": "Camera trên màn",
           "camera_stream": "Video camera"
         }
       },
       "set_pin": {
-        "title": "Đặt PIN cho panel",
+        "title": "Đặt PIN cho màn Lumio",
         "data": {
           "pin": "PIN mới (4–8 chữ số)"
         },
         "data_description": {
-          "pin": "Từ 4 đến 8 chữ số. Dùng để mở khóa phần cài đặt trên panel."
+          "pin": "Từ 4 đến 8 chữ số. Dùng để mở khóa phần cài đặt trên màn."
         }
       },
       "set_wifi": {
         "title": "Cấu hình Wi-Fi",
-        "description": "Bấm **Đổi mạng** trên panel trong 30 giây.\n\n![Câu hỏi đổi mạng trên panel: số 1 là nút Đổi mạng]({help}wifi-vi.webp)",
+        "description": "Bấm **Đổi mạng** trên màn Lumio trong 30 giây.\n\n![Câu hỏi đổi mạng trên màn: số 1 là nút Đổi mạng]({help}wifi-vi.webp)",
         "data": {
           "ssid": "Tên mạng (SSID)",
           "security": "Bảo mật",
@@ -174,7 +174,7 @@
           "hidden": "Mạng ẩn"
         },
         "data_description": {
-          "ssid": "Tên mạng Wi-Fi mà panel sẽ kết nối.",
+          "ssid": "Tên mạng Wi-Fi mà màn sẽ kết nối.",
           "security": "Kiểu bảo mật của mạng: WPA (phổ biến nhất), mở hoặc WEP.",
           "password": "Mật khẩu mạng. Để trống nếu là mạng mở.",
           "hidden": "Bật nếu mạng không phát tên."
@@ -189,15 +189,19 @@
           "wake_word_id": "Câu gọi",
           "follow_up": "Hội thoại liên tục",
           "reader": "Giọng trợ lý",
+          "live": "Trò chuyện trực tiếp",
+          "live_voice": "Giọng trò chuyện",
           "name": "Tên trợ lý",
           "language": "Ngôn ngữ"
         },
         "data_description": {
           "api_key": "Khóa được kiểm với Google khi bấm Gửi. Nếu khóa đã có mục Google Gemini của bạn, Lumio dùng trợ lý hội thoại sẵn ở đó và không sửa gì trong đó.",
           "wake_word": "Màn luôn mở micro và gửi tiếng về Home Assistant này, chỉ để nghe câu gọi. Chưa nghe thấy câu gọi thì không có gì gửi tới Google.",
-          "wake_word_id": "Câu có sẵn, dùng được ngay, không cần huấn luyện.",
+          "wake_word_id": "Chọn câu có sẵn. Nếu Home Assistant có bộ nghe Alkove thì gõ được câu riêng, ví dụ \"Xin chào Lumio\".",
           "follow_up": "Trả lời xong, màn nghe tiếp để bạn hỏi câu sau mà không cần gọi lại.",
           "reader": "**Tự động** dùng giọng nhanh nhất đang có. Giọng chạy trong nhà trả lời sớm nhất; giọng Gemini nghe giống người hơn nhưng mỗi câu chậm thêm vài giây. Muốn nghe thử trước, mở trang của màn này trong bảng Lumio: **Âm thanh › Giọng đọc và trợ lý**.",
+          "live": "Nói qua lại liên tục với Gemini, trả lời gần như ngay. **Tính tiền vào khóa Google của bạn**: ước tính 0,02 tới 0,04 USD một cuộc ngắn, theo giá Google công bố ngày 02/01/2027. Cả nhà dùng tối đa 30 phút mỗi ngày, mỗi cuộc tối đa 5 phút. Tiếng nói được gửi tới Google. Chỉ bật nếu người dùng màn này từ 18 tuổi trở lên.",
+          "live_voice": "Dùng cho trò chuyện trực tiếp. **Theo giọng trợ lý** là lấy đúng **Giọng trợ lý** ở trên, hoặc giọng gần nhất mà Google có. Muốn nghe thử, mở trên màn: **Cài đặt › Âm thanh › Trợ lý giọng nói › Giọng trò chuyện**.",
           "name": "Tên màn dùng để gọi trợ lý, 1–40 ký tự. Ví dụ: Lumio.",
           "language": "Ngôn ngữ nghe và nói."
         },
@@ -234,18 +238,18 @@
       },
       "security": {
         "title": "Bảo mật · báo động",
-        "description": "Panel có thể tắt báo động của Home Assistant sau khi nhập PIN quản trị Lumio trên panel. Với báo động cần mã, hãy lưu mã đó ở đây. Mã chỉ nằm trên máy chủ Home Assistant, không gửi sang panel. Mã đã lưu: {stored}.",
+        "description": "Màn Lumio có thể tắt báo động của Home Assistant sau khi nhập PIN quản trị Lumio trên màn. Với báo động cần mã, hãy lưu mã đó ở đây. Mã chỉ nằm trên máy chủ Home Assistant, không gửi sang màn. Mã đã lưu: {stored}.",
         "data": {
           "alarm_code": "Mã báo động Home Assistant",
           "clear_alarm_code": "Xoá mã đã lưu"
         },
         "data_description": {
-          "alarm_code": "Để trống để giữ mã đã lưu. Nếu chưa lưu mã, panel sẽ hỏi mã báo động mỗi lần tắt.",
-          "clear_alarm_code": "Xoá mã đã lưu. Sau đó panel luôn hỏi mã báo động."
+          "alarm_code": "Để trống để giữ mã đã lưu. Nếu chưa lưu mã, màn sẽ hỏi mã báo động mỗi lần tắt.",
+          "clear_alarm_code": "Xoá mã đã lưu. Sau đó màn luôn hỏi mã báo động."
         }
       },
       "camera_stills": {
-        "title": "Camera trên panel",
+        "title": "Camera trên màn Lumio",
         "data": {
           "cameras": "Chỉ tải hình khi chạm"
         },
@@ -255,17 +259,17 @@
       },
       "camera_stream": {
         "title": "Video camera",
-        "description": "Home Assistant chuyển đổi video của camera khi có người xem trên panel. Các panel cùng xem một camera dùng chung một luồng. Cài đặt này áp dụng cho mọi panel trong nhà.",
+        "description": "Home Assistant chuyển đổi video của camera khi có người xem trên màn Lumio. Các màn cùng xem một camera dùng chung một luồng. Cài đặt này áp dụng cho mọi màn trong nhà.",
         "data": {
           "limit": "Số camera chuyển đổi cùng lúc"
         },
         "data_description": {
-          "limit": "Từ 0 đến 8, thường để 2. Mỗi luồng đều tốn bộ xử lý của Home Assistant. Quá số này, hoặc khi Home Assistant đang bận, panel hiện ảnh làm mới thay cho video. Đặt 0 thì cả nhà chỉ xem ảnh. Giảm số này có hiệu lực ngay, kể cả với video đang chạy."
+          "limit": "Từ 0 đến 8, thường để 2. Mỗi luồng đều tốn bộ xử lý của Home Assistant. Quá số này, hoặc khi Home Assistant đang bận, màn hiện ảnh làm mới thay cho video. Đặt 0 thì cả nhà chỉ xem ảnh. Giảm số này có hiệu lực ngay, kể cả với video đang chạy."
         }
       },
       "energy_roles": {
         "title": "Cảm biến năng lượng",
-        "description": "Chọn số liệu cho thẻ Điện mặt trời và Điện nhà dùng. Lựa chọn này dùng chung cho mọi panel Lumio trong nhà. Tiền điện đặt riêng ở “Tiền điện (EVN)”.",
+        "description": "Chọn số liệu cho thẻ Điện mặt trời và Điện nhà dùng. Lựa chọn này dùng chung cho mọi màn Lumio trong nhà. Tiền điện đặt riêng ở “Tiền điện (EVN)”.",
         "data": {
           "source": "Lấy số từ đâu",
           "battery_voltage": "Pin lưu trữ: điện áp",
@@ -304,7 +308,7 @@
           "grid_power": "Một cảm biến đo cả hai chiều. Lumio hiểu số dương là đang mua, số âm là đang bán.",
           "grid_invert": "Bật nếu cảm biến của bạn báo số dương khi đang bán. Lúc này đang báo: {grid_now}.",
           "grid_export": "Chọn ô này thì Lumio hiểu là nhà có bán điện.",
-          "grid_sells": "Chỉ cần bật khi nhà có bán điện mà không có cảm biến điện năng bán. Không bật và cũng để trống ô điện năng bán thì panel không ghi “Đang bán”.",
+          "grid_sells": "Chỉ cần bật khi nhà có bán điện mà không có cảm biến điện năng bán. Không bật và cũng để trống ô điện năng bán thì màn không ghi “Đang bán”.",
           "battery_power": "Lumio hiểu số dương là đang xả, số âm là đang sạc.",
           "battery_invert": "Bật nếu cảm biến của bạn báo số dương khi đang sạc. Lúc này đang báo: {battery_now}.",
           "battery_soc": "Cảm biến có đơn vị %.",
@@ -316,7 +320,7 @@
       },
       "electricity": {
         "title": "Tiền điện (EVN)",
-        "description": "Lumio gửi cho panel lượng điện đã dùng trong 24 giờ, 30 ngày qua và tiền điện tháng này. Giá là bậc thang sinh hoạt EVN, đồng/kWh chưa VAT (QĐ 2892/QĐ-BCT, từ 01/11/2026); đối chiếu hóa đơn và sửa khi EVN đổi giá.\n\n![Trang Năng lượng trên máy: số 1 là tiền điện tháng này]({help}energy-vi.webp)",
+        "description": "Tiện ích gửi lên màn Lumio lượng điện đã dùng trong 24 giờ, 30 ngày qua và tiền điện tháng này. Giá là bậc thang sinh hoạt EVN, đồng/kWh chưa VAT (QĐ 2892/QĐ-BCT, từ 01/11/2026); đối chiếu hóa đơn và sửa khi EVN đổi giá.\n\n![Trang Năng lượng trên màn: số 1 là tiền điện tháng này]({help}energy-vi.webp)",
         "data": {
           "entity_id": "Cảm biến điện năng",
           "tiers": "Bậc giá",
@@ -390,18 +394,18 @@
       "invalid_auth": "Token không đọc được kho riêng của Lumio.",
       "cannot_connect": "Không kết nối được với GitHub.",
       "device_not_found": "Chọn thiết bị Lumio.",
-      "not_loaded": "Panel đang ngoại tuyến.",
-      "unsupported": "Panel chưa hỗ trợ thao tác này.",
-      "unknown_command": "Panel không nhận diện được lệnh.",
+      "not_loaded": "Màn đang ngoại tuyến.",
+      "unsupported": "Màn chưa hỗ trợ thao tác này.",
+      "unknown_command": "Màn không nhận diện được lệnh.",
       "invalid_args": "Kiểm tra giá trị và thử lại.",
       "insecure_transport": "Kênh bảo mật không khả dụng.",
-      "busy": "Panel đang chờ xử lý yêu cầu trước.",
-      "not_authenticated": "Ghép lại với panel.",
-      "disconnected": "Panel đã ngắt kết nối.",
-      "timeout": "Panel không phản hồi kịp thời.",
-      "wifi_declined": "Người dùng đã từ chối đổi Wi-Fi trên panel.",
+      "busy": "Màn đang chờ xử lý yêu cầu trước.",
+      "not_authenticated": "Ghép nối lại với màn.",
+      "disconnected": "Màn đã ngắt kết nối.",
+      "timeout": "Màn không phản hồi kịp thời.",
+      "wifi_declined": "Người dùng đã từ chối đổi Wi-Fi trên màn.",
       "wifi_timeout": "Đã hết thời gian xác nhận Wi-Fi.",
-      "command_failed": "Panel không thực hiện được lệnh.",
+      "command_failed": "Màn không thực hiện được lệnh.",
       "api_key_required": "Hãy nhập khóa API Google AI Studio trước.",
       "invalid_api_key": "Google từ chối khóa API này. Chép lại khóa từ aistudio.google.com.",
       "cannot_connect_ai": "Không kết nối được Google AI. Kiểm tra mạng của Home Assistant hoặc hạn mức của khóa rồi thử lại.",
@@ -416,12 +420,14 @@
       "energy_voltage_unit": "{entity} không đo điện áp. Hãy chọn cảm biến có đơn vị V hoặc mV.",
       "energy_current_unit": "{entity} không đo dòng điện. Hãy chọn cảm biến có đơn vị A hoặc mA.",
       "energy_too_many": "Chọn nhiều nhất {max} cảm biến ở ô này.",
-      "energy_nothing": "Hãy chọn ít nhất một cảm biến, hoặc quay lại dùng bảng Năng lượng."
+      "energy_nothing": "Hãy chọn ít nhất một cảm biến, hoặc quay lại dùng bảng Năng lượng.",
+      "wake_short": "Câu gọi riêng cần từ hai tiếng trở lên và đủ dài, ví dụ \"Xin chào Lumio\". Câu ngắn dễ bị gọi nhầm.",
+      "wake_typed": "Bộ nghe câu gọi trong Home Assistant chỉ nhận câu có trong danh sách. Muốn gõ câu riêng, cài thêm bộ nghe Alkove trước."
     },
     "abort": {
-      "set_wifi_complete": "Panel đã xác nhận đổi mạng.",
-      "set_pin_complete": "Đã đổi PIN trên panel.",
-      "assistant_saved": "Đã lưu trợ lý giọng nói. Panel dùng cấu hình mới từ câu hỏi kế tiếp.",
+      "set_wifi_complete": "Màn Lumio đã xác nhận đổi mạng.",
+      "set_pin_complete": "Đã đổi PIN trên màn Lumio.",
+      "assistant_saved": "Đã lưu trợ lý giọng nói. Màn Lumio dùng cấu hình mới từ câu hỏi kế tiếp.",
       "api_key_required": "Hãy nhập khóa API Google AI Studio trước.",
       "invalid_api_key": "Google từ chối khóa API này. Chép lại khóa từ aistudio.google.com.",
       "cannot_connect_ai": "Không kết nối được Google AI. Kiểm tra mạng của Home Assistant hoặc hạn mức của khóa rồi thử lại.",
@@ -429,8 +435,8 @@
       "gemini_read_only": "Mục Google Gemini này là của bạn nên Lumio không sửa. Hãy đổi hướng dẫn của trợ lý ở Cài đặt › Thiết bị & dịch vụ › Google Gemini, hoặc nhập khóa chưa có mục Gemini nào.",
       "gemini_no_agent": "Khóa này thuộc mục Google Gemini của bạn nhưng mục đó chưa có trợ lý hội thoại (conversation agent). Hãy thêm ở Cài đặt › Thiết bị & dịch vụ › Google Gemini rồi lưu lại ở đây.",
       "security_saved": "Đã lưu thiết lập bảo mật.",
-      "camera_stream_saved": "Đã lưu cho mọi panel. Có hiệu lực ngay, kể cả với video đang chạy.",
-      "energy_roles_saved": "Đã lưu cho mọi panel."
+      "camera_stream_saved": "Đã lưu cho mọi màn Lumio. Có hiệu lực ngay, kể cả với video đang chạy.",
+      "energy_roles_saved": "Đã lưu cho mọi màn Lumio."
     },
     "progress": {
       "setup_work": "Đang cài {apps} từ kho ứng dụng của Home Assistant và nối vào Lumio. Mất vài phút. Đóng cửa sổ này thì việc cài vẫn tiếp tục."
@@ -465,7 +471,7 @@
               "rescue_failed": "Khôi phục thất bại · cần bảo hành",
               "downgrade": "Từ chối · cũ hơn ROM đang cài",
               "version_unknown": "Từ chối · không rõ phiên bản ROM đang cài",
-              "blocked": "Không cài lại · panel đã bỏ bản này",
+              "blocked": "Không cài lại · màn đã bỏ bản này",
               "recovery_e1": "Chưa cài được · mã E1",
               "recovery_e2": "Chưa cài được, lỗi khi khôi phục bản trước · mã E2",
               "recovery_e3": "Không khôi phục được bản trước · mã E3",
@@ -601,6 +607,19 @@
       },
       "voltage": {
         "name": "Máy · Điện áp"
+      },
+      "battery_level": {
+        "name": "Máy · Mức pin"
+      },
+      "battery_state": {
+        "name": "Máy · Trạng thái pin",
+        "state": {
+          "charging": "Đang sạc",
+          "full": "Đã đầy",
+          "not_charging": "Cắm điện, không sạc",
+          "discharging": "Đang dùng pin",
+          "missing": "Không thấy pin trong máy"
+        }
       },
       "inverter_status": {
         "name": "Biến tần · Trạng thái",
@@ -746,6 +765,9 @@
       }
     },
     "binary_sensor": {
+      "battery_charging": {
+        "name": "Máy · Sạc pin"
+      },
       "overheated": {
         "name": "Máy · Nhiệt độ"
       },
@@ -856,6 +878,23 @@
           "off": "Tắt",
           "motion": "Chỉ phát hiện chuyển động",
           "stream": "Gửi hình lên Home Assistant"
+        }
+      },
+      "camera_light": {
+        "name": "Camera · Độ sáng",
+        "state": {
+          "auto": "Tự động",
+          "manual": "Chỉnh tay"
+        }
+      },
+      "camera_light_level": {
+        "name": "Camera · Mức sáng khi chỉnh tay",
+        "state": {
+          "darkest": "Tối nhất",
+          "darker": "Hơi tối",
+          "normal": "Vừa",
+          "brighter": "Sáng",
+          "brightest": "Sáng nhất"
         }
       },
       "screensaver_preset": {
@@ -987,6 +1026,9 @@
       },
       "allow_edit": {
         "name": "Màn chính · Cho sửa trên màn"
+      },
+      "live": {
+        "name": "Âm thanh · Trò chuyện trực tiếp"
       }
     },
     "event": {
@@ -1029,13 +1071,13 @@
       "message": "Chỉ quản trị viên Home Assistant mới làm được việc này. Hãy dùng tài khoản quản trị hoặc chạy bằng tự động hóa."
     },
     "other_panel": {
-      "message": "Một panel Lumio không được làm việc này trên panel khác. Hãy chạy bằng tự động hóa hoặc tài khoản quản trị."
+      "message": "Một màn Lumio không được làm việc này trên màn khác. Hãy chạy bằng tự động hóa hoặc tài khoản quản trị."
     },
     "board_unknown": {
       "message": "Không xác định được đời máy (V1s Ver 1 hay V1s Ver 2) nên chưa thể cập nhật ROM. Hãy cập nhật ứng dụng Lumio trên máy rồi thử lại."
     },
     "stale_revision": {
-      "message": "Bố cục trên panel đã thay đổi. Hãy kiểm tra bố cục hiện tại rồi thử lại."
+      "message": "Bố cục trên màn Lumio đã thay đổi. Hãy kiểm tra bố cục hiện tại rồi thử lại."
     },
     "template_order": {
       "message": "Danh sách phải có đủ ID của các mẫu đã lưu, mỗi ID đúng một lần."
@@ -1044,61 +1086,73 @@
       "message": "Bộ mẫu quá lớn để gửi trong một khung Lumio Link."
     },
     "install_failed": {
-      "message": "Panel chưa cài được bản cập nhật. Để xem lý do, mở Cài đặt trên panel, vào mục Cập nhật."
+      "message": "Màn Lumio chưa cài được bản cập nhật. Để xem lý do, mở Cài đặt trên màn, vào mục Cập nhật."
     },
     "update_rolled_back": {
-      "message": "Panel đã quay về bản trước và sẽ không tự cài lại bản vừa gỡ."
+      "message": "Màn Lumio đã quay về bản trước và sẽ không tự cài lại bản vừa gỡ."
     },
     "needs_cable": {
-      "message": "Bản này cần ROM Lumio mới hơn trên panel. Hãy nạp bằng cáp một lần với Lumio Flasher. Panel vẫn chạy bình thường với bản hiện tại."
+      "message": "Bản này cần ROM mới hơn trên màn Lumio. Hãy nạp bằng cáp một lần với LumioFlasher. Màn vẫn chạy bình thường với bản hiện tại."
     },
     "rom_blocked": {
-      "message": "Panel đã bỏ bản này để quay về bản trước nên không cài lại. Bản mới hơn vẫn cài được."
+      "message": "Màn Lumio đã bỏ bản này để quay về bản trước nên không cài lại. Bản mới hơn vẫn cài được."
     },
     "rom_recovery_e1": {
-      "message": "Lần cập nhật gần nhất chưa cài được (mã E1). Panel vẫn dùng bản trước. Hãy thử lại sau; nếu vẫn lỗi, nạp bằng Lumio Flasher."
+      "message": "Lần cập nhật gần nhất chưa cài được (mã E1). Màn Lumio vẫn dùng bản trước. Hãy thử lại sau; nếu vẫn lỗi, nạp bằng LumioFlasher."
     },
     "rom_recovery_e2": {
-      "message": "Lần cập nhật gần nhất chưa cài được, và panel đã gặp lỗi khi khôi phục bản trước (mã E2). Nếu panel chạy không ổn, nạp bằng Lumio Flasher."
+      "message": "Lần cập nhật gần nhất chưa cài được, và màn Lumio đã gặp lỗi khi khôi phục bản trước (mã E2). Nếu màn chạy không ổn, nạp bằng LumioFlasher."
     },
     "rom_recovery_e3": {
-      "message": "Không khôi phục được bản trước (mã E3). Panel vẫn dùng bản hiện tại. Nếu panel chạy không ổn, nạp bằng Lumio Flasher."
+      "message": "Không khôi phục được bản trước (mã E3). Màn Lumio vẫn dùng bản hiện tại. Nếu màn chạy không ổn, nạp bằng LumioFlasher."
     },
     "rom_recovery_e4": {
-      "message": "Lần cập nhật gần nhất bị dở dang vì panel không đọc được bộ nhớ (mã E4). Nếu panel chạy không ổn, nạp bằng Lumio Flasher."
+      "message": "Lần cập nhật gần nhất bị dở dang vì màn Lumio không đọc được bộ nhớ (mã E4). Nếu màn chạy không ổn, nạp bằng LumioFlasher."
     },
     "rom_recovery_e5": {
-      "message": "Panel chưa cập nhật ROM qua mạng được (mã E5). Hãy nạp bằng cáp với Lumio Flasher một lần, sau đó cập nhật như thường."
+      "message": "Màn Lumio chưa cập nhật ROM qua mạng được (mã E5). Hãy nạp bằng cáp với LumioFlasher một lần, sau đó cập nhật như thường."
     },
     "clock_not_set": {
-      "message": "Panel chưa có giờ đúng, thường là do vừa mất điện, nên chưa cập nhật ROM. Panel không bị hỏng. Hãy nối Internet hoặc Home Assistant để panel lấy giờ; đêm tới panel sẽ tự thử lại."
+      "message": "Màn Lumio chưa có giờ đúng, thường là do vừa mất điện, nên chưa cập nhật ROM. Màn không bị hỏng. Hãy nối Internet hoặc Home Assistant để màn lấy giờ; đêm tới màn sẽ tự thử lại."
     },
     "rom_downgrade": {
-      "message": "Panel từ chối ROM này vì cũ hơn ROM đang cài."
+      "message": "Màn Lumio từ chối ROM này vì cũ hơn ROM đang cài."
     },
     "rom_not_published": {
-      "message": "Chưa có bản ROM cập nhật qua mạng cho panel này. Panel vẫn dùng bình thường."
+      "message": "Chưa có bản ROM cập nhật qua mạng cho màn Lumio này. Màn vẫn dùng bình thường."
     },
     "rom_version_unknown": {
-      "message": "Panel từ chối cập nhật ROM vì không đọc hoặc không so được phiên bản ROM (ví dụ ROM gốc). Hãy nạp Lumio bằng Lumio Flasher."
+      "message": "Màn Lumio từ chối cập nhật ROM vì không đọc hoặc không so được phiên bản ROM (ví dụ ROM gốc). Hãy nạp Lumio bằng LumioFlasher."
     },
     "update_not_started": {
-      "message": "Panel chưa bắt đầu cập nhật: panel đang bận hoặc đã có phiên bản này. Hãy thử lại sau một phút."
+      "message": "Màn Lumio chưa bắt đầu cập nhật: màn đang bận hoặc đã có phiên bản này. Hãy thử lại sau một phút."
     },
     "install_timeout": {
-      "message": "Hết thời gian chờ panel xác nhận phiên bản mới."
+      "message": "Hết thời gian chờ màn Lumio xác nhận phiên bản mới."
     },
     "command_failed": {
-      "message": "Panel không thực hiện được lệnh."
+      "message": "Màn Lumio không thực hiện được lệnh."
     },
     "device_not_found": {
       "message": "Chọn thiết bị Lumio."
     },
     "not_loaded": {
-      "message": "Panel đang ngoại tuyến."
+      "message": "Màn Lumio đang ngoại tuyến."
     },
     "unsupported": {
-      "message": "Panel chưa hỗ trợ thao tác này."
+      "message": "Màn Lumio chưa hỗ trợ thao tác này."
+    },
+    "restart_unsupported": {
+      "message": "Màn này chưa khởi động lại được từ Home Assistant. Hãy cập nhật màn lên Lumio 1.2.2."
+    },
+    "restart_just_started": {
+      "message": "Màn này vừa khởi động xong. Chờ 5 phút rồi thử lại, hoặc khởi động lại trong Cài đặt trên màn."
+    },
+    "restart_updating": {
+      "message": "Màn này đang cài bản cập nhật, khởi động lại lúc này có thể làm hỏng bản cài. Chờ cài xong rồi thử lại."
+    },
+    "restart_alarm": {
+      "message": "Màn này đang báo động hoặc có người gọi giúp. Xong việc đó rồi hãy khởi động lại."
     },
     "screenshot_busy": {
       "message": "Màn này đang ở phần cài đặt lần đầu, hoặc đang chụp dở một ảnh khác. Chờ một chút rồi chụp lại."
@@ -1107,7 +1161,7 @@
       "message": "Màn này đang tắt nên không có gì để chụp. Hãy bật màn rồi thử lại."
     },
     "unknown_command": {
-      "message": "Panel không nhận diện được lệnh."
+      "message": "Màn Lumio không nhận diện được lệnh."
     },
     "invalid_args": {
       "message": "Kiểm tra giá trị và thử lại."
@@ -1116,43 +1170,43 @@
       "message": "Kênh bảo mật không khả dụng."
     },
     "busy": {
-      "message": "Panel đang chờ xử lý yêu cầu trước."
+      "message": "Màn Lumio đang chờ xử lý yêu cầu trước."
     },
     "not_authenticated": {
-      "message": "Ghép lại với panel."
+      "message": "Ghép nối lại với màn Lumio."
     },
     "disconnected": {
-      "message": "Panel đã ngắt kết nối."
+      "message": "Màn Lumio đã ngắt kết nối."
     },
     "timeout": {
-      "message": "Panel không phản hồi kịp thời."
+      "message": "Màn Lumio không phản hồi kịp thời."
     },
     "wifi_declined": {
-      "message": "Người dùng đã từ chối đổi Wi-Fi trên panel."
+      "message": "Người dùng đã từ chối đổi Wi-Fi trên màn Lumio."
     },
     "wifi_timeout": {
       "message": "Đã hết thời gian xác nhận Wi-Fi."
     },
     "critical_unsupported": {
-      "message": "Panel chưa hỗ trợ thông báo khẩn hoặc nhãn. Hãy cập nhật app Lumio."
+      "message": "Màn Lumio chưa hỗ trợ thông báo khẩn hoặc nhãn. Hãy cập nhật app Lumio."
     },
     "backup_unsupported": {
-      "message": "Panel chưa hỗ trợ sao lưu từ Home Assistant."
+      "message": "Màn Lumio chưa hỗ trợ sao lưu từ Home Assistant."
     },
     "backup_missing": {
-      "message": "Chưa có bản sao lưu của panel này."
+      "message": "Chưa có bản sao lưu của màn Lumio này."
     },
     "backup_copy_missing": {
       "message": "Bản lưu này không còn nữa. Hãy tải lại trang rồi chọn bản khác."
     },
     "backup_previous_missing": {
-      "message": "Panel này chỉ có một bản sao lưu, chưa có bản trước đó. Tắt ô \"Dùng bản sao lưu trước đó\" để khôi phục bản đang có."
+      "message": "Màn Lumio này chỉ có một bản sao lưu, chưa có bản trước đó. Tắt ô \"Dùng bản sao lưu trước đó\" để khôi phục bản đang có."
     },
     "backup_failed": {
-      "message": "Sao lưu hoặc khôi phục cấu hình panel thất bại."
+      "message": "Sao lưu hoặc khôi phục cấu hình màn Lumio thất bại."
     },
     "page_unsupported": {
-      "message": "Panel chưa hỗ trợ mở trang từ Home Assistant."
+      "message": "Màn Lumio chưa hỗ trợ mở trang từ Home Assistant."
     },
     "voice_no_key": {
       "message": "Hãy nhập khóa API Google AI Studio trước."
@@ -1179,40 +1233,40 @@
       "message": "Không được mở {entity} bằng giọng nói. Muốn mở, hãy chạm trên màn hình."
     },
     "alarm_code_missing": {
-      "message": "Báo động này cần mã nhưng chưa lưu mã. Thêm mã ở Lumio › Cấu hình › Bảo mật, hoặc nhập mã báo động trên panel."
+      "message": "Báo động này cần mã nhưng chưa lưu mã. Thêm mã ở Lumio › Cấu hình › Bảo mật, hoặc nhập mã báo động trên màn Lumio."
     },
     "auth_changed": {
-      "message": "Panel không còn chấp nhận thông tin đã lưu. Hãy ghép nối lại."
+      "message": "Màn Lumio không còn chấp nhận thông tin đã lưu. Hãy ghép nối lại."
     },
     "panel_unavailable": {
-      "message": "Không kết nối được panel trong mạng nội bộ."
+      "message": "Không kết nối được màn Lumio trong mạng nội bộ."
     },
     "ha_url_unavailable": {
-      "message": "Home Assistant chưa có địa chỉ nội bộ để panel kết nối. Đặt ở Cài đặt › Hệ thống › Mạng."
+      "message": "Home Assistant chưa có địa chỉ nội bộ để màn Lumio kết nối. Đặt ở Cài đặt › Hệ thống › Mạng."
     },
     "panel_user_invalid": {
-      "message": "Người dùng Lumio của panel phải đang hoạt động và không phải quản trị viên."
+      "message": "Tài khoản dùng cho màn Lumio phải đang hoạt động và không phải quản trị viên."
     },
     "credentials_rejected": {
-      "message": "Panel không chấp nhận thông tin đăng nhập Home Assistant."
+      "message": "Màn Lumio không chấp nhận thông tin đăng nhập Home Assistant."
     },
     "analytics_consent_on_panel": {
-      "message": "Chỉ bật chia sẻ lần đầu được trên chính panel, nơi hiển thị chính sách quyền riêng tư. Ở đây bạn có thể tắt bất cứ lúc nào."
+      "message": "Chỉ bật chia sẻ lần đầu được trên chính màn Lumio, nơi hiển thị chính sách quyền riêng tư. Ở đây bạn có thể tắt bất cứ lúc nào."
     },
     "tts_unavailable": {
       "message": "Không có bộ đọc giọng nào đọc được tin này. Hãy cài một bộ TTS (ví dụ Piper) cho ngôn ngữ này."
     },
     "panel_revoked": {
-      "message": "Quyền của panel này đã bị thu hồi từ Home Assistant. Hãy ghép lại panel để dùng tiếp."
+      "message": "Quyền của màn Lumio này đã bị thu hồi từ Home Assistant. Hãy ghép lại màn để dùng tiếp."
     },
     "panel_offline": {
-      "message": "Panel đang offline. Đánh thức panel hoặc kiểm tra mạng rồi thử lại."
+      "message": "Màn Lumio đang offline. Đánh thức màn hoặc kiểm tra mạng rồi thử lại."
     },
     "saver_stale": {
-      "message": "Màn chờ trên panel vừa đổi. Đọc lại thiết lập hiện tại rồi thử lại."
+      "message": "Màn chờ vừa được đổi ngay trên màn Lumio. Đọc lại thiết lập hiện tại rồi thử lại."
     },
     "storage_full": {
-      "message": "Panel hết chỗ chứa ảnh. Xóa bớt ảnh rồi thử lại."
+      "message": "Màn Lumio hết chỗ chứa ảnh. Xóa bớt ảnh rồi thử lại."
     },
     "too_large": {
       "message": "Ảnh quá lớn. Dùng ảnh dưới 15 MB và 40 megapixel."
@@ -1221,13 +1275,13 @@
       "message": "Tệp này không phải ảnh được hỗ trợ. Dùng ảnh JPEG, PNG hoặc WebP."
     },
     "library_full": {
-      "message": "Panel đã có 24 ảnh. Xóa một ảnh trước khi thêm ảnh mới."
+      "message": "Màn Lumio đã có 24 ảnh. Xóa một ảnh trước khi thêm ảnh mới."
     },
     "not_found": {
-      "message": "Không tìm thấy panel hoặc ảnh."
+      "message": "Không tìm thấy màn Lumio hoặc ảnh."
     },
     "layout_v3_unsupported": {
-      "message": "Panel chưa hỗ trợ bố cục lưới mịn, hãy cập nhật Lumio Panel ≥ 0.5.6."
+      "message": "Màn Lumio chưa hỗ trợ bố cục lưới mịn, hãy cập nhật Lumio Panel ≥ 0.5.6."
     },
     "voice_test_no_answer": {
       "message": "Trợ lý chưa trả lời."
@@ -1236,64 +1290,64 @@
       "message": "Máy chưa phát được câu trả lời."
     },
     "copy_panel_offline": {
-      "message": "Panel đang tắt hoặc mất mạng nên phần này chưa đổi. Kiểm tra nguồn điện và mạng của panel rồi chạy lại."
+      "message": "Màn Lumio đang tắt hoặc mất mạng nên phần này chưa đổi. Kiểm tra nguồn điện và mạng của màn rồi chạy lại."
     },
     "copy_unsupported": {
-      "message": "Panel chưa hỗ trợ phần này nên phần này được bỏ qua. Cập nhật app Lumio trên panel rồi chạy lại."
+      "message": "Màn Lumio chưa hỗ trợ phần này nên phần này được bỏ qua. Cập nhật app Lumio trên màn rồi chạy lại."
     },
     "copy_layout_v3_unsupported": {
-      "message": "Panel đích chưa hiện được bố cục lưới mịn của panel nguồn nên bố cục không được chép. Cập nhật Lumio Panel lên 0.5.6 trở lên rồi chạy lại."
+      "message": "Màn nhận chưa hiện được bố cục lưới mịn của màn nguồn nên bố cục không được chép. Cập nhật Lumio Panel lên 0.5.6 trở lên rồi chạy lại."
     },
     "copy_stale_revision": {
-      "message": "Có người vừa sửa phần này trên panel nên phần này chưa đổi. Chờ sửa xong rồi chạy lại."
+      "message": "Có người vừa sửa phần này trên màn Lumio nên phần này chưa đổi. Chờ sửa xong rồi chạy lại."
     },
     "copy_library_full": {
-      "message": "Mỗi panel chỉ giữ được 24 ảnh, chép thêm sẽ vượt mức này nên phần này chưa đổi. Xóa bớt ảnh rồi chạy lại."
+      "message": "Mỗi màn Lumio chỉ giữ được 24 ảnh, chép thêm sẽ vượt mức này nên phần này chưa đổi. Xóa bớt ảnh rồi chạy lại."
     },
     "copy_storage_full": {
-      "message": "Panel đích không đủ chỗ chứa ảnh nên phần này chưa đổi. Xóa bớt ảnh trên panel đích rồi chạy lại."
+      "message": "Màn nhận không đủ chỗ chứa ảnh nên phần này chưa đổi. Xóa bớt ảnh trên màn nhận rồi chạy lại."
     },
     "copy_not_found": {
-      "message": "Không tìm thấy panel hoặc ảnh cần dùng. Kiểm tra panel đã chọn; nếu ảnh đã bị xóa, chọn ảnh khác trên panel nguồn rồi chạy lại."
+      "message": "Không tìm thấy màn Lumio hoặc ảnh cần dùng. Kiểm tra màn đã chọn; nếu ảnh đã bị xóa, chọn ảnh khác trên màn nguồn rồi chạy lại."
     },
     "copy_timeout": {
-      "message": "Panel không trả lời kịp nên chưa rõ phần này đã đổi hay chưa. Chạy xem trước: phần nào đã chép xong sẽ báo là giống nhau."
+      "message": "Màn Lumio không trả lời kịp nên chưa rõ phần này đã đổi hay chưa. Chạy xem trước: phần nào đã chép xong sẽ báo là giống nhau."
     },
     "copy_command_failed": {
-      "message": "Panel không áp dụng được phần này. Chạy lại; nếu vẫn lỗi, khởi động lại panel rồi thử tiếp."
+      "message": "Màn Lumio không áp dụng được phần này. Chạy lại; nếu vẫn lỗi, khởi động lại màn rồi thử tiếp."
     },
     "copy_layout_too_large": {
-      "message": "Bố cục của panel nguồn quá lớn nên không gửi được. Bớt thẻ hoặc trang trên panel nguồn rồi chạy lại."
+      "message": "Bố cục của màn nguồn quá lớn nên không gửi được. Bớt thẻ hoặc trang trên màn nguồn rồi chạy lại."
     },
     "copy_device_images_skipped": {
-      "message": "Ảnh thêm ngay trên panel nguồn không chép được ({count} ảnh). Muốn dùng chúng ở panel khác, hãy thêm các ảnh đó từ Home Assistant."
+      "message": "Ảnh thêm ngay trên màn nguồn không chép được ({count} ảnh). Muốn dùng chúng ở màn khác, hãy thêm các ảnh đó từ Home Assistant."
     },
     "copy_target_device_images": {
-      "message": "Chép màn chờ sẽ xóa hẳn ảnh thêm ngay trên panel đích ({count} ảnh) nên màn chờ chưa được chép. Nếu đồng ý mất các ảnh này, bật “Cho phép mất ảnh trên panel đích” rồi chạy lại."
+      "message": "Chép màn chờ sẽ xóa hẳn ảnh thêm ngay trên màn nhận ({count} ảnh) nên màn chờ chưa được chép. Nếu đồng ý mất các ảnh này, bật “Cho phép mất ảnh trên màn nhận” rồi chạy lại."
     },
     "copy_scene_missing": {
-      "message": "Panel đích không có cảnh màn chờ mà panel nguồn đang dùng nên màn chờ chưa được chép. Chọn cảnh khác trên panel nguồn, hoặc cập nhật panel đích, rồi chạy lại."
+      "message": "Màn nhận không có cảnh mà màn nguồn đang dùng làm màn chờ nên màn chờ chưa được chép. Chọn cảnh khác trên màn nguồn, hoặc cập nhật màn nhận, rồi chạy lại."
     },
     "copy_entities_other_area": {
-      "message": "Bố cục có thẻ của phòng khác với phòng của panel đích ({count} thẻ). Thẻ vẫn được chép; sau đó bạn có thể đổi thẻ trên panel đích."
+      "message": "Bố cục có thẻ của phòng khác với phòng của màn nhận ({count} thẻ). Thẻ vẫn được chép; sau đó bạn có thể đổi thẻ trên màn nhận."
     },
     "copy_undo_missing": {
-      "message": "Panel này không còn điểm hoàn tác: chưa chép lần nào, đã hoàn tác rồi, hoặc lần chép đã quá {days} ngày. Muốn đổi cấu hình, hãy chép từ một panel khác."
+      "message": "Màn Lumio này không còn điểm hoàn tác: chưa chép lần nào, đã hoàn tác rồi, hoặc lần chép đã quá {days} ngày. Muốn đổi cấu hình, hãy chép từ một màn khác."
     },
     "copy_changed_since_copy": {
-      "message": "Panel đã được sửa sau lần chép nên chưa hoàn tác gì. Nếu đồng ý bỏ các sửa đổi đó, bật “Hoàn tác dù panel đã đổi” rồi chạy lại."
+      "message": "Màn Lumio đã được sửa sau lần chép nên chưa hoàn tác gì. Nếu đồng ý bỏ các sửa đổi đó, bật “Hoàn tác dù màn đã đổi” rồi chạy lại."
     },
     "copy_device_images_lost": {
-      "message": "Ảnh thêm ngay trên panel đích sẽ bị xóa hẳn ({count} ảnh). Hoàn tác không lấy lại được; hãy lưu các ảnh này ở nơi khác trước khi chép."
+      "message": "Ảnh thêm ngay trên màn nhận sẽ bị xóa hẳn ({count} ảnh). Hoàn tác không lấy lại được; hãy lưu các ảnh này ở nơi khác trước khi chép."
     },
     "copy_scene_kept": {
-      "message": "Panel đích không có cảnh màn chờ của panel nguồn nên giữ cảnh đang có. Phần còn lại của màn chờ vẫn được chép, bạn không cần làm gì thêm."
+      "message": "Màn nhận không có cảnh màn chờ của màn nguồn nên giữ cảnh đang có. Phần còn lại của màn chờ vẫn được chép, bạn không cần làm gì thêm."
     },
     "copy_entities_missing": {
-      "message": "Bố cục có thẻ trỏ tới thiết bị không còn trong Home Assistant ({count} thẻ). Thẻ vẫn được chép; hãy gỡ hoặc đổi chúng trên panel."
+      "message": "Bố cục có thẻ trỏ tới thiết bị không còn trong Home Assistant ({count} thẻ). Thẻ vẫn được chép; hãy gỡ hoặc đổi chúng trên màn Lumio."
     },
     "copy_model_differs": {
-      "message": "Hai panel khác đời máy hoặc khác phiên bản nên bố cục có thể trông hơi khác. Hãy xem lại trên panel đích sau khi chép."
+      "message": "Hai màn Lumio khác đời máy hoặc khác phiên bản nên bố cục có thể trông hơi khác. Hãy xem lại trên màn nhận sau khi chép."
     },
     "copy_disk_error": {
       "message": "Home Assistant không ghi được tệp nên phần này chưa đổi. Kiểm tra dung lượng trống của Home Assistant rồi chạy lại."
@@ -1303,12 +1357,21 @@
     },
     "tuya_lost": {
       "message": "Mất dữ liệu thiết bị Tuya đã lưu. Mở mục Tuya, chọn Cấu hình lại để quét lại."
+    },
+    "live_first_time": {
+      "message": "Chưa bật được trò chuyện trực tiếp. Lần đầu, hãy bật trên màn Lumio ở Cài đặt › Âm thanh › Trợ lý giọng nói, hoặc trong trang Màn Lumio ở Home Assistant, mục Âm thanh. Ở đó có ba điều cần biết trước khi dùng. Những lần sau bật được từ công tắc này."
+    },
+    "voice_wake_short": {
+      "message": "Câu gọi riêng cần từ hai tiếng trở lên và đủ dài, ví dụ \"Xin chào Lumio\". Câu ngắn dễ bị gọi nhầm."
+    },
+    "voice_wake_typed": {
+      "message": "Bộ nghe câu gọi trong Home Assistant chỉ nhận câu có trong danh sách. Muốn gõ câu riêng, cài thêm bộ nghe Alkove trước."
     }
   },
   "services": {
     "install_rom": {
       "name": "Cài đặt ROM",
-      "description": "Cài bản ROM mới nhất trên panel đã chọn.",
+      "description": "Cài bản ROM mới nhất trên màn Lumio đã chọn.",
       "fields": {
         "device_id": {
           "name": "Màn điều khiển"
@@ -1316,11 +1379,11 @@
       }
     },
     "set_layout": {
-      "name": "Đặt bố cục panel",
+      "name": "Đặt bố cục cho màn Lumio",
       "description": "Áp dụng thay đổi vào phiên bản bố cục đang xem.",
       "fields": {
         "device_id": {
-          "name": "Panel"
+          "name": "Màn Lumio"
         },
         "layout": {
           "name": "Thay đổi bố cục",
@@ -1354,7 +1417,7 @@
     },
     "delete_template": {
       "name": "Xóa mẫu ARGB",
-      "description": "Xóa mẫu đèn khỏi tất cả các panel.",
+      "description": "Xóa mẫu đèn khỏi tất cả các màn Lumio.",
       "fields": {
         "id": {
           "name": "ID mẫu"
@@ -1372,7 +1435,7 @@
     },
     "speak": {
       "name": "Đọc thông báo",
-      "description": "Đọc thông báo trên panel đã chọn.",
+      "description": "Đọc thông báo trên màn Lumio đã chọn.",
       "fields": {
         "device_id": {
           "name": "Thiết bị Lumio"
@@ -1403,7 +1466,7 @@
     },
     "set_kiosk": {
       "name": "Đặt chế độ kiosk",
-      "description": "Khóa panel hoặc mở khóa tạm thời.",
+      "description": "Khóa màn Lumio hoặc mở khóa tạm thời.",
       "fields": {
         "device_id": {
           "name": "Thiết bị Lumio"
@@ -1426,8 +1489,8 @@
       }
     },
     "reboot": {
-      "name": "Khởi động lại panel",
-      "description": "Khởi động lại thiết bị panel đã chọn.",
+      "name": "Khởi động lại màn Lumio",
+      "description": "Khởi động lại cả màn, khoảng một phút thì lên lại. Màn từ chối trong 5 phút đầu sau khi bật, khi đang cài bản cập nhật và khi đang báo động, nên tự động hóa không làm màn khởi động lại mãi được. Cần Lumio 1.2.2 trên màn.",
       "fields": {
         "device_id": {
           "name": "Thiết bị Lumio"
@@ -1436,7 +1499,7 @@
     },
     "set_channel": {
       "name": "Đặt kênh cập nhật",
-      "description": "Đặt kênh cập nhật cho panel đã chọn tới khi panel kết nối lại với Home Assistant. Muốn đổi hẳn thì chọn kênh ở **Cấu hình › Nguồn firmware**. App trên panel phải hỗ trợ thao tác này.",
+      "description": "Đặt kênh cập nhật cho màn Lumio đã chọn tới khi màn kết nối lại với Home Assistant. Muốn đổi hẳn thì chọn kênh ở **Cấu hình › Nguồn firmware**. App trên màn phải hỗ trợ thao tác này.",
       "fields": {
         "device_id": {
           "name": "Thiết bị Lumio"
@@ -1448,11 +1511,11 @@
       }
     },
     "send_notification": {
-      "name": "Gửi thông báo tới panel",
-      "description": "Hiện thông báo trên panel đã chọn.",
+      "name": "Gửi thông báo tới màn Lumio",
+      "description": "Hiện thông báo trên màn Lumio đã chọn.",
       "fields": {
         "device_id": {
-          "name": "Panel"
+          "name": "Màn Lumio"
         },
         "message": {
           "name": "Nội dung"
@@ -1471,20 +1534,20 @@
       }
     },
     "backup_config": {
-      "name": "Sao lưu cấu hình panel",
-      "description": "Lưu cấu hình panel lên Home Assistant.",
+      "name": "Sao lưu cấu hình màn Lumio",
+      "description": "Lưu cấu hình màn Lumio lên Home Assistant.",
       "fields": {
         "device_id": {
-          "name": "Panel"
+          "name": "Màn Lumio"
         }
       }
     },
     "restore_config": {
-      "name": "Khôi phục cấu hình panel",
-      "description": "Khôi phục cấu hình panel từ bản đã lưu trên Home Assistant.",
+      "name": "Khôi phục cấu hình màn Lumio",
+      "description": "Khôi phục cấu hình màn Lumio từ bản đã lưu trên Home Assistant.",
       "fields": {
         "device_id": {
-          "name": "Panel"
+          "name": "Màn Lumio"
         },
         "previous": {
           "name": "Dùng bản sao lưu trước đó",
@@ -1497,7 +1560,7 @@
       "description": "Tạo hoặc cập nhật trợ lý Gemini của Lumio và pipeline Assist. Không có trường nào thì chỉ trả về trạng thái hiện tại.",
       "fields": {
         "device_id": {
-          "name": "Panel",
+          "name": "Màn Lumio",
           "description": "Bắt buộc khi quản trị viên gọi từ Home Assistant."
         },
         "api_key": {
@@ -1530,11 +1593,15 @@
         },
         "offline_voice": {
           "name": "Gói giọng offline",
-          "description": "Mã gói giọng offline, ví dụ lumio-voice-vi-north. Chuỗi rỗng để panel tự chọn."
+          "description": "Mã gói giọng offline, ví dụ lumio-voice-vi-north. Chuỗi rỗng để màn tự chọn."
         },
         "reader": {
           "name": "Giọng trợ lý",
           "description": "`auto` là giọng nhanh nhất, hoặc mã giọng như `lumio_panel/voice_readers` trả về, ví dụ tts.google_ai_tts|kore. Thay cho tts_mode và tts_voice."
+        },
+        "live": {
+          "name": "Trò chuyện trực tiếp",
+          "description": "Gemini Live. `on` bật hoặc tắt, tắt sẵn. `voice` là tên một giọng của Gemini như Kore hoặc Puck, để `null` cho Lumio tự chọn. Bật thì lời nói được gửi thẳng tới Google trong lúc trò chuyện và khóa Gemini bị tính tiền theo thời gian."
         },
         "tts_voice": {
           "name": "Giọng Gemini",
@@ -1565,35 +1632,35 @@
     },
     "end_voice_session": {
       "name": "Kết thúc phiên trò chuyện",
-      "description": "Đóng phiên trò chuyện đang mở trên một panel, hoặc trên mọi panel nếu không chọn panel. Panel ngừng nghe và quên nội dung cuộc trò chuyện.",
+      "description": "Đóng phiên trò chuyện đang mở trên một màn Lumio, hoặc trên mọi màn nếu không chọn màn nào. Màn ngừng nghe và quên nội dung cuộc trò chuyện.",
       "fields": {
         "device_id": {
-          "name": "Panel",
-          "description": "Để trống để áp cho mọi panel."
+          "name": "Màn Lumio",
+          "description": "Để trống để áp cho mọi màn."
         }
       }
     },
     "alarm_disarm": {
       "name": "Tắt báo động",
-      "description": "Tắt báo động bằng mã đã lưu trong thiết lập Bảo mật của Lumio. Panel chỉ gọi sau khi nhập đúng PIN quản trị Lumio.",
+      "description": "Tắt báo động bằng mã đã lưu trong thiết lập Bảo mật của Lumio. Màn Lumio chỉ gọi sau khi nhập đúng PIN quản trị Lumio.",
       "fields": {
         "entity_id": {
           "name": "Báo động",
           "description": "Thực thể alarm_control_panel cần tắt."
         },
         "device_id": {
-          "name": "Panel",
+          "name": "Màn Lumio",
           "description": "Bắt buộc khi quản trị viên gọi từ Home Assistant."
         }
       }
     },
     "show_camera": {
-      "name": "Mở camera trên panel",
-      "description": "Bật màn hình panel và mở toàn màn luồng camera. Panel cần hỗ trợ show_camera.",
+      "name": "Mở camera trên màn Lumio",
+      "description": "Bật sáng màn Lumio và mở luồng camera toàn màn hình. Màn cần hỗ trợ show_camera.",
       "fields": {
         "device_id": {
-          "name": "Panel",
-          "description": "Panel sẽ mở camera."
+          "name": "Màn Lumio",
+          "description": "Màn sẽ mở camera."
         },
         "entity_id": {
           "name": "Camera",
@@ -1606,8 +1673,8 @@
       "description": "Gửi phản hồi cho tác giả Lumio. Chỉ gửi nội dung bạn viết, phiên bản app/HA và log đã lọc nếu bạn chọn. Không tới được máy chủ Lumio thì báo cáo nằm trong hộp thư đi `/config/lumio_panel/feedback/outbox`, tải được từ bảng điều khiển Lumio.",
       "fields": {
         "device_id": {
-          "name": "Panel",
-          "description": "Panel liên quan (không bắt buộc)."
+          "name": "Màn Lumio",
+          "description": "Màn liên quan (không bắt buộc)."
         },
         "text": {
           "name": "Nội dung",
@@ -1619,7 +1686,7 @@
         },
         "include_logs": {
           "name": "Kèm log",
-          "description": "Kèm log cảnh báo gần đây của panel và Home Assistant, đã lọc dữ liệu cá nhân."
+          "description": "Kèm log cảnh báo gần đây của màn và Home Assistant, đã lọc dữ liệu cá nhân."
         },
         "rating": {
           "name": "Đánh giá",
@@ -1629,10 +1696,10 @@
     },
     "delete_analytics_data": {
       "name": "Xóa dữ liệu phân tích",
-      "description": "Xóa dữ liệu phân tích của một panel, ở HA và trên panel. Không chọn panel thì xóa tất cả, yêu cầu máy chủ Lumio xóa dữ liệu của nhà này và tạo mã ẩn danh mới.",
+      "description": "Xóa dữ liệu phân tích của một màn Lumio, ở HA và trên màn. Không chọn màn thì xóa tất cả, yêu cầu máy chủ Lumio xóa dữ liệu của nhà này và tạo mã ẩn danh mới.",
       "fields": {
         "device_id": {
-          "name": "Panel",
+          "name": "Màn Lumio",
           "description": "Để trống để xóa tất cả."
         }
       }
@@ -1642,8 +1709,8 @@
       "description": "Chọn thẻ nào mở trang toàn màn hình khi có người chạm vào. Thẻ không mở thì giữ nguyên, các nút trên thẻ vẫn dùng như cũ. Chỉ đổi những mục ghi ở đây.",
       "fields": {
         "device_id": {
-          "name": "Panel",
-          "description": "Panel Lumio cần đổi."
+          "name": "Màn Lumio",
+          "description": "Màn Lumio cần đổi."
         },
         "groups": {
           "name": "Nhóm thẻ",
@@ -1655,13 +1722,27 @@
         }
       }
     },
+    "set_card_look": {
+      "name": "Tùy chỉnh thẻ",
+      "description": "Chỉnh từng thẻ trên màn: tên, màu, các hàng nút và phần nào không hiện. Chỉ đổi những mục ghi ở đây. Thẻ đang cảnh báo vẫn hiện đủ.",
+      "fields": {
+        "device_id": {
+          "name": "Màn Lumio",
+          "description": "Màn Lumio cần đổi."
+        },
+        "cards": {
+          "name": "Các thẻ",
+          "description": "Theo mã thực thể, mỗi thẻ ghi phần cần đổi: name, color, picture, decimals, number, rows, hide. Để trống thì thẻ hoặc phần đó về như Lumio vẽ."
+        }
+      }
+    },
     "set_maintenance": {
       "name": "Đặt chế độ bảo trì",
       "description": "Khóa màn bằng trang Đang bảo trì, hoặc mở lại. Báo khói, gas, rò nước, báo động và chuông cửa vẫn hiện. Mã PIN Cài đặt của màn cũng tắt được chế độ này.",
       "fields": {
         "device_id": {
-          "name": "Panel",
-          "description": "Panel Lumio cần đổi."
+          "name": "Màn Lumio",
+          "description": "Màn Lumio cần đổi."
         },
         "enabled": {
           "name": "Chế độ bảo trì",
@@ -1679,11 +1760,11 @@
     },
     "set_simple_mode": {
       "name": "Đặt chế độ đơn giản",
-      "description": "Bật hoặc tắt màn hình đơn giản (khách) của panel và chọn 4–6 ô.",
+      "description": "Bật hoặc tắt chế độ đơn giản (cho khách) của màn Lumio và chọn 4–6 ô.",
       "fields": {
         "device_id": {
-          "name": "Panel",
-          "description": "Panel Lumio cần đổi."
+          "name": "Màn Lumio",
+          "description": "Màn Lumio cần đổi."
         },
         "enabled": {
           "name": "Chế độ đơn giản",
@@ -1697,10 +1778,10 @@
     },
     "set_edit_visible": {
       "name": "Cho phép chỉnh sửa bố cục",
-      "description": "Hiện hoặc ẩn phần chỉnh sửa bố cục trên panel.",
+      "description": "Hiện hoặc ẩn phần chỉnh sửa bố cục trên màn Lumio.",
       "fields": {
         "device_id": {
-          "name": "Panel"
+          "name": "Màn Lumio"
         },
         "visible": {
           "name": "Cho phép"
@@ -1709,11 +1790,11 @@
     },
     "set_screensaver": {
       "name": "Đặt màn chờ",
-      "description": "Đổi màn chờ của panel. Gửi riêng một kiểu mẫu, hoặc các trường cần đổi, kèm revision hiện tại.",
+      "description": "Đổi màn chờ trên màn Lumio. Gửi riêng một kiểu mẫu, hoặc các trường cần đổi, kèm revision hiện tại.",
       "fields": {
         "device_id": {
-          "name": "Panel",
-          "description": "Panel cần đổi."
+          "name": "Màn Lumio",
+          "description": "Màn cần đổi."
         },
         "config": {
           "name": "Thiết lập",
@@ -1721,17 +1802,17 @@
         },
         "clock_style": {
           "name": "Kiểu đồng hồ",
-          "description": "Mặt đồng hồ của màn chờ. Chỉ dùng cho panel hỗ trợ kiểu đồng hồ."
+          "description": "Mặt đồng hồ của màn chờ. Chỉ dùng khi màn có hỗ trợ kiểu đồng hồ."
         }
       }
     },
     "add_screensaver_image": {
       "name": "Thêm ảnh màn chờ",
-      "description": "Thêm ảnh từ trình duyệt media vào màn chờ của panel. Home Assistant thu ảnh về JPEG 1280×720.",
+      "description": "Thêm ảnh từ trình duyệt media vào màn chờ trên màn Lumio. Home Assistant thu ảnh về JPEG 1280×720.",
       "fields": {
         "device_id": {
-          "name": "Panel",
-          "description": "Panel sẽ hiện ảnh."
+          "name": "Màn Lumio",
+          "description": "Màn sẽ hiện ảnh."
         },
         "media_content_id": {
           "name": "Ảnh",
@@ -1745,11 +1826,11 @@
     },
     "remove_screensaver_image": {
       "name": "Xóa ảnh màn chờ",
-      "description": "Xóa ảnh Home Assistant đã lưu cho màn chờ của panel.",
+      "description": "Xóa ảnh mà Home Assistant đã lưu cho màn chờ trên màn Lumio.",
       "fields": {
         "device_id": {
-          "name": "Panel",
-          "description": "Panel có ảnh này."
+          "name": "Màn Lumio",
+          "description": "Màn có ảnh này."
         },
         "image_id": {
           "name": "Mã ảnh",
@@ -1759,11 +1840,11 @@
     },
     "set_wallpaper": {
       "name": "Đặt hình nền màn chính",
-      "description": "Đổi hình nền sau màn chính của panel. Ảnh luôn được làm tối ít nhất 55% để thẻ vẫn dễ đọc.",
+      "description": "Đổi hình nền phía sau các thẻ trên màn Lumio. Ảnh luôn được làm tối ít nhất 55% để thẻ vẫn dễ đọc.",
       "fields": {
         "device_id": {
-          "name": "Panel",
-          "description": "Panel cần đổi."
+          "name": "Màn Lumio",
+          "description": "Màn cần đổi."
         },
         "type": {
           "name": "Kiểu",
@@ -1771,7 +1852,7 @@
         },
         "color": {
           "name": "Màu",
-          "description": "Màu đơn dạng #RRGGBB (panel làm tối bớt để chữ dễ đọc)."
+          "description": "Màu đơn dạng #RRGGBB (màn làm tối bớt để chữ dễ đọc)."
         },
         "image": {
           "name": "Ảnh",
@@ -1783,17 +1864,17 @@
         },
         "dim": {
           "name": "Độ tối",
-          "description": "Làm tối thêm, 0 đến 80% (panel vẽ từ 55% đến 80%)."
+          "description": "Làm tối thêm, 0 đến 80% (màn vẽ từ 55% đến 80%)."
         }
       }
     },
     "add_wallpaper_image": {
       "name": "Thêm ảnh hình nền",
-      "description": "Thêm ảnh vào hình nền màn chính của panel. Home Assistant thu ảnh về JPEG 1280×720.",
+      "description": "Thêm ảnh vào hình nền của màn Lumio. Home Assistant thu ảnh về JPEG 1280×720.",
       "fields": {
         "device_id": {
-          "name": "Panel",
-          "description": "Panel sẽ hiện ảnh."
+          "name": "Màn Lumio",
+          "description": "Màn sẽ hiện ảnh."
         },
         "media_content_id": {
           "name": "Ảnh",
@@ -1801,7 +1882,7 @@
         },
         "image_id": {
           "name": "Mã ảnh đã tải lên",
-          "description": "Mã trả về khi tải ảnh lên địa chỉ hình nền của panel, thay cho ảnh trong trình duyệt media."
+          "description": "Mã trả về khi tải ảnh lên địa chỉ hình nền của màn, thay cho ảnh trong trình duyệt media."
         },
         "use": {
           "name": "Dùng làm",
@@ -1811,11 +1892,11 @@
     },
     "remove_wallpaper_image": {
       "name": "Xóa ảnh hình nền",
-      "description": "Xóa ảnh Home Assistant đã lưu cho hình nền màn chính của panel.",
+      "description": "Xóa ảnh mà Home Assistant đã lưu làm hình nền của màn Lumio.",
       "fields": {
         "device_id": {
-          "name": "Panel",
-          "description": "Panel có ảnh này."
+          "name": "Màn Lumio",
+          "description": "Màn có ảnh này."
         },
         "image_id": {
           "name": "Mã ảnh",
@@ -1824,16 +1905,16 @@
       }
     },
     "copy_settings": {
-      "name": "Chép cấu hình sang panel khác",
-      "description": "Chép bố cục, màu chủ đề, màn chờ và hình nền từ một panel Lumio sang tối đa 8 panel khác. Mặc định chỉ xem trước, chưa đổi gì. Không chép tên, phòng, lật màn, âm lượng, camera, mã PIN, Wi-Fi, ngôn ngữ, giờ đêm và chế độ đơn giản. Hãy tự chạy khi cần, đừng đặt vào tự động hóa: tự động hóa có thể tự kích hoạt và ghi đè panel khi bạn không để ý.",
+      "name": "Chép cấu hình sang màn Lumio khác",
+      "description": "Chép bố cục, màu chủ đề, màn chờ và hình nền từ một màn Lumio sang tối đa 8 màn khác. Mặc định chỉ xem trước, chưa đổi gì. Không chép tên, phòng, lật màn, âm lượng, camera, mã PIN, Wi-Fi, ngôn ngữ, giờ đêm và chế độ đơn giản. Hãy tự chạy khi cần, đừng đặt vào tự động hóa: tự động hóa có thể tự kích hoạt và ghi đè màn khi bạn không để ý.",
       "fields": {
         "source_device_id": {
-          "name": "Panel nguồn",
-          "description": "Panel có cấu hình bạn muốn chép. Panel này phải đang bật và có mạng."
+          "name": "Màn nguồn",
+          "description": "Màn có cấu hình bạn muốn chép. Màn này phải đang bật và có mạng."
         },
         "target_device_id": {
-          "name": "Panel đích",
-          "description": "Từ 1 đến 8 panel sẽ nhận cấu hình. Các phần bạn chọn sẽ được thay hẳn, không gộp với phần cũ."
+          "name": "Màn nhận",
+          "description": "Từ 1 đến 8 màn sẽ nhận cấu hình. Các phần bạn chọn sẽ được thay hẳn, không gộp với phần cũ."
         },
         "parts": {
           "name": "Phần cần chép",
@@ -1844,22 +1925,22 @@
           "description": "Đang bật: cho biết sẽ đổi gì, chưa chép. Xem xong, tắt đi rồi chạy lại để chép thật."
         },
         "allow_device_image_loss": {
-          "name": "Cho phép mất ảnh trên panel đích",
-          "description": "Chỉ bật khi bạn đồng ý xóa hẳn những ảnh đã thêm ngay trên panel đích. Hoàn tác không lấy lại được các ảnh này."
+          "name": "Cho phép mất ảnh trên màn nhận",
+          "description": "Chỉ bật khi bạn đồng ý xóa hẳn những ảnh đã thêm ngay trên màn nhận. Hoàn tác không lấy lại được các ảnh này."
         }
       }
     },
     "undo_copy": {
       "name": "Hoàn tác lần chép cấu hình",
-      "description": "Đưa một panel về cấu hình trước lần chép gần nhất, trong vòng 7 ngày. Những ảnh đã thêm ngay trên panel và bị xóa khi chép sẽ không lấy lại được.",
+      "description": "Đưa một màn Lumio về cấu hình trước lần chép gần nhất, trong vòng 7 ngày. Những ảnh đã thêm ngay trên màn và bị xóa khi chép sẽ không lấy lại được.",
       "fields": {
         "target_device_id": {
-          "name": "Panel",
-          "description": "Panel đã nhận cấu hình và cần đưa về như cũ."
+          "name": "Màn Lumio",
+          "description": "Màn đã nhận cấu hình và cần đưa về như cũ."
         },
         "force": {
-          "name": "Hoàn tác dù panel đã đổi",
-          "description": "Bật để hoàn tác cả khi panel đã được sửa sau lần chép. Những sửa đổi đó sẽ mất."
+          "name": "Hoàn tác dù màn đã đổi",
+          "description": "Bật để hoàn tác cả khi màn đã được sửa sau lần chép. Những sửa đổi đó sẽ mất."
         }
       }
     }
@@ -1868,8 +1949,8 @@
     "trigger_type": {
       "card_tapped": "Chạm thẻ thiết bị",
       "scene_activated": "Chạy ngữ cảnh",
-      "presence_detected": "Có người trước panel",
-      "presence_cleared": "Không còn người trước panel",
+      "presence_detected": "Có người trước màn Lumio",
+      "presence_cleared": "Không còn người trước màn Lumio",
       "screensaver_started": "Vào màn hình chờ",
       "screensaver_stopped": "Thoát màn hình chờ",
       "unlock_held": "Giữ để mở khoá",
@@ -1889,7 +1970,7 @@
       "set_screensaver_preset": "Đổi kiểu màn chờ"
     },
     "condition_type": {
-      "is_presence": "Có người trước panel",
+      "is_presence": "Có người trước màn Lumio",
       "is_screensaver": "Đang ở màn hình chờ",
       "is_kiosk_locked": "Đang khoá kiosk",
       "is_overheated": "Đang quá nhiệt"
@@ -1905,7 +1986,7 @@
   "selector": {
     "replace": {
       "options": {
-        "new": "Panel mới: {name}"
+        "new": "Màn mới: {name}"
       }
     },
     "energy_source": {
@@ -2019,8 +2100,8 @@
       "description": "Các bản trước {safe} có lỗ hổng nghiêm trọng trong thư viện đọc dữ liệu.\n\nHãy sao lưu, rồi cập nhật Home Assistant lên {safe} trở lên ở **Cài đặt › Hệ thống › Cập nhật**. Cập nhật xong thông báo này tự mất."
     },
     "wrong_device": {
-      "title": "{name}: một panel khác đang ở {host}",
-      "description": "Home Assistant kết nối được tới {host} nhưng panel ở đó không phải {name}. Thường do router cấp địa chỉ IP mới cho panel. Cứ để {name} bật: Home Assistant thường tự tìm lại sau vài phút và thông báo này tự mất.\n\nSau 10 phút vẫn còn? Xem địa chỉ hiện tại trên panel ở `Cài đặt › Máy và cập nhật › Thông tin máy`, rồi mở tích hợp Lumio Panel, chọn **Cấu hình lại** và nhập địa chỉ đó. Nếu {name} vừa được cài lại, hãy bấm **Thêm** ở thẻ Lumio Panel vừa được phát hiện, rồi chọn {name} khi được hỏi.\n\n![Trang Thông tin máy trên panel: số 3 là địa chỉ IP]({help}address-vi.webp)"
+      "title": "{name}: một màn khác đang ở {host}",
+      "description": "Home Assistant kết nối được tới {host} nhưng màn Lumio ở đó không phải {name}. Thường do router cấp địa chỉ IP mới cho màn. Cứ để {name} bật: Home Assistant thường tự tìm lại sau vài phút và thông báo này tự mất.\n\nSau 10 phút vẫn còn? Xem địa chỉ hiện tại trên màn ở `Cài đặt › Máy và cập nhật › Thông tin máy`, rồi mở tích hợp Lumio Panel, chọn **Cấu hình lại** và nhập địa chỉ đó. Nếu {name} vừa được cài lại, hãy bấm **Thêm** ở thẻ Lumio Panel vừa được phát hiện, rồi chọn {name} khi được hỏi.\n\n![Trang Thông tin máy trên màn: số 3 là địa chỉ IP]({help}address-vi.webp)"
     },
     "panel_problem_feedback": {
       "title": "{name} gặp sự cố ({problem})",
@@ -2028,7 +2109,7 @@
         "step": {
           "confirm": {
             "title": "Gửi báo cáo sự cố của {name}",
-            "description": "Panel báo sự cố: **{problem}** (crash = ứng dụng dừng, anr = không phản hồi, ota_error = cập nhật lỗi, boot_loop = khởi động lặp, offline = mất kết nối hơn 30 phút). Panel có thể khởi động lại hoặc bỏ lỡ lệnh cho tới khi được sửa.\n\nBấm **Gửi** để gửi báo cáo cho tác giả Lumio: ghi chú của bạn bên dưới, phiên bản app/HA và, nếu là crash, stack trace đã lọc. Tick ô để kèm log cảnh báo gần đây; địa chỉ IP/MAC, tên Wi-Fi, token, URL và entity ID được xóa trước khi gửi. Chọn **Bỏ qua** thì không gửi gì. Đừng ghi thông tin cá nhân.",
+            "description": "Màn Lumio báo sự cố: **{problem}** (crash = ứng dụng dừng, anr = không phản hồi, ota_error = cập nhật lỗi, boot_loop = khởi động lặp, offline = mất kết nối hơn 30 phút). Màn có thể khởi động lại hoặc bỏ lỡ lệnh cho tới khi được sửa.\n\nBấm **Gửi** để gửi báo cáo cho tác giả Lumio: ghi chú của bạn bên dưới, phiên bản app/HA và, nếu là crash, stack trace đã lọc. Tick ô để kèm log cảnh báo gần đây; địa chỉ IP/MAC, tên Wi-Fi, token, URL và entity ID được xóa trước khi gửi. Chọn **Bỏ qua** thì không gửi gì. Đừng ghi thông tin cá nhân.",
             "data": {
               "description": "Chuyện gì đã xảy ra? (không bắt buộc)",
               "include_logs": "Kèm log đã lọc"
@@ -2039,31 +2120,31 @@
     },
     "rom_rolled_back_install": {
       "title": "{name} đã quay về ROM {from}",
-      "description": "ROM {version} chưa cài được nên panel đã quay về bản trước.\n\nPanel đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi panel chạy ROM khác."
+      "description": "ROM {version} chưa cài được nên màn Lumio đã quay về bản trước.\n\nMàn đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi màn chạy ROM khác."
     },
     "rom_rolled_back_menu": {
       "title": "{name} đã quay về ROM {from}",
-      "description": "Có người đã chọn “Khôi phục bản trước” trong menu khôi phục của panel, nên ROM {version} được gỡ.\n\nPanel đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi panel chạy ROM khác."
+      "description": "Có người đã chọn “Khôi phục bản trước” trong menu khôi phục của màn Lumio, nên ROM {version} được gỡ.\n\nMàn đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi màn chạy ROM khác."
     },
     "rom_rolled_back_hang": {
       "title": "{name} đã quay về ROM {from}",
-      "description": "Panel không khởi động được với ROM {version} nên đã quay về bản trước.\n\nPanel đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi panel chạy ROM khác."
+      "description": "Màn Lumio không khởi động được với ROM {version} nên đã quay về bản trước.\n\nMàn đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi màn chạy ROM khác."
     },
     "rom_rolled_back_health": {
       "title": "{name} đã quay về ROM {from}",
-      "description": "ROM {version} khởi động được nhưng Lumio chạy không ổn, nên panel đã quay về bản trước.\n\nPanel đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi panel chạy ROM khác."
+      "description": "ROM {version} khởi động được nhưng Lumio chạy không ổn, nên màn Lumio đã quay về bản trước.\n\nMàn đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi màn chạy ROM khác."
     },
     "rom_rolled_back_key": {
       "title": "{name} đã quay về ROM {from}",
-      "description": "Sau khi lên ROM {version}, panel không đọc được liên kết với Home Assistant nên đã quay về bản trước.\n\nPanel đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi panel chạy ROM khác."
+      "description": "Sau khi lên ROM {version}, màn Lumio không đọc được liên kết với Home Assistant nên đã quay về bản trước.\n\nMàn đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi màn chạy ROM khác."
     },
     "rom_rolled_back_unknown": {
       "title": "{name} đã quay về ROM {from}",
-      "description": "Panel đã bỏ ROM {version} và quay về bản trước. Chưa rõ lý do.\n\nPanel đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi panel chạy ROM khác."
+      "description": "Màn Lumio đã bỏ ROM {version} và quay về bản trước. Chưa rõ lý do.\n\nMàn đang chạy ROM {from} và sẽ không cài lại {version}. Khi có bản mới hơn, Home Assistant vẫn báo như thường.\n\nMục này tự mất khi màn chạy ROM khác."
     },
     "rom_no_space": {
       "title": "Không đủ chỗ cho bản ROM Lumio mới",
-      "description": "Home Assistant chưa tải được ROM mới cho panel Lumio. Hãy giải phóng ít nhất {missing} MB trên ổ của Home Assistant; trong vòng 6 giờ sau đó nó tự tải.\n\nPanel cũng tự lấy ROM qua internet được: mở **Cài đặt › Cập nhật** trên panel.\n\nMục này tự biến mất khi tải xong."
+      "description": "Home Assistant chưa tải được ROM mới cho màn Lumio. Hãy giải phóng ít nhất {missing} MB trên ổ của Home Assistant; trong vòng 6 giờ sau đó nó tự tải.\n\nMàn cũng tự lấy ROM qua internet được: mở **Cài đặt › Cập nhật** trên màn.\n\nMục này tự biến mất khi tải xong."
     },
     "vat_cut_ended": {
       "title": "Kiểm tra VAT của tiền điện",
@@ -2082,19 +2163,23 @@
     },
     "grid_export_not_declared": {
       "title": "Lumio chưa biết nhà có bán điện",
-      "description": "Nhà đang đẩy điện lên lưới nhưng chưa khai với Lumio, nên số kWh nhà dùng hôm nay trên panel cao hơn thật. Chọn cách hợp với nhà bạn:\n\n- **Nhà không có điện mặt trời hay pin lưu trữ:** có lẽ cảm biến báo ngược chiều. Nếu Lumio lấy số từ bảng Năng lượng, mở mục lưới điện trong bảng đó, ở phần kiểu đo công suất chọn loại đảo chiều (**Inverted**). Nếu bạn tự chọn cảm biến, bật **Đảo chiều công suất lưới**.\n- **Số lấy từ bảng Năng lượng:** thêm cảm biến điện năng trả về lưới vào bảng đó.\n- **Bạn tự chọn cảm biến:** chọn cảm biến cho ô **Lưới điện: điện năng bán**. Không có thì bật **Nhà có bán điện lên lưới**; panel sẽ để trống số nhà dùng hôm nay.\n\nCác ô này nằm trong tích hợp Lumio Panel, **Cấu hình › Cảm biến năng lượng**. Khai đúng rồi thì mục này tự mất."
+      "description": "Nhà đang đẩy điện lên lưới nhưng chưa khai với Lumio, nên số kWh nhà dùng hôm nay trên màn Lumio cao hơn thật. Chọn cách hợp với nhà bạn:\n\n- **Nhà không có điện mặt trời hay pin lưu trữ:** có lẽ cảm biến báo ngược chiều. Nếu Lumio lấy số từ bảng Năng lượng, mở mục lưới điện trong bảng đó, ở phần kiểu đo công suất chọn loại đảo chiều (**Inverted**). Nếu bạn tự chọn cảm biến, bật **Đảo chiều công suất lưới**.\n- **Số lấy từ bảng Năng lượng:** thêm cảm biến điện năng trả về lưới vào bảng đó.\n- **Bạn tự chọn cảm biến:** chọn cảm biến cho ô **Lưới điện: điện năng bán**. Không có thì bật **Nhà có bán điện lên lưới**; màn sẽ để trống số nhà dùng hôm nay.\n\nCác ô này nằm trong tích hợp Lumio Panel, **Cấu hình › Cảm biến năng lượng**. Khai đúng rồi thì mục này tự mất."
     },
     "update_channel_mismatch": {
       "title": "{name} vẫn dùng kênh cập nhật {panel}",
-      "description": "Home Assistant đã đặt kênh **{channel}** cho {name} nhưng panel vẫn dùng **{panel}**. Panel có thể cài bản khác với bản Home Assistant đang mời.\n\nHãy khởi động lại panel, Home Assistant sẽ đặt lại kênh. Nếu bạn muốn dùng **{panel}**, mở tích hợp Lumio Panel rồi chọn kênh đó ở **Cấu hình › Nguồn firmware**.\n\nMục này tự mất khi hai bên khớp."
+      "description": "Home Assistant đã đặt kênh **{channel}** cho {name} nhưng màn Lumio vẫn dùng **{panel}**. Màn có thể cài bản khác với bản Home Assistant đang mời.\n\nHãy khởi động lại màn, Home Assistant sẽ đặt lại kênh. Nếu bạn muốn dùng **{panel}**, mở tích hợp Lumio Panel rồi chọn kênh đó ở **Cấu hình › Nguồn firmware**.\n\nMục này tự mất khi hai bên khớp."
     },
     "outdated_firmware": {
-      "title": "{name}: app panel {version} quá cũ để điều khiển",
-      "description": "{name} đang chạy app Lumio {version}, chỉ hỗ trợ các tính năng Lumio Link cơ bản. Chủ đề, bố cục, màn chờ, âm lượng, Wi-Fi và PIN sẽ chưa dùng được cho tới khi bạn cài app Lumio mới nhất từ thực thể cập nhật **App Lumio** của panel. Mục này tự biến mất khi panel đã cập nhật kết nối lại."
+      "title": "{name}: app Lumio {version} trên màn quá cũ để điều khiển",
+      "description": "{name} đang chạy app Lumio {version}, chỉ hỗ trợ các tính năng Lumio Link cơ bản. Chủ đề, bố cục, màn chờ, âm lượng, Wi-Fi và PIN sẽ chưa dùng được cho tới khi bạn cài app Lumio mới nhất từ thực thể cập nhật **App Lumio** của màn. Mục này tự biến mất khi màn cập nhật xong và kết nối lại."
     },
     "github_token_rejected": {
       "title": "GitHub từ chối token firmware Lumio",
       "description": "Lumio không đọc được kho firmware riêng vì GitHub từ chối token (hết hạn hoặc đã thu hồi). Tạo token chỉ đọc mới, rồi mở integration Lumio Panel, chọn **Cấu hình › Nguồn firmware** và dán vào. Trong lúc đó cập nhật từ bản mirror công khai vẫn hoạt động."
+    },
+    "live_quota": {
+      "title": "Gemini Live đã hết lượt",
+      "description": "Google báo khóa Gemini đã hết lượt trò chuyện trực tiếp. Trong một giờ tới các màn dùng trợ lý Lumio thường, lệnh trong nhà vẫn chạy. Gặp thường xuyên thì mở trang hạn mức của khóa trong Google AI Studio để xem giới hạn, hoặc tắt trò chuyện trực tiếp trong cài đặt trợ lý. Thông báo này tự biến mất khi gọi lại được."
     },
     "local_voice_suggested": {
       "title": "Cài nhận và đọc giọng cho Lumio",
@@ -2137,8 +2222,8 @@
       "author": "Tác giả",
       "homepage": "Trang chủ",
       "license": "Giấy phép",
-      "panels": "Số panel",
-      "panels_online": "Panel đang kết nối"
+      "panels": "Số màn",
+      "panels_online": "Màn đang kết nối"
     }
   }
 }

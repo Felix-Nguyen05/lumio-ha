@@ -461,14 +461,19 @@ def async_setup(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, websocket_set)
 
 
+def refusal(run: VoiceRun, language: str) -> str:
+    """What to say after a run that was refused."""
+    return (_OPENED_TOO if run.opened else _REFUSED)[
+        "vi" if language.startswith("vi") else "en"
+    ]
+
+
 @callback
 def say_refusal(
     hass: HomeAssistant, run: VoiceRun, kind: str, data: dict[str, Any], language: str
 ) -> None:
     """Show and speak "touch the screen" instead of HA's general error."""
-    text = (_OPENED_TOO if run.opened else _REFUSED)[
-        "vi" if language.startswith("vi") else "en"
-    ]
+    text = refusal(run, language)
     if kind == "intent-end":
         data["intent_output"]["response"]["speech"] = {
             "plain": {"speech": text, "extra_data": None}

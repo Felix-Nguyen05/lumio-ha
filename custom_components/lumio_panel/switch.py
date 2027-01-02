@@ -4,9 +4,11 @@
 
 import time
 from collections.abc import Mapping
+from importlib import import_module
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
+from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntry
 from homeassistant.const import STATE_ON, EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -18,8 +20,9 @@ from homeassistant.util import dt as dt_util
 from .analytics import CRASH, DATA_KEY, USAGE
 from .const import CAP_ANALYTICS, DOMAIN, POLICY_VERSION
 from .coordinator import LumioConfigEntry
-from .entity import LumioControlEntity, LumioEntity, discover_controls
+from .entity import LumioControlEntity, LumioEntity, discover_cap, discover_controls
 from .entries import is_tuya
+from .protocol import CAP_LIVE
 from .services import CAP_SIMPLE_MODE, simple_mode_signal
 
 PARALLEL_UPDATES = 0
@@ -75,6 +78,11 @@ async def async_setup_entry(
     coordinator = entry.runtime_data.coordinator
     if CAP_SIMPLE_MODE in coordinator.hello.caps:
         async_add_entities([LumioSimpleModeSwitch(coordinator, CAP_SIMPLE_MODE)])
+    discover_cap(
+        entry,
+        CAP_LIVE,
+        lambda: async_add_entities([LumioLiveSwitch(coordinator, "live")]),
+    )
 
 
 class LumioSimpleModeSwitch(LumioEntity, SwitchEntity, RestoreEntity):
@@ -105,6 +113,59 @@ class LumioSimpleModeSwitch(LumioEntity, SwitchEntity, RestoreEntity):
     async def _set(self, enabled: bool) -> None:
         await self.async_command(CAP_SIMPLE_MODE, {"enabled": enabled})
         self._sent(enabled)
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._set(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._set(False)
+
+
+class LumioLiveSwitch(LumioEntity, SwitchEntity):
+    """C-076: talk live with Gemini, or ask the assistant one question at a time.
+
+    The setting is Home Assistant's own, the same one the panel and its page change.
+    """
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._changed
+            )
+        )
+
+    @callback
+    def _changed(self, _change: Any, entry: ConfigEntry) -> None:
+        if entry is self.coordinator.config_entry:
+            self.async_write_ha_state()
+
+    @property
+    def _live(self) -> Mapping[str, Any] | None:
+        voice: Mapping[str, Any] = self.coordinator.config_entry.data.get("voice") or {}
+        return {"on": False, **(voice.get("live") or {})} if voice else None
+
+    @property
+    def available(self) -> bool:
+        return self._live is not None  # also while the panel is away: it follows later
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._live and self._live["on"])
+
+    async def _set(self, on: bool) -> None:
+        await self.async_check_caller()
+        # voice.py brings in Home Assistant's voice pipeline: not before it is needed.
+        voice = await self.hass.async_add_import_executor_job(
+            import_module, ".voice", __package__
+        )
+        if on and not (self._live or {}).get("agreed"):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="live_first_time"
+            )
+        await voice.async_set_live(self.hass, self.coordinator.config_entry, {"on": on})
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self._set(True)

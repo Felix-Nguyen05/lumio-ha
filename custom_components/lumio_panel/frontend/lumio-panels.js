@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // The Lumio panels page of the dashboard: every panel of the house at a glance, what there is to do about them, and one setting
 // for all of them. Loaded by lumio-panels-card in lumio-panel.js. Who is no administrator sees no updates and no setup.
-import {h, icon, openHa} from "./lumio-dom.js?v=6";
+import {h, icon, openHa} from "./lumio-dom.js?v=7";
 import {anyRoom, lastRule, leftovers, ownHomes, readRule, review, writeRule} from "./lumio-home-rule.js?v=6";
-import {Page, fold, line} from "./lumio-page.js?v=10";
+import {Page, fold, line} from "./lumio-page.js?v=12";
 import {levelOf, panels, reach, setting, shared, todo, updatesOf} from "./lumio-panels-data.js?v=6";
-import {endWork, startWork} from "./lumio-work.js?v=3";
+import {endWork, startWork} from "./lumio-work.js?v=4";
 
 const ADD_PANEL = "/config/integrations/dashboard/add?domain=lumio_panel";
 const BACK_MS = 180000;   // a panel that got a new app is given this long to come back
@@ -14,8 +14,8 @@ const LOOK_MS = 1000;
 const HOLD_MS = 2500;     // a slider keeps the user's value until the panel has reported it
 const SLIDERS = ["backlight", "volume"];
 
-const COPY = "./lumio-copy.js?v=3", STORE = "./lumio-store-data.js?v=5";
-const BACKUP = "./lumio-backup.js?v=3", HAZARD = "./lumio-hazard.js?v=1";
+const COPY = "./lumio-copy.js?v=4", STORE = "./lumio-store-data.js?v=5";
+const BACKUP = "./lumio-backup.js?v=4", HAZARD = "./lumio-hazard.js?v=3";
 const LOOKS = [["theme", "house_theme"], ["sfx", "house_sounds"]];  // types of packs that make the panels of a house look and sound alike
 const away = panel => panel.status === "off" || panel.status === "wait";
 
@@ -39,7 +39,7 @@ class Panels extends Page {
       this.#readLooks();
       import(BACKUP).then(({Backup}) => { if (!this.gone) Object.assign(this.acts, (this.backup = new Backup(this)).acts); }, () => {});
       import(HAZARD).then(({HazardSettings}) => { if (!this.gone) Object.assign(this.acts, (this.hazard = new HazardSettings(this)).acts); }, () => {});
-      import("./lumio-manage-data.js?v=13").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
+      import("./lumio-manage-data.js?v=14").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
     }
     this.draw();
   }
@@ -235,11 +235,12 @@ class Panels extends Page {
     const network = states.wifi_ssid && !["unknown", "unavailable"].includes(states.wifi_ssid.state) ? states.wifi_ssid.state : null;
     const heat = [["temperature_soc", "heat_chip"], ["temperature_case", "heat_case"]].filter(([key]) => Number.isFinite(parseFloat(states[key]?.state)))
       .map(([key, say]) => t(say, Math.round(states[key].state) + " " + states[key].attributes.unit_of_measurement)).join(" · ") || null;
+    const battery = [states.battery_level, states.battery_state].filter(state => state && !["unknown", "unavailable"].includes(state.state)).map(state => this.hass.formatEntityState?.(state) || state.state).join(" · ") || null;  // C-074
     const pin = ["on", "off"].includes(states.pin_set?.state) ? t(states.pin_set.state === "on" ? "pin_yes" : "pin_no") : null;
     return h("article.panel" + (online ? "" : ".gone"), {"data-k": id},
       h("div.who", {}, h("span.pic", {}, icon("sys_display")), h("span.what", {}, h("h3", {}, panel.name),
         h("small.state." + (panel.work ? "updating" : panel.status), {}, h("i"), h("span", {}, [this.#status(panel), panel.area !== panel.name && panel.area].filter(Boolean).join(" · "))))),
-      h("dl.facts", {}, version("app"), version("core"), version("rom"), admin && fact(t("wifi"), network), admin && fact(t("heat"), heat), admin && fact(t("pin"), pin)),
+      h("dl.facts", {}, version("app"), version("core"), version("rom"), admin && fact(t("wifi"), network), admin && fact(t("heat"), heat), fact(t("battery_of"), battery), admin && fact(t("pin"), pin)),
       panel.work?.reason && h("small", {"data-k": "why"}, panel.work.reason),
       online && SLIDERS.some(key => states[key]) && h("div", {}, SLIDERS.filter(key => states[key]).map(key => this.#slider(id, key, levelOf(panel, key), panel.name))),
       h("div.line", {}, online && states.backlight && h("button.btn", {"data-a": "screen", "data-id": id}, t(panel.dark ? "wake" : "sleep")),

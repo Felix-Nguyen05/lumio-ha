@@ -39,7 +39,7 @@ Gọi không được: một màn chưa bật, ứng dụng cũ hơn 1.2.1, ho�
 - Hàng đợi tối đa 3, trùng nội dung thì gộp.
 - Âm lượng màn bằng 0.
 - "Không có bộ đọc giọng nào đọc được tin này": cài Piper hoặc Google Translate text-to-speech.
-- Báo lỗi "Panel chưa hỗ trợ thông báo khẩn": cập nhật màn.
+- Báo lỗi "Màn Lumio chưa hỗ trợ thông báo khẩn": cập nhật màn.
 
 ## Loa Bluetooth
 
@@ -47,9 +47,10 @@ Từ ứng dụng 1.2.1, tắt sẵn. Trên màn: **Cài đặt › Âm thanh �
 
 - Chỉ nhạc phát từ Home Assistant ra loa Bluetooth. Chuông cửa, báo động, hẹn giờ, gọi phòng và tiếng bấm vẫn ở loa của màn. Đó là chủ ý: loa có thể đang tắt.
 - Muốn câu trả lời của trợ lý và lời thông báo cũng ra loa đó: bật **Lời nói cũng ra loa này** trong cùng trang. Loa Bluetooth phát trễ, có thể mất vài chữ đầu.
-- Tắt loa giữa bài thì nhạc về loa của màn. Bật lại thì loa tự nối và nhạc quay về loa.
+- Tắt loa giữa bài thì nhạc về loa của màn. Bật lại thì phần lớn loa tự nối và nhạc quay về loa; không tự nối thì chạm **Kết nối**. Từ ứng dụng 1.2.2, loa vắng thì màn chỉ tìm ba lần trong khoảng 8 phút đầu rồi thôi.
 - Đã chạm **Ngắt** thì màn không tự tìm loa đó nữa. Chạm **Kết nối** để dùng lại.
 - **Màn chậm, mất Home Assistant, tải lâu từ khi nối loa**: loa dùng chung sóng với Wi-Fi 2,4 GHz. Loa nối mà không phát thì gần như không ảnh hưởng; lúc đang phát nhạc mà sóng Wi-Fi yếu thì mạng có thể chậm đi. Chạm **Ngắt** lúc không nghe để so, hoặc đặt bộ phát Wi-Fi gần màn hơn. Lúc tải bản cập nhật, màn tự ngắt loa.
+- **Loa tắt hay mang đi, màn rớt khỏi Home Assistant khoảng 30 phút một lần** (ứng dụng 1.2.1): bật loa lên hoặc tắt công tắc Loa Bluetooth. Chi tiết: `ghep-man.md`.
 - Không tìm thấy loa: loa chưa ở chế độ ghép, hoặc đang nối với điện thoại. Bàn phím, tai nghe để gọi, nút bấm Bluetooth chưa dùng được.
 
 ## Chuông cửa
@@ -75,3 +76,14 @@ Từ tiện ích 0.9.0 và ứng dụng 1.2.1, báo động lặp lại tới kh
 - Tắt riêng một màn: Cài đặt › Âm thanh trên màn đó.
 - Màn có ứng dụng cũ hơn 1.2.1 chỉ hiện một thông báo đỏ.
 - Cảm biến không có trong danh sách: loại thiết bị (`device_class`) phải là khói, gas, khí CO hoặc độ ẩm (rò nước). Đổi ở phần cài đặt của thực thể.
+
+### Gọi giúp
+
+Cần ứng dụng Lumio Panel 1.2.2 trên màn có nút, và tiện ích mới hơn 0.9.0.
+
+- Một nút đỏ trên thanh bên của màn và trong chế độ đơn giản. Giữ 2 giây: các màn khác kêu, điện thoại nhận tin lặp lại tới khi có người bấm **Đã biết**. Người gọi thấy ai đã nhận tin. Hợp với phòng người già, trẻ nhỏ.
+- Tắt sẵn. Bật trên từng màn: Cài đặt › Kết nối › **Gọi thoại, gọi giúp** › Nút Gọi giúp. Home Assistant không bật được từ xa.
+- Chọn điện thoại nhận tin: trang Màn Lumio › **Báo khói, gas, rò nước**, mục điện thoại. Dùng chung với báo khói; tắt báo khói không tắt gọi giúp.
+- Xem trước báo được tới đâu: cùng trang Cài đặt đó, bấm **Mở**. Mở ra chưa gọi ai. Muốn thử thật thì báo trước cho người nhà, vì mọi màn khác sẽ kêu to.
+- Màn ghi "Chưa báo được cho ai": không có màn khác đang nối và chưa chọn điện thoại nào. Màn ghi "Chưa gửi được lời gọi": mất kết nối Home Assistant hoặc tiện ích còn cũ. Cả hai trường hợp chính màn đó kêu to và tự gửi lại.
+- **Nút này không gọi cấp cứu.** Người đang cần cấp cứu thì gọi 113 hoặc 115 ngay, đừng chờ.

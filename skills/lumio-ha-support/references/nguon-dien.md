@@ -24,6 +24,19 @@ Ghi đúng những gì đã kiểm, đừng hứa thêm:
 
 Khách muốn tháo pin: khuyên để người có kinh nghiệm điện tử làm.
 
+## Xem phần trăm pin, đang sạc hay không
+
+- Chỉ dành cho máy còn gắn pin. Trên màn (ứng dụng 1.2.1 trở lên): Cài đặt › Máy và cập nhật › Nguồn và nhiệt › "Hiện pin của máy". Tắt sẵn; bật phải đọc cảnh báo cháy nổ và nhập mã PIN. Trợ lý và Home Assistant không bật hộ được, và đừng khuyên khách bật nếu họ không hỏi.
+- Ứng dụng 1.2.2 và tiện ích mới hơn 0.9.0: trong lúc bật, Home Assistant có ba cảm biến của màn: Mức pin, Trạng thái pin, Sạc pin. Tắt trên màn thì chúng bị gỡ, nên "mất cảm biến pin" thì xem công tắc này trước.
+- Máy đã thay pin bằng mạch cấp nguồn vẫn có thể hiện số như pin thật. Bảo khách tắt mục này.
+
+## Đồng hồ màn về năm 2010
+
+Đồng hồ trong màn đã mất nguồn. Có Internet thì màn tự lấy lại giờ.
+- Máy không pin: bình thường sau khi rút điện hay cúp điện. Không ai rút thì xem bộ nguồn và dây 5 V.
+- Máy có pin: rút cáp thôi thì không mất giờ. Hỏi khách có vừa tháo pin, hay để màn lâu không cắm điện không. Không có thì nghi pin lỏng giắc hoặc pin yếu, nhưng đừng khẳng định. Kiểm pin phải mở máy: để người có kinh nghiệm điện tử làm.
+- Máy đã thay pin bằng mạch cấp nguồn: coi như máy không pin, dù màn vẫn báo phần trăm.
+
 ## Pin phồng
 
 Nắp cong, màn bị đẩy lên: **tắt máy, rút điện, không ấn, không chọc, không sạc tiếp**. Để nơi thoáng, xa đồ dễ cháy, mang tới nơi thu gom pin.

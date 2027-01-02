@@ -2,17 +2,22 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q6: the panel's side of the Devices page: its pages as tabs, a sketch of one page, and the list of that page's
 // cards, where everything is done. The layout is only ever read from and changed in app.draft.
-import {CardTaps} from "./lumio-card-tap.js?v=1";
-import {PAGE_TILES, boards, canPlace, ownPage} from "./lumio-manage-data.js?v=13";
-import {ALL_TILES} from "./lumio-manage-draft.js?v=13";
-import {h, icon, iconOf, isOn, notice, pageIcon, pageName, rowName, setAttr, setText, statusOf, sync, tileName} from "./lumio-manage-ui.js?v=13";
+import {kindOf} from "./lumio-card-look.js?v=1";
+import {CardTaps, tapFlips} from "./lumio-card-tap.js?v=2";
+import {PAGE_TILES, boards, canPlace, ownPage} from "./lumio-manage-data.js?v=14";
+import {ALL_TILES} from "./lumio-manage-draft.js?v=14";
+import {h, icon, iconOf, isOn, notice, pageIcon, pageName, rowName, setAttr, setText, statusOf, sync, tileName} from "./lumio-manage-ui.js?v=14";
 import {SIZES, parseWidget, widgetSize} from "./lumio-room-core.js?v=14";
 
 export const LOT = 60;  // cards drawn at a time, in the list and in the sketch
 const RAIL = 5;  // pages the sketch's rail has room for
 const SOLAR = "energy_solar";
 /** The layout editor can arrange this one (C-072), and the panel draws it then. */
-const arrangeable = ({energy}, id) => parseWidget(id)?.form === SOLAR && Object.keys(energy || {}).some(key => key.startsWith(SOLAR + "@custom"));
+export const arrangeable = ({energy}, id) => parseWidget(id)?.form === SOLAR && Object.keys(energy || {}).some(key => key.startsWith(SOLAR + "@custom"));
+/** What its panel says can be changed about single cards (C-073); undefined on an older one. */
+const lookOf = ({hass, ctx}) => hass.states[ctx.panel.entity]?.attributes.card_look;
+/** Whether there is anything to customize about this card on its panel. */
+export const canCustomize = (app, id) => app.canEdit && (arrangeable(app.ctx.panel, id) || !!kindOf(lookOf(app), id));
 const times = size => size.replace("x", "×");
 
 /** Arrow keys in a tablist or radiogroup move and choose. */
@@ -66,6 +71,12 @@ class Preview {
       h("div.chead", {}, this.count, this.all, this.add), this.list, h("p.links", {}, this.more, this.auto));
     this.unread = notice("sys_link_off", "");
     this.el = h("section", {}, this.tabs, this.unread, this.body);
+    // Also from the detail of a device: first to the card, so that closing ends where the card is.
+    app.act.customize = (id, page) => {
+      app.act.showCard(id, page);
+      const tile = this.page === page && this.tiles.find(tile => tile.id === id);
+      if (tile) this.#customize(tile);
+    };
   }
 
   /** Called with every hass and after every change of the draft or of app.view. */
@@ -74,6 +85,7 @@ class Preview {
     this.#next = null;
     // Enlarging takes room from the boxes beside it, so only where the panel is a column: from 1080 px on (D-028, 8).
     setAttr(this.large, "hidden", ["wide", "mid"].includes(this.el.closest("[data-w]")?.getAttribute("data-w")) ? null : "");
+    this.arranger?.update(hass);
     const key = [app.tree, ctx, app.lang, app.canEdit, view.page, view.card, view.large, view.skipped, draft.skipped, this.#lot];
     if (key.every((part, i) => part === this.#key[i])) {
       if (hass.states !== this.#states) this.#paint();
@@ -249,7 +261,7 @@ class Preview {
     say(words[2], wrong ? t("wrong_page") : "");
     say(nodes.card.lastElementChild, grid ? "" : times(size));  // cells of a fine grid are no sizes the user knows
     // What a touch does is no part of the layout: also on a fine grid, and on a page that is too long to be taken over.
-    const tap = app.canEdit && !gone ? this.#taps.opens(ctx.panel.tap, id) : null, sizes = edit && !grid, own = app.canEdit && !gone && arrangeable(ctx.panel, id), opens = sizes || tap !== null || own;
+    const tap = app.canEdit && !gone ? this.#taps.opens(ctx.panel.tap, id) : null, sizes = edit && !grid, solar = arrangeable(ctx.panel, id), own = !gone && canCustomize(app, id), opens = sizes || tap !== null || own;
     node("card", "", {"aria-expanded": opens ? String(lit) : null, "aria-pressed": opens ? null : String(lit), onclick: () => app.set({card: lit ? null : id})});
     const tools = [];
     if (lit && sizes) {
@@ -260,12 +272,12 @@ class Preview {
         node("down", "button.sq", {"aria-label": `${t("down")} ${name}`, disabled: i < this.tiles.length - 1 ? null : "", onclick: () => this.#move(id, 1)}, icon("ui_arrow_down", 18)));
       if (only) { tools.push(node("only", "small", {})); setText(nodes.only, t("only_sizes", only)); }
     }
-    if (lit && own) { tools.push(node("arrange", "button.btn", {onclick: () => this.#arrange(id)})); setText(nodes.arrange, t("arrange")); }
+    if (lit && own) { tools.push(node("arrange", "button.btn", {disabled: solar || ctx.panel.online ? null : "", onclick: () => this.#customize(tile)})); setText(nodes.arrange, t("arrange")); }
     if (lit && tap !== null) {
       tools.push(node("tap", "button.fitem.switch", {role: "switch", "aria-checked": String(tap), "aria-label": `${t("tap")} ${name}`, disabled: ctx.panel.online ? null : "",
         onclick: () => this.#tap(id, !tap)}, h("span", {}, h("span"), h("small")), h("i")));
       setText(nodes.tap.firstChild.firstChild, t("tap"));
-      setText(nodes.tap.firstChild.lastChild, t(tap ? "tap_on" : "tap_off"));
+      setText(nodes.tap.firstChild.lastChild, t((tap ? "tap_on" : "tap_off") + (tapFlips(id) ? "_switch" : "")));
     }
     if (moves) { tools.push(node("home", "button.btn", {onclick: () => this.#moveHome(id, home)})); setText(nodes.home, t("move_to", pageName(app, home))); }
     if (tools.length) sync(node("edit", "div.edit", {}), tools);
@@ -345,10 +357,25 @@ class Preview {
     if (why) { this.#done(null, app.t(why, pageName(app, why === "auto_long" ? this.page : to)), false); return; }
     this.#done(focus, app.t("moved", name, pageName(app, to)));
   }
+  #customize(tile) { if (arrangeable(this.app.ctx.panel, tile.id)) this.#arrange(tile.id); else this.#look(tile, this.#name(tile.id)); }
   /** C-072: in the layout editor, which has what is saved. */
   #arrange(id) {
     const {app} = this;
     if (app.draft.dirty) app.act.say(app.t("arrange_first")); else app.act.editor(this.page, parseWidget(id).form);
+  }
+  /** C-073: at once as well, and right here: what is on a card is no part of the layout. */
+  async #look({id, w, h}, name) {
+    const {app, page} = this, {grid} = this.now;
+    if (this.arranger?.isOpen) return;
+    try {
+      const {arrangeCard} = await import("./lumio-card-arranger.js?v=2");
+      if (!this.el.isConnected || this.arranger?.isOpen) return;
+      this.arranger = arrangeCard({from: this.el, hass: app.hass, lang: app.lang, panel: app.ctx.panel.panelId, name: `${name} · ${pageName(app, page)}`, tile: {id, w, h}, grid, look: lookOf(app),
+        closed: said => { this.arranger = null; if (said) app.act.say(said); }});
+    } catch (error) {
+      console.error("Lumio card look", error);
+      app.act.say(app.t("tap_fail"));
+    }
   }
   /** At once, not with Save: see lumio-card-tap.js. */
   async #tap(id, opens) {

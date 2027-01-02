@@ -6,7 +6,7 @@ Mở tệp này khi: bật trợ lý, trợ lý không trả lời, trả lời 
 
 Cấu hình của màn › **Cài nhanh và kiểm tra** › dán khóa Google AI Studio. Khóa miễn phí, lấy tại `aistudio.google.com`, người dùng từ 18 tuổi. Khách **tự dán vào ô của Home Assistant**, không gửi khóa vào chat. Lumio tự tạo trợ lý và đường nối giọng nói. Trên Home Assistant OS còn tự cài openWakeWord và Piper.
 
-Không dùng trợ lý thì mọi phần khác vẫn chạy.
+Không dùng trợ lý thì mọi phần khác vẫn chạy. Muốn nói qua lại liên tục như gọi điện (Gemini Live, từ ứng dụng 1.2.2): `tro-chuyen-truc-tiep.md`.
 
 ## Dùng
 
@@ -48,7 +48,7 @@ Từ tiện ích 0.9.0, mỗi màn đã cài trợ lý có thực thể **Trợ 
 1. Đã bật câu gọi cho **màn đó** chưa. Mặc định tắt.
 2. Màn hình phải đang sáng.
 3. Home Assistant có bộ nghe chưa: Home Assistant OS thì mục Sửa chữa có nút cài openWakeWord; bản Container thì chạy `wyoming-openwakeword` rồi thêm **Wyoming Protocol** với địa chỉ và cổng 10400.
-4. Lumio **chưa có câu gọi riêng**: "Okay Lumio" không có tác dụng, chọn câu có sẵn.
+4. Lumio **chưa có câu gọi riêng**: "Okay Lumio" không có tác dụng, chọn câu có sẵn. Tiện ích mới hơn 0.9.0 nhận câu gõ tay, chỉ khi nhà đã có bộ nghe **Alkove** nối qua Wyoming Protocol, chạy với `--any-word`. Câu từ hai tiếng và 8 ký tự trở lên, như "Xin chào Lumio". Lumio không kèm bộ này; nó chưa học tiếng Việt, mới đo bằng giọng máy và lúc nghe lúc không. Khách thường thì khuyên dùng câu có sẵn.
 5. Mỗi màn đang nghe tốn khoảng một phần ba nhân CPU của máy Home Assistant.
 6. Từ Lumio 1.2.1, màn có công tắc **Chờ câu gọi kiểu nhẹ, đỡ nóng máy** (Cài đặt › Âm thanh › Trợ lý giọng nói, mặc định tắt, thử nghiệm). Đang bật mà gọi khó nghe thì tắt đi rồi thử lại.
 

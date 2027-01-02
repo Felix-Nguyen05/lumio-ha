@@ -46,7 +46,7 @@ Hầu hết chỉ tài khoản quản trị gọi được; tự động hóa th
 | `broadcast` | Báo cho cả nhà: hiện chữ lớn và đọc to (`message` tối đa 200 ký tự; bỏ trống màn là mọi màn). Tiện ích 0.9.0 |
 | `show_camera` | Bật màn và mở camera (`entity_id`) |
 | `set_layout` | Đặt bố cục trang |
-| `set_card_tap` | Thẻ nào chạm thì mở trang lớn |
+| `set_card_tap` | Thẻ nào chạm thì mở trang lớn. Ổ cắm, công tắc không mở thì chạm là bật tắt (ứng dụng 1.2.2) |
 | `set_simple_mode` | Chế độ đơn giản 4 tới 6 ô |
 | `set_screensaver`, `add_screensaver_image`, `remove_screensaver_image` | Màn chờ và ảnh |
 | `set_wallpaper`, `add_wallpaper_image`, `remove_wallpaper_image` | Hình nền màn chính |

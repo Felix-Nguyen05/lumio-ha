@@ -12,7 +12,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, cast
 
-from . import card_tap, inverter, media_cmd, saver_config, self_test, wallpaper
+from . import (
+    card_look,
+    card_tap,
+    inverter,
+    media_cmd,
+    panel_battery,
+    saver_config,
+    self_test,
+    wallpaper,
+)
 from .const import API_VERSION
 
 _LOGGER = logging.getLogger(__name__)
@@ -22,7 +31,6 @@ V1_COMMANDS = frozenset(
         "screen",
         "wake",
         "restart_app",
-        "reboot",
         "notify",
         "update_check",
         "unpair",
@@ -59,6 +67,8 @@ CONTROL_COMMANDS = {
     "camera_stills",  # contract C-028
     "camera_stream",  # contract C-029
     "screenshot",  # contract C-063
+    # C-075. In v1 from the start, but no app before 1.2.2 did it: only with the cap.
+    "reboot",
 }
 _ENUM_COMMANDS = {"set_channel": ("channel", ("stable", "beta"))}
 # PLAN-048 cap `analytics_v1` (one flag, not a cap per command).
@@ -77,14 +87,22 @@ ACCENT_COMMANDS = frozenset({"set_accent"})
 CAP_WALLPAPER = wallpaper.CAP_WALLPAPER
 WALLPAPER_COMMANDS = frozenset({wallpaper.COMMAND})
 CARD_TAP_COMMANDS = frozenset({card_tap.COMMAND})  # C-053, cap `card_tap`
+# C-073, cap `card_look`.
+CARD_LOOK_COMMANDS = frozenset({card_look.COMMAND, card_look.DRAW})
 # C-045: `voice_config` may carry `turn_on`, the user's yes to the assistant.
 CAP_VOICE_TURN_ON = "voice_turn_on"
 # C-059: the app can talk to other panels; whether it may is turned on there. No
 # command: what a microphone does is never asked for over the Link.
 CAP_CALL = "calls"
+# C-076: the app can talk with Gemini Live through Home Assistant. Whether it does is
+# set in `voice_config`, which has `live` only for such an app.
+CAP_LIVE = "live"
 # C-061: the app sounds for smoke, gas and water until somebody says they know. Whether
 # it does is turned on there; the cap tells it from an app that is too old.
 CAP_HAZARD = "hazards"
+# C-071: the app shows and sounds when somebody calls for help at another panel. One
+# with CAP_HAZARD alone drops that kind of alert, so it gets a red notice instead.
+CAP_HELP = "help"
 # C-065: the app counts the timers of its own list and sounds when one is over, also
 # without Home Assistant. An app that cannot gets no list, so nobody trusts in it.
 CAP_TIMERS = "timers"
@@ -132,6 +150,7 @@ _COMMANDS = (
     | ACCENT_COMMANDS
     | WALLPAPER_COMMANDS
     | CARD_TAP_COMMANDS
+    | CARD_LOOK_COMMANDS
     | PACK_COMMANDS
 )
 _CONFIG_TYPES = {
@@ -147,6 +166,8 @@ _CONFIG_TYPES = {
     "flip_180": bool,
     "camera": bool,
     "camera_mode": str,
+    "camera_light": str,
+    "camera_light_level": str,
     "camera_fps": int,
 }
 _CHOICES = {
@@ -154,6 +175,8 @@ _CHOICES = {
     "layout": "layouts",
     "screensaver_theme": "screensaver_themes",
     "camera_mode": "camera_modes",
+    "camera_light": "camera_lights",
+    "camera_light_level": "camera_light_levels",
 }
 CAMERA_MODES = ("off", "motion", "stream")
 CAMERA_FPS = (1, 5)
@@ -206,7 +229,9 @@ _STATE_TYPES: dict[str, type[Any] | tuple[type[Any], ...]] = {
     "area_id": (str, type(None)),  # C-045: the room chosen on the panel
     "maintenance": dict,  # C-046, checked in merge_state
     "card_tap": dict,  # C-053, checked in merge_state
+    "card_look": dict,  # C-073, the same
     self_test.STATE: (dict, type(None)),  # C-062, checked in merge_state
+    panel_battery.STATE: (dict, type(None)),  # C-074, the same
     inverter.STATE: (list, type(None)),  # C-068, the same
     "panel_name": str,  # C-045: and the name typed there
     **_CONFIG_TYPES,
@@ -902,7 +927,9 @@ _LOOSE_KEYS: dict[str, Callable[[Any], bool]] = {
     "area_id": lambda value: value is None or isinstance(value, str),  # C-045
     "maintenance": valid_maintenance,
     "card_tap": card_tap.valid,
+    "card_look": card_look.valid,
     self_test.STATE: self_test.valid,
+    panel_battery.STATE: panel_battery.valid,
     inverter.STATE: inverter.valid,
     "panel_name": lambda value: (
         isinstance(value, str) and 0 < len(value.strip()) <= _MAX_PANEL_NAME
@@ -1040,6 +1067,10 @@ def validate_args(  # noqa: PLR0912 -- one branch per command family
         valid = args.keys() == {"config"} and wallpaper.check_patch(args["config"])
     elif cmd in CARD_TAP_COMMANDS:
         valid = card_tap.check_args(args)
+    elif cmd == card_look.COMMAND:
+        valid = card_look.check_args(args)
+    elif cmd == card_look.DRAW:
+        valid = card_look.check_draw(args)
     elif cmd in PACK_COMMANDS:
         valid = _valid_pack_args(cmd, args)
     else:
@@ -1059,6 +1090,7 @@ _EMPTY_COMMANDS = frozenset(
         "backup_now",
         "restore_backup",
         "voice_end",
+        "reboot",
     }
 )
 _KIOSK_MINUTES = 10
@@ -1130,6 +1162,24 @@ def valid_voice_session(session: object) -> bool:
     return True
 
 
+def valid_live(live: object) -> bool:
+    """C-076: {"on": bool, "voice": name of a voice, or None for one like that of the
+    assistant}. `agreed`: somebody has read what it means for this panel."""
+    return (
+        isinstance(live, dict)
+        and live.keys() - {"agreed"} == {"on", "voice"}
+        and type(live["on"]) is bool
+        and type(live.get("agreed", False)) is bool
+        and (
+            live["voice"] is None
+            or (
+                isinstance(live["voice"], str)
+                and re.fullmatch("[A-Za-z]{2,40}", live["voice"]) is not None
+            )
+        )
+    )
+
+
 def valid_wake_word(wake: object) -> bool:
     """C-007: {"enabled": bool, "id": wake word id or None}."""
     return (
@@ -1191,7 +1241,7 @@ def _valid_voice_config(args: dict[str, Any]) -> bool:
     pipeline = args.get("pipeline_id")
     return (
         args.keys()
-        - {"wake_word", "offline_voice", "turn_on", "wake_words", "reader"}
+        - {"wake_word", "offline_voice", "turn_on", "wake_words", "reader", "live"}
         - _VOICE_TEXT.keys()
         == {"configured", "pipeline_id", "tts_mode", "session"}
         and all(
@@ -1203,6 +1253,7 @@ def _valid_voice_config(args: dict[str, Any]) -> bool:
         and ("reader" not in args or _valid_reader(args["reader"]))
         and ("wake_word" not in args or _valid_pushed_wake(args["wake_word"]))
         and ("turn_on" not in args or _valid_turn_on(args["turn_on"]))
+        and ("live" not in args or valid_live(args["live"]))
         and (
             args.get("offline_voice") is None
             or (

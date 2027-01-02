@@ -13,6 +13,7 @@ import math
 import re
 import secrets
 import time
+import unicodedata
 from collections import deque
 from collections.abc import AsyncIterable, AsyncIterator, Callable, Coroutine, Mapping
 from contextlib import suppress
@@ -59,9 +60,11 @@ from .const import DOMAIN
 from .entries import panel_entries
 from .manifest_store import valid_offline_voice
 from .protocol import (
+    CAP_LIVE,
     CAP_VOICE_TURN_ON,
     MAX_WAKE_WORDS,
     VOICE_SESSION,
+    valid_live,
     valid_voice_session,
     valid_wake_word,
 )
@@ -92,6 +95,10 @@ TURN_ON = "turn_on"  # in VOICE: the last yes to the assistant on this panel, C-
 # in VOICE: engine, language and voice picked from the list (C-054); none for a voice of
 # the Gemini entry, which is tts_mode natural + tts_voice, nor for the automatic one
 _PICKED = "reader"
+_PHRASE = "wake_phrase"  # in VOICE: id and name of the phrase typed for this panel
+# Two words or more: a short phrase goes off at every other sentence.
+_LONG_ENOUGH = "(?=[a-z0-9_]{8,40}$)[a-z0-9]+(_[a-z0-9]+)+"
+_TYPING = "alkove"  # the Wyoming service that listens for whatever it is asked for
 _TTS_WRITTEN = "tts_written"  # in VOICE: the pipeline's voice as Lumio last set it
 _STT_WRITTEN = "stt_written"  # and its listener
 _TTS_FIELDS = ("tts_engine", "tts_language", "tts_voice")
@@ -173,6 +180,26 @@ def key_hint(gemini: ConfigEntry | None) -> str | None:
 def _gemini(hass: HomeAssistant, voice: dict[str, Any]) -> ConfigEntry | None:
     entry = hass.config_entries.async_get_entry(voice.get("gemini_entry_id") or "")
     return entry if entry and entry.domain == GEMINI else None
+
+
+def assistant_key(hass: HomeAssistant, voice: dict[str, Any]) -> str | None:
+    """The key this assistant uses, for the line of live.py."""
+    gemini = _gemini(hass, voice)
+    return gemini.data.get("api_key") if gemini else None
+
+
+def assistant_agent(hass: HomeAssistant, voice: dict[str, Any]) -> Mapping[str, Any]:
+    """Its rules and what it may use, as the Gemini integration keeps them."""
+    gemini = _gemini(hass, voice)
+    agent = gemini and gemini.subentries.get(voice.get("subentry_id") or "")
+    return agent.data if agent else {}
+
+
+@callback
+def gemini_reader(hass: HomeAssistant, voice: dict[str, Any]) -> str | None:
+    """The engine of this key that reads aloud, for listening to its voices."""
+    gemini = _gemini(hass, voice)
+    return _entity(hass, "tts", _subentry(gemini, "tts")) if gemini else None
 
 
 @callback
@@ -509,14 +536,16 @@ async def async_refresh_tts(hass: HomeAssistant, entry: LumioConfigEntry) -> Non
 
 async def async_refresh_wake(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
     """Give a wake word that is turned on the engine that was added later (H-343)."""
-    if not await async_wake_words(hass):  # none, or HA's default one is not running
-        return
     voice = entry.data.get(VOICE, {})
+    if not await async_wake_words(hass, voice):  # none, or none that is running
+        return
     wake = wake_word_settings(voice)
     pipeline = _pipeline(hass, voice.get("pipeline_id"))
     if not wake["enabled"] or pipeline is None or pipeline.wake_word_entity:
         return
-    await _assist().async_update_pipeline(hass, pipeline, **_wake_pipeline(hass, wake))
+    await _assist().async_update_pipeline(
+        hass, pipeline, **await _wake_pipeline(hass, voice)
+    )
     # The panel stopped trying at `wake_word_not_configured` until settings change.
     await async_push(hass, entry)
 
@@ -755,6 +784,7 @@ async def async_configure(  # noqa: PLR0912, PLR0913, PLR0915 -- every panel fie
     wake_word: dict[str, Any] | None = None,
     offline_voice: str | None = None,
     cloud_stt: bool | None = None,
+    live: dict[str, Any] | None = None,
     turn_on: bool = False,
 ) -> dict[str, Any]:
     """Apply panel or options-flow settings and return `async_status`.
@@ -794,7 +824,9 @@ async def async_configure(  # noqa: PLR0912, PLR0913, PLR0915 -- every panel fie
     voice["session"] = {
         key: value for key, value in merged.items() if value != VOICE_SESSION[key][3]
     }
-    wake = voice["wake_word"] = _merged_wake(voice, wake_word)
+    if live:
+        voice["live"] = _merged_live(voice, live)
+    wake = await _take_wake(hass, voice, wake_word)
     if offline_voice is not None:
         if offline_voice and not valid_offline_voice(offline_voice):
             raise _fail("invalid_args")
@@ -849,7 +881,7 @@ async def async_configure(  # noqa: PLR0912, PLR0913, PLR0915 -- every panel fie
         or _entity(hass, "stt", _subentry(gemini, "stt")),
         "stt_language": tag,
         **dict(zip(_TTS_FIELDS, reads, strict=True)),
-        **_wake_pipeline(hass, wake),
+        **await _wake_pipeline(hass, voice),
         "prefer_local_intents": True,
     }
     written = {key: settings[key] for key in (*_STT_FIELDS, *_TTS_FIELDS)}
@@ -1027,12 +1059,52 @@ def _merged_session(
     return merged
 
 
-def _merged_wake(
-    voice: dict[str, Any], wake_word: dict[str, Any] | None
+def _merged_live(voice: dict[str, Any], live: Mapping[str, Any]) -> dict[str, Any]:
+    merged = {**live_settings(voice), **live}
+    # Every place that turns it on says first what it means. The switch entity cannot,
+    # and asks `agreed` before.
+    merged["agreed"] = merged["agreed"] or merged["on"] is True
+    if not valid_live(merged):
+        raise _fail("invalid_args")
+    return merged
+
+
+async def async_set_live(
+    hass: HomeAssistant, entry: LumioConfigEntry, live: Mapping[str, Any]
 ) -> dict[str, Any]:
-    wake = {**wake_word_settings(voice), **(wake_word or {})}
+    """Change only C-076, which the pipeline has no part in. A talk that is on ends."""
+    voice = dict(entry.data.get(VOICE, {}))
+    voice["live"] = merged = _merged_live(voice, live)
+    if merged["on"] and not assistant_key(hass, voice):
+        raise _fail("voice_no_key")
+    hass.config_entries.async_update_entry(entry, data={**entry.data, VOICE: voice})
+    await async_push(hass, entry)
+    return async_status(hass, entry)
+
+
+async def _take_wake(
+    hass: HomeAssistant, voice: dict[str, Any], wake_word: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Note the wake word: one of the list by its id, or a phrase as it was typed."""
+    before = wake_word_settings(voice)
+    voice["wake_word"] = wake = {**before, **(wake_word or {})}
     if not valid_wake_word(wake):
         raise _fail("invalid_args")
+    said = wake["id"]
+    words = dict(await async_wake_words(hass)) if said != before["id"] else {}
+    if said is None or said == before["id"] or said in words:
+        return wake
+    typed = _typed(said)
+    if same := next((w for w, name in words.items() if _typed(name) == typed), None):
+        wake["id"] = same
+    elif typing_engine(hass):
+        if re.fullmatch(_LONG_ENOUGH, typed) is None:
+            raise _fail("voice_wake_short")
+        wake["id"] = typed
+        name = " ".join(said.split())
+        voice[_PHRASE] = {"id": typed, "name": name[:1].upper() + name[1:]}
+    elif re.search(r"[^\w.-]", said):  # not an id, and there is nothing that takes it
+        raise _fail("voice_wake_typed")
     return wake
 
 
@@ -1052,37 +1124,106 @@ def wake_engine(hass: HomeAssistant) -> str | None:
     return engine
 
 
-def _wake_pipeline(hass: HomeAssistant, wake: dict[str, Any]) -> dict[str, Any]:
-    """Pipeline wake word fields: the default wake_word engine (openWakeWord).
+async def _wake_lists(hass: HomeAssistant) -> dict[str, list[tuple[str, str]]]:
+    """(id, name) of the words of every engine, Home Assistant's default one first."""
+    lists: dict[str, list[tuple[str, str]]] = {}
+    try:
+        wake_word = import_module("homeassistant.components.wake_word")
+        engines = dict.fromkeys(
+            (
+                wake_word.async_default_entity(hass),
+                *sorted(hass.states.async_entity_ids("wake_word")),
+            )
+        )
+    except Exception:  # noqa: BLE001 -- no engine installed
+        return {}
+    for engine in filter(None, engines):
+        try:
+            entity = wake_word.async_get_wake_word_detection_entity(hass, engine)
+            words = await entity.get_supported_wake_words() if entity else []
+            lists[engine] = [(w.id, phrase(w.name)) for w in words]
+        except Exception:  # noqa: BLE001 -- the other engines still have theirs
+            _LOGGER.debug("No words from %s", engine, exc_info=True)
+    return {engine: words for engine, words in lists.items() if words}
+
+
+@callback
+def typing_engine(hass: HomeAssistant) -> str | None:
+    """The engine that listens for whatever is typed, where there is one: Alkove."""
+    try:
+        wake_word = import_module("homeassistant.components.wake_word")
+        return next(
+            (
+                engine
+                for engine in sorted(hass.states.async_entity_ids("wake_word"))
+                if (
+                    entity := wake_word.async_get_wake_word_detection_entity(
+                        hass, engine
+                    )
+                )
+                and entity.name == _TYPING
+            ),
+            None,
+        )
+    except Exception:  # noqa: BLE001 -- no engine installed
+        return None
+
+
+def _typed(text: str) -> str:
+    """What a typed phrase is called at the engine: `xin_chao_lumio`. It reads English
+    letters, so the marks of Vietnamese go."""
+    bare = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))
+    return "_".join(re.findall("[a-z0-9]+", re.sub("[\u0300-\u036f]", "", bare)))
+
+
+@callback
+def _phrase_of(hass: HomeAssistant, voice: Mapping[str, Any]) -> dict[str, str]:
+    """{id: name} of the phrase typed for this panel, while there is who hears it."""
+    typed = voice.get(_PHRASE)
+    if not typed or typing_engine(hass) is None:
+        return {}
+    return {typed["id"]: typed["name"]}
+
+
+async def _wake_pipeline(
+    hass: HomeAssistant, voice: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Pipeline wake word fields: the engine that has this word, else the default one.
 
     Without a chosen word the id stays None: HA then uses the engine's own default.
     """
-    entity = wake_engine(hass) if wake["enabled"] else None
+    wake = wake_word_settings(voice)
+    if not wake["enabled"]:
+        return {"wake_word_entity": None, "wake_word_id": None}
+    lists = await _wake_lists(hass)
+    entity = next((e for e, words in lists.items() if wake["id"] in dict(words)), None)
+    if entity is None and wake["id"] in _phrase_of(hass, voice):
+        entity = typing_engine(hass)
+    entity = entity or wake_engine(hass)
     return {
         "wake_word_entity": entity,
         "wake_word_id": wake["id"] if entity else None,
     }
 
 
-async def async_wake_words(hass: HomeAssistant) -> list[tuple[str, str]]:
-    """(id, name) of the default engine's wake words; empty when none."""
-    try:
-        wake_word = import_module("homeassistant.components.wake_word")
-        entity_id = wake_word.async_default_entity(hass)
-        entity = entity_id and wake_word.async_get_wake_word_detection_entity(
-            hass, entity_id
-        )
-        words = await entity.get_supported_wake_words() if entity else []
-    except Exception:  # noqa: BLE001 -- the selector falls back to free text
-        return []
-    return [(w.id, phrase(w.name)) for w in words]
+async def async_wake_words(
+    hass: HomeAssistant, voice: Mapping[str, Any] | None = None
+) -> list[tuple[str, str]]:
+    """(id, name) of the words of all engines; empty when there is none. With the
+    settings of a panel, first the phrase somebody typed for it."""
+    words = _phrase_of(hass, voice or {})
+    for found in (await _wake_lists(hass)).values():
+        words |= {word: name for word, name in found if word not in words}
+    return list(words.items())
 
 
-async def async_wake_list(hass: HomeAssistant) -> list[dict[str, str]]:
-    """The ready-made phrases, as the panel gets them."""
-    return [{"id": word, "name": name} for word, name in await async_wake_words(hass)][
-        :MAX_WAKE_WORDS
-    ]
+async def async_wake_list(
+    hass: HomeAssistant, voice: Mapping[str, Any]
+) -> list[dict[str, str]]:
+    """The phrases to choose from, as the panel gets them."""
+    return [
+        {"id": word, "name": name} for word, name in await async_wake_words(hass, voice)
+    ][:MAX_WAKE_WORDS]
 
 
 def phrase(name: str) -> str:
@@ -1093,6 +1234,28 @@ def phrase(name: str) -> str:
 
 # Defaults up to 0.6.0, changed since.
 _OLD_SESSION = {"follow_up_window_s": 6, "max_turns": 5}
+
+
+def live_settings(voice: Mapping[str, Any]) -> dict[str, Any]:
+    """C-076, Gemini Live: off until somebody turns it on; no voice: `live_voice`."""
+    return {"on": False, "voice": None, "agreed": False, **(voice.get("live") or {})}
+
+
+def live_voice(
+    hass: HomeAssistant, voice: Mapping[str, Any], *, own: bool = True
+) -> str:
+    """Who speaks in Gemini Live: the voice picked for it, else the one nearest to what
+    the assistant reads with, so that one choice does for both."""
+    if own and (picked := live_settings(voice)["voice"]):
+        return str(picked)
+    pipeline = _pipeline(hass, voice.get("pipeline_id"))
+    if pipeline is None:
+        return voice_readers.STAR
+    language = voice.get("language") or "vi"
+    reader_id, _name = voice_readers.named(
+        hass, pipeline.tts_engine, pipeline.tts_voice, language
+    )
+    return voice_readers.nearest(voice_readers.find(hass, reader_id, language))
 
 
 def session_settings(voice: dict[str, Any]) -> dict[str, Any]:
@@ -1128,8 +1291,10 @@ async def async_push(hass: HomeAssistant, entry: LumioConfigEntry) -> None:
             for key in ("name", "rules", "language", "reader")
             if status[key]
         },
-        "wake_words": await async_wake_list(hass),
+        "wake_words": await async_wake_list(hass, entry.data.get(VOICE, {})),
     }
+    if CAP_LIVE in client.hello.caps:
+        args["live"] = status["live"]
     asked = entry.data.get(VOICE, {}).get(TURN_ON)
     if asked and status["configured"] and CAP_VOICE_TURN_ON in client.hello.caps:
         args[TURN_ON] = asked
@@ -1166,6 +1331,7 @@ def async_status(hass: HomeAssistant, entry: LumioConfigEntry) -> dict[str, Any]
             "configured": False,
             **_EMPTY_STATUS,
             "session": session_settings({}),
+            "live": live_settings({}),
             "wake_word": {**wake_word_settings({}), "entity": None},
         }
 
@@ -1188,6 +1354,7 @@ def _status(hass: HomeAssistant, entry: LumioConfigEntry) -> dict[str, Any]:
         "offline_voice": voice.get("offline_voice"),
         "cloud_stt": bool(voice.get("cloud_stt")),
         "session": session_settings(voice),
+        "live": live_settings(voice),
         "wake_word": {
             **wake_word_settings(voice),
             "entity": getattr(pipeline, "wake_word_entity", None),
@@ -1422,6 +1589,13 @@ def _tell_satellite(
             _LOGGER.debug("The assistant entity missed an event", exc_info=True)
 
 
+@callback
+def show_assistant(hass: HomeAssistant, entry: LumioConfigEntry, state: str) -> None:
+    """C-066 in a conversation of live.py, which has no pipeline to follow."""
+    if satellite := hass.data.get(SATELLITES, {}).get(entry.entry_id):
+        satellite.async_show(state)
+
+
 @websocket_command(
     {
         vol.Required("type"): "lumio_panel/voice_run",
@@ -1429,6 +1603,7 @@ def _tell_satellite(
         vol.Optional("device_id"): str,
         vol.Optional("sample_rate", default=16000): 16000,
         vol.Optional("start_stage", default="stt"): vol.In(("stt", "wake_word")),
+        vol.Optional("end_stage", default="tts"): vol.In(("wake_word", "tts")),
         vol.Optional("timeout", default=_RUN_TIMEOUT): vol.All(
             vol.Coerce(float), vol.Range(min=1, max=3600)
         ),
@@ -1439,7 +1614,11 @@ async def websocket_voice_run(  # noqa: PLR0912, PLR0915 -- one turn, start to e
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """`assist_pipeline/run` (stt → tts) on the Lumio pipeline with its own
-    end-of-speech silence (C-006b). Events are the same; PCM 16 kHz binary."""
+    end-of-speech silence (C-006b). Events are the same; PCM 16 kHz binary.
+
+    With `end_stage: wake_word` it only waits to be called (C-076): the panel then has
+    `run-end`, and goes on live with the microphone as it is.
+    """
     try:
         entry = run_entry(hass, connection.user, msg)
     except HomeAssistantError:
@@ -1450,6 +1629,7 @@ async def websocket_voice_run(  # noqa: PLR0912, PLR0915 -- one turn, start to e
         connection.send_error(msg["id"], "not_configured", "Lumio voice is not set up")
         return
     wake = msg["start_stage"] == "wake_word"
+    only_wake = wake and msg["end_stage"] == "wake_word"
     if wake and not getattr(pipeline, "wake_word_entity", None):
         connection.send_error(
             msg["id"], "wake_word_not_configured", "Turn on a Lumio wake word first"
@@ -1517,6 +1697,12 @@ async def websocket_voice_run(  # noqa: PLR0912, PLR0915 -- one turn, start to e
         if limit.expired():
             return  # HA's run-end would look like a finished turn to the panel.
         kind = str(event.type)
+        if only_wake and kind == "stt-start":
+            # Home Assistant knows no end here. By now it has made sure that no other
+            # device was called with the same words.
+            task.cancel()
+            connection.send_event(msg["id"], {"type": "run-end", "data": None})
+            return
         _tell_satellite(hass, entry, event)
         if kind == "stt-vad-end":
             listened()
@@ -1524,7 +1710,7 @@ async def websocket_voice_run(  # noqa: PLR0912, PLR0915 -- one turn, start to e
             kind == "intent-progress" and (event.data or {}).get("tts_start_streaming")
         ):
             limit.reschedule(end)  # The answer is there: never cut it while it speaks.
-        elif kind == "wake_word-end":
+        elif kind == "wake_word-end" and not only_wake:
             reach_google()
         if kind in _TIMED:
             turn[kind] = round(hass.loop.time() - begin, 2)

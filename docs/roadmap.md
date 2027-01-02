@@ -6,11 +6,11 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | | |
 |---|---|
-| **Current version** | [0.9.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.9.0), released 2027-01-01 |
+| **Current version** | [0.10.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.10.0), released 2027-01-03 |
 | **Requires** | Home Assistant Core 2026.11.0 or later |
 | **How updates reach you** | Home Assistant shows a notice under **Settings → Updates** when Lumio Panel is installed from the Marketplace |
 | **ROM updates through Home Assistant** | Open for all four panels on ROM 1.0.0 or later, with Lumio Panel 0.6.0 or later. V1s Ver 2 was tested on a real device; V1s Ver 1, P1 (4G) Ver 1 and P1 (4G) Ver 2 only in an emulator so far |
-| **Page updated** | 2027-01-01, with every release |
+| **Page updated** | 2027-01-03, with every release |
 
 ## Now, next, later
 
@@ -27,6 +27,7 @@ Where the Lumio Panel integration for Home Assistant stands, what is being worke
 
 | Version | Date | What changed |
 |---|---|---|
+| [0.10.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.10.0) | 2027-01-03 | A button on the panel to call for help; any tile customized, in Home Assistant or on the panel; battery level and charging state of a panel; restarting the whole panel works; tapping a plug or switch card turns it on or off. Most of it needs Lumio Panel 1.2.2 |
 | [0.9.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.9.0) | 2027-01-01 | Smoke, gas, carbon monoxide and water alerts that repeat until somebody presses I know; timers by voice; tell everybody at home; an Assistant entity for each panel; a self test and a picture of the screen; a Solar tile you arrange yourself, in Home Assistant or on the panel; experimental: one or more Luxpower inverters read by the panel, Tuya devices inside the home network |
 | [0.8.1](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.8.1) | 2027-01-01 | A panel no longer asks for a new pairing when its network address goes to another panel |
 | [0.8.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.8.0) | 2027-01-01 | Backups of every panel, for a new panel or another Home Assistant; calls between panels; a list of voices for the assistant to hear before you choose; more kinds of cards; choose which cards open full screen when tapped; update the integration right on the panel; no card is cut at the edge of a main screen that arranges itself. Many of these need Lumio Panel 1.2.1 |
@@ -85,6 +86,7 @@ timeline
         0.7.0 : A page for every panel : Assistant sets itself up : Maintenance mode : Messages between panels
         0.8.0 : Backups for a new panel : Calls between panels : Voices for the assistant
         0.9.0 : Alerts until somebody answers : Timers by voice : Tell everybody at home
+        0.10.0 : Call for help : Any tile your way : Battery of the panel
     section Now
         Distribution : Default catalog listing
         Devices at home : Trying real Tuya devices and inverters

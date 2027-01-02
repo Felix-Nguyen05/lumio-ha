@@ -23,6 +23,7 @@ Cột cuối là bản ứng dụng Lumio Panel thấp nhất trên màn; dấu 
 | [Trang Nhà](#dashboard-lumio) | Thấy ngay khói, gas, rò nước, cửa đang mở, khóa chưa khóa, pin yếu, thiết bị mất kết nối; tắt đèn cả phòng hay cả nhà, lỡ tay thì bấm **Bật lại**. | – |
 | Hay dùng | Những thứ cả nhà bấm nhiều nhất tự hiện đầu trang Nhà, theo buổi trong ngày. | – |
 | [Báo khói, gas, rò nước](#báo-khói-gas-rò-nước) | Mọi màn kêu, điện thoại nhận tin lặp lại, tới khi có người bấm **Đã biết**. | 1.2.1 |
+| [Gọi giúp](#gọi-giúp) | Người già, trẻ nhỏ giữ một nút đỏ trên màn 2 giây; màn khác kêu, điện thoại nhận tin, và người gọi thấy ai đã nhận. | 1.2.2 |
 | [Biến tần điện mặt trời](#biến-tần-điện-mặt-trời) (thử nghiệm) | Màn Lumio đọc thẳng một hay nhiều biến tần Luxpower; Home Assistant có đủ số về điện mặt trời, lưới, pin lưu trữ. | 1.2.1 |
 | Trang Phòng | Đèn, rèm, điều hòa, quạt, khóa, cổng, cảm biến của từng phòng. Cổng và cửa phải giữ nút một giây mới mở. | – |
 | [Thiết bị Tuya trong mạng nhà](#thiết-bị-tuya-trong-mạng-nhà-thử-nghiệm) (thử nghiệm) | Đèn, công tắc, rèm, điều hòa, cảm biến Tuya nhận lệnh thẳng trong nhà, không qua máy chủ Tuya. | – |
@@ -41,6 +42,10 @@ Cột cuối là bản ứng dụng Lumio Panel thấp nhất trên màn; dấu 
 | [Tự kiểm tra máy](#kiểm-tra-máy-và-chụp-màn-hình) | Thử cảm ứng, loa, micro, camera, mạng, nguồn điện trong chưa đầy một phút, biết ngay phần nào cần xem lại. | 1.2.1 |
 | [Chụp màn hình của panel](#kiểm-tra-máy-và-chụp-màn-hình) | Lấy ảnh màn để gửi kèm khi báo lỗi. Chỗ nhập PIN và mật khẩu bị che. | 1.2.1 |
 | Nhiệt độ của máy | Cảm biến cho chip xử lý, khoang máy, bo mạch, chip nguồn và chip Wi-Fi. | – |
+| [Khởi động lại cả màn](#khởi-động-lại-cả-màn) | Khởi động lại màn từ xa, bằng một nút hay trong tự động hóa. Lệnh gửi lặp không làm màn khởi động lại mãi. | 1.2.2 |
+| [Trò chuyện trực tiếp](#trò-chuyện-trực-tiếp) | Nói qua lại liên tục với Gemini Live, trả lời gần như ngay, chọn một trong 30 giọng. Tắt sẵn, tính tiền vào khóa Google của bạn. | 1.2.2 |
+| [Độ sáng camera](#độ-sáng-camera) | Phòng tối thì camera của màn tự lấy thêm sáng để nhận ra người tới gần; cũng chỉnh tay được. | 1.2.2 |
+| [Pin của máy](#pin-của-máy) | Màn còn gắn pin: phần trăm pin, đang sạc hay không. Tắt sẵn, chỉ bật được ngay trên màn. | 1.2.2 |
 | Nhắc khi Home Assistant cũ | Home Assistant cũ hơn 2026.12.2 còn lỗ hổng bảo mật nghiêm trọng: mục **Sửa chữa** nhắc và chỉ chỗ cập nhật. Màn có ứng dụng 1.2.1 cũng nhắc, mỗi tuần một lần. | – |
 | Trang Hướng dẫn | Mười hai việc hay hỏi, mỗi việc có ảnh và nút mở đúng chỗ. Bấm dấu hỏi trên cùng dashboard Lumio. | – |
 
@@ -49,6 +54,7 @@ Cột cuối là bản ứng dụng Lumio Panel thấp nhất trên màn; dấu 
 | Tính năng | Dùng để làm gì | Ứng dụng |
 | --- | --- | --- |
 | [Xếp thẻ](#xếp-thẻ-lên-màn) | Chọn thiết bị nào lên màn, ở trang nào, cỡ nào, xem trước ngay bên cạnh. | – |
+| [Chỉnh từng thẻ](#chỉnh-từng-thẻ-theo-ý-bạn) | Chọn hàng nút, phần hiện, hình, tên và màu cho từng thẻ, trong Home Assistant hoặc ngay trên màn. | 1.2.2 |
 | [Thẻ điện mặt trời tự sắp](#thẻ-điện-mặt-trời-tự-sắp) | Chọn số nào hiện, số nào to nhất, ngôi nhà trông ra sao; kéo thả trong Home Assistant hoặc ngay trên màn. | 1.2.1 |
 | Thẻ của Lumio | Cả nhà, mặt đồng hồ, lịch âm, đếm ngược tới Tết và các ngày lễ. | 1.2.0 |
 | Thêm loại thẻ | Máy cắt cỏ, còi, nút bấm, ô số, hẹn giờ, người trong nhà, lịch, việc cần làm, chuông cửa, mọi loại cảm biến. | 1.2.1 |
@@ -64,7 +70,7 @@ Cột cuối là bản ứng dụng Lumio Panel thấp nhất trên màn; dấu 
 | [Hẹn giờ](#hẹn-giờ) | Nói "hẹn giờ 10 phút", màn đếm ngược và kêu khi hết giờ, kể cả khi mất kết nối Home Assistant. | 1.2.1 |
 | [Thông báo cho cả nhà](#thông-báo-cho-cả-nhà) | Nói "thông báo cả nhà xuống ăn cơm", các màn kia hiện chữ lớn và đọc to. | 1.2.0 |
 | Chọn giọng đọc | Một danh sách mọi giọng đang có, nghe thử rồi mới chọn. | – |
-| Câu gọi | Gọi "Okay Nabu" hoặc câu có sẵn khác thay cho bấm nút. Tắt cho tới khi bạn bật. | – |
+| Câu gọi | Gọi "Okay Nabu" hoặc câu có sẵn khác thay cho bấm nút; có bộ nghe Alkove thì gõ được câu riêng. Tắt cho tới khi bạn bật. | – |
 | [Nhắn chữ](#nhắn-chữ-và-gọi-phòng) | Chữ hiện lớn giữa màn khác tới khi có người chạm **Đã xem**. | 1.2.0 |
 | [Gọi phòng](#nhắn-chữ-và-gọi-phòng) | Nói chuyện giữa hai màn, tiếng không ra khỏi nhà. | 1.2.1 |
 | Đọc thông báo | Hành động `lumio_panel.speak` đọc một câu trên màn. | – |
@@ -72,6 +78,15 @@ Cột cuối là bản ứng dụng Lumio Panel thấp nhất trên màn; dấu 
 **Tự động hóa.** Có sẵn chín blueprint (báo động, cửa mở, vắng nhà, chào buổi sáng, giờ đêm, đánh thức màn khi có người, màn chờ theo ngữ cảnh, kết thúc trò chuyện, tự cập nhật tiện ích) và các hành động liệt kê ở [trang tham chiếu](docs/reference.vi.md#hành-động).
 
 ## Có gì mới
+
+### 0.10.0
+
+- **Nút Gọi giúp trên màn:** giữ 2 giây thì các màn khác kêu, điện thoại nhận tin lặp lại tới khi có người bấm Đã biết (ứng dụng 1.2.2). [Cách bật](#gọi-giúp)
+- **Chỉnh từng thẻ theo ý bạn,** không chỉ thẻ Điện mặt trời: hàng nút nào hiện, thứ tự, hình, tên, màu (ứng dụng 1.2.2). [Cách làm](#chỉnh-từng-thẻ-theo-ý-bạn)
+- **Mức pin và trạng thái sạc** của màn còn gắn pin, dùng được trong tự động hóa (ứng dụng 1.2.2). [Cách bật](#pin-của-máy)
+- **Khởi động lại cả màn từ Home Assistant** nay chạy được (ứng dụng 1.2.2). [Cách dùng](#khởi-động-lại-cả-màn)
+- **Trò chuyện trực tiếp với Gemini Live:** nói qua lại liên tục, chọn giọng, bật tắt bằng một công tắc ở màn hoặc ở Home Assistant; tắt sẵn (ứng dụng 1.2.2). [Cách bật](#trò-chuyện-trực-tiếp)
+- **Chạm thẻ ổ cắm, công tắc là bật tắt ngay,** không mở trang lớn nữa; muốn mở to như trước thì bật lại (ứng dụng 1.2.2).
 
 ### 0.9.0
 
@@ -216,7 +231,7 @@ Từ Home Assistant 2026.11, Marketplace thay cho HACS. **Add from link** chính
 Để tạo gói cục bộ, chạy các lệnh sau trong thư mục chứa `hacs.json`. Kết quả là tệp `lumio_panel.zip`.
 
 ```text
-python -I scripts/check_version.py v0.9.0
+python -I scripts/check_version.py v0.10.0
 python -I scripts/package_release.py
 ```
 
@@ -301,9 +316,26 @@ Trong tệp có tên thiết bị và tên phòng. Không có mã PIN, mật kh�
    ![Màn chính của Lumio, số 1 là nút micro ở cột trái](custom_components/lumio_panel/frontend/help/talk-vi.webp)
 
 3. Muốn đổi giọng thì mở trang của màn, mục **Âm thanh**, **Giọng trợ lý**. Bấm **Nghe** để nghe thử ngay trên điện thoại hay máy tính, chạm để chọn. **Tự động** dùng giọng nhanh nhất đang có. Giọng Gemini tự nhiên hơn nhưng trả lời chậm thêm vài giây và tính vào hạn mức của khóa Google.
-4. Muốn gọi bằng lời thì bật câu gọi và chọn một câu có sẵn như "Okay Nabu". Khi bật, micro của màn luôn mở lúc màn hình sáng.
+4. Muốn gọi bằng lời thì bật câu gọi và chọn một câu có sẵn như "Okay Nabu". Khi bật, micro của màn luôn mở lúc màn hình sáng. Nhà có bộ nghe [Alkove](https://github.com/alkove-ai/alkove) qua tích hợp **Wyoming** thì gõ được câu của riêng bạn, từ hai tiếng trở lên; Lumio chưa tự cài bộ nghe này, và nó chưa học tiếng Việt nên có câu nghe không đều.
 
 Mở khóa, mở cửa, mở cổng bằng giọng nói tắt sẵn. Quản trị viên bật cho từng màn và chọn từng thiết bị. Chi tiết: [trợ lý giọng nói](docs/automation-voice.md) · [giọng đọc trong nhà](docs/voice-local.vi.md).
+
+### Trò chuyện trực tiếp
+
+Với Gemini Live, màn và trợ lý nói qua lại như gọi điện: trả lời gần như ngay, xong câu này nghe luôn câu sau, chạm màn để ngắt lời. Trợ lý vẫn bật đèn, mở nhạc và làm các lệnh trong nhà như thường; khóa, cửa, cổng vẫn theo cài đặt ở trên.
+
+Vẫn là một trợ lý, thêm một công tắc. Bật ở chỗ nào cũng được, các chỗ kia đổi theo:
+
+- Trong Home Assistant: trang của màn, mục **Âm thanh**, **Giọng đọc và trợ lý**.
+- Trên màn: **Cài đặt › Âm thanh › Trợ lý giọng nói**, hoặc ô **Trò chuyện trực tiếp** ở bảng kéo xuống (bấm bút chì để thêm ô).
+- Trong tự động hóa: công tắc **Trò chuyện trực tiếp** của màn, sau khi đã có người đồng ý lần đầu.
+
+Mặc định tắt, mỗi màn bật riêng. Khi bật, nút micro và câu gọi đều mở cuộc trò chuyện trực tiếp. **Giọng trò chuyện** theo giọng trợ lý, hoặc chọn riêng một trong 30 giọng, nghe thử trước. Cần biết:
+
+- **Tiếng nói được gửi thẳng tới Google** trong lúc trò chuyện, kèm tên và trạng thái các thiết bị chia sẻ với Assist. Với khóa miễn phí, Google được dùng dữ liệu này để cải tiến và có thể có người đọc. Google chỉ cho người từ 18 tuổi trở lên dùng, đừng bật trên màn trẻ em hay dùng.
+- **Tính tiền vào khóa Google của bạn**: ước tính 0,02 tới 0,04 USD một cuộc ngắn, theo giá Google công bố ngày 02/01/2027. Lumio giới hạn mỗi cuộc 5 phút và cả nhà 30 phút mỗi ngày.
+- Không nối được Google, hết giờ hoặc hết hạn mức thì trợ lý thường trả lời thay, không phải nói lại.
+- Cần ứng dụng 1.2.2. Màn cũ hơn thì hai mục này không hiện.
 
 ## Hẹn giờ
 
@@ -362,6 +394,46 @@ Chọn cảm biến, điện thoại và bấm thử ở trang **Màn Lumio**, m
 
 Lumio nhắc lại những gì cảm biến báo về Home Assistant, không thay cho đầu báo cháy có còi riêng.
 
+### Gọi giúp
+
+Bật **Nút Gọi giúp** ở **Cài đặt › Kết nối › Gọi thoại, gọi giúp** trên màn, hợp với phòng người già hay trẻ nhỏ. Màn đó có một nút đỏ trên thanh bên và trong chế độ đơn giản. Giữ nút 2 giây thì các màn khác kêu và điện thoại nhận tin lặp lại, tới khi có người bấm **Đã biết**. Người gọi thấy trên màn của mình là ai đã nhận tin; lỡ bấm thì chạm **Tôi ổn, hủy gọi**.
+
+- Màn nói thật là đã gửi tới bao nhiêu màn, bao nhiêu điện thoại. Không báo được cho ai, hoặc đang mất kết nối Home Assistant, thì chính màn đó kêu to và tự gửi lại.
+- Điện thoại nhận tin là những điện thoại chọn ở mục **Báo khói, gas, rò nước** của trang **Màn Lumio**. Tắt báo khói không tắt phần gọi giúp.
+- Nút này chỉ báo cho người nhà, không gọi cấp cứu. Cấp cứu thì gọi 113 hoặc 115.
+- Cần ứng dụng 1.2.2 trở lên trên màn có nút. Màn cũ hơn vẫn nhận một thông báo đỏ.
+
+## Chỉnh từng thẻ theo ý bạn
+
+Loại thẻ nào cũng chỉnh riêng được: hiện những gì, có hàng nút nào và thứ tự ra sao, hình, tên và màu.
+
+![Hộp Tùy chỉnh thẻ của điều hòa: bên trái là thẻ do chính màn vẽ, bên phải là các hàng nút có đánh số thứ tự](docs/img/card-vi.webp)
+
+**Trong Home Assistant** (quản trị viên):
+
+1. Mở dashboard Lumio, trang **Thiết bị**, chọn màn ở đầu trang.
+2. Ở danh sách **Thẻ trên trang**, chạm thẻ cần đổi, rồi bấm **Tùy chỉnh thẻ này**. Nút này cũng có trong phần chi tiết khi bạn mở một thiết bị đã đặt lên màn.
+3. Bấm **Xong**. Thẻ trên màn đổi theo ngay.
+
+**Trên màn:** giữ thẻ để sửa màn hình, bấm **Sửa**, rồi **Tùy chỉnh**.
+
+| Mục | Chọn gì | Cho thẻ nào |
+| --- | --- | --- |
+| **Hàng nút** | Hàng nút nào hiện, thứ tự ra sao. Chạm để thêm hoặc bỏ, kéo một hàng trên thẻ để đổi chỗ. | Đèn, điều hòa, quạt, máy tạo ẩm |
+| **Hiện trên thẻ** | Hiện hay ẩn từng phần: hình thiết bị, dòng phụ, nút tròn, thanh kéo, đường biểu đồ, dự báo theo giờ và các phần khác. Điều hòa chọn số lớn là nhiệt độ phòng hay nhiệt độ đã đặt; cảm biến chọn 0 tới 3 số lẻ. | Các loại thẻ còn lại, kể cả đồng hồ, thời tiết, cả nhà |
+| **Hình** | Một trong 24 hình, như ấm điện, máy bơm, tủ lạnh, bàn thờ. | Công tắc, ổ cắm |
+| **Tên và màu** | Tên và màu riêng trên màn này. Trong Home Assistant giữ nguyên. | Tên cho mọi thiết bị; màu cho công tắc, rèm, cảm biến, ngữ cảnh và các thẻ khác mà màu không nói lên trạng thái |
+
+![Mục Hình: chọn hình giống thiết bị cắm vào công tắc, như ấm điện](docs/img/card-picture-vi.webp)
+
+- **Mặc định**, ở phía trên thẻ, đưa thẻ về như Lumio vẽ.
+- Hình thẻ trong Home Assistant do chính màn vẽ rồi gửi sang, nên màn phải đang kết nối.
+- Lựa chọn đi theo thiết bị, ở mọi trang của màn đó. Màn khác có lựa chọn riêng.
+- Thẻ đang báo động hoặc mất kết nối thì hiện đủ lại cho tới khi hết. Công tắc của cửa, cổng, gara giữ nguyên hình và vẫn phải giữ nút 1 giây.
+- Trong tự động hóa dùng hành động **Tùy chỉnh thẻ** (`lumio_panel.set_card_look`).
+
+Cần ứng dụng 1.2.2 trở lên.
+
 ## Thẻ điện mặt trời tự sắp
 
 Bạn chọn thẻ **Điện mặt trời** hiện số nào, số nào to nhất, thứ tự ra sao, kèm ngôi nhà giống nhà bạn.
@@ -371,8 +443,8 @@ Bạn chọn thẻ **Điện mặt trời** hiện số nào, số nào to nhấ
 **Trong Home Assistant** (quản trị viên):
 
 1. Mở dashboard Lumio, trang **Thiết bị**, chọn màn ở đầu trang.
-2. Ở danh sách **Thẻ trên trang**, chạm **Điện mặt trời**, rồi bấm **Tùy chỉnh thẻ này**. Chưa có thẻ thì bấm **Thêm** trước và lưu.
-3. Sắp xong, bấm **Xong**, rồi **Lưu lên panel**. Thẻ trên màn đổi theo ngay.
+2. Ở danh sách **Thẻ trên trang**, chạm **Điện mặt trời**, rồi bấm **Tùy chỉnh thẻ này**. Mở **Điện mặt trời** ở danh sách thiết bị cũng thấy nút này. Chưa có thẻ thì bấm **Thêm** trước và lưu.
+3. Sắp xong, bấm **Xong**, rồi **Lưu lên màn**. Thẻ trên màn đổi theo ngay.
 
 **Trên màn:** giữ thẻ để sửa màn hình, bấm **Sửa**, rồi **Tùy chỉnh**.
 
@@ -491,23 +563,71 @@ Kết quả hiện trên màn và ở Home Assistant: mở trang của màn, m�
 
 Cần ứng dụng 1.2.1 trở lên.
 
+## Khởi động lại cả màn
+
+Khi màn chạy chậm hay có gì lạ, quản trị viên mở [trang của màn](#trang-của-từng-màn), vào **Hệ thống › Bảo trì và khởi động lại** rồi bấm **Khởi động lại** ở dòng **Cả máy**. Màn tắt rồi lên lại sau khoảng một phút, cài đặt giữ nguyên. Trong tự động hóa, dùng hành động `lumio_panel.reboot` hoặc nút **Quản trị · Khởi động lại máy** của màn.
+
+Màn không nhận lệnh, và Home Assistant báo lý do, khi:
+
+- Màn vừa bật chưa đủ 5 phút. Nhờ vậy một tự động hóa viết nhầm không làm màn khởi động lại mãi.
+- Màn đang cài bản cập nhật.
+- Màn đang báo động hoặc có người gọi giúp.
+
+Màn mất kết nối thì Home Assistant báo lỗi ngay. Lệnh không được giữ lại để gửi sau. Muốn màn khởi động lại đều đặn ban đêm, bật **Tự khởi động lại ban đêm** trong Cài đặt trên màn.
+
+Cần ứng dụng 1.2.2 trở lên. Màn cũ hơn thì nút này mờ đi.
+
+## Độ sáng camera
+
+Độ sáng camera: để **Tự động**, hoặc **Chỉnh tay** rồi chọn một trong năm mức. Camera không có đèn hồng ngoại nên phòng tối đen hẳn thì không thấy được.
+
+Chỉnh ở [trang của màn](#trang-của-từng-màn), mục **Màn hình › Camera và cảm biến**, hoặc ngay trên màn ở **Cài đặt › Màn hình › Cảm biến**. Đổi ở một nơi thì nơi kia đổi theo. Mức bạn chọn áp cho cả hình gửi tới Home Assistant.
+
+| Mức | Khi nào dùng |
+| --- | --- |
+| Tối nhất | Camera nhìn thẳng ra chỗ nắng gắt. |
+| Hơi tối | Camera nhìn ra cửa sổ, hình bị chói. |
+| Vừa | Như camera vẫn chạy ban ngày. |
+| Sáng | Phòng ít đèn. Ban ngày hình có thể bị chói. |
+| Sáng nhất | Phòng rất tối. Hình chậm, người đi nhanh bị nhòe. Màn cần ROM 1.2.2. |
+
+Trong tự động hóa, dùng hai thực thể **Camera · Độ sáng** và **Camera · Mức sáng khi chỉnh tay**. Chọn mức trong lúc đang Tự động thì màn chỉ ghi nhớ, không tự chuyển sang Chỉnh tay.
+
+Cần ứng dụng 1.2.2 trở lên.
+
+## Pin của máy
+
+Dành cho màn còn gắn pin. Trên màn, mở **Cài đặt › Máy và cập nhật › Nguồn và nhiệt**, bật **Hiện pin của máy**, đọc cảnh báo cháy nổ của pin rồi nhập mã PIN. Home Assistant không bật hộ được.
+
+Trong lúc bật, Home Assistant có thêm ba cảm biến cho màn đó. Trang **Màn Lumio** và trang của màn, mục **Máy và cập nhật › Nguồn và nhiệt**, cũng hiện mức pin.
+
+| Cảm biến | Cho biết |
+| --- | --- |
+| Mức pin | Phần trăm pin. |
+| Trạng thái pin | Đang sạc; đã đầy; cắm điện, không sạc; đang dùng pin; không thấy pin trong máy. |
+| Sạc pin | Bật khi pin đang sạc, tiện cho tự động hóa. |
+
+Tắt trên màn thì ba cảm biến này mất khỏi Home Assistant. Mục này chỉ hiện số, không làm pin an toàn hơn. Máy đã thay pin bằng mạch cấp nguồn thì đừng bật: máy không phân biệt được, số hiện ra sẽ không đúng.
+
+Cần ứng dụng 1.2.2 trở lên.
+
 ## Thực thể
 
 | Thực thể | Chức năng |
 | --- | --- |
 | Đèn | Bật, tắt và chỉnh độ sáng đèn nền. |
-| Cảm biến | Trạng thái màn hình, lần khởi động gần nhất, nguồn điện, năm nhiệt độ của máy. Cảm biến chẩn đoán tín hiệu Wi-Fi mặc định bị tắt. |
+| Cảm biến | Trạng thái màn hình, lần khởi động gần nhất, nguồn điện, năm nhiệt độ của máy, và [pin của máy](#pin-của-máy) nếu đã bật trên màn. Cảm biến chẩn đoán tín hiệu Wi-Fi mặc định bị tắt. |
 | [Hẹn giờ](#hẹn-giờ) | Các hẹn giờ đang chạy trên màn đó. Xem và dùng trong tự động hóa. |
 | [Trợ lý](#thông-báo-cho-cả-nhà) | Trợ lý của màn đang chờ, đang nghe, đang xử lý hay đang trả lời. |
 | Cảm biến nhị phân | Phát hiện chuyển động trên panel. |
 | [Biến tần điện mặt trời](#biến-tần-điện-mặt-trời) | Mỗi biến tần một thiết bị riêng, có khi màn đọc thẳng biến tần. |
-| Nút | Đánh thức màn hình, khởi động lại ứng dụng, khởi động lại panel và chụp màn hình (quản trị viên, app có hỗ trợ). |
+| Nút | Đánh thức màn hình, khởi động lại ứng dụng, [khởi động lại cả màn](#khởi-động-lại-cả-màn) và chụp màn hình (quản trị viên, app có hỗ trợ). |
 | Ảnh | Ảnh chụp màn hình gần nhất. Màn nhập PIN và ô mật khẩu được che. Chỉ giữ trong bộ nhớ. |
 | Thông báo | Gửi nội dung và tiêu đề tùy chọn tới panel. |
 | Cập nhật | Thực thể cập nhật cho ứng dụng Lumio và ROM. Thực thể Lumio Core chỉ hiện bản đang cài: Core được cập nhật cùng ROM. |
 | Danh sách chọn | Chủ đề, màu nhấn, hình nền, bố cục và cảnh màn chờ. Panel có màn chờ tùy biến có thêm mẫu, nền và đồng hồ của màn chờ. |
 | Công tắc và giá trị số | Màn chờ, tiếng chạm, chế độ bảo trì, chế độ đơn giản, nút micro trên màn; âm lượng, thời gian chờ, thời gian đổi ảnh, độ mờ và độ tối của hình nền. |
-| Camera | Ảnh chụp từ camera panel, kèm công tắc camera, chọn chế độ và số khung hình/giây. |
+| Camera | Ảnh chụp từ camera panel, nằm ngang và đúng chiều cả khi màn lật 180° (ứng dụng 1.2.2), kèm công tắc camera, chọn chế độ, số khung hình/giây và [độ sáng](#độ-sáng-camera). |
 | Trình phát media | Loa panel để đọc TTS và phát âm thanh. |
 | Sự kiện | Chạm trên panel: chạm thẻ, bật cảnh, giữ để mở khóa hoặc đổi trang (panel có báo chạm). |
 | Chẩn đoán | Mạng Wi-Fi, hiển thị Cài đặt, trạng thái PIN, khóa kiosk và kết quả tự kiểm tra máy lần gần nhất. |
@@ -539,7 +659,7 @@ Trong mục **Cấu hình** của Lumio Panel, kênh **stable** dành cho sử d
 
 ## Lộ trình
 
-Phiên bản hiện tại: **0.9.0** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
+Phiên bản hiện tại: **0.10.0** · [ghi chú phát hành](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [lộ trình đầy đủ](docs/roadmap.vi.md)
 
 | 🔨 Đang làm | ⏭️ Kế tiếp | 💡 Sau này |
 |---|---|---|
@@ -610,6 +730,7 @@ Trợ lý làm được:
 - **Lumio Panel.** Cài, cập nhật, ghép màn, và tự cập nhật ban đêm vào giờ bạn chọn.
 - **Năng lượng.** Chọn cảm biến cho bảng Năng lượng và thẻ trên màn.
 - **Thẻ Điện mặt trời.** Sắp ô số và hình ngôi nhà trên thẻ theo ý bạn (ứng dụng 1.2.1).
+- **Từng thẻ khác.** Đổi hàng nút, hình công tắc, tên, màu, số lẻ của một thẻ. Chính màn vẽ hình xem thử, bạn đồng ý rồi thẻ mới đổi (ứng dụng 1.2.2).
 - **Phòng và tên.** Xếp thiết bị vào phòng, đặt lại tên khó hiểu; tự động hóa cũ vẫn chạy.
 - **Giao diện từng phòng.** Vẽ phác thảo từ thiết bị thật của nhà, bạn chọn rồi mới tạo.
 - **Chỉnh màn.** Độ sáng, màn chờ, âm lượng, màu, chế độ đơn giản cho người lớn tuổi; xem trước rồi mới đổi.

@@ -40,6 +40,7 @@ Trợ lý giọng nói chỉ chạy sau khi Home Assistant có khóa Google AI S
 
 Nếu bạn chọn bộ nhận giọng hay đọc giọng khác cho pipeline Lumio trong Home Assistant thì tiếng nói hoặc chữ đi tới bộ đó.
 
+- **Trò chuyện trực tiếp** (Gemini Live) mặc định tắt, bật riêng cho từng màn. Trong lúc trò chuyện, tiếng nói đi từ màn tới Home Assistant của bạn rồi đi thẳng tới Google, kèm quy tắc của trợ lý và các thiết bị bạn chia sẻ với Assist. Google trả tiếng nói về cùng đường đó. Home Assistant không lưu, không ghi nhật ký lời nói. Với khóa miễn phí, Google được dùng dữ liệu này để cải tiến sản phẩm và có thể có người đọc. Google chỉ cho người từ 18 tuổi trở lên dùng.
 - Sau câu trả lời, micro mở lại vài giây (mặc định 6) để bạn nói tiếp. Tắt **Nghe tiếp sau khi trả lời** nếu không muốn.
 - Câu đánh thức mặc định tắt. Khi bật, panel gửi liên tục tiếng từ micro tới Home Assistant của bạn trong lúc màn sáng và không phát gì. Bộ nhận câu gọi ở đó chờ câu gọi; chỉ phần nói sau đó mới được chuyển sang nhận giọng.
 - Gọi thoại giữa các màn mặc định tắt. Micro chỉ mở khi người đứng ở màn đó gọi đi hoặc bấm **Nghe**. Tiếng micro thu được đi tới Home Assistant của bạn để chuyển sang màn kia, không lưu và không ghi nhật ký. Nếu câu đánh thức đang bật, Home Assistant cũng chờ câu đó trong lúc gọi, và vài giây nói sau nó được chuyển sang nhận giọng.

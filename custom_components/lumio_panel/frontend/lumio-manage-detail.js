@@ -2,9 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q4b: one device with all its items (D-028 §4 "Chi tiết"). The same element in the side column, the drawer and on a page
 // of its own on a phone: the shell only decides where it stands. It shows view.open and draws nothing while that is null.
-import {canPlace, onScreen, ownPage, pagesFor, rowNow, rowStatus, viaName} from "./lumio-manage-data.js?v=13";
-import {h, icon, iconOf, mark, notice, openHa, pageName, rowName, setAttr, setText, sync, tileName, valueOf} from "./lumio-manage-ui.js?v=13";
-import {voiceLine} from "./lumio-manage-voice.js?v=12";
+import {canPlace, onScreen, ownPage, pagesFor, rowNow, rowStatus, viaName} from "./lumio-manage-data.js?v=14";
+import {h, icon, iconOf, mark, notice, openHa, pageName, rowName, setAttr, setText, sync, tileName, valueOf} from "./lumio-manage-ui.js?v=14";
+import {arrangeable, canCustomize} from "./lumio-manage-preview.js?v=15";
+import {voiceLine} from "./lumio-manage-voice.js?v=13";
 
 const GROUPS = [["main", "main_items"], ["more", "more_items"], ["tech", "tech_items"]];
 
@@ -46,7 +47,8 @@ export function deviceDetail(app) {
 
   function makeLine() {
     const line = {name: h("b"), value: h("small"), code: h("code"), why: h("small"), mark: null};
-    line.words = h("span.words", {}, line.name, line.value, line.code, line.why);
+    line.tune = h("button.link", {onclick: () => app.act.customize(line.card.id, line.card.page)});
+    line.words = h("span.words", {}, line.name, line.value, line.code, line.why, line.tune);
     line.act = h("button.btn", {onclick: () => line.does()});
     line.plus = h("button.btn.add.sq", {onclick: () => app.act.add([row.id], [line.item.id])}, icon("ui_add", 18));
     line.el = h("li", {}, line.words, line.act, line.plus);
@@ -63,8 +65,14 @@ export function deviceDetail(app) {
     line.code.hidden = !showIds;
     setText(line.why, why);
     line.el.classList.toggle("hit", hits().has(item.id));
-    if (line.mark) mark(app, status, line.mark); else line.words.append(line.mark = mark(app, status));
+    if (line.mark) mark(app, status, line.mark); else line.words.insertBefore(line.mark = mark(app, status), line.tune);
     line.mark.hidden = !placed;
+    // What is on that card: the same as on its line under the picture of the panel, where not everybody looks for it.
+    line.card = status.pages.flatMap(({page, ids}) => ids.map(id => ({id, page}))).find(({id}) => canCustomize(app, id));
+    line.tune.hidden = !line.card;
+    line.tune.disabled = !!line.card && !app.ctx.panel.online && !arrangeable(app.ctx.panel, line.card.id);
+    setText(line.tune, t("arrange"));
+    setAttr(line.tune, "aria-label", `${t("arrange")}: ${name}`);
     // As on the box: one button that keeps the focus, plus one for a further page.
     line.act.hidden = !canEdit || !placed && !more;
     line.plus.hidden = !placed || !more;

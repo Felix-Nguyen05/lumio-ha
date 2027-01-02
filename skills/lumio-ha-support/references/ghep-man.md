@@ -1,6 +1,6 @@
 # Ghép màn Lumio, màn mất kết nối, đổi địa chỉ
 
-Mở tệp này khi: thêm màn mới, không thấy màn, mã bị từ chối, màn báo ngoại tuyến, đổi router, dựng Home Assistant mới.
+Mở tệp này khi: thêm màn mới, không thấy màn, mã bị từ chối, màn báo ngoại tuyến, cứ khoảng 30 phút lại rớt một lần, đổi router, dựng Home Assistant mới.
 
 ## Ghép một màn mới
 
@@ -26,9 +26,9 @@ Ghép bằng địa chỉ trước cho xong việc, rồi mới tìm lý do.
 |---|---|
 | Mã ghép nối sai | Nhập mã đang hiện trên đúng màn đó. |
 | Thử sai quá nhiều lần, chờ 30 giây | Chờ 30 giây, lấy mã mới. |
-| Mở mục Ghép nối trên panel rồi thử lại | Trang ghép trên màn đã đóng. Mở lại trang đó, để yên trong lúc nhập. |
+| Mở mục Ghép nối trên màn rồi thử lại | Trang ghép trên màn đã đóng. Mở lại trang đó, để yên trong lúc nhập. |
 | Phiên bản Lumio Link chưa được hỗ trợ | Ứng dụng trên màn quá cũ, xem `cap-nhat-rom.md`. |
-| Panel này đã được thêm | Màn đã có trong Thiết bị & dịch vụ. Mất kết nối thì xem phần dưới. |
+| Màn Lumio này đã được thêm | Màn đã có trong Thiết bị & dịch vụ. Mất kết nối thì xem phần dưới. |
 | QR mở nhầm Home Assistant khác | Điện thoại đang lưu nhà cũ. Nhập mã 6 số trên đúng Home Assistant. |
 
 ## Màn báo ngoại tuyến, thực thể không khả dụng
@@ -39,8 +39,18 @@ Ghép bằng địa chỉ trước cho xong việc, rồi mới tìm lý do.
 4. Để khỏi lặp lại: đặt địa chỉ cố định cho màn trong router.
 5. Nhà có hai màn trở lên mà màn bị đòi ghép lại sau khi router đổi số: lên tiện ích 0.8.1.
 6. Màn nối rồi ngắt liên tục ở nhà nhiều thiết bị: tiện ích 0.5.18 trở lên; nhà khoảng 1.300 thiết bị trở lên cần thêm ứng dụng 0.5.7 trên màn.
+7. Rớt đều khoảng 30 phút một lần rồi tự nối lại: xem phần dưới.
 
-## "Một panel khác đang ở địa chỉ này"
+### Rớt đều khoảng 30 phút một lần
+
+Mỗi lần dưới nửa phút rồi màn tự nối lại. Mở lịch sử của một cảm biến của màn trong Home Assistant, xem các lần "không khả dụng" có cách đều nhau không.
+
+- **Ứng dụng 1.2.1, đã ghép loa Bluetooth mà loa đang tắt hay ở xa**: nhiều khả năng do màn đi tìm loa, việc này chiếm sóng Wi-Fi 2,4 GHz. Bật loa lên, hoặc tắt công tắc ở **Cài đặt › Âm thanh › Loa Bluetooth**, rồi theo dõi vài giờ. Hết rớt là đúng lỗi này; lên ứng dụng 1.2.2 thì bật lại được.
+- **Chưa từng ghép loa**: không phải lỗi này, vì loa Bluetooth tắt sẵn. Xem các mục 1 tới 6 ở trên và sóng Wi-Fi chỗ treo màn.
+
+Nói thật với khách: nhịp tìm loa đo trên màn thật khớp với nhịp rớt, nhưng bản sửa trong 1.2.2 chưa chạy trên màn thật. Lên 1.2.2 mà vẫn rớt đều thì đóng gói báo cáo gửi đội Lumio.
+
+## "Một màn khác đang ở địa chỉ này"
 
 Router đã đưa số cũ cho máy khác. Cứ để màn bật, Home Assistant tự tìm. Sau 10 phút vẫn còn thì Cấu hình lại như trên.
 
@@ -50,7 +60,7 @@ Màn hiện lý do và mã lỗi. Hay gặp: Home Assistant chưa khai địa ch
 
 ## Yêu cầu ghép lại (xác thực lại)
 
-Xảy ra khi màn được nạp lại hoặc quyền bị thu hồi. Kiểm đúng màn rồi nhập mã mới. Khi được hỏi "Panel mới hay thay cho panel cũ?", chọn **panel cũ** để giữ mã thực thể, tự động hóa và cài đặt. Chỉ chọn Panel mới khi màn chưa từng ghép ở đây.
+Xảy ra khi màn được nạp lại hoặc quyền bị thu hồi. Kiểm đúng màn rồi nhập mã mới. Khi được hỏi "Màn mới hay thay cho màn cũ?", chọn **màn cũ** để giữ mã thực thể, tự động hóa và cài đặt. Chỉ chọn Màn mới khi màn chưa từng ghép ở đây.
 
 ## Chuyển màn sang Home Assistant mới
 

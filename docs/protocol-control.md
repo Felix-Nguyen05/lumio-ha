@@ -26,6 +26,7 @@ báo cả capability lẫn trạng thái cần thiết.
 | `pin_set`, `pin_reset_pending` | Boolean, đã đặt PIN và đang chờ đặt lại PIN tại panel. |
 | `maintenance` | `{"on", "reason", "until", "since"}` (C-046), chế độ bảo trì; `until`, `since` là giây epoch hoặc null. Panel cũ không gửi nên HA không tạo công tắc. |
 | `card_tap` | `{"groups": [...], "cards": {...}}` (C-053), nhóm thẻ nào và thẻ nào chạm vào thì mở toàn màn hình. Panel cũ không gửi nên HA không hiện mục này. |
+| `card_look` | `{"kinds": [...], "pictures": [...], "cards": {...}}` (C-073), mỗi loại thẻ chỉnh được gì và thẻ nào đã chỉnh. Panel cũ không gửi nên HA không hiện mục này. |
 | `kiosk` | `locked`, `temporary_exit` hoặc `unavailable`. |
 | `wifi_ssid` | Chuỗi hoặc `null`. |
 | `thermal_zones` | Danh sách vùng nhiệt. Mỗi phần tử có tên ổn định `name`, tên driver `type` và số nguyên `celsius` (°C). |
@@ -52,6 +53,8 @@ Các lệnh dùng khung `command` và `result` của giao thức gốc.
 | `kiosk` | `enabled` boolean, `minutes` tùy chọn (1–60, mặc định 10). | `true` khóa kiosk. `false` thoát tạm rồi tự khóa lại. Trả `unsupported` khi không có bộ điều khiển kiosk. |
 | `maintenance` | `enabled` boolean; khi `true` thêm được `reason` (một dòng, 1–120 ký tự) và `until` (giây epoch). | Khóa màn bằng trang Đang bảo trì hoặc mở lại (C-046). |
 | `set_card_tap` | `groups` và/hoặc `cards`, mỗi phần không rỗng; giá trị boolean, thẻ nhận thêm null để đi theo nhóm. Chỉ gửi khi có cap `card_tap`. | Chọn thẻ nào chạm vào thì mở toàn màn hình (C-053). |
+| `set_card_look` | `cards`: mã thẻ → các phần cần đổi, `null` để bỏ. Chỉ gửi khi có cap `card_look`. | Tùy chỉnh từng thẻ (C-073). |
+| `draw_card` | `id`, `w`, `h`, tùy chọn `cols`, `rows`, `look`. Cap `card_look`. Trả lời có `jpeg` và chỗ của từng hàng nút. | Vẽ thử một thẻ với cách chỉnh chưa lưu (C-073). |
 | `message` | `text` một dòng 1–200 ký tự, `from` 1–80 ký tự, `from_device` tùy chọn (32 ký tự hex). | Hiện tin nhắn từ màn khác thành thẻ lớn giữa màn, tới khi có người chạm **Đã xem** hoặc **Trả lời** (C-050). |
 | `camera_stills` | `cameras`: `{"camera.<id>": "tap" hoặc "normal"}`, tối đa 200. | Thay toàn bộ lựa chọn trước; `tap` thì thẻ chỉ tải hình khi chạm (C-028). Panel ≥ 0.6.0. |
 | `camera_stream` | `version`: số nguyên, hiện là `1`; `video`: không bắt buộc, `false` là cả nhà chỉ xem ảnh. | Báo HA này có địa chỉ video `/api/lumio_panel/camera_stream/<entity_id>` (C-029). |
@@ -83,6 +86,7 @@ sung xuất hiện theo capability và state của panel.
 | Lật màn hình 180° | `switch` (cấu hình), chỉ khi ROM hỗ trợ | `config` với `flip_180` |
 | Chế độ bảo trì | `switch` (cấu hình) và hành động `set_maintenance`, dành cho quản trị viên | `maintenance` |
 | Chạm thẻ để mở toàn màn hình | Trang của màn, trang Thiết bị, trình sửa bố cục và hành động `set_card_tap`, dành cho quản trị viên (C-053); trạng thái ở thuộc tính `card_tap` của `select` kiểu bố cục | `set_card_tap`, cap `card_tap` |
+| Tùy chỉnh từng thẻ | Hộp Tùy chỉnh thẻ ở trang Thiết bị, trang của màn và hành động `set_card_look`, dành cho quản trị viên (C-073); trạng thái ở thuộc tính `card_look` của `select` kiểu bố cục | `set_card_look`, `draw_card`, cap `card_look` |
 | Chép cài đặt sang màn khác, hoàn tác | Hành động `copy_settings`, `undo_copy`, dành cho quản trị viên (C-031) | `set_layout`, `set_accent`, `set_saver_config`, `set_wallpaper` |
 | Nhắn chữ giữa các màn | Trang nhắn trên panel, ô nhắn ở trang Màn Lumio (C-050) | `message`; panel cũ nhận `notify` |
 | Thời gian chờ, âm lượng | `number` | `config` với `idle_s`, `volume` |

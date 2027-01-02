@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // PLAN-098 Q4a: the devices as boxes, a group per room (D-028 §4–§6). A box is kept as long as its device is on show, so that a
 // state, an Add that becomes a Remove or another filter only changes what differs and the focus stays where it was.
-import {groupRows, onScreen, rowNow, rowStatus, toAdd, viaName} from "./lumio-manage-data.js?v=13";
-import {areaIcon, h, icon, iconOf, mark, notice, openHa, pageIcon, pageName, rowName, rowValue, setAttr, setText, sync} from "./lumio-manage-ui.js?v=13";
+import {groupRows, onScreen, rowNow, rowStatus, toAdd, viaName} from "./lumio-manage-data.js?v=14";
+import {areaIcon, h, icon, iconOf, mark, notice, openHa, pageIcon, pageName, rowName, rowValue, setAttr, setText, sync} from "./lumio-manage-ui.js?v=14";
 
 export const BATCH = 60;
 const HOLD_MS = 500, HOLD_PX = 10;

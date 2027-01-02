@@ -75,11 +75,13 @@ MQTT_DEMO_ID = "demo1234"
 CAP_SAVER = "saver_config"
 CAP_SAVER_CLOCK = "saver_clock"  # C-019 1.1
 CAP_VOICE_TURN_ON = "voice_turn_on"  # C-045
+CAP_LIVE = "live"  # C-076, also the key in voice_config
 CAP_MAINTENANCE = "maintenance"  # C-046, the command and the state key
 CAP_HOME = "ha_home"  # C-018: ha_credentials may carry the home's id (app 1.2.0)
 MAINTENANCE_OFF = {"on": False, "reason": None, "until": None, "since": None}
 CAP_CARD_TAP = "card_tap"  # C-053, also the state key
 CAP_CALL = "calls"  # C-059, of the same app
+CAP_CARD_LOOK = "card_look"  # C-073, also the state key
 SELF_TEST = "self_test"  # C-062, a state key only
 CAP_SCREENSHOT = "screenshot"  # C-063, of the same app
 SCREENSHOT = (
@@ -107,6 +109,34 @@ CARD_TAP = {
         },
         {"id": "other", "open": True, "domains": ["input_number", "vacuum"]},
     ],
+    "cards": {},
+}
+# C-073, some of the kinds the app sends.
+CARD_LOOK = {
+    "kinds": [
+        {
+            "domains": ["light"],
+            "has": ["name"],
+            "rows": ["brightness", "kelvin", "colour", "levels", "effect"],
+        },
+        {
+            "domains": ["climate"],
+            "has": ["name", "number"],
+            "rows": ["target", "mode", "blow", "vane", "vane_side", "humidity"],
+        },
+        {
+            "domains": ["switch", "input_boolean"],
+            "has": ["name", "color", "picture"],
+            "hide": ["picture", "note", "power"],
+        },
+        {
+            "domains": ["sensor"],
+            "has": ["name", "color", "decimals"],
+            "hide": ["picture", "note", "chart"],
+        },
+        {"widgets": ["clock"], "has": [], "hide": ["date", "lunar", "scenes"]},
+    ],
+    "pictures": ["switch", "outlet", "lamp", "fan", "kettle"],
     "cards": {},
 }
 
@@ -445,6 +475,8 @@ def valid_config(state, args):
         # A2: present only when a test adds the camera keys to the state.
         "camera": lambda v: type(v) is bool and "camera" in state,
         "camera_mode": lambda v: v in state.get("camera_modes", ()),
+        "camera_light": lambda v: v in state.get("camera_lights", ()),
+        "camera_light_level": lambda v: v in state.get("camera_light_levels", ()),
         "camera_fps": lambda v: in_range(v, 1, 5) and "camera_fps" in state,
     }
     return bool(args) and all(
@@ -516,6 +548,9 @@ class SimPanel:
         self.ha_credentials = None
         self.voice_config = None  # the last one Home Assistant sent (C-045)
         self.ha_home = True  # False: an app before 1.2.0, which refuses "home"
+        self.can_reboot = True  # False: an app before 1.2.2 (C-075)
+        self.can_live = True  # False: an app before Gemini Live (C-076)
+        self._started = None  # when it last restarted; None: long ago
         self.templates = None
         self._ha_name = "Home Assistant"
         self._qr_secret = self._pair_timer = None
@@ -1118,11 +1153,14 @@ class SimPanel:
         channel = ["set_channel"] if "update_channel" in self.state else []  # C-022
         # C-045: the room and the assistant's switch came with the same app.
         voice = ["voice_config", CAP_VOICE_TURN_ON] if "area_id" in self.state else []
+        voice += [CAP_LIVE] if voice and self.can_live else []
         maintenance = [CAP_MAINTENANCE] if CAP_MAINTENANCE in self.state else []
         home = [CAP_HOME] if self.ha_home else []
+        home += ["reboot"] if self.can_reboot else []
         tap = [CAP_CARD_TAP, CAP_CALL] if CAP_CARD_TAP in self.state else []
         optional = [*saver, *accent, *wallpaper, *channel, *voice, *maintenance, *home]
         optional += tap
+        optional += [CAP_CARD_LOOK] if CAP_CARD_LOOK in self.state else []
         optional += [CAP_SCREENSHOT] if SELF_TEST in self.state else []
         return [*CONTROL_COMMANDS, *optional]
 
@@ -1202,6 +1240,81 @@ class SimPanel:
             if opens not in (None, kind["open"]):
                 own[card] = opens
         return {"groups": list(kinds.values()), "cards": own}
+
+    def _card_look_error(self, args):
+        if CAP_CARD_LOOK not in self.state:
+            return "unknown_command"
+        return "invalid_args" if self._card_look_merge(args) is None else None
+
+    def _look_kind(self, card):
+        """What this card can be asked for, or None."""
+        for kind in self.state[CAP_CARD_LOOK]["kinds"]:
+            if card.split(".")[0] in kind.get("domains", kind.get("widgets")):
+                return kind
+        return None
+
+    def _look_merge(self, kind, look, args):
+        """One card's look after a change; None when it cannot be asked for that."""
+        now = dict(look)
+        for key, value in args.items():
+            if key in ("rows", "hide"):
+                if key not in kind or set(value or []) - set(kind[key]):
+                    return None
+            elif key not in kind["has"]:
+                return None
+            now.pop(key, None)
+            if value not in (None, [], "", "room"):
+                now[key] = value
+        return now
+
+    def _card_look_merge(self, args):
+        """C-073: the state after set_card_look, or None (invalid_args)."""
+        cards = dict(self.state[CAP_CARD_LOOK]["cards"])
+        for card, args_of in args["cards"].items():
+            kind = self._look_kind(card)
+            if kind is None:
+                return None
+            look = self._look_merge(kind, cards.pop(card, {}), args_of or {})
+            if look is None:
+                return None
+            if look and args_of is not None:
+                cards[card] = look
+        return {**self.state[CAP_CARD_LOOK], "cards": cards}
+
+    def _draw_card_error(self, args):
+        if CAP_CARD_LOOK not in self.state:
+            return "unknown_command"
+        kind = self._look_kind(args["id"])
+        if kind is None or self._look_merge(kind, {}, args.get("look", {})) is None:
+            return "invalid_args"
+        return None
+
+    def _drawing(self, args):
+        """The app draws the card; this one only tells what would be on it."""
+        kind, look = self._look_kind(args["id"]), args.get("look", {})
+        size = {"w": args["w"] * 274 - 19, "h": args["h"] * 230 - 19}
+        answer = {**size, "has": [h for h in kind["has"] if h != "name"]}
+        if "name" in kind["has"]:
+            answer["name"] = args["id"]
+        if "rows" in kind:
+            meant = look.get("rows") or kind["rows"][:2]
+            shown = meant[:2] if args["h"] > 1 else []
+            places = {
+                row: [16, size["h"] - 87 * (len(shown) - i) - 4, size["w"] - 32, 75]
+                for i, row in enumerate(shown)
+            }
+            answer["rows"] = {
+                "all": kind["rows"],
+                "shown": shown,
+                "meant": meant,
+                "places": places,
+            }
+        if "hide" in kind:
+            shown = [part for part in kind["hide"] if part not in look.get("hide", [])]
+            answer["parts"] = {"all": kind["hide"], "shown": shown}
+        answer["glows"] = True
+        answer["jpeg"] = base64.b64encode(self.screenshot).decode()
+        return answer
 
     def _accent_error(self, args):
         if "accent" not in self.state:
@@ -1316,6 +1429,15 @@ class SimPanel:
         picture = base64.b64encode(self.screenshot).decode()
         return {"data": {"jpeg": picture, "masked": False}}
 
+    def _reboot_error(self, args):
+        """C-075: refused in the first five minutes after a restart."""
+        if not self.can_reboot:
+            return "unknown_command"
+        if args:
+            return "invalid_args"
+        new = self._started and time.monotonic() - self._started < 300 / self.speed
+        return "just_started" if new else None
+
     def _command_error(self, cmd, args):
         if not isinstance(args, dict):
             return "invalid_args"
@@ -1328,11 +1450,17 @@ class SimPanel:
             "set_accent",
             "set_wallpaper",
             "set_card_tap",
+            "set_card_look",
+            "draw_card",
             CAP_SCREENSHOT,
+            "reboot",
         ):
             return {
                 CAP_SCREENSHOT: self._screenshot_error,
+                "reboot": self._reboot_error,
                 "set_card_tap": self._card_tap_error,
+                "set_card_look": self._card_look_error,
+                "draw_card": self._draw_card_error,
                 "set_accent": self._accent_error,
                 "set_wallpaper": self._wallpaper_error,
             }.get(cmd, lambda _args: self._saver_error())(args)
@@ -1370,7 +1498,7 @@ class SimPanel:
                 and type(until) is int
                 and until > 0
             )
-        elif cmd not in ("wake", "reboot", "restart_app", "unpair"):
+        elif cmd not in ("wake", "restart_app", "unpair"):
             return "unknown_command"
         return None if valid else "invalid_args"
 
@@ -1418,6 +1546,12 @@ class SimPanel:
         elif cmd == "set_card_tap":
             await self.set_state(card_tap=self._card_tap_merge(args))
             await ws.send_json(dict(type="result", id=number, ok=True))
+        elif cmd == "set_card_look":
+            await self.set_state(card_look=self._card_look_merge(args))
+            await ws.send_json(dict(type="result", id=number, ok=True))
+        elif cmd == "draw_card":
+            data = self._drawing(args)
+            await ws.send_json(dict(type="result", id=number, ok=True, data=data))
         else:
             await self._execute_command(ws, number, cmd, args)
         return number
@@ -1486,6 +1620,7 @@ class SimPanel:
             await self._refresh_service()
         elif cmd in ("reboot", "restart_app"):
             if cmd == "reboot":
+                self._started = time.monotonic()
                 self._offline_until = time.monotonic() + 5 / self.speed
                 self.state["boot_time"] = datetime.now(UTC).isoformat()
             await self._disconnect()

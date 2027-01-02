@@ -4,7 +4,7 @@
 // UsageFace.hours). Everything is a tree of [tag, attributes, ...children] in the units of the panel's drawing; only toSvg() knows the DOM.
 import {FROM, IDLE_W, TO, barsOf, boxesOf, curveOf, lookOf, masksOf, paintMatrix, shownOf} from "./lumio-energy-rules.js?v=1";
 import {FlowLine, PowerLines} from "./lumio-energy-lines.js?v=1";
-import {word} from "./lumio-energy-text.js?v=1";
+import {word} from "./lumio-energy-text.js?v=2";
 
 // ic_energy_*.xml, ic_ui_home and ic_ui_leaf of the panel: 24×24, stroke 1.75.
 export const ICONS = {

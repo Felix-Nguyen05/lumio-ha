@@ -6,11 +6,11 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | | |
 |---|---|
-| **Phiên bản hiện tại** | [0.9.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.9.0), phát hành 01/01/2027 |
+| **Phiên bản hiện tại** | [0.10.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.10.0), phát hành 03/01/2027 |
 | **Yêu cầu** | Home Assistant Core 2026.11.0 trở lên |
 | **Bản mới tới bạn bằng cách nào** | Home Assistant báo ở **Cài đặt → Cập nhật** khi Lumio Panel được cài từ Marketplace |
 | **Cập nhật ROM qua Home Assistant** | Mở cho cả bốn đời máy đang chạy ROM 1.0.0 trở lên, cần Lumio Panel 0.6.0 trở lên. V1s Ver 2 đã thử trên máy thật; V1s Ver 1, P1 (4G) Ver 1 và P1 (4G) Ver 2 mới thử trong máy ảo |
-| **Trang cập nhật lúc** | 01/01/2027, theo từng bản phát hành |
+| **Trang cập nhật lúc** | 03/01/2027, theo từng bản phát hành |
 
 ## Đang làm, kế tiếp, sau này
 
@@ -27,6 +27,7 @@ Tích hợp Lumio Panel cho Home Assistant đang ở đâu, đang làm gì và s
 
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
+| [0.10.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.10.0) | 03/01/2027 | Nút Gọi giúp trên màn; chỉnh được mọi thẻ, trong Home Assistant hoặc trên màn; mức pin và trạng thái sạc của màn; khởi động lại cả màn từ Home Assistant chạy được; chạm thẻ ổ cắm, công tắc là bật tắt ngay. Phần lớn cần Lumio Panel 1.2.2 |
 | [0.9.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.9.0) | 01/01/2027 | Báo khói, gas, khí CO, rò nước lặp lại tới khi có người bấm Đã biết; hẹn giờ bằng giọng nói; thông báo cho cả nhà; thực thể Trợ lý cho mỗi màn; tự kiểm tra máy, chụp màn hình của panel; thẻ Điện mặt trời tự sắp, chỉnh trong Home Assistant hoặc trên màn; thử nghiệm: một hay nhiều biến tần Luxpower do màn đọc thẳng, thiết bị Tuya trong mạng nhà |
 | [0.8.1](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.8.1) | 01/01/2027 | Màn không còn bị đòi ghép lại khi địa chỉ mạng của nó chuyển sang màn khác |
 | [0.8.0](https://github.com/Felix-Nguyen05/lumio-ha/releases/tag/v0.8.0) | 01/01/2027 | Sao lưu từng màn để đổi máy hoặc đổi Home Assistant; gọi thoại giữa các màn; danh sách giọng trợ lý, nghe thử rồi mới chọn; thêm được nhiều loại thẻ hơn; chọn thẻ nào chạm vào thì mở toàn màn hình; cập nhật tiện ích ngay trên màn; màn chính tự xếp không còn thẻ bị cắt ở mép. Nhiều mục cần Lumio Panel 1.2.1 |
@@ -85,6 +86,7 @@ timeline
         0.7.0 : Trang riêng của từng màn : Trợ lý tự cài : Chế độ bảo trì : Nhắn chữ giữa các màn
         0.8.0 : Sao lưu để đổi máy : Gọi thoại giữa các màn : Chọn giọng trợ lý
         0.9.0 : Báo động tới khi có người bấm : Hẹn giờ bằng giọng nói : Thông báo cho cả nhà
+        0.10.0 : Nút Gọi giúp : Chỉnh từng thẻ : Pin của màn
     section Đang làm
         Phân phối : Vào danh mục mặc định
         Thiết bị trong nhà : Thử với Tuya và biến tần thật

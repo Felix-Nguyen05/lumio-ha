@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // C-072: the solar tile in the dialog of lumio-arranger.js. What it arranges is the id of the tile (C-069) and, on the 4×3 board, its size.
-import {toSvg, drawTile, measure, partNow, said, sceneOf, ICONS, ICON_OF, COLOR, COLOR_OF, LINE_COLORS, PAINTS} from "./lumio-energy-face.js?v=1";
+import {toSvg, drawTile, measure, partNow, said, sceneOf, ICONS, ICON_OF, COLOR, COLOR_OF, LINE_COLORS, PAINTS} from "./lumio-energy-face.js?v=2";
 import {Runner, overTile} from "./lumio-energy-lines.js?v=1";
-import {Arranger} from "./lumio-arranger.js?v=1";
-import {word} from "./lumio-energy-text.js?v=1";
+import {Arranger} from "./lumio-arranger.js?v=3";
+import {word} from "./lumio-energy-text.js?v=2";
 import {parseWidget, widgetNames} from "./lumio-room-core.js?v=14";
 import {Draft, EXAMPLE, HOUSES, HouseLook, PARTS, READY, assignedOf, large, modelOf, readValue, sensorsOf, tileOn} from "./lumio-energy-rules.js?v=1";
 

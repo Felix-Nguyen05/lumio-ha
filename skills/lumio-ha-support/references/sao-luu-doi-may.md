@@ -27,9 +27,9 @@ Mở Sao lưu, chọn bản trước lúc hỏng. Hoặc hành động `lumio_pa
 
 | Báo gì | Nghĩa là |
 |---|---|
-| Chưa có bản sao lưu của panel này | Màn mới, chờ 10 phút hoặc gọi `backup_config`. |
+| Chưa có bản sao lưu của màn Lumio này | Màn mới, chờ 10 phút hoặc gọi `backup_config`. |
 | Chỉ có một bản, chưa có bản trước đó | Bỏ `previous`. |
-| Panel chưa hỗ trợ sao lưu | Cập nhật màn. |
+| Màn chưa hỗ trợ sao lưu | Cập nhật màn. |
 
 ## Bản lưu của Home Assistant
 

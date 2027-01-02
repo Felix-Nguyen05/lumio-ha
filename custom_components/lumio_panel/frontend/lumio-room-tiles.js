@@ -238,7 +238,7 @@ export function statusText(kind, state, lang, hass) {
       // Like the panel (HaDevice.status): a light without a brightness reading just says it is on.
       if (!Number.isFinite(a.brightness)) return t("onNow");
       const extra = rgbOf(a.rgb_color) && a.color_mode !== "color_temp" ? hex(rgbOf(a.rgb_color)) :
-        Number.isFinite(a.color_temp_kelvin) ? a.color_temp_kelvin + "K" : "";
+        Number.isFinite(a.color_temp_kelvin) ? a.color_temp_kelvin + "\u00a0K" : "";
       return pctOf(state) + "%" + (extra ? " · " + extra : "");
     }
     case "cover": {
@@ -329,10 +329,10 @@ K.light = (c, size) => {
   const swatches = n => `<div class="row sw">${[[255, 59, 48], [255, 122, 56], [255, 204, 0], [52, 199, 89], [0, 199, 190], [10, 132, 255], [94, 92, 230], [191, 90, 242], [255, 55, 145], [255, 236, 214], [255, 250, 240], [200, 225, 255]].slice(0, n)
     .map(x => btn("dot", "", hex(x) + " · " + c.name, "light.turn_on", {rgb_color: x}, ` style="background:${rgb(x)}"`)).join("")}</div>`;
   const ktrack = isCt(a) ? `<div class="lbl">${esc(t("colorTemp"))}</div><div class="ktrack"><i style="left:${kelvin === null ? 50 : (clamp(kelvin, min, max) - min) / (max - min || 1) * 100}%;background:${rgb(kelvinRgb(kelvin || 4000))}"></i></div>` +
-    `<div class="row ends"><span>${esc(t("warm"))} ${min}K</span><span>${esc(t("cool"))} ${max}K</span></div>` : "";
+    `<div class="row ends"><span>${esc(t("warm"))} ${min}\u00a0K</span><span>${esc(t("cool"))} ${max}\u00a0K</span></div>` : "";
   const vbar = `<label class="vbar"><span class="hf" style="height:${Math.max(on ? pct : 0, 12)}%;background:linear-gradient(${rgb(color, .7)},${rgb(color)})"></span>${svg("sys_brightness", 20)}` +
     (slider ? `<input type="range" min="0" max="100" value="${pct}" aria-label="${esc(t("brightness") + " · " + c.name)}" data-act="light.turn_on" data-field="brightness_pct" orient="vertical"${c.disabled ? " disabled" : ""}>` : "") + "</label>";
-  const detail = `<div class="col"><b class="nm">${esc(c.name)}</b><div class="big">${on ? pct + "%" : esc(t("off"))}<small>${esc(rgbLight && rgbOf(a.rgb_color) && a.color_mode !== "color_temp" ? hex(rgbOf(a.rgb_color)) : kelvin ? kelvin + "K" : "")}</small></div>` +
+  const detail = `<div class="col"><b class="nm">${esc(c.name)}</b><div class="big">${on ? pct + "%" : esc(t("off"))}<small>${esc(rgbLight && rgbOf(a.rgb_color) && a.color_mode !== "color_temp" ? hex(rgbOf(a.rgb_color)) : kelvin ? kelvin + "\u00a0K" : "")}</small></div>` +
     (rgbLight && size === "l" ? `<div class="lbl">${esc(t("quickColor"))}</div>${swatches(6)}` : ktrack) + presetRow + "</div>";
   if (size === "l") return `<div class="split">${vbar}${detail}</div>`;
   const side = rgbLight ? `<div class="col"><div class="lbl">${esc(t("quickColor"))}</div>${swatches(12)}</div>` :

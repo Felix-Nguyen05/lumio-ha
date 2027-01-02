@@ -5,7 +5,7 @@ Mở tệp này khi: quên mã PIN, khách hay trẻ em vào Cài đặt, cần 
 ## Quên mã PIN Cài đặt
 
 Quản trị viên Home Assistant làm một trong hai:
-- Cấu hình của màn › **Đặt PIN panel** (4 tới 8 số).
+- Cấu hình của màn › **Đặt PIN** (4 tới 8 số).
 - Hành động `lumio_panel.reset_pin`: lần mở Cài đặt kế tiếp màn bắt đặt PIN mới.
 
 Khách tự gõ PIN mới, không đưa PIN vào chat.
