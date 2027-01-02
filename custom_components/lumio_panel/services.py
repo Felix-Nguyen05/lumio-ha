@@ -26,7 +26,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.util import dt as dt_util
 
-from . import card_tap, screensaver, wallpaper
+from . import card_look, card_tap, restart, screensaver, wallpaper
 from .analytics import DATA_KEY as ANALYTICS
 from .analytics import FEEDBACK_KINDS
 from .client import LinkCommandError
@@ -99,14 +99,22 @@ ACTIONS: dict[str, tuple[str, dict[vol.Marker, Any]]] = {
         card_tap.COMMAND,
         {vol.Optional("groups"): dict, vol.Optional("cards"): dict},
     ),
-    "reboot": ("reboot", {}),
+    # C-073: what is on single cards, their names and colours.
+    "set_card_look": (card_look.COMMAND, {vol.Required("cards"): dict}),
+    restart.COMMAND: (restart.COMMAND, {}),
     "set_channel": (
         "set_channel",
         {vol.Required("channel"): vol.In(("stable", "beta"))},
     ),
 }
 # Commands that come with a cap of another name.
-_COMMAND_CAPS = {card_tap.COMMAND: card_tap.CAP}
+_COMMAND_CAPS = {
+    card_tap.COMMAND: card_tap.CAP,
+    card_look.COMMAND: card_look.CAP,
+    card_look.DRAW: card_look.CAP,
+}
+# Commands whose answers have words of their own.
+_COMMAND_ERRORS = {restart.COMMAND: restart.ERRORS}
 _PANEL_USER = "panel_user_id"
 SECURITY = "security"  # entry.data: {"alarm_code": str} set by an admin in options
 VOICE_SCHEMA = vol.Schema(
@@ -122,6 +130,12 @@ VOICE_SCHEMA = vol.Schema(
         vol.Optional("tts_voice"): vol.All(str, vol.Length(max=64)),
         vol.Optional("reader"): vol.All(str, vol.Length(min=1, max=MAX_READER_ID)),
         vol.Optional("offline_voice"): vol.All(str, vol.Length(max=64)),
+        vol.Optional("live"): vol.Schema(
+            {
+                vol.Optional("on"): bool,
+                vol.Optional("voice"): vol.Any(None, vol.All(str, vol.Length(max=40))),
+            }
+        ),
         vol.Optional("wake_word"): vol.Schema(
             {
                 vol.Optional("enabled"): bool,
@@ -184,7 +198,7 @@ def require_command(entry: LumioConfigEntry, cmd: str) -> None:
     ):
         raise fail("not_loaded")
     if _COMMAND_CAPS.get(cmd, cmd) not in panel_caps(entry):
-        raise fail("unsupported")
+        raise fail(_COMMAND_ERRORS.get(cmd, {}).get("unsupported", "unsupported"))
 
 
 async def send_control(entry: LumioConfigEntry, cmd: str, args: dict[str, Any]) -> Any:
@@ -213,7 +227,8 @@ async def send_control(entry: LumioConfigEntry, cmd: str, args: dict[str, Any]) 
         return await entry.runtime_data.client.command(cmd, args)
     except LinkCommandError as err:
         raise fail(
-            err.code if err.code in _PUBLIC_ERRORS else "command_failed"
+            _COMMAND_ERRORS.get(cmd, {}).get(err.code)
+            or (err.code if err.code in _PUBLIC_ERRORS else "command_failed")
         ) from None
 
 
@@ -354,9 +369,12 @@ async def configure_voice(call: ServiceCall) -> ServiceResponse:
     result: ServiceResponse
     if not fields:
         result = voice.async_status(hass, entry)
+    elif fields.keys() == {"live"}:
+        result = await voice.async_set_live(hass, entry, fields["live"])
     else:
         result = await voice.async_configure(hass, entry, **fields)
-    return {**result, "wake_words": await voice.async_wake_list(hass)}
+    words = await voice.async_wake_list(hass, entry.data.get(voice.VOICE, {}))
+    return {**result, "wake_words": words}
 
 
 async def alarm_disarm(call: ServiceCall) -> None:

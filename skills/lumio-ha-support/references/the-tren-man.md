@@ -50,9 +50,23 @@ Cột "Ứng dụng" là bản Lumio Panel thấp nhất **trên màn** (không 
 
 Giới hạn: 256 thẻ mỗi trang, 512 thẻ cả màn, 64 trang tự xếp.
 
-## Chạm thẻ thì mở trang lớn, muốn tắt
+## Chạm thẻ: mở trang lớn hay bật tắt
 
-Ứng dụng 1.2.1: trang của màn › Giao diện › Màn chính, tắt theo nhóm; hoặc từng thẻ ở trang Thiết bị. Nút trên thẻ vẫn dùng được. Tự động hóa dùng `lumio_panel.set_card_tap`.
+Từ ứng dụng 1.2.1 khách chọn được, mục "Chạm thẻ để mở toàn màn hình":
+- Cả nhóm: trang của màn › Giao diện › Màn chính. Trên màn: Cài đặt › Giao diện › Màn chính.
+- Từng thẻ: trang Thiết bị, chạm thẻ trong "Thẻ trên trang"; hoặc sửa thẻ đó ngay trên màn. Thẻ đặt riêng thắng cả nhóm.
+- Tự động hóa: `lumio_panel.set_card_tap`.
+
+| Mục này | Chạm vào thẻ |
+|---|---|
+| Bật | Mở trang lớn |
+| Tắt | Không có gì, chỉ các nút trên thẻ dùng được |
+| Tắt, thẻ ổ cắm hay công tắc, ứng dụng 1.2.2 | Bật tắt thiết bị |
+
+Ứng dụng 1.2.2 **tắt sẵn** mục này cho nhóm Ổ cắm, công tắc; các nhóm khác vẫn mở trang lớn. Ai đã tắt từ 1.2.1 thì nay chạm ổ cắm cũng là bật tắt. Khách vừa cập nhật mà hỏi:
+- "Chạm ổ cắm không mở to nữa": đúng như vậy. Muốn như cũ thì bật lại cho nhóm hoặc cho thẻ đó.
+- "Chạm nhầm là tắt mất tủ lạnh, router, bể cá": bật mục này cho riêng thẻ đó, chạm nhầm chỉ mở trang lớn. Nút trên thẻ vẫn tắt được; chưa yên tâm thì bỏ thẻ khỏi màn.
+- Công tắc của cổng, cửa cuốn: vẫn phải giữ nút 1 giây, chạm thẻ không mở cổng.
 
 ## Vì sao màn không hiện thiết bị
 

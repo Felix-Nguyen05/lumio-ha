@@ -23,6 +23,7 @@ The last column is the oldest Lumio Panel app that has the feature; – means no
 | [Home page](#lumio-dashboard) | Shows smoke, gas, water leaks, open doors, unlocked locks, low batteries and devices that are offline. Turns off the lights of a room or the whole home, with **Turn back on** if that was a mistake. | – |
 | Often used | What your home switches most shows near the top of Home by itself, by the time of day. | – |
 | [Smoke, gas and water alerts](#smoke-gas-and-water-alerts) | Every panel sounds and phones are told again and again, until somebody presses **I know**. | 1.2.1 |
+| [Call for help](#call-for-help) | Somebody old or young holds a red button on a panel for 2 seconds; the other panels sound, phones are told, and the caller sees who has answered. | 1.2.2 |
 | [Solar inverter](#solar-inverter) (experimental) | A Lumio panel reads one or more Luxpower inverters by itself, and Home Assistant gets every number about sun, grid and battery. | 1.2.1 |
 | Rooms page | The lights, covers, air conditioners, fans, locks, gates and sensors of each room. Gates and doors open only when you hold the button for a second. | – |
 | [Tuya devices at home](#tuya-devices-at-home-experimental) (experimental) | Tuya lights, switches, curtains, air conditioners and sensors take commands inside your home, not through Tuya's servers. | – |
@@ -41,6 +42,10 @@ The last column is the oldest Lumio Panel app that has the feature; – means no
 | [Self test](#self-test-and-picture-of-the-screen) | Tries touch, speaker, microphone, camera, network and power in less than a minute, and shows at once what needs a look. | 1.2.1 |
 | [Picture of the screen](#self-test-and-picture-of-the-screen) | To go with a report of a problem. PIN and password fields are covered. | 1.2.1 |
 | Temperatures of the panel | Sensors for the processor, the inside of the case, the circuit board, the power chip and the Wi-Fi chip. | – |
+| [Restart the whole panel](#restart-the-whole-panel) | Restart a panel from afar, with a button or in an automation. Repeated commands cannot keep it restarting. | 1.2.2 |
+| [Live conversation](#live-conversation) | Talk back and forth with Gemini Live, answers almost at once, 30 voices to choose from. Off at first, charged to your Google key. | 1.2.2 |
+| [Brightness of the camera](#brightness-of-the-camera) | In a dark room the camera of the panel takes in more light to notice who comes near; you can also set it by hand. | 1.2.2 |
+| [Battery of the panel](#battery-of-the-panel) | For a panel that still has its battery: percentage, and whether it is charging. Off at first; only the panel itself can turn it on. | 1.2.2 |
 | Reminder of an old Home Assistant | Versions before 2026.12.2 have critical security holes: **Repairs** says so and where to update. Panels with app 1.2.1 remind you too, once a week. | – |
 | Guide page | Twelve things people ask most, with pictures and a button that opens the right place. Press the question mark at the top of the Lumio dashboard. | – |
 
@@ -49,6 +54,7 @@ The last column is the oldest Lumio Panel app that has the feature; – means no
 | Feature | What it does | App |
 | --- | --- | --- |
 | [Arrange cards](#put-cards-on-a-panel) | Choose which devices a panel shows, on which page and how large, with a preview beside it. | – |
+| [Customize a tile](#a-tile-the-way-you-like-it) | Choose the controls, the parts, the picture, the name and the color of any tile, in Home Assistant or on the panel. | 1.2.2 |
 | [A Solar tile of your own](#a-solar-tile-of-your-own) | Choose which numbers show, which one is largest and how the house looks, by dragging in Home Assistant or on the panel. | 1.2.1 |
 | Cards of Lumio's own | Whole home, clock faces, the lunar calendar, a countdown to Lunar New Year and other holidays. | 1.2.0 |
 | More kinds of cards | Lawn mowers, sirens, buttons, numbers, timers, people, calendars, to-do lists, doorbells and any sensor. | 1.2.1 |
@@ -64,7 +70,7 @@ The last column is the oldest Lumio Panel app that has the feature; – means no
 | [Timers](#timers) | Say "set a timer for 10 minutes": the panel counts down and rings, also while Home Assistant cannot be reached. | 1.2.1 |
 | [Tell everybody at home](#tell-everybody-at-home) | Say "announce that dinner is ready": the other panels show it in large letters and read it aloud. | 1.2.0 |
 | Choose the voice | One list of every voice you have, to hear before you choose. | – |
-| Wake phrase | Say "Okay Nabu" or another ready-made phrase instead of pressing the button. Off until you turn it on. | – |
+| Wake phrase | Say "Okay Nabu" or another ready-made phrase instead of pressing the button; with the Alkove engine you can type your own. Off until you turn it on. | – |
 | [Messages](#messages-and-calls-between-rooms) | A line shows large on another panel until somebody touches **Got it**. | 1.2.0 |
 | [Call a room](#messages-and-calls-between-rooms) | Talk from one panel to another; the sound stays in your home. | 1.2.1 |
 | Read aloud | The action `lumio_panel.speak` reads a sentence on a panel. | – |
@@ -72,6 +78,15 @@ The last column is the oldest Lumio Panel app that has the feature; – means no
 **Automations.** Nine blueprints are included (alarm, open door, away, good morning, night hours, wake on presence, screensaver by situation, end a conversation, update the integration), and the actions are listed in the [reference](docs/reference.md#actions).
 
 ## What's new
+
+### 0.10.0
+
+- **A button on the panel to call for help:** hold it for 2 seconds, and the other panels sound and the phones are told again and again, until somebody presses I know (app 1.2.2). [How to turn it on](#call-for-help)
+- **Any tile the way you like it,** not only the Solar one: which rows of buttons show, their order, picture, name and color (app 1.2.2). [How to do it](#a-tile-the-way-you-like-it)
+- **Battery level and charging state** of a panel that still has its battery, also for automations (app 1.2.2). [How to turn it on](#battery-of-the-panel)
+- **Restarting the whole panel from Home Assistant** now works (app 1.2.2). [How to use it](#restart-the-whole-panel)
+- **Live conversation with Gemini Live:** talk back and forth, choose the voice, and turn it on or off with one switch at the panel or in Home Assistant; off at first (app 1.2.2). [How to turn it on](#live-conversation)
+- **Tapping a plug or switch card turns it on or off** instead of opening a large page; turn that back on if you liked it (app 1.2.2).
 
 ### 0.9.0
 
@@ -216,7 +231,7 @@ Marketplace replaced HACS in Home Assistant 2026.11. **Add from link** is the fo
 For a local build, run these commands from the directory containing `hacs.json` to create `lumio_panel.zip`.
 
 ```text
-python -I scripts/check_version.py v0.9.0
+python -I scripts/check_version.py v0.10.0
 python -I scripts/package_release.py
 ```
 
@@ -301,9 +316,26 @@ The file holds the names of your devices and rooms. It has no PIN, Wi-Fi passwor
    ![The main screen of Lumio; 1 is the microphone button in the left column](custom_components/lumio_panel/frontend/help/talk-en.webp)
 
 3. For another voice, open the page of the panel, **Sound**, **Voice of the assistant**. Press **Listen** to hear a voice on your phone or computer, and touch it to choose it. **Automatic** uses the fastest voice you have. A Gemini voice sounds more natural, but answers a few seconds later and counts towards the limit of your Google key.
-4. To call it by voice, turn on the wake phrase and pick a ready-made one such as "Okay Nabu". The panel's microphone is then open while its screen is on.
+4. To call it by voice, turn on the wake phrase and pick a ready-made one such as "Okay Nabu". The panel's microphone is then open while its screen is on. With the [Alkove](https://github.com/alkove-ai/alkove) engine through **Wyoming** you can type a phrase of your own, of two syllables or more; Lumio does not install that engine for you yet.
 
 Unlocking and opening doors and gates by voice is off by default. An administrator turns it on for each panel and chooses the devices. Details: [voice assistant](docs/automation-voice.en.md) · [voices made at home](docs/voice-local.md).
+
+### Live conversation
+
+With Gemini Live you and the assistant talk as on a telephone: it answers almost at once, listens again right after, and stops when you touch the screen. It still turns on lights, plays music and does the other commands of the home; locks, doors and gates follow the setting above.
+
+It is the same assistant with one more switch. Turn it on in any of these places and the others follow:
+
+- In Home Assistant: the page of the panel, **Sound**, **Speech and assistant**.
+- On the panel: **Settings › Sound › Voice assistant**, or the **Live conversation** tile in the pull-down (touch the pencil to add it).
+- In automations: the **Live conversation** switch of the panel, once somebody has agreed the first time.
+
+It is off at first, and turned on for each panel. While it is on, the microphone button and the wake phrase both start a live conversation. The **Conversation voice** follows that of the assistant, or is one of 30 you choose and can hear first. Good to know:
+
+- **Your speech goes straight to Google** during a conversation, with the names and states of the devices shared with Assist. With a free key Google may use this to improve its products, and people may read it. Google allows it only for people aged 18 or over; leave it off on a panel that children use.
+- **It is charged to your Google key**: an estimated 0.02 to 0.04 USD for a short talk, at the price Google published on 2 January 2027. Lumio allows 5 minutes for each conversation and 30 minutes a day for the whole home.
+- When Google cannot be reached, or the minutes or the limit of the key are used up, the standard assistant answers instead, and you need not say it again.
+- Needs app 1.2.2. On an older one these two settings are not shown.
 
 ## Timers
 
@@ -362,6 +394,46 @@ Choose the sensors and the phones, and try it, on the **Lumio panels** page unde
 
 Lumio repeats what the sensors tell Home Assistant. It does not replace smoke alarms that sound by themselves.
 
+### Call for help
+
+Turn on **Call for help button** under **Settings › Connections › Calls and help** on a panel, for example in the room of an elderly person or a child. That panel gets a red button on the side bar and in simple mode. Hold it for 2 seconds: the other panels sound and the phones are told again and again, until somebody presses **I know**. Whoever called sees on the panel who has answered; after a call by mistake, touch **I am fine, cancel**.
+
+- The panel says plainly how many panels and phones the call was sent to. When nobody could be told, or Home Assistant cannot be reached, that panel itself sounds and keeps sending.
+- The phones are those chosen under **Smoke, gas and water alerts** on the **Lumio panels** page. Turning the smoke alerts off does not turn calls for help off.
+- The button only tells your family. It does not call the emergency services.
+- Needs app 1.2.2 or later on the panel with the button. Older panels still show one red notice.
+
+## A tile the way you like it
+
+Every kind of tile can be changed one by one: what it shows, its controls and their order, its picture, its name and its color.
+
+![The Customize dialog for an air conditioner: on the left the tile as the panel draws it, on the right its controls, numbered in their order](docs/img/card-en.webp)
+
+**In Home Assistant** (administrators):
+
+1. Open the Lumio dashboard, page **Devices**, and choose the panel at the top.
+2. In the list of cards on the page, touch the card, then press **Customize this tile**. The same button is in the detail of any device that is on the panel.
+3. Press **Done**. The tile on the panel changes at once.
+
+**On the panel:** hold the tile to edit the screen, press **Edit**, then **Customize**.
+
+| Tab | What you choose | For |
+| --- | --- | --- |
+| **Controls** | Which rows of buttons show and in what order. Tap to add or remove, drag a row on the tile to move it. | Lights, air conditioners, fans, humidifiers |
+| **On the tile** | What to show or hide: the picture, the second line, the round button, the slider, the chart, the hourly forecast and so on. An air conditioner shows the room temperature or the set one in large; a sensor has 0 to 3 decimals. | Every other kind, also the clock, the weather and the whole home |
+| **Picture** | One of 24 pictures, such as a kettle, a pump, a fridge or an altar. | Switches and plugs |
+| **Name and color** | A name and a color for this panel only. Home Assistant keeps its own. | Names for every device; colors for switches, covers, sensors, scenes and other tiles whose color says nothing by itself |
+
+![Picture: what is plugged into the switch, such as a kettle](docs/img/card-picture-en.webp)
+
+- **Default**, above the tile, takes it back to how Lumio draws it.
+- The tile in Home Assistant is drawn by the panel itself, so the panel has to be online to show it.
+- A choice goes with the device, on every page of that panel. Another panel has choices of its own.
+- A tile with an alarm, or one that is offline, shows everything again until it is over. A switch for a door, a gate or a garage keeps its picture and its one-second hold.
+- In automations use the action **Customize cards** (`lumio_panel.set_card_look`).
+
+Needs app 1.2.2 or later.
+
 ## A Solar tile of your own
 
 Choose which numbers the **Solar** tile shows, which one is large, and in what order, with a house that looks like yours.
@@ -371,7 +443,7 @@ Choose which numbers the **Solar** tile shows, which one is large, and in what o
 **In Home Assistant** (administrators):
 
 1. Open the Lumio dashboard, page **Devices**, and choose the panel at the top.
-2. In the list of cards on the page, touch **Solar**, then press **Customize this tile**. If the tile is not there yet, press **Add** first and save.
+2. In the list of cards on the page, touch **Solar**, then press **Customize this tile**. Opening **Solar** in the list of devices shows that button too. If the tile is not there yet, press **Add** first and save.
 3. When it looks right, press **Done**, then **Save to panel**. The tile on the panel changes at once.
 
 **On the panel:** hold the tile to edit the screen, press **Edit**, then **Customize**.
@@ -491,23 +563,71 @@ The result is on the panel and in Home Assistant: open the page of the panel, **
 
 Needs app 1.2.1 or later.
 
+## Restart the whole panel
+
+If a panel is slow or something looks odd, an administrator opens [its page](#the-page-of-one-panel), goes to **System › Maintenance and restart** and presses **Restart** in the row **The whole panel**. The panel turns off and is back in about a minute, with its settings as they were. In an automation, use the action `lumio_panel.reboot` or the **Admin · Reboot panel** button of the panel.
+
+The panel refuses, and Home Assistant says why, when:
+
+- It was started less than 5 minutes ago. An automation with a mistake in it can therefore not keep a panel restarting.
+- It is installing an update.
+- An alarm or a call for help is going on.
+
+If the panel is away, Home Assistant gives an error at once. The command is not kept to be sent later. For a regular restart, turn on **Restart by itself at night** in Settings on the panel.
+
+Needs app 1.2.2 or later. For an older panel the button is greyed out.
+
+## Brightness of the camera
+
+Leave the brightness of the camera on **Auto**, or choose **Manual** and one of five levels. The camera has no infrared light, so in complete darkness it sees nothing.
+
+Set it on [the page of the panel](#the-page-of-one-panel), under **Display › Camera and sensor**, or on the panel itself, under **Settings › Display › Sensor**. A change in one place shows in the other. The level also counts for the pictures sent to Home Assistant.
+
+| Level | When to use it |
+| --- | --- |
+| Darkest | The camera faces strong sun. |
+| Darker | The camera faces a window and the picture glares. |
+| Normal | As the camera works by day. |
+| Brighter | A room with little light. May glare by day. |
+| Brightest | A very dark room. Slower pictures, and fast movement blurs. The panel needs ROM 1.2.2. |
+
+In an automation, use the two entities **Camera · Brightness** and **Camera · Manual level**. A level chosen while the camera is on Auto is only kept for later; it does not switch to Manual.
+
+Needs app 1.2.2 or later.
+
+## Battery of the panel
+
+For a panel that still has its battery. At the panel, open **Settings › Panel and updates › Power and heat**, turn on **Show the panel battery**, read the fire warning and enter the PIN. Home Assistant cannot turn it on for you.
+
+While it is on, Home Assistant has three more sensors for that panel. The **Lumio panels** page and the page of the panel, under **Panel and updates › Power and heat**, show the battery too.
+
+| Sensor | What it tells |
+| --- | --- |
+| Battery level | The percentage. |
+| Battery status | Charging; full; plugged in, not charging; on battery; no battery found. |
+| Battery charging | On while the battery is charging, handy for automations. |
+
+Turn it off at the panel and the three sensors leave Home Assistant. This only shows the numbers; it does not make the battery safer. Leave it off where a power circuit replaced the battery: the panel cannot tell the two apart and the level would be wrong.
+
+Needs app 1.2.2 or later.
+
 ## Entities
 
 | Entity | What it does |
 | --- | --- |
 | Light | Turns the backlight on or off and adjusts brightness. |
-| Sensors | Screen state, last boot, power source and five temperatures of the panel. The Wi-Fi signal diagnostic is disabled by default. |
+| Sensors | Screen state, last boot, power source and five temperatures of the panel, and its [battery](#battery-of-the-panel) if that is turned on at the panel. The Wi-Fi signal diagnostic is disabled by default. |
 | [Timers](#timers) | The timers that run on that panel. See them and use them in automations. |
 | [Assistant](#tell-everybody-at-home) | Whether the assistant of the panel is waiting, listening, working or answering. |
 | Binary sensor | Panel motion detection. |
 | [Solar inverter](#solar-inverter) | One device for each inverter that the panel reads. |
-| Buttons | Wake the screen, restart the app, reboot the panel, and take a picture of its screen (administrators, with an app that can). |
+| Buttons | Wake the screen, restart the app, [restart the whole panel](#restart-the-whole-panel), and take a picture of its screen (administrators, with an app that can). |
 | Image | The last picture of the screen. PIN entry and password fields are covered. Kept in memory only. |
 | Notify | Sends a message and optional title to the panel. |
 | Updates | Firmware update entities for the Lumio app and the ROM. The Lumio Core entity only shows the installed version: Core is updated together with the ROM. |
 | Selects | Theme, accent colour, wallpaper, layout and screensaver scene. Panels with a customizable screensaver add its preset, background and clock. |
 | Switches and numbers | Screensaver, touch sounds, maintenance mode, simple mode, the microphone button on the panel; volume, idle delay, photo interval, and the blur and dimming of the wallpaper. |
-| Camera | Panel camera snapshots, with a camera switch, mode select and frame-rate number. |
+| Camera | Panel camera snapshots, upright and wider than high, also with the screen flipped 180° (app 1.2.2), with a camera switch, mode select, frame-rate number and [brightness](#brightness-of-the-camera). |
 | Media player | Panel speaker for TTS and audio. |
 | Event | Panel touch: card tapped, scene activated, unlock held or page changed (panels that report touches). |
 | Diagnostics | Wi-Fi network, Settings visibility, PIN status, kiosk lock state and the result of the last self test. |
@@ -539,7 +659,7 @@ In the Lumio Panel entry's **Configure** options, **stable** is for normal use. 
 
 ## Roadmap
 
-Current version: **0.9.0** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
+Current version: **0.10.0** · [release notes](https://github.com/Felix-Nguyen05/lumio-ha/releases) · [full roadmap](docs/roadmap.md)
 
 | 🔨 Now | ⏭️ Next | 💡 Later |
 |---|---|---|
@@ -610,6 +730,7 @@ What it does:
 - **Lumio Panel.** Install, update, pair a panel, and update at night at the hour you choose.
 - **Energy.** Choose the sensors for the Energy dashboard and the cards on the panel.
 - **Solar tile.** Arranges the numbers and the house on the tile the way you want (app 1.2.1).
+- **Any other tile.** Changes the controls, the picture of a switch, the name, the colour or the decimals of one tile. The panel itself draws the preview, and the tile changes only after you agree (app 1.2.2).
 - **Rooms and names.** Puts devices into rooms and replaces unclear names; your automations keep working.
 - **Dashboards by room.** Sketches drawn from the devices you have; nothing is created until you pick one.
 - **Panel settings.** Brightness, screensaver, volume, colours, simple mode for grandparents; you see a preview first.

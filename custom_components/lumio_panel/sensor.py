@@ -3,6 +3,7 @@
 """Read panel sensors from the authenticated Link snapshot."""
 
 from datetime import datetime
+from functools import partial
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -12,6 +13,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
+    PERCENTAGE,
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     EntityCategory,
     UnitOfElectricPotential,
@@ -21,10 +23,16 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import inverter_entities, self_test
+from . import inverter_entities, panel_battery, self_test
 from .const import DOMAIN
 from .coordinator import LumioConfigEntry, LumioCoordinator
-from .entity import LumioControlEntity, LumioEntity, discover_controls, panel_time
+from .entity import (
+    LumioControlEntity,
+    LumioEntity,
+    discover_controls,
+    follow_state,
+    panel_time,
+)
 from .entries import is_tuya
 
 SENSORS = (
@@ -76,6 +84,22 @@ REPORTED = (
         key=self_test.STATE,  # C-062
         device_class=SensorDeviceClass.ENUM,
         options=[*self_test.MARKS, self_test.NEVER],
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+)
+# C-074: there while the panel shows its own battery.
+BATTERY = (
+    SensorEntityDescription(
+        key=panel_battery.LEVEL,
+        device_class=SensorDeviceClass.BATTERY,
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    SensorEntityDescription(
+        key=panel_battery.CHARGE,
+        device_class=SensorDeviceClass.ENUM,
+        options=list(panel_battery.STATES),
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
 )
@@ -151,6 +175,13 @@ async def async_setup_entry(
     entry.async_on_unload(coordinator.async_add_listener(discover_zones))
     async_add_entities(LumioSensor(coordinator, desc) for desc in SENSORS)
     inverter_entities.async_setup_sensors(entry, async_add_entities)  # C-068
+    follow_state(
+        entry,
+        async_add_entities,
+        "sensor",
+        panel_battery.STATE,
+        {desc.key: partial(LumioBattery, coordinator, desc) for desc in BATTERY},
+    )
     pending = {desc.key: desc for desc in REPORTED}
 
     @callback
@@ -227,6 +258,23 @@ class LumioSensor(LumioEntity, SensorEntity):
                 return None
             return stamp if stamp.tzinfo is not None else None
         return value
+
+
+class LumioBattery(LumioSensor):
+    """C-074: how full the battery of the panel is, and what it is doing."""
+
+    @property
+    def available(self) -> bool:
+        return (
+            super().available
+            and self.coordinator.data.get(panel_battery.STATE) is not None
+        )
+
+    @property
+    def native_value(self) -> str | int | None:
+        if self.entity_description.key == panel_battery.LEVEL:
+            return panel_battery.level(self.coordinator.data)
+        return panel_battery.charge(self.coordinator.data)
 
 
 class LumioSelfTest(LumioSensor):

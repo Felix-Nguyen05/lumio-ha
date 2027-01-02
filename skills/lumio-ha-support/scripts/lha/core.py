@@ -172,7 +172,8 @@ def request(url: str, method="GET", path="/", body=None, token=None, form=False,
     try:
         value = json.loads(raw) if raw else None
     except ValueError:
-        value = raw.decode("utf-8", "replace")
+        picture = (answer.getheader("Content-Type") or "").startswith("image/")
+        value = raw if picture else raw.decode("utf-8", "replace")
     return answer.status, value, dict(answer.getheaders())
 
 
@@ -259,7 +260,8 @@ class Socket:
             if answer.get("success"):
                 return answer.get("result")
             error = answer.get("error") or {}
-            raise Problem(str(error.get("code")), str(error.get("message")))
+            key = error.get("translation_key")  # which of its problems an integration means
+            raise Problem(str(error.get("code")), str(error.get("message")), **({"key": key} if key else {}))
 
     def listen(self, kind: str, until, timeout: float = 30, **fields) -> None:
         """Start a subscription and hand every event to `until` until it returns True."""

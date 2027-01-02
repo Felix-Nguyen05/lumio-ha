@@ -4,6 +4,31 @@ Ghi các thay đổi người dùng thấy được của Lumio Panel cho Home A
 
 ## [Chưa phát hành]
 
+## [0.10.0] - 2027-01-03
+
+### Thêm mới
+
+- **Nút Gọi giúp trên màn.** Giữ nút đỏ 2 giây thì các màn khác kêu và điện thoại nhận tin lặp lại, tới khi có người bấm Đã biết. Người gọi thấy lời gọi đã gửi tới bao nhiêu màn, bao nhiêu điện thoại và ai đã nhận; không báo được cho ai thì chính màn đó kêu to. Nút tắt sẵn, bật trên từng màn ở Cài đặt › Kết nối › Gọi thoại, gọi giúp. Nút chỉ báo cho người nhà, không gọi cấp cứu. Cần Lumio Panel 1.2.2.
+- **Tùy chỉnh được mọi thẻ, không chỉ thẻ Điện mặt trời.** Ở trang Thiết bị, mở một thiết bị hoặc chạm một thẻ ở cột *Trên màn*, rồi bấm *Tùy chỉnh thẻ này*: chọn hàng nút của điều hòa, đèn, quạt và kéo để đổi thứ tự, ẩn phần không cần, cho công tắc mang hình thiết bị đang cắm vào nó, đặt tên và màu riêng trên màn này. Hình thẻ lúc chọn do chính màn vẽ, bấm *Xong* là thẻ trên màn đổi ngay. Dùng được trên máy tính, điện thoại và ngay trên màn. Thẻ đang báo động thì luôn hiện đủ. Cần app Lumio Panel 1.2.2. Trong tự động hóa dùng hành động **Tùy chỉnh thẻ** (`lumio_panel.set_card_look`).
+- **Độ sáng camera của màn: Tự động hoặc Chỉnh tay.** Để Tự động thì camera tự lấy thêm sáng khi phòng tối, nên dễ nhận ra người tới gần hơn; Chỉnh tay thì chọn một trong năm mức. Đổi ở trang của màn, mục Màn hình › Camera và cảm biến, hoặc ngay trên màn, hai nơi luôn giống nhau. Camera không có đèn hồng ngoại nên phòng tối đen hẳn thì không thấy được. Cần app Lumio Panel 1.2.2; mức Sáng nhất cần cả ROM 1.2.2.
+- **Mức pin và trạng thái sạc của màn còn gắn pin.** Bật *Hiện pin của máy* trên màn, ở Cài đặt › Máy và cập nhật › Nguồn và nhiệt, thì Home Assistant có phần trăm pin, trạng thái pin (đang sạc, đã đầy, cắm điện không sạc, đang dùng pin) và cảm biến đang sạc, dùng được trong tự động hóa. Trang Màn Lumio và trang của từng màn cũng hiện. Tắt trên màn thì các cảm biến này mất khỏi Home Assistant; Home Assistant không bật được mục này, vì muốn bật phải đọc cảnh báo cháy nổ của pin và nhập mã PIN trên màn. Máy đã thay pin bằng mạch cấp nguồn thì đừng bật, số sẽ không đúng. Cần app Lumio Panel 1.2.2.
+- **Trò chuyện trực tiếp với Gemini Live.** Trợ lý có thêm một chế độ: nói qua lại liên tục như gọi điện, trả lời gần như ngay, chạm màn để ngắt lời, vẫn bật đèn, mở nhạc như thường. Một công tắc đổi chế độ, có ở trang của màn, trong Cài đặt của màn và ở bảng kéo xuống; đổi chỗ nào thì chỗ kia đổi theo. Chọn giọng riêng cho chế độ này trong 30 giọng, hoặc theo giọng trợ lý. Tắt sẵn. Lần bật đầu có hộp hỏi: tiếng nói được gửi tới Google, tính tiền vào khóa Google của bạn, chỉ dành cho người từ 18 tuổi. Mỗi cuộc tối đa 5 phút, cả nhà 30 phút mỗi ngày; không nối được Google thì trợ lý thường trả lời thay. Chưa thử rộng trên nhiều nhà. Cần app Lumio Panel 1.2.2.
+- **Gõ câu gọi của riêng bạn,** khi Home Assistant có bộ nghe Alkove qua tích hợp Wyoming. Chưa có bộ nghe này thì vẫn chọn câu trong danh sách như trước.
+
+### Thay đổi
+
+- **Chạm vào thẻ ổ cắm, công tắc trên màn là bật tắt ngay,** không bung trang toàn màn hình nữa. Muốn mở to như trước thì bật lại cho cả nhóm ở trang của màn, mục Giao diện › Màn chính, hoặc cho từng thẻ ở trang Thiết bị; nên làm vậy với tủ lạnh, router hay thứ không được tắt nhầm. Công tắc mang tên cổng, cửa cuốn vẫn phải giữ nút trên thẻ 1 giây. Cần app Lumio Panel 1.2.2.
+- **Trang của Lumio dùng cùng phông chữ với màn.** Trang chủ, Phòng, Màn Lumio và Thiết bị dùng Be Vietnam Pro, có sẵn trong tiện ích và tải từ chính Home Assistant nhà bạn. Thẻ bạn đặt trong bảng riêng vẫn theo phông của Home Assistant. Logo của tiện ích theo bộ nhận diện Lumio hiện nay.
+- **Tiếng Việt gọi máy là "màn".** Trước đây chỗ ghi "panel", chỗ ghi "màn". Mã thực thể, mã hành động và tự động hóa của bạn không đổi.
+- **Trên điện thoại, nút ở mục Việc cần làm không còn ép chữ bên cạnh thành nhiều hàng.**
+
+### Đã sửa
+
+- **Khởi động lại cả màn từ Home Assistant nay chạy được.** Nút *Khởi động lại máy* và hành động `lumio_panel.reboot` có từ trước nhưng màn luôn trả lời không hỗ trợ. Màn lên lại sau khoảng một phút. Màn từ chối, kèm lý do, trong 5 phút đầu sau khi bật, khi đang cài bản cập nhật và khi đang báo động, nên tự động hóa không làm màn khởi động lại mãi được. Cần app Lumio Panel 1.2.2 trên màn; màn cũ hơn thì nút mờ đi.
+- **Ảnh từ camera của màn nằm ngang và đúng chiều.** Trước đây ảnh bị lộn ngược. Bật *Lật màn hình 180°* thì ảnh tự lật theo. Nếu bạn từng xoay ảnh này trong Double Take, CompreFace hay thẻ dashboard thì bỏ phần xoay đó. Cần app Lumio Panel 1.2.2 trên màn.
+- **Loa của màn giữ trạng thái đang phát cho tới hết bài.** Trước đây bài nào dài hơn hai phút cũng bị ghi là nghỉ sau hai phút.
+- **Nhạc chạy tiếp sau một thông báo vẫn được ghi là đang phát.** Trước đây từ lúc đó Home Assistant ghi loa là nghỉ. Cần app Lumio Panel 1.2.2 trên màn.
+
 ## [0.9.0] - 2027-01-01
 
 ### Thêm mới

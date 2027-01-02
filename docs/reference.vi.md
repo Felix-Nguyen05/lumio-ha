@@ -20,11 +20,11 @@ Tên thực thể mở đầu bằng tên nhóm, nên trên trang thiết bị c
 | Màn chính | Bố cục, Chế độ đơn giản, Nút micro, Biểu tượng chuyển động, Cho sửa trên màn, Kiểu bố cục, Độ thoáng, Trang mở đầu | Kiểu bố cục là mục chẩn đoán. Hai mục cuối tắt sẵn: app chỉ lưu, không vẽ theo. |
 | Chủ đề, Hình nền | Chủ đề, Màu nhấn, Sắc độ, Đậm nhạt; Hình nền, Độ mờ, Độ tối | |
 | Màn chờ | Màn chờ, Cảnh động, Mẫu có sẵn, Nền, Đồng hồ, Hiện sau, Đổi ảnh sau | Mẫu, nền, đồng hồ chỉ có ở màn có màn chờ tùy biến ([Màn chờ](#màn-chờ)). |
-| Màn hình, Âm thanh, Camera | Xoay 180°; Âm lượng, Tiếng chạm; Camera, Chế độ, Hình/giây | |
+| Màn hình, Âm thanh, Camera | Xoay 180°; Âm lượng, Tiếng chạm; Camera, Chế độ, Hình/giây, Độ sáng, Mức sáng khi chỉnh tay (ứng dụng 1.2.2) | |
 | Cập nhật | Ứng dụng, Bộ cập nhật, Hệ thống, Lần dò gần nhất | Kênh ổn định hoặc beta, mirror công khai hoặc kho riêng. |
 | Quản trị | Chế độ bảo trì, Hiện Cài đặt trên màn, Khởi động lại ứng dụng, Khởi động lại máy, Chụp màn hình, Thu hồi quyền truy cập; Đã đặt PIN, Chờ đặt lại PIN, Khóa ứng dụng, Cài đặt đang hiện, Mở khẩn cấp bằng cử chỉ | Năm mục cuối là chẩn đoán. |
 | Riêng tư | Gửi số liệu sử dụng, Gửi báo cáo lỗi | |
-| Mạng, Máy | Wi-Fi, Sóng Wi-Fi (tắt sẵn); Nhiệt độ, năm nhiệt độ chi tiết, Nguồn điện, Điện áp, Khởi động lúc, Tự kiểm tra, Ảnh chụp màn hình | Màn báo mục nào thì có mục đó. Nhiệt độ trong khoang máy lấy từ cảm biến NTC ở chân pin: máy còn pin thì đó là nhiệt độ của pin, chưa nối cảm biến thì không có. |
+| Mạng, Máy | Wi-Fi, Sóng Wi-Fi (tắt sẵn); Nhiệt độ, năm nhiệt độ chi tiết, Nguồn điện, Điện áp, Mức pin, Trạng thái pin, Sạc pin, Khởi động lúc, Tự kiểm tra, Ảnh chụp màn hình | Màn báo mục nào thì có mục đó. Nhiệt độ trong khoang máy lấy từ cảm biến NTC ở chân pin: máy còn pin thì đó là nhiệt độ của pin, chưa nối cảm biến thì không có. Ba mục về pin chỉ có trong lúc "Hiện pin của máy" bật trên màn (ứng dụng 1.2.2). |
 
 Ngoài các thực thể trên, tích hợp còn có:
 
@@ -56,13 +56,13 @@ Mở **Cài đặt › Thiết bị & dịch vụ › Lumio Panel › Cấu hìn
 | Bước | Thông số |
 | --- | --- |
 | Nguồn cập nhật | Kênh phát hành (ổn định hoặc beta). Token GitHub chỉ đọc cho kho riêng; để trống dùng mirror công khai. |
-| Đặt PIN panel | 4 đến 8 số để mở Cài đặt trên panel. |
+| Đặt PIN | 4 đến 8 số để mở Cài đặt trên panel. |
 | Cấu hình Wi-Fi | Tên mạng, bảo mật (WPA, mở, WEP), mật khẩu, mạng ẩn. Panel hỏi xác nhận và quay lại mạng cũ nếu mạng mới lỗi. |
 | Trợ lý giọng nói Lumio | Khóa API Google, câu gọi (mặc định tắt, chọn trong các câu có sẵn), hội thoại liên tục, giọng trợ lý (tự động, hoặc một giọng bất kỳ của các bộ đọc giọng đã cài), tên trợ lý, ngôn ngữ (vi hoặc en). Trong **Cài đặt thêm**: quy tắc, gói giọng offline, nhận giọng Google Cloud, độ im lặng kết thúc câu, tiếng báo. Thời gian chờ câu tiếp, số câu mỗi cuộc trò chuyện và thời gian nhớ chỉ hiện ở đó khi đã đổi bằng `lumio_panel.configure_voice`. Trang **Cài đặt › Âm thanh › Trợ lý giọng nói** trên màn hiện cùng bộ cài đặt này, sửa bên nào bên kia đổi theo. |
 | Bảo mật · báo động | Mã báo động lưu sẵn cho `alarm_disarm`, hoặc xóa để panel luôn hỏi mã. |
 | Tiền điện (EVN) | Cảm biến điện năng (Wh, kWh hoặc MWh), bậc giá sinh hoạt EVN dạng `giới hạn:giá` (đồng/kWh chưa VAT), VAT %. Panel có hỗ trợ nhận điện năng 24 giờ / 30 ngày và tiền điện tháng này. |
 | Cảm biến năng lượng | Cảm biến cho thẻ năng lượng: theo bảng Năng lượng, hoặc tự chọn cho điện mặt trời (tối đa 32 dàn), lưới, pin lưu trữ và điện nhà dùng. Công suất tính bằng W, kW hoặc MW; điện năng tính bằng Wh, kWh hoặc MWh. Một cài đặt cho cả nhà. Chưa khai bán mà có đẩy điện lên lưới thì kWh nhà dùng hôm nay cao hơn thật; tình trạng này kéo dài 10 phút thì Home Assistant hiện một mục sửa chữa. Chỉ hiện với panel có hỗ trợ. |
-| Camera trên panel | Những camera mà thẻ chỉ tải hình khi chạm. Camera có cảm biến pin đã được chọn sẵn. Chỉ hiện với panel có hỗ trợ (Lumio Panel 1.0.0 trở lên). |
+| Camera trên màn | Những camera mà thẻ chỉ tải hình khi chạm. Camera có cảm biến pin đã được chọn sẵn. Chỉ hiện với panel có hỗ trợ (Lumio Panel 1.0.0 trở lên). |
 | Video camera | Số camera Home Assistant chuyển đổi video cùng lúc cho các panel, từ 0 đến 8, tính cho cả nhà. Mặc định 2; 0 là chỉ xem ảnh. Có hiệu lực ngay. Chỉ hiện với panel có hỗ trợ (từ Lumio Panel 1.0.0). |
 
 Mở khóa, cửa, cổng bằng giọng nói mặc định tắt. Quản trị viên bật cho từng panel ở **Lumio** trên thanh bên › **Giọng nói**, rồi chọn thiết bị.
@@ -118,7 +118,7 @@ Mọi hành động Lumio, như trong **Công cụ nhà phát triển → Hành 
 | `lumio_panel.set_settings_visible` | Ẩn hoặc hiện Cài đặt | Thay đổi mục Cài đặt trên thanh điều hướng. |
 | `lumio_panel.set_kiosk` | Đặt chế độ kiosk | Khóa panel hoặc mở khóa tạm thời. |
 | `lumio_panel.reset_pin` | Yêu cầu đặt lại PIN | Yêu cầu đặt PIN mới khi mở Cài đặt lần tới. |
-| `lumio_panel.reboot` | Khởi động lại panel | Khởi động lại thiết bị panel đã chọn. |
+| `lumio_panel.reboot` | Khởi động lại panel | Khởi động lại cả màn, khoảng một phút thì lên lại. Màn từ chối trong 5 phút đầu sau khi bật, khi đang cài bản cập nhật và khi đang báo động. Cần app 1.2.2. |
 | `lumio_panel.set_channel` | Đặt kênh cập nhật | Đặt kênh cập nhật cho panel đã chọn tới khi panel kết nối lại với Home Assistant. Muốn đổi hẳn thì chọn kênh ở **Cấu hình › Nguồn firmware**. App trên panel phải hỗ trợ thao tác này. |
 | `lumio_panel.send_notification` | Gửi thông báo tới panel | Hiện thông báo trên panel đã chọn. |
 | `lumio_panel.backup_config` | Sao lưu cấu hình panel | Lưu cấu hình panel lên Home Assistant. |
@@ -132,6 +132,7 @@ Mọi hành động Lumio, như trong **Công cụ nhà phát triển → Hành 
 | `lumio_panel.set_simple_mode` | Đặt chế độ đơn giản | Bật hoặc tắt màn hình đơn giản (khách) của panel và chọn 4–6 ô. |
 | `lumio_panel.set_maintenance` | Đặt chế độ bảo trì | Khóa màn bằng trang Đang bảo trì, kèm lý do và giờ dự kiến xong, hoặc mở lại. Cảnh báo và chuông cửa vẫn hiện; mã PIN Cài đặt của màn cũng tắt được. |
 | `lumio_panel.set_card_tap` | Chọn thẻ nào mở khi chạm | Chọn thẻ nào mở trang toàn màn hình khi chạm, theo nhóm hoặc từng thẻ. Thẻ không mở vẫn dùng được các nút trên thẻ. |
+| `lumio_panel.set_card_look` | Tùy chỉnh thẻ | Chỉnh từng thẻ trên màn: tên, màu, các hàng nút và phần nào không hiện. Chỉ đổi những mục ghi ở đây. Thẻ đang cảnh báo vẫn hiện đủ. |
 | `lumio_panel.copy_settings` | Chép cấu hình sang panel khác | Chép bố cục, màu chủ đề, màn chờ và hình nền của một màn sang tối đa 8 màn khác. Chỉ xem trước, trừ khi `dry_run` là `false`. Trả về từng phần được chép hay không. |
 | `lumio_panel.undo_copy` | Hoàn tác lần chép cấu hình | Đưa một màn về như trước lần chép gần nhất, trong 7 ngày. |
 

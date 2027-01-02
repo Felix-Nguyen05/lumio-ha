@@ -9,3 +9,8 @@ file and the author attribution, as required by section 4(d) of the license.
 "Lumio" and the Lumio logo identify the author's products. The license does not
 grant permission to use them except to describe the origin of the work
 (Apache-2.0, section 6).
+
+Third-party files
+Be Vietnam Pro (custom_components/lumio_panel/frontend/fonts/), Copyright 2021
+The Be Vietnam Pro Project Authors, https://github.com/bettergui/BeVietnamPro,
+SIL Open Font License 1.1, see OFL.txt in that folder.

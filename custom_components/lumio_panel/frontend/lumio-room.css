@@ -31,7 +31,8 @@ svg.i { display: block; flex: none; }
 /* room shell */
 .room { position: relative; isolation: isolate; overflow: hidden; padding: 18px; border-radius: 24px; background: var(--bg); border: 1px solid var(--line); }
 /* the Rooms page of the dashboard: the card is the page */
-.whole { min-height: calc(100dvh - var(--header-height, 56px) - env(safe-area-inset-top, 0px)); border: 0; border-radius: 0; padding-bottom: 96px; }
+/* The Rooms page of the Lumio dashboard. On other dashboards the card has the font of Home Assistant. */
+.whole { font-family: "Lumio Be Vietnam Pro", var(--ha-font-family-body, var(--ha-font-family, Inter, "Be Vietnam Pro", system-ui, sans-serif)); min-height: calc(100dvh - var(--header-height, 56px) - env(safe-area-inset-top, 0px)); border: 0; border-radius: 0; padding-bottom: 96px; }
 .scenic { background: radial-gradient(55% 70% at 0% 110%, #ff843838, #0000 70%), radial-gradient(45% 60% at 100% -10%, #ffb54724, #0000 70%), linear-gradient(155deg, color-mix(in srgb, var(--bg) 88%, var(--text)), var(--bg)); }
 /* BUG-1207-141: the shade comes from the theme, so the theme's text stays readable on it (light or dark). */
 .backdrop, .dim { position: absolute; inset: 0; z-index: -1; pointer-events: none; width: 100%; height: 100%; object-fit: cover; }
@@ -40,19 +41,19 @@ svg.i { display: block; flex: none; }
 .backdrop[hidden] + .dim { display: none; }
 .tabs { display: flex; gap: 8px; overflow: auto; scrollbar-width: none; margin-bottom: 14px; }
 .chip { flex: none; min-height: 44px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--dim); white-space: nowrap; }
-.chip[aria-pressed=true] { background: var(--grad); color: var(--on-amber); font-weight: 600; border-color: transparent; }
+.chip[aria-pressed=true] { background: var(--grad); color: var(--on-amber); font-weight: 500; border-color: transparent; }
 header { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 header > div { flex: 1; min-width: 0; }
 h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .sub { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--dim); font-size: 13px; }
 .sync { display: inline-flex; gap: 5px; align-items: center; color: var(--lumio-teal); }
-.pill { min-height: 44px; padding: 0 18px; border-radius: 22px; background: color-mix(in srgb, var(--text) 10%, #0000); display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.pill { min-height: 44px; padding: 0 18px; border-radius: 22px; background: color-mix(in srgb, var(--text) 10%, #0000); display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
 .empty { display: grid; justify-items: center; gap: 8px; padding: 32px 24px; text-align: center; color: var(--text); border: 1.5px dashed var(--line); border-radius: 22px; margin: 0; }
 .empty[hidden] { display: none; }
 .empty svg { width: 28px; height: 28px; padding: 10px; border-radius: 14px; box-sizing: content-box; background: var(--ctl); fill: none; stroke: var(--lumio-amber); stroke-width: 1.8; stroke-linejoin: round; }
 .empty.failed svg { stroke: var(--lumio-red); }
 .empty p { margin: 0; font-weight: 500; } .empty .hint { color: var(--dim); font-weight: 400; max-width: 46ch; }
-.empty .pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 99px; background: var(--grad); color: var(--on-amber); font-weight: 600; text-decoration: none; }
+.empty .pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 99px; background: var(--grad); color: var(--on-amber); font-weight: 500; text-decoration: none; }
 .empty .pill[hidden] { display: none; }
 
 /* grid: 4 columns, fixed row height; panel sizes map to spans */
@@ -80,7 +81,7 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .ic.grad { background: linear-gradient(135deg, #7a5cfa, var(--lumio-pink)); color: #fff; }
 .ic.soft { background: color-mix(in srgb, transparent 84%, var(--acc)); color: var(--acc-ink); }
 .more { position: absolute !important; right: 8px; top: 8px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--faint); z-index: 2 !important; }
-.nm { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nm { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st { display: block; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .on .st { color: var(--acc-ink); }
 .th { display: flex; gap: 10px; align-items: center; padding-right: 30px; min-width: 0; }
@@ -103,7 +104,7 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .stack { display: flex; flex-direction: column; gap: 6px; height: 100%; }
 .mini { flex: 1; min-width: 0; min-height: 40px; padding: 0 8px; border-radius: 12px; background: color-mix(in srgb, var(--text) 6%, #0000); border: 1px solid var(--line);
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; }
-.mini.sel { background: var(--grad); color: var(--on-amber); font-weight: 600; border-color: transparent; }
+.mini.sel { background: var(--grad); color: var(--on-amber); font-weight: 500; border-color: transparent; }
 .mini em { font-style: normal; font-size: 11px; }
 .round { width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--text) 8%, #0000); display: inline-grid; place-items: center; flex: none; }
 .round.big { width: 52px; height: 52px; }
@@ -123,7 +124,7 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 /* bars */
 .hbar { --h: 36px; position: relative; display: block; height: var(--h); border-radius: calc(var(--h) / 2); background: color-mix(in srgb, var(--text) 10%, #0000); overflow: hidden; flex: none; }
 .hbar .hf { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, var(--acc), color-mix(in srgb, var(--acc) 60%, var(--lumio-orange))); min-width: var(--h); }
-.hbar .hl { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 600; color: #1a1206; }
+.hbar .hl { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 500; color: #1a1206; }
 .hbar input, .vbar input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .hbar:focus-within, .vbar:focus-within { outline: 2px solid var(--lumio-amber); outline-offset: 2px; }
 .vbar { position: relative; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12px; width: 72px; flex: none; border-radius: 22px; background: color-mix(in srgb, var(--text) 7%, #0000); overflow: hidden; color: #1a1206; }
@@ -182,7 +183,7 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .eq i { width: 3px; height: 100%; background: #fff; border-radius: 2px; transform-origin: bottom; transform: scaleY(.35); }
 .art.play .eq i { animation: eq .7s ease-in-out infinite alternate; }
 .eq i:nth-child(2) { animation-delay: -.4s !important; } .eq i:nth-child(3) { animation-delay: -.2s !important; } .eq i:nth-child(4) { animation-delay: -.55s !important; }
-.meta small { font-size: 10px; color: color-mix(in srgb, var(--lumio-violet) 60%, var(--text)); font-weight: 600; letter-spacing: .04em; }
+.meta small { font-size: 10px; color: color-mix(in srgb, var(--lumio-violet) 60%, var(--text)); font-weight: 500; letter-spacing: .04em; }
 .ell { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta b { font-size: 14px; } .meta .big2 { font-size: 22px; }
 .pp { background: linear-gradient(135deg, var(--lumio-violet), var(--lumio-pink)); color: #fff; }
@@ -204,7 +205,7 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 .holdbar { position: relative; display: block; width: 100%; height: 44px; border-radius: 22px; background: color-mix(in srgb, var(--text) 8%, #0000); overflow: hidden; }
 .holdbar .hf { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: color-mix(in srgb, transparent 60%, var(--acc)); transition: transform .2s var(--std); }
 .holdbar.holding .hf { transform: scaleX(1); transition: transform 1s linear; }
-.holdbar .hl { position: relative; display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 600; }
+.holdbar .hl { position: relative; display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 500; }
 .ctl.row > .btns, .ctl.row > .holdbar { flex: 1 1 0; min-width: 0; }
 .ctl.row .mini, .ctl.row .holdbar { height: 38px; min-height: 0; }
 .holdbox > .ic { width: 96px; height: 96px; border-radius: 50%; }
@@ -264,7 +265,7 @@ h2 { margin: 0; font-size: 26px; font-weight: 300; letter-spacing: -.01em; overf
 
 /* feedback */
 .toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; max-width: calc(100vw - 28px); padding: 10px 18px; border-radius: 99px; background: #15181e; color: #f2f4f7; border: 1px solid #fff3; font-size: .9rem; pointer-events: none; z-index: 5; }
-.toast button { pointer-events: auto; min-height: 44px; margin: -10px -14px -10px 4px; padding: 0 14px; font-weight: 600; color: #ffc46b; white-space: nowrap; }
+.toast button { pointer-events: auto; min-height: 44px; margin: -10px -14px -10px 4px; padding: 0 14px; font-weight: 500; color: #ffc46b; white-space: nowrap; }
 .toast:empty { display: none; }
 dialog { width: min(90vw, 850px); border-radius: 22px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 18px; }
 dialog::backdrop { background: #000b; }

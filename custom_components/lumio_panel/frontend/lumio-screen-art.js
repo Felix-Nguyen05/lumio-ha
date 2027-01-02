@@ -14,6 +14,16 @@ export function bubble(size) {
   holder.innerHTML = `<svg class="i" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5L17 4.5A3.5 3.5 0 0 1 20.5 8L20.5 13A3.5 3.5 0 0 1 17 16.5L12 16.5L7.5 20.3L7.5 16.5L7 16.5A3.5 3.5 0 0 1 3.5 13L3.5 8A3.5 3.5 0 0 1 7 4.5ZM8 8.9H16M8 12.3H13"/></svg>`;
   return holder.content.firstChild;
 }
+/** The battery of the panel as its own screen draws it (BatteryIcon): filled up to `percent`, or a bolt while it charges. */
+export function battery(size, percent, charging) {
+  const holder = document.createElement("template");
+  holder.innerHTML = batteryMark(size, percent, charging);
+  return holder.content.firstChild;
+}
+export const batteryMark = (size, percent, charging) => `<svg class="i" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">`
+  + `<path d="M5 6.5L16.5 6.5A3 3 0 0 1 19.5 9.5L19.5 14.5A3 3 0 0 1 16.5 17.5L5 17.5A3 3 0 0 1 2 14.5L2 9.5A3 3 0 0 1 5 6.5Z"/><path d="M22.3 10.3L22.3 13.7"/>`
+  + (charging ? `<path d="M11.9 8.2L7.6 12.6L10.5 12.6L9.6 15.8L13.9 11.4L11 11.4Z" fill="currentColor" stroke="none"/>`
+    : `<rect x="4.4" y="8.9" width="${Math.round(Math.max(1.4, 12.7 * Math.min(100, Math.max(0, percent)) / 100) * 10) / 10}" height="6.2" rx="1.1" fill="currentColor" stroke="none"/>`) + "</svg>";
 const BG = "#0E1014", CARD = "#1A1E25", TEXT = "#F2F4F7", DIM = "#9AA3B0", EDGE = "#3B4350", INK = "#1A1206";
 
 const at = (name, x, y, size, color) => `<g transform="translate(${x} ${y}) scale(${size / 24})" fill="none" stroke="${color}" color="${color}" stroke-width="${ICONS[name][0]}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name][1]}</g>`;

@@ -329,6 +329,11 @@ configure_voice:
       example: auto
       selector:
         text:
+    live:
+      required: false
+      example: '{"on": true, "voice": "Kore"}'
+      selector:
+        object: {}
     tts_voice:
       required: false
       selector:
@@ -499,6 +504,20 @@ set_card_tap:
     cards:
       required: false
       example: '{"light.living_room": true}'
+      selector:
+        object:
+# C-073: what is on single cards, their names and colours.
+set_card_look:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: lumio_panel
+          model: Lumio Panel
+    cards:
+      required: true
+      example: '{"light.living_room": {"name": "Main light", "rows": ["brightness", "colour"]}}'
       selector:
         object:
 set_wallpaper:

@@ -32,6 +32,7 @@ Mở tệp này khi: {when} Tệp dài: tìm bằng mã hoặc vài chữ trong 
 
 Lấy từ tiện ích {version}.
 Chữ trong ngoặc nhọn là chỗ Home Assistant điền tên màn, số bản.
+Tiện ích từ 0.9.0 trở về trước gọi màn là "panel" trong các câu này.
 """
 
 

@@ -2,6 +2,34 @@
 
 Trợ lý Lumio (`lumio-ha-support`). Bản mới nằm trên cùng. · Newest first.
 
+## 1.3.0 · chưa-phát
+
+Tiếng Việt
+
+- Chỉnh giúp từng thẻ trên màn: hàng nút và thứ tự, phần hiện trên thẻ, hình của công tắc, tên, màu, số lẻ của cảm biến. Hình xem thử do chính màn vẽ; bạn bấm Đồng ý thì thẻ mới đổi, làm được cho nhiều màn một lúc và lùi lại được. Cần ứng dụng Lumio Panel 1.2.2. Mới thử với màn giả.
+- Biết nút Gọi giúp của Lumio 1.2.2: bật ở đâu, ai nhận tin, khi nào không báo được.
+- Biết mục Hiện pin của máy và ba cảm biến pin trong Home Assistant: bật ở đâu, vì sao mất, khi nào số không đúng.
+- Biết từ Lumio 1.2.2, chạm thẻ ổ cắm hay công tắc là bật tắt: cách đổi lại để mở trang lớn, và cách giữ cho tủ lạnh, router không bị tắt vì chạm nhầm.
+- Biết chế độ Trò chuyện trực tiếp với Gemini Live của Lumio 1.2.2: ba điều cần nói trước khi bật, bật tắt ở đâu, chọn giọng, giới hạn thời gian, và làm gì khi màn báo hết lượt.
+- Biết ADB qua Wi-Fi của Lumio 1.2.2: khi nào mới nên mở, tự tắt lúc nào, làm gì khi màn hỏi về một máy tính lạ. Màn vừa cắm cáp vừa nối Wi-Fi thì trợ lý chọn đường cáp.
+- Biết chương trình Beta của Lumio 1.2.2: màn tham gia tự cài ROM mới ban đêm, hoãn hay rời chương trình thế nào.
+- Biết phần camera của màn trong Lumio 1.2.2: độ sáng Tự động hay Chỉnh tay, ảnh bị ngược, màn không tự sáng khi phòng tối.
+- Biết lỗi màn rớt khỏi Home Assistant khoảng 30 phút một lần khi loa Bluetooth đã ghép mà đang tắt: cách nhận ra, cách tránh ở 1.2.1.
+- Cắm cáp: nhận ra màn vừa bật lại sau khi đồng hồ mất nguồn, và gợi ý riêng cho máy có pin, máy không pin. Trước đây lúc đó trợ lý báo 0 lần bật và bỏ sót lỗi ứng dụng, vì nhật ký của màn mất ngày giờ.
+
+English
+
+- Changes single tiles of a panel for you: controls and their order, what the tile shows, the picture of a switch, name, colour, decimals of a sensor. The panel itself draws the preview; the tile changes only after you press Agree, on several panels at once if you like, and it can be taken back. Needs the Lumio Panel app 1.2.2. Tried with a simulated panel so far.
+- Knows Show the panel battery and its three sensors in Home Assistant: where to turn it on, why they are gone, and when the level is wrong.
+- Knows the Call for help button of Lumio 1.2.2: where to turn it on, who is told, and when nobody can be.
+- Knows that from Lumio 1.2.2 a tap on a plug or switch tile turns it on or off: how to make it open the large page again, and how to keep a stray tap from turning off a fridge or a router.
+- Knows Live conversation with Gemini Live in Lumio 1.2.2: three things to say before it is turned on, where to turn it on and off, voices, time limits, and what to do when the key has no requests left.
+- Knows ADB over Wi-Fi in Lumio 1.2.2: when it is worth opening, when it closes by itself, and what to do when the panel asks about a computer you do not know. A panel on the cable and on Wi-Fi at once is reached over the cable.
+- Knows the Beta program of Lumio 1.2.2: panels in it install a new ROM at night by themselves; how to put that off or leave.
+- Knows the camera of the panel in Lumio 1.2.2: brightness Auto or Manual, pictures that are upside down, a panel that does not light up in a dark room.
+- Knows why a panel may leave Home Assistant about every 30 minutes while its paired Bluetooth speaker is switched off: how to tell, and what to do on 1.2.1.
+- Cable: notices that the panel started again after its clock had lost power, with advice of its own for panels with and without a battery. Until now it reported 0 starts then and missed app errors, because the panel's log had lost its dates.
+
 ## 1.2.1 · 2027-01-02
 
 Tiếng Việt

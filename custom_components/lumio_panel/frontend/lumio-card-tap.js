@@ -13,16 +13,22 @@ export function tapKind(tap, tile) {
     : widgets.some(name => name.endsWith("_") ? card.startsWith(name) : card === name)) ?? null;
 }
 
+/** What it does while it has no answer of its own: a number among the switches still opens, there is nothing on it to switch. */
+const asKind = (kind, tile) => kind.open || (kind.open_domains || []).includes(tile.split(".")[0]);
+
 /** @returns {?boolean} null where there is nothing to choose */
 export function tapOpens(tap, tile) {
   const kind = tapKind(tap, tile);
-  return kind && (tap.cards?.[keyOf(tile)] ?? kind.open);
+  return kind && (tap.cards?.[keyOf(tile)] ?? asKind(kind, tile));
 }
+
+/** Whether a tap that opens nothing turns it on and off instead, from app 1.2.2. */
+export const tapFlips = tile => /^(switch|input_boolean)\./.test(tile);
 
 /** How many cards do not do as their kind does. */
 export const tapApart = (tap, kind) => Object.entries(tap?.cards || {}).filter(([card, opens]) => {
   const own = tapKind(tap, card);
-  return own?.id === kind && own.open !== opens;
+  return own?.id === kind && asKind(own, card) !== opens;
 }).length;
 
 /** The service call. part: {groups: {kind: boolean}} or {cards: {tile: boolean}} */

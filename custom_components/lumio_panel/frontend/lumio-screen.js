@@ -4,18 +4,18 @@
 // lumio-screen-data.js says what is where; here each kind of row gets its control. The editors for the screensaver and the tiles are the
 // ones of lumio-panel-card, one part of that card each. Loaded by lumio-screen-card (dashboard) and lumio-screen-page.js (the link on
 // the device page of Home Assistant).
-import {tapApart} from "./lumio-card-tap.js?v=1";
-import {h, icon, openHa, setAttr} from "./lumio-dom.js?v=6";
-import {shot} from "./lumio-help.js?v=3";
-import {Page} from "./lumio-page.js?v=10";
+import {tapApart} from "./lumio-card-tap.js?v=2";
+import {h, icon, openHa, setAttr} from "./lumio-dom.js?v=7";
+import {shot} from "./lumio-help.js?v=4";
+import {Page} from "./lumio-page.js?v=12";
 import {panels} from "./lumio-panels-data.js?v=6";
-import {PHOTO, bubble, picture, poster} from "./lumio-screen-art.js?v=2";
-import {COLORS, DELAYS, UNLOCKS, callFor, contextOf, health, heatsOf, known, outline, search, tapOf, valueOf} from "./lumio-screen-data.js?v=4";
-import {wordsFor} from "./lumio-screen-text.js?v=5";
-import {Voices} from "./lumio-voices.js?v=3";
-import {endWork, startWork} from "./lumio-work.js?v=3";
+import {PHOTO, battery, bubble, picture, poster} from "./lumio-screen-art.js?v=3";
+import {COLORS, DELAYS, UNLOCKS, callFor, cannotRestart, contextOf, health, heatsOf, known, outline, search, tapOf, valueOf} from "./lumio-screen-data.js?v=6";
+import {wordsFor} from "./lumio-screen-text.js?v=7";
+import {Voices} from "./lumio-voices.js?v=5";
+import {endWork, startWork} from "./lumio-work.js?v=4";
 
-const CSS = new URL("./lumio-screen.css?v=3", import.meta.url).href;
+const CSS = new URL("./lumio-screen.css?v=5", import.meta.url).href;
 const INTEGRATION = "/config/integrations/integration/lumio_panel";
 const HOLD_MS = 2500;  // a control keeps the user's value until the panel has reported it
 const PLACE = "lumio-screen";  // sessionStorage: the group and page that were open last
@@ -42,7 +42,7 @@ class Screen extends Page {
     this.el.onsubmit = event => { event.preventDefault(); this.#speak(event.target); };
     this.el.onkeydown = event => this.#keys(event);
     this.look?.get().then(on => { this.dashLook = on; this.redraw(); }, () => {});
-    import("./lumio-manage-data.js?v=13").then(data => { this.data = data; this.redraw(); }, () => {});
+    import("./lumio-manage-data.js?v=14").then(data => { this.data = data; this.redraw(); }, () => {});
     if (this.admin) this.voices = new Voices(this);
     if (this.admin) this.hass.callWS?.({type: "lumio_panel/packs/list"}).then(list => { this.packs = list.packs || []; this.redraw(); }, () => {});
     this.draw();
@@ -94,7 +94,7 @@ class Screen extends Page {
     say: () => this.#say(),
     work: () => this.panel.work ? endWork(this, [this.panel]) : startWork(this, this.panel, this.list),
     copy: async () => {
-      const {copyFrom} = await import("./lumio-copy.js?v=3");
+      const {copyFrom} = await import("./lumio-copy.js?v=4");
       if (!this.gone) copyFrom(this, this.panel, async () => {});
     },
     info: el => this.info(el.dataset.id),
@@ -120,6 +120,9 @@ class Screen extends Page {
     hear: el => this.voices.hear(el.dataset.id),
     readers: el => { this.voices.open.add(el.dataset.id); this.draw(); },
     who: el => { this.voices.who = el.dataset.id; this.draw(); },
+    live: () => this.voices.turn(),
+    live_pick: el => this.voices.chooseLive(el.dataset.id),
+    live_who: el => { this.voices.talkWho = el.dataset.id; this.draw(); },
     address: () => openHa(INTEGRATION),
     pin_new: () => openHa(INTEGRATION),
     wifi_change: async () => { if (await this.ask(this.s("wifi_change"), this.s("open"), [h("small", {}, this.s("wifi_change_d"))])) openHa(INTEGRATION); },
@@ -367,8 +370,8 @@ class Screen extends Page {
   }
   #health() {
     const {s} = this, items = health(this.c);
-    return items.length > 0 && h("div.s-health", {"data-k": "health"}, items.map(({id, icon: name, say, args = [], level, to}) =>
-      h("button" + (level && "." + level), {"data-a": "group", "data-id": to[0], "data-page": to[1], "data-k": id}, icon(name, 20), h("small", {}, s(id)), h("b", {}, s(say, ...args)))));
+    return items.length > 0 && h("div.s-health", {"data-k": "health"}, items.map(({id, icon: name, mark, say, args = [], level, to}) =>
+      h("button" + (level && "." + level), {"data-a": "group", "data-id": to[0], "data-page": to[1], "data-k": id}, mark ? battery(20, ...mark) : icon(name, 20), h("small", {}, s(id)), h("b", {}, s(say, ...args)))));
   }
 
   // the six groups
@@ -400,7 +403,7 @@ class Screen extends Page {
     return h("div.s-cards", {"data-k": "cards-" + page.id}, page.cards.map(card => {
       const rows = card.rows.flatMap(item => this.#row(item)).filter(Boolean);
       if (card.plain) return h("div", {"data-k": card.id}, rows);
-      return h("section.s-card" + (card.careful ? ".careful" : ""), {"data-k": card.id}, h("h3", {}, card.careful && icon("ui_warning", 20), s(card.id)), s(card.id + "_d") && card.rows.some(item => item.bare || item.key !== card.id) && h("p", {}, s(card.id + "_d")), h("div.s-rows", {}, rows));
+      return h("section.s-card" + (card.careful ? ".careful" : ""), {"data-k": card.id}, h("h3", {}, card.careful && icon("ui_warning", 20), s(card.id)), s(card.id + "_d") && card.rows.some(item => item.bare || item.key !== card.id) && h("p", {}, s(card.id === "reader" && this.voices.talk && this.voices.live ? this.voices.talk.own ? "reader_live_d" : "reader_both_d" : card.id + "_d")), h("div.s-rows", {}, rows));
     }));
   }
 
@@ -408,8 +411,8 @@ class Screen extends Page {
 
   #row(item) {
     const {s, panel} = this, {kind, key} = item;
-    const live = panel.online || item.own || item.always, value = ["switch", "range", "pics", "colors", "delay"].includes(kind) ? this.value(key) : null;
-    const off = !live || !item.own && ["switch", "range", "pics", "colors", "delay"].includes(kind) && value === null;
+    const live = panel.online || item.own || item.always, sets = ["switch", "range", "pics", "chips", "colors", "delay"].includes(kind), value = sets ? this.value(key) : null;
+    const off = !live || !item.own && sets && value === null;
     const line = (control, more = "", text = s(key + "_d")) => h("div.s-row" + more, {"data-k": key}, h("div.s-what", {}, h("b", {}, s(key)), text && h("small", {}, text)), control);
     switch (kind) {
       case "switch": {
@@ -420,13 +423,19 @@ class Screen extends Page {
       case "pics": return this.#pics(item, value, off);
       case "colors": return this.#colors(item, value, off);
       case "delay": return line(this.#delays(key, value, off), ".wide");
+      case "chips": {
+        const all = panel.states[key]?.attributes?.options || [];
+        return all.length ? line(this.#chips(key, all.map(id => [id, this.option(key, id)]), value, off), ".wide", s(`${key}_${value}_d`)) : null;
+      }
       case "fact": { const [text, level] = this.#fact(key); return text ? line(h("span.s-value" + (level ? "." + level : ""), {}, text)) : null; }
       case "act": {
-        const button = h("button.btn" + (item.red ? ".s-red" : ""), {"data-a": key, disabled: !live}, item.icon && icon(item.icon, 20), s(item.button));
-        return item.bare ? h("div.s-only", {"data-k": key}, button) : line(button);
+        const old = key === "reboot" && cannotRestart(panel);
+        const button = h("button.btn" + (item.red ? ".s-red" : ""), {"data-a": key, disabled: !live || old}, item.icon && icon(item.icon, 20), s(item.button));
+        return item.bare ? h("div.s-only", {"data-k": key}, button) : line(button, "", old ? s("reboot_old") : undefined);
       }
       case "embed": return this.#part(key);
       case "reader": return this.voices.view(this.voices.saving);
+      case "live": return this.voices.liveView(this.voices.saving);
       case "photos": return this.#photos();
       case "color": return line(h("input", {type: "color", "data-key": key, "aria-label": s(key), disabled: !live, "data-now": (panel.states.wallpaper?.attributes?.color || "#1a1e25").toLowerCase()}));
       case "speak": return h("form.say", {"data-k": key}, h("input", {type: "text", maxlength: 200, placeholder: s("speak_hint"), "aria-label": s("speak"), autocomplete: "off", disabled: !live}), h("button.btn", {type: "submit", disabled: !live}, s("speak_go")));
@@ -454,7 +463,10 @@ class Screen extends Page {
     const say = seconds => seconds < 60 ? s("seconds", seconds) : seconds % 3600 === 0 ? s("hours", seconds / 3600) : seconds % 60 ? `${s("minutes", Math.floor(seconds / 60))} ${s("seconds", seconds % 60)}` : s("minutes", seconds / 60);
     // One set on the panel itself may lie between ours.
     const all = [...new Set([...DELAYS.filter(seconds => seconds >= min && seconds <= max), ...value === null ? [] : [value]])].sort((a, b) => a - b);
-    return h("div.s-chips", {role: "radiogroup", "aria-label": s(key)}, all.map(seconds => h("button", {role: "radio", "data-a": "choose", "data-id": key, "data-value": seconds, "data-k": seconds, "aria-checked": String(seconds === value), disabled: off}, say(seconds))));
+    return this.#chips(key, all.map(seconds => [seconds, say(seconds)]), value, off);
+  }
+  #chips(key, all, value, off) {
+    return h("div.s-chips", {role: "radiogroup", "aria-label": this.s(key)}, all.map(([id, text]) => h("button", {role: "radio", "data-a": "choose", "data-id": key, "data-value": id, "data-k": id, "aria-checked": String(id === value), disabled: off}, text)));
   }
   #colors({key}, value, off) {
     const options = this.panel.states[key]?.attributes?.options || Object.keys(COLORS);
@@ -537,6 +549,7 @@ class Screen extends Page {
       case "motion": return [known(state) ? s(state.state === "on" ? "motion_on" : "motion_off") : s("unknown")];
       case "pin_set": return c.is("pin_reset_pending", "on") ? [s("pin_wait"), "note"] : known(state) ? [s(state.state === "on" ? "pin_yes" : "pin_no"), state.state === "on" ? "good" : "note"] : [s("unknown")];
       case "overheated": return known(state) ? [s(state.state === "on" ? "too_hot" : "fine"), state.state === "on" ? "bad" : "good"] : [s("unknown")];
+      case "battery_level": return [say(), health(c).find(({id}) => id === "h_battery")?.level === "warn" ? "bad" : ""];
       case "boot_time": case "update_checked_at": return [known(state) ? this.moment(state.state) : ""];
       case "model": return [this.hass.devices?.[this.id]?.model || ""];
       case "area": return [panel.area];

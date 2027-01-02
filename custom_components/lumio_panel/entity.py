@@ -9,6 +9,7 @@ from typing import Any
 from homeassistant.const import EntityCategory
 from homeassistant.core import Context, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -180,3 +181,38 @@ def discover_controls(
     discover()
     if missing:
         entry.async_on_unload(coordinator.async_add_listener(discover))
+
+
+def follow_state(
+    entry: LumioConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+    domain: str,
+    state_key: str,
+    definitions: Mapping[str, Callable[[], LumioEntity]],
+) -> None:
+    """Entities that exist only while the panel gives this state.
+
+    None takes them away: somebody switched the thing off at the panel. Switched on
+    again they get their old entity ids and names back from the registry.
+    """
+    coordinator, made = entry.runtime_data.coordinator, False
+    registry = er.async_get(coordinator.hass)
+
+    @callback
+    def look() -> None:
+        nonlocal made
+        if state_key not in coordinator.data:
+            return
+        if coordinator.data[state_key] is not None:
+            if not made:
+                made = True
+                async_add_entities([make() for make in definitions.values()])
+            return
+        made = False
+        for key in definitions:
+            unique_id = f"{coordinator.hello.id}_{key}"
+            if gone := registry.async_get_entity_id(domain, DOMAIN, unique_id):
+                registry.async_remove(gone)
+
+    look()
+    entry.async_on_unload(coordinator.async_add_listener(look))

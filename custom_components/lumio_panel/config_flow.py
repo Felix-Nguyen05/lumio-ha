@@ -86,12 +86,12 @@ from .firmware import valid_token
 from .frontend_setup import async_hint_dashboard, async_serve
 from .http import move_backup
 from .manifest_store import voice_packs
-from .protocol import ENERGY_GROUPS, VOICE_SESSION
+from .protocol import CAP_LIVE, ENERGY_GROUPS, VOICE_SESSION
 from .services import SECURITY, send_control
 from .setup_flow import START, VOICE_ERRORS, WAKE_WORD, SetupSteps
 from .tuya_flow import TuyaSteps
 from .voice_guard import VOICE_UNLOCK
-from .voice_readers import AUTO
+from .voice_readers import AUTO, SAME, stars
 from .voice_readers import options as voice_options
 
 _LOGGER = logging.getLogger(__name__)
@@ -643,6 +643,11 @@ class LumioOptionsFlow(SetupSteps):
                     reader=fields["reader"]
                     if fields["reader"] != shown["reader"]
                     else None,
+                    live={
+                        key: None if fields[name] == AUTO else fields[name]
+                        for key, name in (("on", "live"), ("voice", "live_voice"))
+                        if name in fields and fields[name] != shown[name]
+                    },
                     # A field that was shown and is now empty clears the setting.
                     offline_voice=fields.get("offline_voice", "")
                     if "offline_voice" in more
@@ -687,7 +692,8 @@ class LumioOptionsFlow(SetupSteps):
     ) -> tuple[dict[vol.Marker, Any], dict[vol.Marker, Any], dict[str, Any]]:
         """Fields of the page, fields of its folded part, and the values they show."""
         wake, session = status["wake_word"], status["session"]
-        words = dict(await voice.async_wake_words(self.hass))
+        stored = self.config_entry.data.get(voice.VOICE, {})
+        words = dict(await voice.async_wake_words(self.hass, stored))
         word = wake["id"] or (
             WAKE_WORD if WAKE_WORD in words else next(iter(words), None)
         )
@@ -697,6 +703,8 @@ class LumioOptionsFlow(SetupSteps):
             "wake_word_id": word,
             "reader": (status["reader"] or {}).get("id") or AUTO,
             "language": status["language"] or self._language,
+            "live": status["live"]["on"],
+            "live_voice": status["live"]["voice"] or AUTO,
             "cloud_stt": status.get("cloud_stt", False),
             **{
                 key: status[key]
@@ -711,7 +719,9 @@ class LumioOptionsFlow(SetupSteps):
         if words:
             assert word is not None
             words.setdefault(word, voice.phrase(word))  # chosen on another engine
-            first[vol.Required("wake_word_id")] = _dropdown(words)
+            first[vol.Required("wake_word_id")] = _dropdown(
+                words, custom=voice.typing_engine(self.hass) is not None
+            )
         first[vol.Required("follow_up")] = BooleanSelector()
         readers = voice_options(
             self.hass,
@@ -723,6 +733,18 @@ class LumioOptionsFlow(SetupSteps):
         # One whose engine is still loading, or gone, is there by its name alone.
         readers.setdefault(shown["reader"], (status["reader"] or {}).get("name", ""))
         first[vol.Required("reader")] = _dropdown(readers)
+        runtime = getattr(self.config_entry, "runtime_data", None)
+        if runtime and CAP_LIVE in runtime.client.hello.caps:  # C-076
+            first[vol.Required("live")] = BooleanSelector()
+            english = self._language == "en"
+            same = voice.live_voice(self.hass, stored, own=False)
+            first[vol.Required("live_voice")] = _dropdown(
+                {AUTO: SAME[english].format(name=same)}
+                | {
+                    one["id"]: f"{one['name']} · {one['about']}"
+                    for one in stars(int(english))
+                }
+            )
         first[vol.Optional("name")] = vol.All(str, vol.Length(min=1, max=40))
         first[vol.Required("language")] = SelectSelector(
             SelectSelectorConfig(
@@ -733,7 +755,6 @@ class LumioOptionsFlow(SetupSteps):
         )
         more[vol.Optional("rules")] = TextSelector(TextSelectorConfig(multiline=True))
         more[vol.Optional("restore_rules", default=False)] = BooleanSelector()
-        runtime = getattr(self.config_entry, "runtime_data", None)
         store = getattr(runtime, "voice_firmware", None)
         packs = {
             pack["package"]: f"{pack['package']} {pack['versionName']}"

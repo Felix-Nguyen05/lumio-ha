@@ -3,10 +3,10 @@
 // What the Home and the Lumio panels page have in common. A page says in view() how it looks now; draw() moves only the differences
 // into the one on screen (morph), so a press, the focus and an open list survive the next state. Presses go by data-a: the name of
 // a method in `acts`, with the pressed element.
-import {h, icon, morph, openHa} from "./lumio-dom.js?v=6";
-import {textsFor} from "./lumio-pages-text.js?v=9";
+import {h, icon, morph, openHa} from "./lumio-dom.js?v=7";
+import {textsFor} from "./lumio-pages-text.js?v=10";
 
-const CSS = new URL("./lumio-pages.css?v=6", import.meta.url).href;
+const CSS = new URL("./lumio-pages.css?v=7", import.meta.url).href;
 const QUIET = 150;  // ms between two drawings: a busy house reports many states a second
 const ASK = 500;    // ms after the last change of rooms, devices or entities; one edit often changes several
 const NEWS = 5000, NEWS_BACK = 9000;

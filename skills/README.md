@@ -1,7 +1,7 @@
 # Trợ lý Lumio · Lumio helper
 
-Một skill cho trợ lý AI chạy trên máy tính nhà bạn. Nó kiểm Home Assistant, sửa lỗi bạn đồng ý, cài Lumio Panel, nối thẻ năng lượng, xếp phòng, chỉnh màn, kiểm màn qua cáp USB.
-*A skill for the AI assistant on your own computer. It checks Home Assistant, fixes what you agree to, installs Lumio Panel, connects the energy cards, puts devices in rooms, sets up the panel and checks it over a USB cable.*
+Một skill cho trợ lý AI chạy trên máy tính nhà bạn. Nó kiểm Home Assistant, sửa lỗi bạn đồng ý, cài Lumio Panel, nối thẻ năng lượng, xếp phòng, chỉnh màn và từng thẻ, kiểm màn qua cáp USB.
+*A skill for the AI assistant on your own computer. It checks Home Assistant, fixes what you agree to, installs Lumio Panel, connects the energy cards, puts devices in rooms, sets up the panel and its tiles and checks it over a USB cable.*
 
 **[Tải về · Download: lumio.zip](https://github.com/Felix-Nguyen05/lumio-ha/raw/main/skills/lumio.zip)** · [Hướng dẫn](../README.vi.md#trợ-lý-ai-chăm-nhà) · [Guide](../README.md#ai-home-helper)
 

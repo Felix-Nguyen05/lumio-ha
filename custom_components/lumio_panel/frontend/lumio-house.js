@@ -2,14 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // The Home page of the dashboard, the first one a customer sees: what needs a look, the scenes, the rooms and what runs.
 // Loaded by lumio-house-card in lumio-panel.js.
-import {areaIcon, h, icon} from "./lumio-dom.js?v=6";
+import {areaIcon, h, icon} from "./lumio-dom.js?v=7";
 import {areaOf, attention, greeting, hourAt, indoor, nameOf, rooms, running, scenes, weather} from "./lumio-house-data.js?v=7";
 import {lastRule, onMain, readRule, review} from "./lumio-home-rule.js?v=6";
-import {Alerts} from "./lumio-hazard.js?v=1";
-import {Page, fold, line} from "./lumio-page.js?v=10";
+import {Alerts} from "./lumio-hazard.js?v=3";
+import {Page, fold, line} from "./lumio-page.js?v=12";
 import {news, panels} from "./lumio-panels-data.js?v=6";
 import {backCalls, isRunning, offCalls, onCalls} from "./lumio-room-core.js?v=14";
-import {iconFor, kindOf, statusText, weatherIcon} from "./lumio-room-tiles.js?v=20";
+import {iconFor, kindOf, statusText, weatherIcon} from "./lumio-room-tiles.js?v=21";
 
 const FEW = {scenes: 8, running: 6, look: 5, often: 8};  // often: the styles show fewer on a narrow page
 const ASK_AGAIN = 600000;  // ms: other hours, other habits
@@ -28,7 +28,7 @@ class House extends Page {
     super(root, options, "house");
     readRule(this.hass).then(all => { this.all = all; this.redraw(); });
     Object.assign(this.acts, (this.alerts = new Alerts(this)).acts);
-    if (this.admin) import("./lumio-manage-data.js?v=13").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
+    if (this.admin) import("./lumio-manage-data.js?v=14").then(({unset}) => { this.unset = unset; this.redraw(); }, () => {});
     this.#ask();
     this.read();
     this.draw();

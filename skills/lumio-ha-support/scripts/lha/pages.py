@@ -41,6 +41,11 @@ def esc(text) -> str:
     return html.escape(str(text if text is not None else ""))
 
 
+def data(value) -> str:
+    """For a script on a page. Names from the home may hold anything, also the end of a script."""
+    return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+
+
 def shell(title: str, body: str, script: str = "", css: str = "") -> str:
     lost = json.dumps(t("Trang này đã hết hạn. Hãy quay lại cửa sổ trợ lý và nhờ mở lại.", "This page has expired. Go back to the assistant and ask for a new one."), ensure_ascii=False)
     code = f"<script>{{const LOST={lost};{_SEND}{script}}}</script>" if script else ""

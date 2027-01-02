@@ -27,6 +27,15 @@
       "camera_mode": {
         "default": "mdi:cctv"
       },
+      "camera_light": {
+        "default": "mdi:brightness-auto",
+        "state": {
+          "manual": "mdi:tune-variant"
+        }
+      },
+      "camera_light_level": {
+        "default": "mdi:brightness-6"
+      },
       "screensaver_preset": {
         "default": "mdi:monitor-shimmer"
       },
@@ -106,6 +115,12 @@
       },
       "flip_180": {
         "default": "mdi:screen-rotation"
+      },
+      "live": {
+        "default": "mdi:account-voice",
+        "state": {
+          "off": "mdi:account-voice-off"
+        }
       },
       "camera": {
         "default": "mdi:cctv",
@@ -258,6 +273,15 @@
       },
       "voltage": {
         "default": "mdi:sine-wave"
+      },
+      "battery_state": {
+        "default": "mdi:battery",
+        "state": {
+          "charging": "mdi:battery-charging",
+          "full": "mdi:battery-check",
+          "not_charging": "mdi:power-plug",
+          "missing": "mdi:battery-off-outline"
+        }
       },
       "inverter_status": {
         "default": "mdi:solar-power-variant"
@@ -467,6 +491,9 @@
     },
     "set_card_tap": {
       "service": "mdi:gesture-tap"
+    },
+    "set_card_look": {
+      "service": "mdi:card-text-outline"
     },
     "set_maintenance": {
       "service": "mdi:wrench-clock"

@@ -5,14 +5,19 @@
 Home Assistant keeps the alert: every panel that listens sounds again and again, the
 phones of the house are told again and again, and one press anywhere ends it for all of
 them. It outlives a restart. The sensor decides when the danger is over, not the press.
+
+Somebody who calls for help at a panel (C-071) is told in the same way. That does not
+depend on the switch for the sensors, and the panel hears how many it has gone out to.
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import secrets
 import unicodedata
+from contextlib import suppress
 from dataclasses import asdict, dataclass, fields
 from typing import TYPE_CHECKING, Any
 
@@ -20,6 +25,7 @@ import voluptuous as vol
 from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.components import websocket_api
 from homeassistant.components.websocket_api.decorators import (
+    async_response,
     require_admin,
     websocket_command,
 )
@@ -48,7 +54,7 @@ from .automation_services import CAP_NOTIFY, async_send_notification
 from .const import DOMAIN
 from .entries import of_panel, panel_entries
 from .house_message import sender
-from .protocol import CAP_HAZARD
+from .protocol import CAP_HAZARD, CAP_HELP
 from .services import panel_caps
 
 if TYPE_CHECKING:
@@ -61,11 +67,13 @@ if TYPE_CHECKING:
     from .coordinator import LumioConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
+_PHONES_LOG = logging.getLogger("homeassistant.components.mobile_app.notify")
 _DATA: HassKey[Hazards] = HassKey(f"{DOMAIN}_hazards")
 _STORE_KEY = f"{DOMAIN}.hazards"
 
 KINDS = ("smoke", "gas", "carbon_monoxide", "moisture")
 TEST = "test"
+HELP = "help"  # no sensor: somebody held the button of a panel
 # Of the same class, but no leak: wet whenever it rains or somebody waters the plants.
 _NO_LEAK = re.compile(r"\b(rain|mua|soil|dat|plants?|cay|garden|vuon)\b")
 
@@ -76,6 +84,7 @@ TESTING = 60.0  # s
 TELL_AGAIN = (120.0, 180.0, 300.0, *(600.0,) * 5, 1800.0)
 TELL_PAUSE = 60.0  # s: a sensor that comes and goes does not fill a phone
 PAST = 10  # alerts that are over, for the page
+ANSWER = 8.0  # s the panel that calls for help waits to hear who was told
 
 ACTION = "LUMIO_HAZARD_"  # and the id of the alert: the button on the phone
 EVENT_ACTION = "mobile_app_notification_action"
@@ -87,6 +96,7 @@ _TITLE = {
         "carbon_monoxide": "Có khí CO",
         "moisture": "Rò nước",
         TEST: "Thử báo nguy hiểm",
+        HELP: "Có người gọi giúp",
     },
     "en": {
         "smoke": "Smoke",
@@ -94,6 +104,7 @@ _TITLE = {
         "carbon_monoxide": "Carbon monoxide",
         "moisture": "Water leak",
         TEST: "Hazard alert test",
+        HELP: "Somebody calls for help",
     },
 }
 _ADVICE = {
@@ -103,6 +114,7 @@ _ADVICE = {
         "carbon_monoxide": "Ra chỗ thoáng ngay, rồi gọi người giúp.",
         "moisture": "Khóa van nước và tìm chỗ rò.",
         TEST: "Đây là lần thử, không có nguy hiểm.",
+        HELP: "Tới xem hoặc gọi hỏi thăm ngay. Cấp cứu thì gọi {sos}.",
     },
     "en": {
         "smoke": "Check now. In a fire get out, then call the fire service{fire}.",
@@ -110,6 +122,7 @@ _ADVICE = {
         "carbon_monoxide": "Go into the fresh air now, then call for help.",
         "moisture": "Close the water valve and look for the leak.",
         TEST: "This is a test. There is no danger.",
+        HELP: "Go there or call them now. In an emergency call {sos}.",
     },
 }
 _SAY = {
@@ -118,14 +131,20 @@ _SAY = {
         "again": "Chưa ai bấm Đã biết. ",
         "over": "{name}: đã hết lúc {time}. Chưa ai bấm Đã biết.",
         "know": "Đã biết",
+        "off": "{name}: đã hủy lời gọi giúp lúc {time}.",
+        "sos": "cấp cứu",
     },
     "en": {
         "at": "{name}, at {time}. ",
         "again": "Nobody has answered yet. ",
         "over": "{name}: over at {time}. Nobody has answered yet.",
         "know": "I know",
+        "off": "{name}: the call for help was cancelled at {time}.",
+        "sos": "the emergency services",
     },
 }
+# Since 11/2026 both numbers send an ambulance, and 113 is to take over from 115.
+_SOS_VN = {"vi": "113 hoặc 115", "en": "113 or 115"}
 
 
 @dataclass(eq=False)
@@ -133,7 +152,7 @@ class Alert:
     """One sensor, from when it went off until somebody knows and it is quiet."""
 
     id: str
-    entity_id: str | None  # None: a test
+    entity_id: str | None  # None: a test, or a call for help
     kind: str
     name: str
     area: str | None
@@ -144,6 +163,7 @@ class Alert:
     told: int = 0  # messages to the phones
     told_at: float = 0.0
     tell_at: float | None = None  # when the next one is due
+    caller: str | None = None  # the account that calls for help
 
     @property
     def loud(self) -> bool:
@@ -186,6 +206,31 @@ def _phones(hass: HomeAssistant) -> Iterator[tuple[str, str, str]]:
             yield entry.entry_id, entry.title or name, service
 
 
+class _Lost(logging.Handler):
+    """Without internet the action for a phone does not fail, it only writes a line.
+
+    found: it has done so for the task that made this.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(logging.WARNING)
+        self._task = asyncio.current_task()
+        self.found = False
+
+    def emit(self, _record: logging.LogRecord) -> None:
+        with suppress(RuntimeError):  # of another thread
+            self.found |= asyncio.current_task() is self._task
+
+
+def _reached(sent: list[asyncio.Task[bool]]) -> int:
+    """How many of them have gone out by now."""
+    return sum(
+        1
+        for one in sent
+        if one.done() and not one.cancelled() and not one.exception() and one.result()
+    )
+
+
 class Hazards:
     """The alerts of the house and who is told."""
 
@@ -197,7 +242,8 @@ class Hazards:
         self.on = True
         self._sensors: dict[str, bool] = {}  # what the owner chose, by registry id
         self._silent: set[str] = set()  # phones that get nothing, by entry id
-        self._ears: dict[tuple[ActiveConnection, int], User] = {}
+        # Who listens, and whether to the sensors, too, or only for a call for help.
+        self._ears: dict[tuple[ActiveConnection, int], tuple[User, bool]] = {}
         self._timer: CALLBACK_TYPE | None = None
         # Never run here before: what is on by now, or comes while Home Assistant
         # starts, is no news.
@@ -355,6 +401,8 @@ class Hazards:
                 continue
             done, alert.known_at, alert.known_by = True, now, by
             alert.tell_at = None
+            if alert.kind == HELP:
+                alert.cleared = now  # no sensor says so: who called sees who knows
             if alert.told:
                 self._tell(alert, {"message": "clear_notification"})
             if alert.kind == TEST:
@@ -379,9 +427,94 @@ class Hazards:
                 self._tell(alert, {"message": "clear_notification"})
             return
         row = asdict(alert)
-        for key in ("id", "entity_id", "told", "told_at", "tell_at"):
+        for key in ("id", "entity_id", "told", "told_at", "tell_at", "caller"):
             del row[key]
         self._past = [row, *self._past][:PAST]
+
+    # ---- somebody calls for help ----
+
+    def _others(self, user: User) -> list[LumioConfigEntry]:
+        return [e for e in self._entries() if e.data.get("panel_user_id") != user.id]
+
+    def _hears_help(self, entry: LumioConfigEntry) -> bool:
+        """An app that only knows the sensors drops it without a word."""
+        users = {user.id for user, _sensors in self._ears.values()}
+        return entry.data.get("panel_user_id") in users and CAP_HELP in panel_caps(
+            entry
+        )
+
+    def _takes_notice(self, entry: LumioConfigEntry) -> bool:
+        return (
+            entry.state is ConfigEntryState.LOADED
+            and entry.runtime_data.coordinator.available
+            and CAP_NOTIFY in panel_caps(entry)
+        )
+
+    def reach(self, user: User) -> dict[str, int]:
+        """Who would be told now."""
+        return {
+            "panels": sum(
+                self._hears_help(entry) or self._takes_notice(entry)
+                for entry in self._others(user)
+            ),
+            "phones": sum(
+                entry_id not in self._silent
+                for entry_id, _name, _service in _phones(self._hass)
+            ),
+        }
+
+    def _call_of(self, user: User) -> Alert | None:
+        calls = (a for a in self._alerts if a.caller == user.id)
+        return next((a for a in calls if a.known_at is None), None)
+
+    async def call_help(self, user: User) -> dict[str, Any]:
+        """Tell the others (again), and say how many it has gone out to."""
+        now = dt_util.utcnow().timestamp()
+        alert = self._call_of(user)
+        if alert is None:
+            name, area = sender(self._hass, user)[0], None
+            for entry in self._entries():
+                if entry.data.get("panel_user_id") == user.id:
+                    found = panel_room.labels(self._hass)[entry.entry_id]
+                    name, area = found["label"] or name, found["area"]
+            alert = Alert(
+                secrets.token_hex(8), None, HELP, name, area, now, caller=user.id
+            )
+            self._alerts.append(alert)
+        others = self._others(user)
+        hear = [entry for entry in others if self._hears_help(entry)]
+        panels = self._tell_by_notice(
+            alert, [e for e in others if e not in hear and self._takes_notice(e)]
+        )
+        phones = self._tell_phones(alert, now)
+        self._news()
+        if sent := [*panels, *phones]:
+            await asyncio.wait(sent, timeout=ANSWER)
+        return {
+            "id": alert.id,
+            "panels": len(hear) + _reached(panels),
+            "phones": _reached(phones),
+        }
+
+    @callback
+    def cancel_help(self, user: User) -> None:
+        """Whoever called is fine. Who has read of it reads that, too."""
+        while alert := self._call_of(user):
+            now = dt_util.utcnow().timestamp()
+            alert.known_at = alert.cleared = now
+            alert.known_by = alert.name
+            text = self._text(alert, now, "off")
+            self._tell(
+                alert,
+                {"title": self._title(alert), "message": text},
+                {"url": "/lumio-home", "clickAction": "/lumio-home"},
+            )
+            others = [e for e in self._others(user) if not self._hears_help(e)]
+            self._tell_by_notice(
+                alert, [e for e in others if self._takes_notice(e)], text
+            )
+            self._drop(alert)
+            self._news()
 
     # ---- time ----
 
@@ -431,15 +564,18 @@ class Hazards:
         return title if alert.kind == TEST else f"{title}: {place}"
 
     def _advice(self, alert: Alert) -> str:
-        fire = " 114" if self._hass.config.country == "VN" else ""
-        return _ADVICE[self._language][alert.kind].format(fire=fire)
+        language, home = self._language, self._hass.config.country == "VN"
+        return _ADVICE[language][alert.kind].format(
+            fire=" 114" if home else "",
+            sos=_SOS_VN[language] if home else _SAY[language]["sos"],
+        )
 
     def _text(self, alert: Alert, at: float, key: str) -> str:
         time = dt_util.as_local(dt_util.utc_from_timestamp(at))
         return _SAY[self._language][key].format(name=alert.name, time=f"{time:%H:%M}")
 
     @callback
-    def _tell_phones(self, alert: Alert, now: float) -> None:
+    def _tell_phones(self, alert: Alert, now: float) -> list[asyncio.Task[bool]]:
         over = alert.cleared is not None
         if over:
             text = self._text(alert, alert.cleared or now, "over")
@@ -461,24 +597,33 @@ class Hazards:
             data |= {"ttl": 0, "priority": "high", "channel": "alarm_stream"}
             sound = {"name": "default", "critical": 1, "volume": 1.0}
             data["push"] = {"sound": sound, "interruption-level": "critical"}
-        self._tell(alert, {"title": self._title(alert), "message": text}, data)
+        return self._tell(alert, {"title": self._title(alert), "message": text}, data)
 
     @callback
     def _tell(
         self, alert: Alert, message: dict[str, str], data: dict[str, Any] | None = None
-    ) -> None:
+    ) -> list[asyncio.Task[bool]]:
         data = {"tag": f"lumio_hazard_{alert.id}"} | (data or {})
-        for entry_id, _name, service in _phones(self._hass):
-            if entry_id not in self._silent:
-                self._hass.async_create_task(
-                    self._notify(service, {**message, "data": data}), eager_start=True
-                )
+        return [
+            self._hass.async_create_task(
+                self._notify(service, {**message, "data": data}), eager_start=True
+            )
+            for entry_id, _name, service in _phones(self._hass)
+            if entry_id not in self._silent
+        ]
 
-    async def _notify(self, service: str, data: dict[str, Any]) -> None:
+    async def _notify(self, service: str, data: dict[str, Any]) -> bool:
+        """True: it has gone out. Whether the phone has it nobody says."""
+        lost = _Lost()
+        _PHONES_LOG.addHandler(lost)
         try:
             await self._hass.services.async_call("notify", service, data, blocking=True)
         except (HomeAssistantError, vol.Invalid) as err:
             _LOGGER.warning("Could not tell %s about a hazard: %s", service, err)
+            return False
+        finally:
+            _PHONES_LOG.removeHandler(lost)
+        return not lost.found
 
     # ---- the panels ----
 
@@ -487,7 +632,7 @@ class Hazards:
 
     def _panel(self, entry: LumioConfigEntry) -> str:
         """ready: it sounds; off: turned off there; old: it gets one notice."""
-        users = {user.id for user in self._ears.values()}
+        users = {user.id for user, sensors in self._ears.values() if sensors}
         if entry.data.get("panel_user_id") in users:
             return "ready"
         if (
@@ -500,29 +645,41 @@ class Hazards:
     @callback
     def _tell_old_panels(self, alert: Alert) -> None:
         """An older app has no button for it: its red notice comes once, and sounds."""
+        old = [entry for entry in self._entries() if self._panel(entry) == "old"]
+        self._tell_by_notice(alert, [e for e in old if CAP_NOTIFY in panel_caps(e)])
+
+    @callback
+    def _tell_by_notice(
+        self, alert: Alert, entries: list[LumioConfigEntry], over: str | None = None
+    ) -> list[asyncio.Task[bool]]:
+        """over: what takes the place of the red notice, without a sound of alarm."""
         args = {
             "title": self._title(alert)[:80],
-            "message": self._advice(alert),
-            "priority": "critical",
-            "tag": "lumio_hazard",
+            "message": over or self._advice(alert),
+            "priority": "normal" if over else "critical",
+            "tag": "lumio_help" if alert.kind == HELP else "lumio_hazard",
         }
-        for entry in self._entries():
-            if self._panel(entry) == "old" and CAP_NOTIFY in panel_caps(entry):
-                self._hass.async_create_task(
-                    self._notify_panel(entry, args), eager_start=True
-                )
+        return [
+            self._hass.async_create_task(
+                self._notify_panel(entry, args), eager_start=True
+            )
+            for entry in entries
+        ]
 
     async def _notify_panel(
         self, entry: LumioConfigEntry, args: dict[str, Any]
-    ) -> None:
+    ) -> bool:
         try:
             await async_send_notification(entry, args)
         except HomeAssistantError as err:
             _LOGGER.warning("Could not tell %s about a hazard: %s", entry.title, err)
+            return False
+        return True
 
     # ---- who listens ----
 
-    def _seen_by(self, user: User) -> dict[str, Any]:
+    def _seen_by(self, user: User, sensors: bool) -> dict[str, Any]:
+        """mine: this account calls for help, so it is not told of it but by whom."""
         may = user.permissions.check_entity
         return {
             "alerts": [
@@ -540,19 +697,21 @@ class Hazards:
                         "known_by",
                     )
                 }
+                | ({"mine": True} if alert.caller == user.id else {})
                 for alert in self._alerts
-                if alert.entity_id is None or may(alert.entity_id, POLICY_READ)
+                if (sensors or alert.kind == HELP)
+                and (alert.entity_id is None or may(alert.entity_id, POLICY_READ))
             ]
         }
 
     @callback
     def _send(self) -> None:
-        for (connection, msg_id), user in list(self._ears.items()):
-            connection.send_event(msg_id, self._seen_by(user))
+        for (connection, msg_id), ear in list(self._ears.items()):
+            connection.send_event(msg_id, self._seen_by(*ear))
 
     @callback
-    def listen(self, connection: ActiveConnection, msg_id: int) -> None:
-        self._ears[connection, msg_id] = connection.user
+    def listen(self, connection: ActiveConnection, msg_id: int, sensors: bool) -> None:
+        self._ears[connection, msg_id] = ear = (connection.user, sensors)
 
         @callback
         def gone() -> None:
@@ -560,7 +719,7 @@ class Hazards:
 
         connection.subscriptions[msg_id] = gone
         connection.send_result(msg_id)
-        connection.send_event(msg_id, self._seen_by(connection.user))
+        connection.send_event(msg_id, self._seen_by(*ear))
 
     # ---- what the owner chooses ----
 
@@ -601,6 +760,8 @@ class Hazards:
         for entry_id, chosen in change.get("phones", {}).items():
             (self._silent.discard if chosen else self._silent.add)(entry_id)
         for alert in list(self._alerts):
+            if alert.kind == HELP:
+                continue
             state = self._hass.states.get(alert.entity_id) if alert.entity_id else None
             if not self.on or (state and not self.watched(state)):
                 if alert.told and alert.known_at is None:
@@ -625,13 +786,18 @@ def _is_binary(data: EventStateChangedData) -> bool:
     return data["entity_id"].startswith("binary_sensor.")
 
 
-@websocket_command({vol.Required("type"): f"{DOMAIN}/hazard/subscribe"})
+@websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/hazard/subscribe",
+        vol.Optional("sensors", default=True): bool,
+    }
+)
 @callback
 def _ws_subscribe(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """All alerts now and after every change."""
-    hass.data[_DATA].listen(connection, msg["id"])
+    """All alerts now and after every change; sensors false: only calls for help."""
+    hass.data[_DATA].listen(connection, msg["id"], msg["sensors"])
 
 
 @websocket_command(
@@ -688,10 +854,46 @@ def _ws_test(
     connection.send_result(msg["id"], {"started": hass.data[_DATA].test()})
 
 
+@websocket_command({vol.Required("type"): f"{DOMAIN}/help/reach"})
+@callback
+def _ws_reach(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    connection.send_result(msg["id"], hass.data[_DATA].reach(connection.user))
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/help/call"})
+@async_response
+async def _ws_call_help(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Every account may: whoever stands at the panel needs somebody."""
+    told = await hass.data[_DATA].call_help(connection.user)
+    connection.send_result(msg["id"], told)
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/help/cancel"})
+@callback
+def _ws_cancel_help(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    hass.data[_DATA].cancel_help(connection.user)
+    connection.send_result(msg["id"])
+
+
 async def async_setup(hass: HomeAssistant) -> None:
     """Listen from the start, once for the whole house."""
     hazards = hass.data[_DATA] = Hazards(hass)
     await hazards.async_load()
     hazards.async_start()
-    for command in (_ws_subscribe, _ws_ack, _ws_config, _ws_configure, _ws_test):
+    for command in (
+        _ws_subscribe,
+        _ws_ack,
+        _ws_config,
+        _ws_configure,
+        _ws_test,
+        _ws_reach,
+        _ws_call_help,
+        _ws_cancel_help,
+    ):
         websocket_api.async_register_command(hass, command)

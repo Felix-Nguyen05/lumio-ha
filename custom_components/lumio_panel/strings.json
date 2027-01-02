@@ -189,15 +189,19 @@
           "wake_word_id": "Wake phrase",
           "follow_up": "Continuous conversation",
           "reader": "Voice of the assistant",
+          "live": "Live conversation",
+          "live_voice": "Conversation voice",
           "name": "Assistant name",
           "language": "Language"
         },
         "data_description": {
           "api_key": "Checked with Google when you submit. If the key already has a Google Gemini entry of yours, Lumio uses the conversation agent there as it is and changes nothing in it.",
           "wake_word": "The panel keeps its microphone open and sends the sound to this Home Assistant, which only listens for the phrase. Nothing goes to Google before the phrase is heard.",
-          "wake_word_id": "Ready to use, nothing to train.",
+          "wake_word_id": "Pick a ready-made phrase. With the Alkove engine you can also type one of your own, such as \"Xin chào Lumio\".",
           "follow_up": "After an answer the panel listens again, so you can ask the next thing without the phrase.",
           "reader": "**Automatic** takes the fastest voice there is. Voices that run in your home answer soonest; Gemini voices sound more human, and each answer takes a few seconds longer. To listen first, open the page of this panel in the Lumio dashboard: **Sound › Speech and assistant**.",
+          "live": "Talk back and forth with Gemini, with answers almost at once. **Charged to your Google key**: an estimated 0.02 to 0.04 USD for a short talk, at the price Google published on 2 January 2027. The whole home gets 30 minutes a day at most, each conversation 5 minutes. Speech is sent to Google. Turn this on only if everyone who uses this screen is 18 or over.",
+          "live_voice": "For live conversation. **Like the assistant** takes the same voice as the **Assistant voice** above, or the nearest one Google has. To hear one first, open on the screen: **Settings › Sound › Voice assistant › Conversation voice**.",
           "name": "What the panel calls the assistant, 1–40 characters. Example: Lumio.",
           "language": "The language used for listening and speaking."
         },
@@ -416,7 +420,9 @@
       "energy_voltage_unit": "{entity} does not measure voltage. Pick a sensor in V or mV.",
       "energy_current_unit": "{entity} does not measure current. Pick a sensor in A or mA.",
       "energy_too_many": "Pick at most {max} sensors in this field.",
-      "energy_nothing": "Pick at least one sensor, or go back to the Energy dashboard."
+      "energy_nothing": "Pick at least one sensor, or go back to the Energy dashboard.",
+      "wake_short": "A phrase of your own needs two words or more, such as \"Xin chào Lumio\". Short ones wake the assistant by mistake.",
+      "wake_typed": "The wake word engine in Home Assistant only hears the phrases of the list. To type one of your own, add the Alkove engine first."
     },
     "abort": {
       "set_wifi_complete": "Network change confirmed on the panel.",
@@ -602,6 +608,19 @@
       "voltage": {
         "name": "Device · Supply voltage"
       },
+      "battery_level": {
+        "name": "Device · Battery level"
+      },
+      "battery_state": {
+        "name": "Device · Battery status",
+        "state": {
+          "charging": "Charging",
+          "full": "Full",
+          "not_charging": "Plugged in, not charging",
+          "discharging": "On battery",
+          "missing": "No battery found"
+        }
+      },
       "inverter_status": {
         "name": "Inverter · Status",
         "state": {
@@ -746,6 +765,9 @@
       }
     },
     "binary_sensor": {
+      "battery_charging": {
+        "name": "Device · Battery charging"
+      },
       "overheated": {
         "name": "Device · Temperature"
       },
@@ -856,6 +878,23 @@
           "off": "Off",
           "motion": "Motion only",
           "stream": "Share with Home Assistant"
+        }
+      },
+      "camera_light": {
+        "name": "Camera · Brightness",
+        "state": {
+          "auto": "Auto",
+          "manual": "Manual"
+        }
+      },
+      "camera_light_level": {
+        "name": "Camera · Manual level",
+        "state": {
+          "darkest": "Darkest",
+          "darker": "Darker",
+          "normal": "Normal",
+          "brighter": "Brighter",
+          "brightest": "Brightest"
         }
       },
       "screensaver_preset": {
@@ -987,6 +1026,9 @@
       },
       "allow_edit": {
         "name": "Home screen · Allow editing on the panel"
+      },
+      "live": {
+        "name": "Sound · Live conversation"
       }
     },
     "event": {
@@ -1050,25 +1092,25 @@
       "message": "The panel went back to the previous version. It will not reinstall the removed one by itself."
     },
     "needs_cable": {
-      "message": "This version needs a newer Lumio ROM on the panel. Flash it by cable once with Lumio Flasher. The panel still works normally on its current version."
+      "message": "This version needs a newer Lumio ROM on the panel. Flash it by cable once with LumioFlasher. The panel still works normally on its current version."
     },
     "rom_blocked": {
       "message": "The panel left this version to go back to the previous one, so it will not install it again. Newer versions can still be installed."
     },
     "rom_recovery_e1": {
-      "message": "The last update could not be installed (code E1). The panel still uses the previous version. Try again later; if it still fails, use Lumio Flasher."
+      "message": "The last update could not be installed (code E1). The panel still uses the previous version. Try again later; if it still fails, use LumioFlasher."
     },
     "rom_recovery_e2": {
-      "message": "The last update could not be installed, and the panel had trouble restoring the previous version (code E2). If it does not run well, use Lumio Flasher."
+      "message": "The last update could not be installed, and the panel had trouble restoring the previous version (code E2). If it does not run well, use LumioFlasher."
     },
     "rom_recovery_e3": {
-      "message": "The previous version could not be restored (code E3). The panel still uses the current version. If it does not run well, use Lumio Flasher."
+      "message": "The previous version could not be restored (code E3). The panel still uses the current version. If it does not run well, use LumioFlasher."
     },
     "rom_recovery_e4": {
-      "message": "The last update was left unfinished because the storage could not be read (code E4). If the panel does not run well, use Lumio Flasher."
+      "message": "The last update was left unfinished because the storage could not be read (code E4). If the panel does not run well, use LumioFlasher."
     },
     "rom_recovery_e5": {
-      "message": "This panel cannot update its ROM over the network yet (code E5). Flash it once over a cable with Lumio Flasher, then update as usual."
+      "message": "This panel cannot update its ROM over the network yet (code E5). Flash it once over a cable with LumioFlasher, then update as usual."
     },
     "clock_not_set": {
       "message": "The panel does not have the correct time yet, usually after a power cut, so the ROM was not updated. Nothing is broken. Connect it to the internet or Home Assistant to get the time; it will try again the next night."
@@ -1080,7 +1122,7 @@
       "message": "No ROM update over the network has been released for this panel yet. The panel keeps working as usual."
     },
     "rom_version_unknown": {
-      "message": "The panel refused the ROM update because it cannot read or compare the ROM version (for example a stock ROM). Flash Lumio with Lumio Flasher instead."
+      "message": "The panel refused the ROM update because it cannot read or compare the ROM version (for example a stock ROM). Flash Lumio with LumioFlasher instead."
     },
     "update_not_started": {
       "message": "The panel did not start the update: it was busy, or it already has this version. Try again in a minute."
@@ -1099,6 +1141,18 @@
     },
     "unsupported": {
       "message": "This panel does not support the action."
+    },
+    "restart_unsupported": {
+      "message": "This panel cannot be restarted from Home Assistant yet. Update the panel to Lumio 1.2.2."
+    },
+    "restart_just_started": {
+      "message": "This panel has only just started. Wait 5 minutes and try again, or restart it in Settings on the panel."
+    },
+    "restart_updating": {
+      "message": "This panel is installing an update, and a restart now could break it. Try again when the update is done."
+    },
+    "restart_alarm": {
+      "message": "An alarm or a call for help is going on at this panel. Restart it when that is over."
     },
     "screenshot_busy": {
       "message": "This panel is being set up or is still taking another picture. Try again in a moment."
@@ -1303,6 +1357,15 @@
     },
     "tuya_lost": {
       "message": "The saved Tuya devices are gone. Open the Tuya entry and choose Reconfigure to scan again."
+    },
+    "live_first_time": {
+      "message": "Live conversation is not on yet. The first time, turn it on from the Lumio screen in Settings › Sound › Voice assistant, or from the page of this screen in Home Assistant, under Sound. Three things to know before use are shown there. After that this switch works too."
+    },
+    "voice_wake_short": {
+      "message": "A phrase of your own needs two words or more, such as \"Xin chào Lumio\". Short ones wake the assistant by mistake."
+    },
+    "voice_wake_typed": {
+      "message": "The wake word engine in Home Assistant only hears the phrases of the list. To type one of your own, add the Alkove engine first."
     }
   },
   "services": {
@@ -1427,7 +1490,7 @@
     },
     "reboot": {
       "name": "Reboot panel",
-      "description": "Restart the selected panel device.",
+      "description": "Restart the whole panel; it is back in about a minute. Refused in the first 5 minutes after a start, while an update is being installed and during an alarm, so an automation cannot keep a panel restarting. Needs Lumio 1.2.2 on the panel.",
       "fields": {
         "device_id": {
           "name": "Panel"
@@ -1535,6 +1598,10 @@
         "reader": {
           "name": "Voice of the assistant",
           "description": "`auto` for the fastest voice, or the id of a voice as `lumio_panel/voice_readers` lists it, for example tts.google_ai_tts|kore. Replaces tts_mode and tts_voice."
+        },
+        "live": {
+          "name": "Live conversation",
+          "description": "Gemini Live. `on` turns it on or off; it is off at first. `voice` is the name of a Gemini voice such as Kore or Puck, or `null` for the choice of Lumio. When on, speech goes straight to Google during a conversation and the Gemini key is charged by time."
         },
         "tts_voice": {
           "name": "Gemini voice",
@@ -1652,6 +1719,20 @@
         "cards": {
           "name": "Single cards",
           "description": "For one card, by its entity ID. Empty gives it back to its kind."
+        }
+      }
+    },
+    "set_card_look": {
+      "name": "Customize cards",
+      "description": "Change single cards of a panel: their names and colors, which controls they have, and what they leave out. Only what is named here changes. A card that warns still shows everything.",
+      "fields": {
+        "device_id": {
+          "name": "Panel",
+          "description": "Lumio panel to change."
+        },
+        "cards": {
+          "name": "Cards",
+          "description": "By entity ID, each with what changes: name, color, picture, decimals, number, rows, hide. Empty gives a card, or one of these, back to Lumio."
         }
       }
     },
@@ -2095,6 +2176,10 @@
     "github_token_rejected": {
       "title": "GitHub rejected the Lumio firmware token",
       "description": "Lumio could not read the private firmware repository because GitHub rejected the access token (expired or revoked). Create a new read-only token, then open the Lumio Panel integration, select **Configure › Firmware source** and paste it. Updates from the public mirror keep working meanwhile."
+    },
+    "live_quota": {
+      "title": "Gemini Live has run out of requests",
+      "description": "Google says that the Gemini key has no live conversations left. For the next hour the panels use the normal Lumio assistant, and commands for the home still work. If this happens often, look at the limits of the key in Google AI Studio, or turn live conversation off in the settings of the assistant. This notice goes away once a conversation works again."
     },
     "local_voice_suggested": {
       "title": "Set up speech for Lumio",

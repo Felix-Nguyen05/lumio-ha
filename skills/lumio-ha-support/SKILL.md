@@ -96,6 +96,8 @@ Lần đầu cài, Home Assistant đòi chủ nhà bấm nhận cảnh báo củ
 
 Khách muốn đổi số hiện trên thẻ Điện mặt trời (% pin, điện áp, dòng xả, số nào to nhất): `solar --status` xem số nào đã có cảm biến, hỏi khách số nào quan trọng nhất, rồi `solar --parts soc,volt,amp` mở phác thảo có nút Đồng ý. `wait solar`. Muốn hình ngôi nhà giống nhà họ: `solar --parts house,home,grid,soc`, khách chọn kiểu nhà và chi tiết trên trang. Khách thích tự kéo thả thì đưa liên kết `edit_in_home_assistant` trong `solar --status`. Gợi ý theo nhà và chọn cảm biến: `references/chinh-the-dien-mat-troi.md`.
 
+Khách muốn đổi **một thẻ khác** (bớt nút, đổi hình công tắc, đặt tên ngắn, đổi màu, số lẻ): `tile --status` xem thẻ nhận gì, rồi `tile --tile "tên thiết bị"`, thêm `--set name=… picture=…` theo ý khách. Hình do chính màn vẽ, khách bấm Đồng ý mới đổi. `wait tile`. Cần ứng dụng 1.2.2. Chi tiết: `references/chinh-tung-the.md`.
+
 ### 6. Phòng, tên và giao diện
 
 Nhiều thiết bị chưa có phòng, hoặc tên kiểu `TS0001`: làm trước. `rooms --status`, hỏi khách món nào khó hiểu, rồi `rooms` (hoặc `rooms --plan <tệp>`) mở sơ đồ các phòng có nút Đồng ý. `wait rooms`. Chi tiết: `references/phong-ten-thiet-bi.md`.
@@ -158,18 +160,20 @@ Sau đó hỏi hai câu:
 | Xem trang ngay trong khung chat, trình duyệt của AI, Codex, Antigravity | `references/noi-hien-trang.md` |
 | Thẻ năng lượng, mặt trời, biến tần, pin lưu trữ | `references/the-nang-luong.md` |
 | Sắp ô số, ngôi nhà trên thẻ Điện mặt trời, điện áp và dòng của pin, ô "Chưa có cảm biến" | `references/chinh-the-dien-mat-troi.md` |
+| Chỉnh một thẻ: hàng nút, hình, tên, màu, số lẻ, nút Tùy chỉnh | `references/chinh-tung-the.md` |
 | Tiền điện, bậc thang EVN | `references/tien-dien-evn.md` |
 | Trợ lý, Okay Nabu, giọng đọc, hẹn giờ | `references/tro-ly-giong-noi.md` |
+| Trò chuyện trực tiếp, Gemini Live, tốn bao nhiêu tiền | `references/tro-chuyen-truc-tiep.md` |
 | Màn chờ, đồng hồ, ảnh gia đình | `references/man-cho.md` |
 | Thông báo lên màn, báo cả nhà, nhắn chữ, gọi giữa các màn, loa Bluetooth, báo khói, gas, nước | `references/thong-bao-nhan-goi.md` |
-| Camera, chuông cửa | `references/camera.md` |
+| Camera, chuông cửa; camera của màn, màn không tự sáng khi có người | `references/camera.md` |
 | Tự động hóa, bản mẫu | `references/tu-dong-hoa.md` |
 | Thiết bị Tuya, Smart Life | `references/thiet-bi-tuya.md` |
 | MQTT, Zigbee2MQTT | `references/mqtt.md` |
 | Sao lưu, đổi màn, đổi Home Assistant | `references/sao-luu-doi-may.md` |
-| Cập nhật ROM và ứng dụng của màn | `references/cap-nhat-rom.md` |
+| Cập nhật ROM và ứng dụng của màn, chương trình Beta | `references/cap-nhat-rom.md` |
 | Nạp máy bằng cáp, LumioFlasher | `references/nap-may-flasher.md` |
-| Cắm màn vào máy tính, ADB, màn không vào mạng, chép ảnh, gõ hộ | `references/cam-cap-may-tinh.md` |
+| Cắm màn vào máy tính, ADB, ADB qua Wi-Fi, màn không vào mạng, chép ảnh, gõ hộ | `references/cam-cap-may-tinh.md` |
 | Loa, micro, camera, cảm ứng có hỏng không; chụp màn hình | `references/kiem-tra-may.md` |
 | Nguồn điện, pin, không lên nguồn | `references/nguon-dien.md` |
 | Khóa màn, mã PIN, bảo trì | `references/khoa-pin-bao-tri.md` |
@@ -234,7 +238,7 @@ Khách hỏi "skill có bản mới không": `update`.
 
 ## Việc chạy lâu
 
-`connect`, `review`, `fix`, `energy`, `solar`, `design`, `rooms`, `panel`, `cable`, `report` chạy nền và trả lời ngay. Theo dõi bằng `wait <login|review|fix|energy|solar|design|rooms|panel|cable|report> --seconds 60`; `state` là `waiting` hoặc `running` thì gọi lại. Khách đang xem trang thì cứ chờ, đừng mở trang lần hai. Trang sống 45 phút: khách đi vắng thì kết thúc lượt bằng liên kết và câu "bấm xong nhắn tôi", lượt sau `wait` tiếp. `wait` báo `failed`, "đã dừng giữa chừng" ngay sau khi mở trang nghĩa là môi trường này giết tiến trình nền: chạy lại lệnh đó kèm `--stay`.
+`connect`, `review`, `fix`, `energy`, `solar`, `tile`, `design`, `rooms`, `panel`, `cable`, `report` chạy nền và trả lời ngay. Theo dõi bằng `wait <login|review|fix|energy|solar|tile|design|rooms|panel|cable|report> --seconds 60`; `state` là `waiting` hoặc `running` thì gọi lại. Khách đang xem trang thì cứ chờ, đừng mở trang lần hai. Trang sống 45 phút: khách đi vắng thì kết thúc lượt bằng liên kết và câu "bấm xong nhắn tôi", lượt sau `wait` tiếp. `wait` báo `failed`, "đã dừng giữa chừng" ngay sau khi mở trang nghĩa là môi trường này giết tiến trình nền: chạy lại lệnh đó kèm `--stay`.
 
 | Gặp | Làm |
 |---|---|

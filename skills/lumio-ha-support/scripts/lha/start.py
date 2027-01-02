@@ -36,7 +36,7 @@ def keep(h, report: dict, parts: set, whole: bool) -> None:
     rows = [{k: i[k] for k in ("id", "part", "severity", "title")} | {"auto": i["fix"]["kind"] == "auto"} for i in report["items"]]
     if whole:
         sources = {s["type"] for s in (h.ha.try_ask("energy/get_prefs") or {}).get("energy_sources", [])}
-        old = {"url": h.ha.url, "at": report["at"], "home": report["home"], "rooms": report["counts"]["rooms"], "panels": sum(e["domain"] == "lumio_panel" for e in h.entries.values()), "solar": "solar" in sources}
+        old = {"url": h.ha.url, "at": report["at"], "home": report["home"], "rooms": report["counts"]["rooms"], "panels": sum(e["domain"] == "lumio_panel" for e in h.entries.values()), "solar": "solar" in sources, "tiles": any("card_look" in s["attributes"] for s in h.states.values())}
     else:
         rows += [i for i in old["items"] if i["part"] not in parts]
     rows.sort(key=lambda i: ("critical", "warning", "info").index(i["severity"]))
@@ -107,6 +107,8 @@ def _ideas(scan: dict) -> list:
     nicer = []
     if scan["panels"] and scan["solar"]:
         nicer.append(("solar", t("Sắp thẻ Điện mặt trời trên màn", "Arrange the Solar tile on the panel"), "solar --status, solar"))
+    if scan.get("tiles"):
+        nicer.append(("tile", t("Chỉnh từng thẻ trên màn: hàng nút, hình, tên, màu", "Change single tiles: controls, picture, name, colour"), "tile --status, tile --tile <name>"))
     if scan["rooms"]:
         nicer.append(("design", t("Vẽ giao diện cho từng phòng", "Sketch a dashboard for every room"), "design --look, design"))
     if scan["panels"]:

@@ -99,6 +99,8 @@ _STARS = {
     "sadaltager": (False, "am hiểu", "knowledgeable"),
     "sulafat": (True, "ấm áp", "warm"),
 }
+STAR, _HE = "Kore", "Charon"  # for Gemini Live, when nothing tells more
+SAME = ("Theo giọng trợ lý ({name})", "Like the assistant ({name})")
 _GENDERS = {"female": ("Nữ", "Woman"), "male": ("Nam", "Man")}
 _QUALITY = {
     "high": ("chất lượng cao", "high quality"),
@@ -185,6 +187,24 @@ def _reader(engine: str, platform: str, tag: str, voice: str, name: str) -> Read
             plain = known[1].replace("_", " ")
             name, about = plain[:1].upper() + plain[1:], _QUALITY[last]
     return Reader(engine, tag, voice, name, gender, about)
+
+
+def stars(words: int) -> list[dict[str, Any]]:
+    """The voices Google names for Gemini Live. words: 0 Vietnamese, 1 English."""
+    found = []
+    for name in _STARS:
+        reader = _reader("", _GEMINI, "", name.capitalize(), name.capitalize())
+        found.append({**reader.shown(words), "id": reader.voice})
+    return found
+
+
+def nearest(reader: Reader | None) -> str:
+    """The voice of Gemini Live for somebody who picked this one to read answers: the
+    same where Google has it in both, else a woman for a woman and a man for a man."""
+    last = re.split(r"[-\s]", (reader and reader.voice) or "")[-1].lower()
+    if last in _STARS:
+        return last.capitalize()
+    return _HE if reader and reader.gender == "male" else STAR
 
 
 def _instance(hass: HomeAssistant, engine: str) -> Any:

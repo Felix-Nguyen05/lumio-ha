@@ -61,6 +61,8 @@ VOICE_ERRORS: dict[str | None, str] = {
     "voice_gemini_read_only": "gemini_read_only",
     "voice_gemini_no_agent": "gemini_no_agent",
     "invalid_args": "invalid_settings",
+    "voice_wake_short": "wake_short",
+    "voice_wake_typed": "wake_typed",
 }
 # Said by the user (31/12/2026). openWakeWord hears this one too when it does not know
 # the id it is asked for.
@@ -427,7 +429,11 @@ class SetupSteps(OptionsFlowWithReload):
         if not wake["enabled"]:
             lines.append(("wake_off", {}))
         elif wake["entity"] and voice.wake_engine(self.hass):
-            words = dict(await voice.async_wake_words(self.hass))
+            words = dict(
+                await voice.async_wake_words(
+                    self.hass, self.config_entry.data.get(voice.VOICE, {})
+                )
+            )
             phrase = words.get(wake["id"]) or "Okay Nabu"
             lines.append(("wake", {"phrase": phrase}))
         else:

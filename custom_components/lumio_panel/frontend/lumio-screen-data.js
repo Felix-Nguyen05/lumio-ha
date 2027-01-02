@@ -3,7 +3,7 @@
 // What is on the page of one panel and where, as data: six groups with the names and the order of Settings on the panel (1.2.0),
 // each with pages, cards and rows. No DOM. lumio-screen.js draws it, lumio-screen-text.js has the words ("t_" + page, card, row).
 // `c` is what a row may look at: {panel, states, admin, alone, heats, voices, is(key, ...values), has(action)}.
-import {tapCall} from "./lumio-card-tap.js?v=1";
+import {tapCall} from "./lumio-card-tap.js?v=2";
 import {WEAK, levelOf} from "./lumio-panels-data.js?v=6";
 
 export const known = state => !!state && !["unknown", "unavailable"].includes(state.state);
@@ -13,14 +13,17 @@ export const COLORS = {red: "#FF5A5F", coral: "#FF7A66", copper: "#D9935F", oran
   teal: "#3DD6A8", sky: "#4CC9E8", blue: "#6EBDFF", indigo: "#8C9CFF", violet: "#8777F9", orchid: "#D77BEA", rose: "#FF6FA3", silver: "#D6DAE0"};
 export const DELAYS = [30, 60, 120, 300, 600, 1800];  // seconds; the panel takes steps of 15 up to an hour
 export const UNLOCKS = [5, 10, 30, 60];  // minutes
+export const LOW = 15;  // %, PanelBattery.LOW_PERCENT
 const PHOTO = c => c.is("wallpaper", "image", "album");
 
 const row = kind => (key, more = {}) => ({kind, key, ...more});
-const toggle = row("switch"), range = row("range"), pics = row("pics"), fact = row("fact"), act = row("act"), embed = row("embed");
+const toggle = row("switch"), range = row("range"), pics = row("pics"), chips = row("chips"), fact = row("fact"), act = row("act"), embed = row("embed");
 const admin = {admin: true};
 // C-053: the kinds of card we have words for, each there when the panel has it.
 const TAPS = ["switch", "light", "cover", "climate", "media", "watch", "sensor", "info", "other"];
 export const tapOf = panel => panel.states.layout_style?.attributes?.card_tap;
+/** C-075: an app before 1.2.2 cannot restart the panel. Of a panel that is away nobody can tell. */
+export const cannotRestart = panel => panel.online && panel.states.reboot?.state === "unavailable";
 const tapKind = (key, panel) => key.startsWith("tap_") ? tapOf(panel)?.groups.find(({id}) => "tap_" + id === key) : undefined;
 const press = (key, more) => act(key, {entity: key, danger: true, admin: true, ...more});
 
@@ -54,11 +57,13 @@ export const GROUPS = [
       {id: "screensaver_clock", when: c => !c.admin, rows: [pics("screensaver_clock", {bare: true})]},
       {id: "screensaver", plain: true, rows: [embed("screensaver", {entity: "screensaver_preset", admin: true})]}]},
     {id: "sense", cards: [
-      {id: "camera_mode", rows: [pics("camera_mode", {bare: true}), range("camera_fps", {when: c => c.is("camera_mode", "stream")}), toggle("camera", {when: c => !c.states.camera_mode})]},
+      {id: "camera_mode", rows: [pics("camera_mode", {bare: true}), chips("camera_light", {when: c => !c.is("camera_mode", "off")}),
+        chips("camera_light_level", {when: c => !c.is("camera_mode", "off") && c.is("camera_light", "manual")}), range("camera_fps", {when: c => c.is("camera_mode", "stream")}), toggle("camera", {when: c => !c.states.camera_mode})]},
       {id: "sees", when: c => !c.is("camera_mode", "off"), rows: [fact("motion"), act("picture", {entity: "picture", button: "picture_go", when: c => c.is("camera_mode", "stream")})]}]}]},
   {id: "sound", icon: "dev_speaker_on", pages: [
     {id: "volume", cards: [{id: "speaker", rows: [range("volume", {unit: "%"}), toggle("sfx")]}]},
     {id: "voice", cards: [
+      {id: "live", rows: [{kind: "live", key: "live", own: true, admin: true, bare: true, when: c => !!c.states.live}]},
       {id: "reader", rows: [{kind: "reader", key: "reader", own: true, admin: true, bare: true, when: c => c.voices}]},
       {id: "speak", rows: [{kind: "speak", key: "speak", own: true, admin: true, bare: true, when: c => c.has("speak") || !!c.states.speaker}]},
       {id: "voice", rows: [act("voice_open", {own: true, admin: true, always: true, button: "open"})]}]}]},
@@ -87,6 +92,7 @@ export const GROUPS = [
       {id: "screenshot", rows: [{kind: "shot", key: "screenshot", admin: true, bare: true}]}]},
     {id: "power", cards: [
       {id: "electric", rows: [fact("power_mode"), fact("voltage")]},
+      {id: "battery", rows: [fact("battery_level"), fact("battery_state")]},
       {id: "heat", rows: [fact("overheated"), {kind: "heat", key: "heat", own: true, bare: true, when: c => c.heats.length > 0}]}]}]},
 ];
 
@@ -132,7 +138,11 @@ export function search(groups, query, s, most = 8) {
 export function health(c) {
   const {states, panel} = c, signal = known(states.wifi_signal) ? Number(states.wifi_signal.state) : null, items = [];
   if (states.wifi_ssid) items.push({id: "h_wifi", icon: "sys_network", say: signal === null ? "linked" : signal < WEAK ? "weak_wifi" : "good_wifi", level: signal !== null && signal < WEAK ? "warn" : "good", to: ["link", "link"]});
-  if (known(states.power_mode)) items.push({id: "h_power", icon: "sys_power", say: "wall", level: "good", to: ["machine", "power"]});
+  // C-074: there while the panel itself shows its battery.
+  if (known(states.battery_level) && known(states.battery_state)) {
+    const at = Number(states.battery_level.state), {state} = states.battery_state, alone = state === "discharging";
+    items.push({id: "h_battery", mark: [at, state === "charging"], say: "battery_" + state, args: [at], level: alone && at <= LOW ? "warn" : alone ? "note" : "good", to: ["machine", "power"]});
+  } else if (known(states.power_mode)) items.push({id: "h_power", icon: "sys_power", say: "wall", level: "good", to: ["machine", "power"]});
   if (states.overheated) items.push({id: "h_heat", icon: "sensor_temperature", say: states.overheated.state === "on" ? "too_hot" : known(states.overheated) ? "fine" : "unknown", level: states.overheated.state === "on" ? "warn" : "good", to: ["machine", "power"]});
   if (c.admin) {
     const all = ["addon", "core", "app", "rom"].map(key => states[key]).filter(Boolean), waiting = all.filter(({state}) => state === "on").length;

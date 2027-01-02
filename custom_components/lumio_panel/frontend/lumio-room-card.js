@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Felix Nguyễn (Nguyễn Tiến Thành)
 // Lumio room card v4: PLAN-033 tiles (1×1, 2×1, 2×2, 4×2) in the panel's own layout (C-001 pages).
 import {DOMAINS, ON_DOMAINS, backCalls, groupByArea, isRunning, offCalls, pickCards, roomReading, dimOpacity, layoutFor, ofPanel, panelLayout, panelSelects, parseWidget} from "./lumio-room-core.js?v=14";
-import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=20";
+import {renderTile, tapAction, kindOf, esc, svg, indoorLine} from "./lumio-room-tiles.js?v=21";
 import {RoomSnapshot} from "./lumio-room-camera.js?v=4";
+import "./lumio-font.js?v=1";
 
 const words = {
   spaces: ["Không gian", "Spaces"], areas: ["Khu vực", "Areas"],
@@ -18,13 +19,13 @@ const words = {
   failed_hint: ["Tải lại trang. Nếu vẫn lỗi, gửi mã này kèm phản hồi.", "Reload the page. If it keeps happening, send this code with your feedback."],
   onCount: ["{0} thiết bị đang bật", "{0} on"], noneOn: ["Đang tắt hết", "Everything is off"], allOff: ["Tắt tất cả", "All off"],
   offDone: ["Đã tắt {0} thiết bị", "Turned off {0}"], back: ["Bật lại", "Turn back on"],
-  synced: ["Theo bố cục panel · rev {0}", "Panel layout · rev {0}"],
+  synced: ["Theo bố cục của màn · rev {0}", "Panel layout · rev {0}"],
   toggle: ["Bật/tắt", "Toggle"], more: ["Chi tiết", "More info"],
   done: ["Đã gửi lệnh", "Command sent"], failed: ["Gửi lệnh thất bại", "Command failed"],
   close: ["Đóng", "Close"], unknown: ["Chưa có dữ liệu", "Unknown"],
-  tabs: ["Chọn phòng bằng tab", "Select a room using tabs"], panel: ["Panel Lumio (bố cục)", "Lumio panel (layout)"],
-  anyPanel: ["Panel đầu tiên", "First panel"], layout: ["Bố cục thẻ", "Tile layout"],
-  layout_panel: ["Theo panel", "Follow the panel"], layout_auto: ["Tự động", "Automatic"],
+  tabs: ["Chọn phòng bằng tab", "Select a room using tabs"], panel: ["Màn Lumio (bố cục)", "Lumio panel (layout)"],
+  anyPanel: ["Màn đầu tiên", "First panel"], layout: ["Bố cục thẻ", "Tile layout"],
+  layout_panel: ["Theo màn", "Follow the panel"], layout_auto: ["Tự động", "Automatic"],
   backdrop: ["Nền (auto, none, hoặc đường dẫn cục bộ)", "Backdrop (auto, none, or local path)"],
   domains: ["Miền hiển thị, theo thứ tự (cách bằng dấu phẩy)", "Domains in display order (comma-separated)"],
   glass: ["Hiệu ứng kính mờ", "Glass effect"], low_power: ["Chế độ máy yếu", "Low power"],
@@ -33,7 +34,7 @@ const words = {
 const lang = hass => (hass?.locale?.language || hass?.language || "en").startsWith("vi") ? 0 : 1;
 const fill = (text, ...args) => text.replace(/\{(\d)\}/g, (_, i) => args[i] ?? "");
 const domainOf = id => id.split(".")[0];
-const sheet = new URL("./lumio-room.css?v=17", import.meta.url).href;
+const sheet = new URL("./lumio-room.css?v=18", import.meta.url).href;
 const HOUR = 3600e3;
 const HEX = /^#[0-9A-F]{6}$/;
 

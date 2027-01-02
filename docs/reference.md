@@ -20,11 +20,11 @@ Entity names start with the name of their group, so on the device page of Home A
 | Home screen | Layout, Simple mode, Microphone button, Motion icon, Allow editing on the panel, Layout style, Spacing, First page | Layout style is a diagnostic. The last two are disabled by default: the app stores them but draws nothing by them. |
 | Theme, Wallpaper | Theme, Colour, Hue shift, Lightness; Wallpaper, Blur, Dim | |
 | Screensaver | Screensaver, Scene, Preset, Background, Clock, Starts after, Photo interval | Preset, background and clock only on panels with a customizable screensaver ([Screensaver](#screensaver)). |
-| Screen, Sound, Camera | Rotate 180°; Volume, Touch sounds; Camera, Mode, Frame rate | |
+| Screen, Sound, Camera | Rotate 180°; Volume, Touch sounds; Camera, Mode, Frame rate, Brightness, Manual level (app 1.2.2) | |
 | Update | App, Updater, System, Last check | Stable or beta channel, public mirror or private repository. |
 | Admin | Maintenance mode, Show Settings on the panel, Restart app, Reboot panel, Take a picture of the screen, Revoke panel access; PIN set, PIN reset pending, App lock, Settings shown, Emergency gesture | The last five are diagnostics. |
 | Privacy | Send usage stats, Send crash reports | |
-| Network, Device | Wi-Fi, Wi-Fi signal (disabled by default); Temperature, five detailed temperatures, Power source, Supply voltage, Last boot, Self test, Picture of the screen | Which ones exist depends on what the panel reports. The temperature inside the case comes from the NTC sensor on the battery pads: with a battery fitted it is that of the battery, without a sensor it is missing. |
+| Network, Device | Wi-Fi, Wi-Fi signal (disabled by default); Temperature, five detailed temperatures, Power source, Supply voltage, Battery level, Battery status, Battery charging, Last boot, Self test, Picture of the screen | Which ones exist depends on what the panel reports. The temperature inside the case comes from the NTC sensor on the battery pads: with a battery fitted it is that of the battery, without a sensor it is missing. The three about the battery exist only while "Show the panel battery" is on at the panel (app 1.2.2). |
 
 Besides those entities, the integration has:
 
@@ -118,7 +118,7 @@ All Lumio actions, as listed in **Developer tools → Actions**. Each takes the 
 | `lumio_panel.set_settings_visible` | Show or hide settings | Change settings navigation on the panel. |
 | `lumio_panel.set_kiosk` | Set kiosk mode | Lock the panel or temporarily unlock it. |
 | `lumio_panel.reset_pin` | Request PIN reset | Require a new PIN the next time settings open. |
-| `lumio_panel.reboot` | Reboot panel | Restart the selected panel device. |
+| `lumio_panel.reboot` | Reboot panel | Restart the whole panel; it is back in about a minute. Refused in the first 5 minutes after a start, while an update is being installed and during an alarm. Needs app 1.2.2. |
 | `lumio_panel.set_channel` | Set update channel | Set the update channel of the selected panel until it connects to Home Assistant again. To change it for good, choose the channel in **Configure › Firmware source**. The panel app must support this action. |
 | `lumio_panel.send_notification` | Send notification to panel | Show a notification on the selected panel. |
 | `lumio_panel.backup_config` | Back up panel settings | Save the panel settings to Home Assistant. |
@@ -132,6 +132,7 @@ All Lumio actions, as listed in **Developer tools → Actions**. Each takes the 
 | `lumio_panel.set_simple_mode` | Set simple mode | Turn the panel's simple (guest) screen on or off and choose its 4–6 tiles. |
 | `lumio_panel.set_maintenance` | Set maintenance mode | Lock the panel behind a page that says Under maintenance, with a reason and an expected end, or end that. Warnings and the doorbell still show; the Settings PIN of the panel ends it, too. |
 | `lumio_panel.set_card_tap` | Choose what opens when touched | Choose which cards open their full screen page when touched, by kind or one by one. A card that does not open keeps its own buttons. |
+| `lumio_panel.set_card_look` | Customize cards | Change single cards of a panel: their names and colors, which controls they have, and what they leave out. Only what is named here changes. A card that warns still shows everything. |
 | `lumio_panel.copy_settings` | Copy settings to other panels | Copy the layout, theme colour, screensaver and wallpaper of one panel to up to 8 others. Only a preview unless `dry_run` is `false`. Returns what became of each part. |
 | `lumio_panel.undo_copy` | Undo copied settings | Return one panel to its settings from before the last copy, within 7 days. |
 

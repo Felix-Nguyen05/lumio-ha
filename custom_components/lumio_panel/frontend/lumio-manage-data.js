@@ -14,8 +14,8 @@
 // Humidifiers are the one thing it does not say. Panel 1.0.0 is the first to draw them, so there its version tells.
 import {arranged, needsNoRoom} from "./lumio-home-rule.js?v=6";
 import {CALL, HOUSE, ofPanel, ownTiles, panelSelects, parseWidget, widgetForms, widgetNames, widgetStart} from "./lumio-room-core.js?v=14";
-import {isOn, kindOf} from "./lumio-room-tiles.js?v=20";
-import {CARDS, VIA_WORDS} from "./lumio-manage-text.js?v=6";
+import {isOn, kindOf} from "./lumio-room-tiles.js?v=21";
+import {CARDS, VIA_WORDS} from "./lumio-manage-text.js?v=7";
 
 // Every function that takes `ctx` reads {labels, registry, panel} from it, all optional:
 //   labels    answer of config/label_registry/list; without it the house has no labels, as on the panel

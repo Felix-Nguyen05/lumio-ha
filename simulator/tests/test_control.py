@@ -23,6 +23,8 @@ CAPS = {
     "ha_credentials",
     "ha_home",
     "config",
+    "message",
+    "reboot",
     "sync_templates",
     "speak",
     "set_wifi",

@@ -24,6 +24,7 @@ FRESH = 24 * 3600  # s the agreement to connect counts; every change is asked fo
 FOLDER = "/sdcard/Pictures/Lumio"  # where the panel's own picture chooser looks
 MOST, BIGGEST = 24, 15 * 1024 * 1024  # what the panel takes
 AGAIN = ("wifi", "app", "panel")
+CLOCK_SET = 2020  # an earlier year means that nobody has set the clock yet
 BOARDS = {"J2": "V1s Ver 1", "J3": "V1s Ver 2", "E1": "P1 (4G) Ver 1", "H1": "P1 (4G) Ver 2"}
 
 # ---- how the panel is ----
@@ -61,23 +62,33 @@ def _size(text: str) -> float:
     return float(got[1]) / {"G": 1, "M": 1024, "K": 1048576, "": 1048576}[got[2]] if got else 0.0
 
 
-def _events(text: str, here: str) -> dict:
-    """What went wrong in the last seven days. Both times are the panel's own, its time zone may differ from ours."""
-    now = datetime.fromisoformat(here)
-    out, rows = {"app_crashes": 0, "app_hangs": 0, "system_crashes": 0, "starts_last_day": 0}, text.splitlines()
+def _events(text: str, here: str, up: float) -> dict:
+    """What went wrong in the last seven days. Both times are the panel's own, its time zone may differ from ours.
+
+    A clock that lost its power wakes up in 2010, and Android then moves every older entry to that
+    date as well. Those entries keep their order but not their day, so they are counted apart and
+    never as today's. Seen on a P1 with a battery in it too, so this alone does not tell why."""
+    now, rows, last = datetime.fromisoformat(here), text.splitlines(), None
+    dated = {"app_crashes": 0, "app_hangs": 0, "system_crashes": 0, "starts_last_day": 0}
+    undated = {"app_crashes": 0, "app_hangs": 0, "system_crashes": 0, "starts": 0}
     for at, row in enumerate(rows):
         got = re.match(r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (\w+)", row)
         if not got:
             continue
-        age, kind = (now - datetime.fromisoformat(got[1])).total_seconds(), got[2]
+        when, kind = datetime.fromisoformat(got[1]), got[2]
+        age, known = (now - when).total_seconds(), when.year >= CLOCK_SET
+        out = dated if known else undated
         if kind == "SYSTEM_BOOT":
-            out["starts_last_day"] += 0 <= age < 86400
-        elif 0 <= age < 7 * 86400:
-            if kind.startswith("system_server") or kind == "SYSTEM_TOMBSTONE":
-                out["system_crashes"] += kind != "SYSTEM_TOMBSTONE"
-            elif "vn.lumio" in "".join(rows[at + 1 : at + 2]):
+            last = known
+            out["starts_last_day" if known else "starts"] += not known or 0 <= age < 86400
+        elif not known or 0 <= age < 7 * 86400:
+            if kind.startswith("system_server"):
+                out["system_crashes"] += 1
+            elif kind != "SYSTEM_TOMBSTONE" and "vn.lumio" in "".join(rows[at + 1 : at + 2]):
                 out["app_crashes" if kind.endswith("crash") else "app_hangs"] += 1
-    return out
+    if not last and up < 86400:
+        dated["starts_last_day"] += 1  # the start of this run: how long it runs tells its time
+    return {"last_7_days": dated, "without_date": undated, "clock_reset": last is False and now.year >= CLOCK_SET}
 
 
 def parse(text: str, now: float) -> dict:
@@ -120,7 +131,7 @@ def parse(text: str, now: float) -> dict:
         "internet": _ping(part["internet"]),
         "home_assistant": _ping(part["home"]),
         "locked_to_lumio": "LOCKED" in part["kiosk"],
-        "last_7_days": _events(part["events"], re.search(r"here=(\S+)", part["clock"])[1]),
+        **_events(part["events"], re.search(r"here=(\S+)", part["clock"])[1], seconds[1]),
     }
 
 
@@ -139,7 +150,7 @@ def read(line: adb.Cable) -> dict:
 
 def findings(f: dict) -> list:
     """What is worth doing, the most urgent first: (level, what, what to do, where to read more)"""
-    rows, past = [], f["last_7_days"]
+    rows, past, undated = [], f["last_7_days"], f["without_date"]
 
     def add(level, what, do, page=None):
         rows.append({"severity": level, "title": what, "do": do, **({"read": f"references/{page}"} if page else {})})
@@ -160,7 +171,8 @@ def findings(f: dict) -> list:
     if f["ip"] and f["wifi"] and f["wifi"]["signal_dbm"] < -72:
         add("warning", t(f"Sóng Wi-Fi yếu, {f['wifi']['signal_dbm']} dBm", f"Weak Wi-Fi, {f['wifi']['signal_dbm']} dBm"), t("Từ −65 trở lên mới chắc. Dời router hoặc thêm điểm phát gần màn.", "It should be −65 or better. Move the router or add an access point nearby."), "mang-homelab.md")
     if abs(f["clock_off_s"]) > 120:
-        add("warning", t(f"Giờ của màn lệch {abs(f['clock_off_s']) // 60} phút", f"The panel's clock is off by {abs(f['clock_off_s']) // 60} minutes"), t("Giờ sai làm hỏng kết nối bảo mật và hẹn giờ. Màn tự lấy giờ khi có Internet.", "A wrong clock breaks secure connections and alarms. The panel sets it by itself once it has Internet."))
+        far = abs(f["clock_off_s"]) > 365 * 86400
+        add("warning", t("Màn chưa có giờ đúng", "The panel's clock is not set") if far else t(f"Giờ của màn lệch {abs(f['clock_off_s']) // 60} phút", f"The panel's clock is off by {abs(f['clock_off_s']) // 60} minutes"), t("Giờ sai làm hỏng kết nối bảo mật và hẹn giờ. Màn tự lấy giờ khi có Internet.", "A wrong clock breaks secure connections and alarms. The panel sets it by itself once it has Internet."))
     if f["chip_c"] and f["chip_c"] >= 70:
         add("warning", t(f"Chip nóng {f['chip_c']} °C", f"The chip is at {f['chip_c']} °C"), t("Xem khe thoáng sau lưng, tránh nắng chiếu thẳng, tắt camera và cảnh động ở màn chờ.", "Check the vents at the back, keep it out of direct sun, turn off the camera and moving screensavers."), "nguon-dien.md")
     if f["disk_free_gb"] is not None and f["disk_free_gb"] < 1:
@@ -169,6 +181,18 @@ def findings(f: dict) -> list:
         add("warning", t(f"RAM còn trống {f['memory_free_mb']} MB", f"{f['memory_free_mb']} MB of memory free"), t("Mở lại ứng dụng qua cáp. Hay lặp lại thì làm báo cáo.", "Start the app again over the cable. If it keeps happening, make a report."))
     if past["starts_last_day"] >= 4:
         add("warning", t(f"Màn khởi động {past['starts_last_day']} lần trong 24 giờ", f"The panel started {past['starts_last_day']} times in 24 hours"), t("Nếu không phải bạn tự khởi động lại thì thường do nguồn yếu hoặc dây 5 V sụt áp.", "Unless you restarted it yourself, it is usually a weak power supply or a long thin 5 V cable."), "nguon-dien.md")
+    if f["clock_reset"] and f["up_hours"] < 24:
+        hours, before = round(f["up_hours"]), undated["starts"] - 1
+        ago = t(f"khoảng {hours} giờ trước", f"about {hours} h ago") if hours else t("chưa tới một giờ trước", "less than an hour ago")
+        if f["battery_percent"] is None:
+            what = t(f"Màn đã mất hết điện rồi bật lại, {ago}", f"The panel lost all power and started again {ago}")
+            do = t("Nếu không phải bạn rút điện hay nhà cúp điện thì xem bộ nguồn và dây 5 V.", "Unless you unplugged it or the power was out, look at the power supply and the 5 V cable.")
+        else:  # the cable alone does not explain it, and a power board in the battery's place reports one too
+            what = t(f"Màn báo có pin nhưng đồng hồ vẫn mất nguồn, bật lại {ago}", f"The panel reports a battery, yet its clock lost power; it started again {ago}")
+            do = t("Bạn vừa tháo lắp pin thì bỏ qua dòng này. Không thì có thể pin từng cạn hẳn hoặc lỏng giắc, vì còn pin thì rút cáp hay cúp điện không làm mất giờ. Máy đã thay pin bằng mạch cấp nguồn thì xem bộ nguồn và dây 5 V.", "Ignore this if you just took the battery out and put it back. Otherwise the battery may have been empty or loose: while it holds, a pulled cable or a power cut does not lose the time. If a power board replaces the battery, look at the power supply and the 5 V cable.")
+        add("info", what, do + t(" Nhật ký cũ mất ngày giờ, nên số lần bật trong 24 giờ có thể thiếu.", " Older entries of the log lost their date, so the starts in 24 hours may be too few.") + (t(f" Còn {before} lần bật không rõ ngày.", f" {before} more starts have no date.") if before else ""), "nguon-dien.md")
+    if undated["app_crashes"] + undated["app_hangs"] + undated["system_crashes"]:
+        add("warning", t(f"Không rõ ngày: ứng dụng dừng đột ngột {undated['app_crashes']} lần, treo {undated['app_hangs']} lần, hệ thống lỗi {undated['system_crashes']} lần", f"Date unknown: the app stopped {undated['app_crashes']} times, hung {undated['app_hangs']} times, the system failed {undated['system_crashes']} times"), t("Đồng hồ của màn từng mất nguồn nên nhật ký mất ngày giờ. Cập nhật màn lên bản mới nhất. Vẫn bị thì đóng gói báo cáo gửi đội Lumio.", "The panel's clock lost power, and its log the dates. Update the panel. If it goes on, pack a report for the Lumio team."), "cap-nhat-rom.md")
     if past["app_crashes"] + past["app_hangs"] + past["system_crashes"]:
         add("warning", t(f"7 ngày qua: ứng dụng dừng đột ngột {past['app_crashes']} lần, treo {past['app_hangs']} lần, hệ thống lỗi {past['system_crashes']} lần", f"Last 7 days: the app stopped {past['app_crashes']} times, hung {past['app_hangs']} times, the system failed {past['system_crashes']} times"), t("Cập nhật màn lên bản mới nhất. Vẫn bị thì đóng gói báo cáo gửi đội Lumio.", "Update the panel. If it goes on, pack a report for the Lumio team."), "cap-nhat-rom.md")
     order = ["critical", "warning", "info"]

@@ -62,7 +62,7 @@ export const WORDS = {
   ways_how: ["Chọn từng mục, thẻ đổi theo ngay.", "Choose for each item; the tile changes at once."],
   example: ["Nhà chưa gán cảm biến năng lượng nên đây là số ví dụ. Thẻ trên màn chỉ hiện những ô có cảm biến.", "No energy sensors are assigned yet, so these are example numbers. On the panel the tile only shows what has a sensor."],
   missing: ["Ô mờ là nhà chưa có cảm biến đó.", "Faded ones have no sensor in this home yet."], assign: ["Gán cảm biến", "Assign sensors"],
-  assign_first: ["Bấm Xong rồi Lưu lên panel trước, sau đó gán cảm biến.", "Press Done and Save to panel first, then assign sensors."],
+  assign_first: ["Bấm Xong rồi Lưu lên màn trước, sau đó gán cảm biến.", "Press Done and Save to panel first, then assign sensors."],
   loading: ["Đang đọc cảm biến năng lượng…", "Reading the energy sensors…"], failed: ["Chưa đọc được cảm biến năng lượng từ Home Assistant.", "The energy sensors could not be read from Home Assistant."],
   retry: ["Thử lại", "Try again"],
   gone: ["Thẻ này vừa bị bỏ khỏi trang trên màn. Cách sắp được giữ ở nút Lần trước của thẻ Điện mặt trời khác.", "This tile was just removed from the page on the panel. Your arrangement is kept under Last one of another solar tile."],

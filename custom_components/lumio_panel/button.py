@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import screenshot
+from . import restart, screenshot
 from .const import DOMAIN
 from .coordinator import LumioConfigEntry, LumioCoordinator
 from .credentials import async_revoke_panel
@@ -83,8 +83,17 @@ class LumioButton(LumioEntity, ButtonEntity):
         self._command = key
         if key != "wake":  # what interrupts the panel stays away from daily controls
             self._attr_entity_category = EntityCategory.CONFIG
-        if key == "reboot":
+        if key == restart.COMMAND:
             self._attr_device_class = ButtonDeviceClass.RESTART
 
+    @property
+    def available(self) -> bool:
+        """C-075: an app before 1.2.2 cannot restart the whole panel."""
+        return super().available and (
+            self._command != restart.COMMAND
+            or restart.COMMAND in self.coordinator.hello.caps
+        )
+
     async def async_press(self) -> None:
-        await self.async_command(self._command, {})
+        errors = restart.ERRORS if self._command == restart.COMMAND else None
+        await self.async_command(self._command, {}, errors=errors)

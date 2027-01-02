@@ -155,10 +155,17 @@ class LumioSpeaker(LumioEntity, MediaPlayerEntity):
         if self._active:
             self._clear_timeout()
             self._cancel_timeout = async_call_later(
-                self.hass, _PLAYBACK_TIMEOUT, self._stopped
+                self.hass, _PLAYBACK_TIMEOUT, self._timed_out
             )
             self._attr_state = MediaPlayerState.PLAYING
             self.async_write_ha_state()
+
+    @callback
+    def _timed_out(self, _now: Any) -> None:
+        """End a playback nobody ended, unless the panel says it still plays."""
+        self._clear_timeout()
+        if self.coordinator.data.get("media_state") != "playing":
+            self._stopped()
 
     @callback
     def _stopped(self, _event_data: Any = None) -> None:

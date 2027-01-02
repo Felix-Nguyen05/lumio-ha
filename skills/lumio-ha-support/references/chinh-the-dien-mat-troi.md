@@ -28,12 +28,12 @@ Công cụ chưa thêm được thẻ mới và chưa đổi được cỡ thẻ
 
 Cần tài khoản quản trị. `solar --status` có sẵn liên kết mở thẳng trình sắp thẻ của từng màn ở `edit_in_home_assistant`: đưa liên kết đó cho khách.
 
-Bằng tay: dashboard Lumio › **Thiết bị** › chọn màn › chạm **Điện mặt trời** trong "Thẻ trên trang" › **Tùy chỉnh thẻ này**.
+Bằng tay: dashboard Lumio › **Thiết bị** › chọn màn › chạm **Điện mặt trời** trong "Thẻ trên trang" › **Tùy chỉnh thẻ này**. Từ tiện ích mới hơn 0.9.0, mở Điện mặt trời trong danh sách thiết bị cũng có nút đó.
 
 1. **Mẫu có sẵn**: Pin, Dòng điện, Mặt trời, Ngôi nhà. Cạnh đó là **Cỡ thẻ**.
 2. **Ô số**: chạm để thêm hoặc bỏ, kéo để đổi chỗ, kéo ra ngoài để bỏ. Trên điện thoại thì giữ một chút rồi kéo.
 3. Có ô Ngôi nhà và thẻ từ 2 × 2 thì hiện thêm **Kiểu nhà**, **Chi tiết nhà**, **Đường điện**, **Màu sắc**. Chọn được đúng như trên màn, xem bảng ở mục Hình ngôi nhà.
-4. **Hoàn tác** lùi từng bước. Xong thì bấm **Xong**, rồi **Lưu lên panel**. Chưa bấm nút cuối thì màn chưa đổi.
+4. **Hoàn tác** lùi từng bước. Xong thì bấm **Xong**, rồi **Lưu lên màn**. Chưa bấm nút cuối thì màn chưa đổi.
 
 | Thấy gì | Vì sao |
 |---|---|
