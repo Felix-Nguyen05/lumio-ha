@@ -623,7 +623,7 @@ Cần biết trước:
 - Bạn tự gõ mật khẩu trên trang của Home Assistant. Quyền truy cập nằm trong một tệp trên máy bạn và hết hạn sau 7 ngày; nói "thu hồi quyền truy cập Home Assistant" để xóa ngay.
 - Tên thiết bị và lỗi mà trợ lý đọc sẽ đi qua dịch vụ AI bạn đang dùng; phác thảo bạn chọn xem cạnh cuộc trò chuyện cũng nằm ở đó. Trợ lý không gửi gì về Lumio.
 - Mỗi ngày một lần, trợ lý xem kho này có bản mới không và hỏi bạn có cho cập nhật không. Nói "đừng hỏi cập nhật nữa" để tắt.
-- Đã thử với Claude trên Home Assistant 2026.12.4 và một nhà mẫu. OpenCode, Gemini CLI, Copilot CLI mới thử tới bước nhận skill. Chưa thử Codex, Antigravity, Cursor, VS Code, Windows, macOS và Home Assistant OS. Phần cắm cáp mới thử trên Linux với ROM 1.2.0 trong máy ảo, chưa thử trọn đường với màn thật.
+- Đã thử với Claude trên Home Assistant 2026.12.4 và một nhà mẫu. OpenCode, Gemini CLI, Copilot CLI mới thử tới bước nhận skill. Chưa thử Codex, Antigravity, Cursor, VS Code, macOS và Home Assistant OS; trên Windows mới thử phần cắm cáp. Phần cắm cáp đã xem tình trạng và chụp màn trên P1 (4G) Ver 1 thật với ROM 1.2.1. Chép ảnh, gõ hộ, khởi động lại mới thử trong máy ảo. Bước nhập PIN trên màn và V1s thật chưa thử.
 
 ## Khắc phục sự cố
 

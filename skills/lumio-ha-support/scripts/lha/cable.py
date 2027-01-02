@@ -90,7 +90,8 @@ def parse(text: str, now: float) -> dict:
     seconds = [float(x) for x in re.findall(r"^\s*(\d+(?:\.\d+)?)", part["clock"], re.M)] + [0, 0]
     memory = {k: int(v) / 1024 for k, v in re.findall(r"^(\w+):\s+(\d+) kB", part["memory"], re.M)}
     disk = next((row.split() for row in part["disk"].splitlines() if "/data" in row), [])
-    power = dict(re.findall(r"^\s*([\w ]+): (\S+)", part["power"], re.M))
+    # A P1 lists two batteries, the real one first: the first answer to each name counts.
+    power = dict(reversed(re.findall(r"^\s*([\w ]+): (\S+)", part["power"], re.M)))
     heat = [int(v) / (1000 if int(v) > 1000 else 1) for k, v in re.findall(r"^(\S*cpu\S*)=(\d+)$", part["heat"], re.M | re.I)]
     wifi = re.search(r"Supplicant state: (\w+), RSSI: (-?\d+), Link speed: (-?\d+)\s*Mbps, Frequency: (-?\d+)", part["wifi"])
     route = re.search(r"(?:via (\S+) )?dev (\S+) .*?src (\S+)", part["route"])

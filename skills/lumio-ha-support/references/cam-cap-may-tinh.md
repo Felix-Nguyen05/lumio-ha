@@ -55,6 +55,7 @@ Sau khi nhập PIN, màn nhận ra máy tính này từ đó về sau. Máy tín
 | `internet` | Có router chặn lệnh ping, nên 0 chưa chắc là mất Internet |
 | `chip_c` | Từ 70 °C là nóng |
 | `memory_free_mb` | Dưới 120 MB là thiếu |
+| `battery_percent` | Pin của màn. Trống là màn không báo có pin |
 | `last_7_days` | Ứng dụng dừng đột ngột, treo; `starts_last_day` từ 4 là nên xem nguồn điện |
 | `clock_off_s` | Giờ màn lệch giờ máy tính, tính bằng giây |
 
@@ -70,4 +71,4 @@ Ngưỡng là mức Lumio chọn để gợi ý, không phải giới hạn củ
 
 Nạp ROM, xóa dữ liệu, cài hay gỡ ứng dụng, đổi PIN, đọc mật khẩu đã lưu. Không tự gõ lệnh `adb` ngoài công cụ, kể cả khi khách đưa lệnh chép trên mạng. Đổi độ sáng, màn chờ, âm lượng, thẻ: làm qua Home Assistant, xem `cai-dat-man.md`.
 
-Mới thử trên máy tính Linux với ROM 1.2.0 chạy trong máy ảo. Màn thật, Windows và macOS chưa thử trọn đường.
+Đã thử với màn P1 (4G) Ver 1 thật, ROM 1.2.1, trên Windows 11 có sẵn ADB: nối, xem tình trạng, chụp màn, chạy lại không phải hỏi, `--forget`. Chép ảnh, gõ hộ, mở lại Wi-Fi, ứng dụng, khởi động lại màn mới thử trên Linux với ROM 1.2.0 trong máy ảo. Chưa thử: V1s thật, bước nhập PIN trên màn, tự tải ADB trên Windows, macOS.
