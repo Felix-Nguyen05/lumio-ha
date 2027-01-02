@@ -27,7 +27,7 @@ Khách muốn tháo pin: khuyên để người có kinh nghiệm điện tử l
 ## Xem phần trăm pin, đang sạc hay không
 
 - Chỉ dành cho máy còn gắn pin. Trên màn (ứng dụng 1.2.1 trở lên): Cài đặt › Máy và cập nhật › Nguồn và nhiệt › "Hiện pin của máy". Tắt sẵn; bật phải đọc cảnh báo cháy nổ và nhập mã PIN. Trợ lý và Home Assistant không bật hộ được, và đừng khuyên khách bật nếu họ không hỏi.
-- Ứng dụng 1.2.2 và tiện ích mới hơn 0.9.0: trong lúc bật, Home Assistant có ba cảm biến của màn: Mức pin, Trạng thái pin, Sạc pin. Tắt trên màn thì chúng bị gỡ, nên "mất cảm biến pin" thì xem công tắc này trước.
+- Ứng dụng 1.2.2 và tiện ích 0.10.0: trong lúc bật, Home Assistant có ba cảm biến của màn: Mức pin, Trạng thái pin, Sạc pin. Tắt trên màn thì chúng bị gỡ, nên "mất cảm biến pin" thì xem công tắc này trước.
 - Máy đã thay pin bằng mạch cấp nguồn vẫn có thể hiện số như pin thật. Bảo khách tắt mục này.
 
 ## Đồng hồ màn về năm 2010

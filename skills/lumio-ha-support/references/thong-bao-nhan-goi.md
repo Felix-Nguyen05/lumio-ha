@@ -79,7 +79,7 @@ Từ tiện ích 0.9.0 và ứng dụng 1.2.1, báo động lặp lại tới kh
 
 ### Gọi giúp
 
-Cần ứng dụng Lumio Panel 1.2.2 trên màn có nút, và tiện ích mới hơn 0.9.0.
+Cần ứng dụng Lumio Panel 1.2.2 trên màn có nút, và tiện ích 0.10.0.
 
 - Một nút đỏ trên thanh bên của màn và trong chế độ đơn giản. Giữ 2 giây: các màn khác kêu, điện thoại nhận tin lặp lại tới khi có người bấm **Đã biết**. Người gọi thấy ai đã nhận tin. Hợp với phòng người già, trẻ nhỏ.
 - Tắt sẵn. Bật trên từng màn: Cài đặt › Kết nối › **Gọi thoại, gọi giúp** › Nút Gọi giúp. Home Assistant không bật được từ xa.

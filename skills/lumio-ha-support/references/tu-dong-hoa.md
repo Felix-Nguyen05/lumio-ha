@@ -56,7 +56,7 @@ Hầu hết chỉ tài khoản quản trị gọi được; tự động hóa th
 | `copy_settings`, `undo_copy` | Chép cài đặt sang màn khác |
 | `configure_voice`, `end_voice_session` | Trợ lý giọng nói |
 | `alarm_disarm` | Tắt báo động bằng mã đã lưu |
-| `install_rom`, `set_channel`, `reboot` | Cập nhật, khởi động lại màn |
+| `install_rom`, `set_channel`, `reboot` | Cập nhật, khởi động lại màn. `reboot` cần ứng dụng 1.2.2; màn từ chối trong 5 phút đầu sau khi bật, lúc đang cập nhật hay báo động |
 | `save_template`, `delete_template`, `reorder_templates` | Mẫu màu đèn dùng chung |
 | `send_feedback`, `delete_analytics_data` | Phản hồi, xóa số liệu |
 

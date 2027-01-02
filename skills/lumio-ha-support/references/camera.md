@@ -38,7 +38,7 @@ Màn cũng có camera, dùng để phát hiện chuyển động và chụp ản
 
 ### Ảnh tối hoặc chói
 
-Từ ứng dụng 1.2.2 và tiện ích mới hơn 0.9.0 có mục **Độ sáng camera**: trang của màn › Màn hình › Camera và cảm biến, hoặc trên màn ở Cài đặt › Màn hình › Cảm biến. Hai nơi luôn giống nhau.
+Từ ứng dụng 1.2.2 và tiện ích 0.10.0 có mục **Độ sáng camera**: trang của màn › Màn hình › Camera và cảm biến, hoặc trên màn ở Cài đặt › Màn hình › Cảm biến. Hai nơi luôn giống nhau.
 
 - **Tự động**, có sẵn: phòng tối thì camera tự lấy thêm sáng. Cứ để vậy, trừ khi khách chê hình.
 - **Chỉnh tay**: giữ một mức cả ngày lẫn đêm.
